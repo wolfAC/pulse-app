@@ -18,8 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import type { HealthMetricType, WorkoutType } from "@/lib/types/health";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
@@ -108,15 +108,21 @@ const emptyForm = {
   notes: "",
 };
 
+const tabs = [
+  { value: "metric" as const, label: "Health Metric" },
+  { value: "workout" as const, label: "Workout" },
+];
+
+type HealthTab = "metric" | "workout";
+
 export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
   const dispatch = useDispatch();
 
-  // Get the logged-in user's email to stamp on entries
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
 
-  const [tab, setTab] = useState<"metric" | "workout">("metric");
+  const [tab, setTab] = useState<HealthTab>("metric");
   const [selectedMetric, setSelectedMetric] =
     useState<HealthMetricType>("steps");
   const [selectedWorkout, setSelectedWorkout] =
@@ -135,7 +141,7 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
   };
 
   const handleSubmit = () => {
-    if (!currentEmail) return; // no session, shouldn't happen
+    if (!currentEmail) return;
 
     if (tab === "metric") {
       if (!form.value) return;
@@ -185,16 +191,15 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs
+        <NavTabs
           value={tab}
-          onValueChange={(v) => setTab(v as "metric" | "workout")}
-        >
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="metric">Health Metric</TabsTrigger>
-            <TabsTrigger value="workout">Workout</TabsTrigger>
-          </TabsList>
+          onValueChange={setTab}
+          tabs={tabs}
+          fullWidthOnMobile
+        />
 
-          <TabsContent value="metric" className="space-y-4 mt-4">
+        {tab === "metric" && (
+          <div className="space-y-4 mt-4">
             <FieldGroup className="gap-4">
               <Field>
                 <FieldLabel>Date</FieldLabel>
@@ -249,9 +254,11 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
                 />
               </Field>
             </FieldGroup>
-          </TabsContent>
+          </div>
+        )}
 
-          <TabsContent value="workout" className="space-y-4 mt-4">
+        {tab === "workout" && (
+          <div className="space-y-4 mt-4">
             <FieldGroup className="gap-4">
               <div className="grid grid-cols-2 gap-4">
                 <Field>
@@ -331,8 +338,8 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
                 />
               </Field>
             </FieldGroup>
-          </TabsContent>
-        </Tabs>
+          </div>
+        )}
 
         <DialogFooter>
           <Button

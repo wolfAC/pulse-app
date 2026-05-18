@@ -1,23 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -25,8 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import type { Goal, Priority } from "@/lib/types/goal";
+import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+
+type DialogTab = "details" | "progress";
 
 interface GoalDialogProps {
   open: boolean;
@@ -43,6 +45,7 @@ export function GoalDialog({
 }: GoalDialogProps) {
   const isEditing = !!goal;
 
+  const [activeTab, setActiveTab] = useState<DialogTab>("details");
   const [type, setType] = useState<"goal" | "habit">("goal");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -71,6 +74,7 @@ export function GoalDialog({
       setMilestones([]);
       setTasks([]);
     }
+    setActiveTab("details");
     setNewMilestone("");
     setNewTask("");
   }, [goal, open]);
@@ -146,6 +150,23 @@ export function GoalDialog({
     onOpenChange(false);
   };
 
+  const tabs = [
+    { value: "details" as const, label: "Details" },
+    {
+      value: "progress" as const,
+      label: (
+        <span className="flex items-center gap-1.5">
+          Progress
+          {isEditing && type === "goal" && (
+            <Badge variant="secondary" className="text-xs">
+              {progress}%
+            </Badge>
+          )}
+        </span>
+      ),
+    },
+  ] satisfies { value: DialogTab; label: React.ReactNode }[];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
@@ -158,27 +179,16 @@ export function GoalDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="details">
-          <TabsList className="w-full">
-            <TabsTrigger value="details" className="flex-1">
-              Details
-            </TabsTrigger>
-            <TabsTrigger
-              value="progress"
-              className="flex-1"
-              disabled={type === "habit" || (!isEditing && !title)}
-            >
-              Progress{" "}
-              {isEditing && type === "goal" && (
-                <Badge variant="secondary" className="ml-2 text-xs">
-                  {progress}%
-                </Badge>
-              )}
-            </TabsTrigger>
-          </TabsList>
+        <NavTabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          tabs={tabs}
+          fullWidthOnMobile
+        />
 
-          {/* ── Details tab ── */}
-          <TabsContent value="details" className="mt-4 space-y-4">
+        {/* ── Details tab ── */}
+        {activeTab === "details" && (
+          <div className="mt-4 space-y-4">
             {/* Habit toggle */}
             <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/40">
               <Checkbox
@@ -253,10 +263,12 @@ export function GoalDialog({
                 </div>
               )}
             </div>
-          </TabsContent>
+          </div>
+        )}
 
-          {/* ── Progress tab (goals only) ── */}
-          <TabsContent value="progress" className="mt-4 space-y-5">
+        {/* ── Progress tab (goals only) ── */}
+        {activeTab === "progress" && (
+          <div className="mt-4 space-y-5">
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="font-medium">Overall Progress</span>
@@ -366,8 +378,8 @@ export function GoalDialog({
                 </Button>
               </div>
             </div>
-          </TabsContent>
-        </Tabs>
+          </div>
+        )}
 
         <DialogFooter className="mt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>

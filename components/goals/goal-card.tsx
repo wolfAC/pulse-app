@@ -143,7 +143,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           </Badge>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar className="size-3.5" />
-            <span>{formatSimpleDate(goal.dueDate)}</span>
+            <span>{formatSimpleDate(goal.dueDate || goal.createdAt)}</span>
           </div>
         </div>
       </CardContent>

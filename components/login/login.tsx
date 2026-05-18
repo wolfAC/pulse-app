@@ -108,6 +108,7 @@ export function Login() {
             {registeredEmails.length > 1 ? (
               <div className="relative">
                 <select
+                  data-cy="login-email-select"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -123,9 +124,11 @@ export function Login() {
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
-              </div>
+              </div
+>
             ) : (
               <Input
+                data-cy="login-email-input"
                 type="email"
                 inputMode="email"
                 placeholder="you@example.com"
@@ -159,6 +162,7 @@ export function Login() {
             <div className="flex">
               <InputOTP
                 id="pin"
+                data-cy="login-pin-input"
                 maxLength={6}
                 value={pin}
                 onChange={handlePinChange}
@@ -180,7 +184,7 @@ export function Login() {
               </InputOTP>
             </div>
             {errors.pin && (
-              <p className="text-sm text-destructive">{errors.pin}</p>
+              <p className="text-sm text-destructive" data-cy="login-pin-error">{errors.pin}</p>
             )}
             <p className="text-xs text-muted-foreground">
               Enter 6 digits for your secure PIN
@@ -192,6 +196,7 @@ export function Login() {
             className="h-14 w-full text-base"
             onClick={handleLogin}
             disabled={pin.length < 6}
+            data-cy="login-submit-button"
           >
             Unlock Dashboard
           </Button>

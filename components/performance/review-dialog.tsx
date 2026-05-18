@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NavTabs } from "@/components/nav-tabs";
 import {
   Review,
   ReviewPeriod,
@@ -39,6 +39,12 @@ const metricIcons = {
   communication: MessageSquare,
   learning: BookOpen,
 };
+
+const periodTabs = [
+  { value: "daily" as const, label: "Daily" },
+  { value: "weekly" as const, label: "Weekly" },
+  { value: "monthly" as const, label: "Monthly" },
+];
 
 export function ReviewDialog({
   open,
@@ -234,22 +240,12 @@ export function ReviewDialog({
             </div>
             <div className="space-y-2">
               <Label>Period</Label>
-              <Tabs
+              <NavTabs
                 value={period}
-                onValueChange={(v) => setPeriod(v as ReviewPeriod)}
-              >
-                <TabsList className="w-full">
-                  <TabsTrigger value="daily" className="flex-1">
-                    Daily
-                  </TabsTrigger>
-                  <TabsTrigger value="weekly" className="flex-1">
-                    Weekly
-                  </TabsTrigger>
-                  <TabsTrigger value="monthly" className="flex-1">
-                    Monthly
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+                onValueChange={setPeriod}
+                tabs={periodTabs}
+                fullWidthOnMobile
+              />
             </div>
           </div>
 
