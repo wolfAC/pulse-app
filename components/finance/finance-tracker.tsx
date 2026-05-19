@@ -43,7 +43,7 @@ export function FinanceTracker() {
         : "Add Goal";
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -51,10 +51,12 @@ export function FinanceTracker() {
             title="Finance"
             description="Manage your budgets, transactions and savings"
           />
-          <Button onClick={handleAdd} className="gap-2">
-            <Plus className="h-4 w-4" />
-            {addLabel}
-          </Button>
+          {!isMobile && (
+            <Button onClick={handleAdd} className="gap-2" data-cy="finance-add-button">
+              <Plus className="h-4 w-4" />
+              {addLabel}
+            </Button>
+          )}
         </div>
 
         {/* Tabs + View toggle */}
@@ -62,6 +64,7 @@ export function FinanceTracker() {
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
+            data-cy="finance-tabs"
             tabs={[
               { value: "overview", label: "Budgets" },
               { value: "transactions", label: "Transactions" },
@@ -77,7 +80,7 @@ export function FinanceTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-24">
         {activeTab === "overview" && (
           <BudgetsOverview
             viewMode={viewMode}
@@ -102,15 +105,19 @@ export function FinanceTracker() {
         open={stDialogOpen}
         onOpenChange={setStDialogOpen}
       />
-    </div>
-  );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-medium">{value}</p>
+      {/* FAB — mobile only */}
+      {isMobile && (
+        <Button
+          onClick={handleAdd}
+          size="icon"
+          data-cy="finance-fab-button"
+          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          aria-label="Create goal"
+        >
+          <Plus className="size-6" />
+        </Button>
+      )}
     </div>
   );
 }

@@ -226,6 +226,7 @@ export function TransactionsSection({
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
+                data-cy="finance-transaction-search"
                 placeholder="Search note, category, merchant…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -233,6 +234,7 @@ export function TransactionsSection({
               />
             </div>
             <Select
+              data-cy="finance-type-filter"
               value={typeFilter}
               onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
             >
@@ -246,7 +248,11 @@ export function TransactionsSection({
                 <SelectItem value="expense">Expense</SelectItem>
               </SelectContent>
             </Select>
-            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <Select
+              data-cy="finance-category-filter"
+              value={categoryFilter}
+              onValueChange={setCategoryFilter}
+            >
               <SelectTrigger className="w-full sm:w-45">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
@@ -296,6 +302,7 @@ export function TransactionsSection({
               {filtered.map((tx) => (
                 <div
                   key={tx.id}
+                  data-cy="transaction-item"
                   className="flex items-center gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50"
                 >
                   <div
@@ -335,6 +342,7 @@ export function TransactionsSection({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary"
+                    data-cy="transaction-edit-button"
                     onClick={() =>
                       router.push(`/finance/transaction/edit/${tx.id}`)
                     }
@@ -345,6 +353,7 @@ export function TransactionsSection({
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                    data-cy="transaction-delete-button"
                     onClick={() => dispatch(deleteTransaction(tx.id))}
                   >
                     <Trash2 className="h-3.5 w-3.5" />

@@ -1,5 +1,4 @@
 "use client";
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { NavTabs } from "@/components/ui/nav-tabs";
@@ -14,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { GoalCard } from "./goal-card";
+
 type TabValue = "active" | "completed" | "all";
 
 export function GoalsTracker() {
@@ -23,14 +23,11 @@ export function GoalsTracker() {
     (state: RootState) => state.auth.currentEmail,
   );
   const isMobile = useIsMobile();
-
   const allGoals = useSelector((state: RootState) => state.goals.goals ?? []);
-
   const goals = useMemo(
     () => allGoals.filter((g) => g.userEmail === currentEmail),
     [allGoals, currentEmail],
   );
-
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
@@ -48,7 +45,7 @@ export function GoalsTracker() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -56,19 +53,22 @@ export function GoalsTracker() {
             title="Goals Tracker"
             description="Manage and track your goals progress"
           />
-          <Button
-            onClick={() => router.push("/goals/goal/add")}
-            className="gap-2"
-          >
-            <Plus className="size-4" />
-            Create Goal
-          </Button>
+          {!isMobile && (
+            <Button
+              onClick={() => router.push("/goals/goal/add")}
+              className="gap-2"
+              data-cy="goals-create-button"
+            >
+              <Plus className="size-4" />
+              Create Goal
+            </Button>
+          )}
         </div>
-
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
+            data-cy="goals-tabs"
             tabs={[
               {
                 value: "active",
@@ -81,7 +81,6 @@ export function GoalsTracker() {
               { value: "all", label: `All (${goals.length})` },
             ]}
           />
-
           {!isMobile && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
@@ -89,7 +88,7 @@ export function GoalsTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-24">
         {filteredGoals.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
@@ -121,6 +120,19 @@ export function GoalsTracker() {
           </div>
         )}
       </div>
+
+      {/* FAB — mobile only */}
+      {isMobile && (
+        <Button
+          onClick={() => router.push("/goals/goal/add")}
+          size="icon"
+          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          data-cy="goals-fab-button"
+          aria-label="Create goal"
+        >
+          <Plus className="size-6" />
+        </Button>
+      )}
     </div>
   );
 }

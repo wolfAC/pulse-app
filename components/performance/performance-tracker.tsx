@@ -55,7 +55,7 @@ export function PerformanceTracker() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -63,19 +63,23 @@ export function PerformanceTracker() {
             title="Performance Reviews"
             description="Track and reflect on your work performance"
           />
-          <Button
-            onClick={() => router.push("/performance/review/add")}
-            className="gap-2"
-          >
-            <Plus className="h-4 w-4" />
-            Add Review
-          </Button>
+          {!isMobile && (
+            <Button
+              onClick={() => router.push("/performance/review/add")}
+              className="gap-2"
+              data-cy="performance-add-button"
+            >
+              <Plus className="h-4 w-4" />
+              Add Review
+            </Button>
+          )}
         </div>
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
           <NavTabs
             value={filter}
             onValueChange={setFilter}
+            data-cy="performance-filter-tabs"
             tabs={[
               { value: "all", label: `All (${reviews.length})` },
               {
@@ -100,7 +104,7 @@ export function PerformanceTracker() {
       </div>
 
       {/* Scrollable cards */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto pb-24">
         {filteredReviews.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
@@ -132,6 +136,17 @@ export function PerformanceTracker() {
           </div>
         )}
       </div>
+      {/* FAB — mobile only */}
+      {isMobile && (
+        <Button
+          onClick={() => router.push("/performance/review/add")}
+          size="icon"
+          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          aria-label="Create goal"
+        >
+          <Plus className="size-6" />
+        </Button>
+      )}
     </div>
   );
 }

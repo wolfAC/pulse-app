@@ -57,4 +57,26 @@ export interface HealthStats {
 export interface HealthState {
   entries: HealthEntry[];
   workouts: Workout[];
+  medicines: Medicine[];
+  medicineLogs: MedicineLog[];
+}
+
+export interface Medicine {
+  id: string;
+  userEmail: string;
+  name: string;
+  dose: string;
+  unit: string;
+  frequency: "daily" | "twice_daily" | "weekly";
+  notes?: string;
+  createdAt: number;
+}
+
+export interface MedicineLog {
+  id: string;
+  userEmail: string;
+  medicineId: string;
+  takenAt: number;
+  notes?: string;
+  scheduledDate: string;
 }

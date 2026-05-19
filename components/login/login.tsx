@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
 import { login } from "@/store/slices/auth";
-import { ChevronDown, Zap } from "lucide-react";
+import { ArrowRight, ChevronDown, UserPlus, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -124,8 +124,7 @@ export function Login() {
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
-              </div
->
+              </div>
             ) : (
               <Input
                 data-cy="login-email-input"
@@ -151,7 +150,7 @@ export function Login() {
             )}
           </div>
 
-          {/* PIN display */}
+          {/* PIN */}
           <div className="space-y-2">
             <label
               htmlFor="pin"
@@ -159,7 +158,7 @@ export function Login() {
             >
               6-Digit PIN
             </label>
-            <div className="flex">
+            <div className="w-full">
               <InputOTP
                 id="pin"
                 data-cy="login-pin-input"
@@ -167,14 +166,15 @@ export function Login() {
                 value={pin}
                 onChange={handlePinChange}
                 autoFocus
+                containerClassName="w-full"
               >
-                <InputOTPGroup>
+                <InputOTPGroup className="w-full">
                   {[0, 1, 2, 3, 4, 5].map((index) => (
                     <InputOTPSlot
                       key={index}
                       index={index}
                       className={cn(
-                        "h-12 w-16 text-lg font-bold",
+                        "flex-1 h-12 min-w-0 text-base font-bold",
                         errors.pin &&
                           "border-destructive aria-invalid:border-destructive",
                       )}
@@ -184,7 +184,9 @@ export function Login() {
               </InputOTP>
             </div>
             {errors.pin && (
-              <p className="text-sm text-destructive" data-cy="login-pin-error">{errors.pin}</p>
+              <p className="text-sm text-destructive" data-cy="login-pin-error">
+                {errors.pin}
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
               Enter 6 digits for your secure PIN
@@ -201,17 +203,20 @@ export function Login() {
             Unlock Dashboard
           </Button>
 
-          {/* Register new account link */}
-          <p className="text-center text-sm text-muted-foreground">
-            Different account?{" "}
+          {/* Create account banner */}
+          <div className="flex items-center justify-between px-3 py-2.5 rounded-lg border bg-secondary/50">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <UserPlus className="size-4 shrink-0" />
+              <span>New to Pulse?</span>
+            </div>
             <button
               type="button"
               onClick={() => router.push("/onboarding")}
-              className="text-primary hover:underline font-medium"
+              className="text-sm font-medium text-primary hover:underline flex items-center gap-1 shrink-0 ml-3"
             >
-              Create one
+              Create account <ArrowRight className="size-3.5" />
             </button>
-          </p>
+          </div>
         </CardContent>
       </Card>
     </div>

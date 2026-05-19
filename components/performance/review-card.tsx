@@ -101,7 +101,9 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   };
 
   return (
-    <Card className="group relative overflow-hidden transition-all hover:border-primary/50">
+    <Card
+      data-cy="review-card"
+      className="group relative overflow-hidden transition-all hover:border-primary/50">
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
         <CardHeader className="pb-3 pl-5">
           {/* Top row */}
@@ -138,6 +140,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
 
             <div className="flex items-center gap-1 shrink-0">
               <Button
+                data-cy="review-edit-button"
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-muted-foreground hover:text-foreground"

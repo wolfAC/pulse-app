@@ -14,11 +14,10 @@ import {
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RootState } from "@/store";
-import { logout } from "@/store/slices/auth";
 import { Bell, Command, Search, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 const notifications = [
   {

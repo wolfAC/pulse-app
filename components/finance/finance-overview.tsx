@@ -274,6 +274,7 @@ export function BudgetsOverview({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-primary"
+                        data-cy="budget-edit-button"
                         onClick={() =>
                           router.push(`/finance/budget/edit/${b.id}`)
                         }
@@ -284,6 +285,7 @@ export function BudgetsOverview({
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        data-cy="budget-delete-button"
                         onClick={() => dispatch(deleteBudget(b.id))}
                       >
                         <Trash2 className="h-3.5 w-3.5" />

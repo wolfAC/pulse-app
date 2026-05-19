@@ -3,7 +3,7 @@ export type TransactionType = "income" | "expense";
 export interface Transaction {
   id: string;
   type: TransactionType;
-  userEmail: "wolf8132609@gmail.com";
+  userEmail: string;
   amount: number;
   category: string;
   note?: string;

@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
-import { NavTabs } from "@/components/nav-tabs";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import {
   Review,
   ReviewPeriod,
@@ -45,6 +45,68 @@ const periodTabs = [
   { value: "weekly" as const, label: "Weekly" },
   { value: "monthly" as const, label: "Monthly" },
 ];
+
+const ItemInput = ({
+  label,
+  value,
+  onChange,
+  onAdd,
+  items,
+  onRemove,
+  type,
+  colorClass,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  onAdd: () => void;
+  items: string[];
+  onRemove: (index: number) => void;
+  type: string;
+  colorClass: string;
+}) => (
+  <div className="space-y-2">
+    <Label className={colorClass}>{label}</Label>
+    <div className="flex gap-2">
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={`Add ${type}...`}
+        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
+        className="flex-1"
+      />
+      <Button type="button" size="icon" variant="outline" onClick={onAdd}>
+        <Plus className="h-4 w-4" />
+      </Button>
+    </div>
+    {items.length > 0 && (
+      <div className="flex flex-wrap gap-2">
+        {items.map((item, idx) => (
+          <span
+            key={idx}
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs",
+              colorClass === "text-accent"
+                ? "bg-accent/20"
+                : colorClass === "text-destructive"
+                  ? "bg-destructive/20"
+                  : "bg-primary/20",
+            )}
+          >
+            {item}
+            <button
+              type="button"
+              onClick={() => onRemove(idx)}
+              className="hover:text-foreground"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </span>
+        ))}
+      </div>
+    )}
+  </div>
+);
 
 export function ReviewDialog({
   open,
@@ -83,8 +145,7 @@ export function ReviewDialog({
       setNotes(review.notes || "");
       return;
     }
-    const today = Date.now();
-    setDate(today);
+    setDate(Date.now());
     setPeriod("daily");
     setMetrics({
       productivity: 75,
@@ -137,7 +198,6 @@ export function ReviewDialog({
 
   const handleSave = () => {
     if (!currentEmail) return;
-
     onSave({
       createdAt: +new Date(),
       userEmail: currentEmail,
@@ -151,72 +211,11 @@ export function ReviewDialog({
     onOpenChange(false);
   };
 
-  const ItemInput = ({
-    label,
-    value,
-    onChange,
-    onAdd,
-    items,
-    onRemove,
-    type,
-    colorClass,
-  }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    onAdd: () => void;
-    items: string[];
-    onRemove: (index: number) => void;
-    type: string;
-    colorClass: string;
-  }) => (
-    <div className="space-y-2">
-      <Label className={colorClass}>{label}</Label>
-      <div className="flex gap-2">
-        <Input
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={`Add ${type}...`}
-          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-          className="flex-1"
-        />
-        <Button type="button" size="icon" variant="outline" onClick={onAdd}>
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
-      {items.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {items.map((item, idx) => (
-            <span
-              key={idx}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs",
-                colorClass === "text-accent"
-                  ? "bg-accent/20"
-                  : colorClass === "text-destructive"
-                    ? "bg-destructive/20"
-                    : "bg-primary/20",
-              )}
-            >
-              {item}
-              <button
-                type="button"
-                onClick={() => onRemove(idx)}
-                className="hover:text-foreground"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0">
+        {/* Fixed header */}
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {review ? "Edit Review" : "Add Performance Review"}
           </DialogTitle>
@@ -227,20 +226,23 @@ export function ReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 py-4">
+        {/* Scrollable content */}
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           {/* Date and Period */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Date</Label>
               <Input
+                data-cy="review-date-input"
                 type="date"
-                value={date}
+                value={new Date(date).toISOString().split("T")[0]}
                 onChange={(e) => setDate(new Date(e.target.value).getTime())}
               />
             </div>
             <div className="space-y-2">
               <Label>Period</Label>
               <NavTabs
+                data-cy="review-period-tabs"
                 value={period}
                 onValueChange={setPeriod}
                 tabs={periodTabs}
@@ -277,7 +279,6 @@ export function ReviewDialog({
             })}
           </div>
 
-          {/* Highlights, Blockers, Improvements */}
           <ItemInput
             label="Highlights"
             value={newHighlight}
@@ -315,7 +316,6 @@ export function ReviewDialog({
             colorClass="text-primary"
           />
 
-          {/* Notes */}
           <div className="space-y-2">
             <Label>Additional Notes</Label>
             <Textarea
@@ -327,11 +327,12 @@ export function ReviewDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        {/* Fixed footer */}
+        <DialogFooter className="px-6 py-4 shrink-0 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave}>
+          <Button onClick={handleSave} data-cy="review-save-button">
             {review ? "Save Changes" : "Add Review"}
           </Button>
         </DialogFooter>

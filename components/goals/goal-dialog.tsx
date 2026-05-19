@@ -193,6 +193,7 @@ export function GoalDialog({
             <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/40">
               <Checkbox
                 id="habitToggle"
+                data-cy="goal-type-toggle"
                 checked={type === "habit"}
                 onCheckedChange={(v) => setType(v ? "habit" : "goal")}
               />
@@ -210,6 +211,7 @@ export function GoalDialog({
               <Label htmlFor="title">Title</Label>
               <Input
                 id="title"
+                data-cy="goal-title-input"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={
@@ -224,6 +226,7 @@ export function GoalDialog({
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
+                data-cy="goal-description-input"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Describe your goal..."
@@ -237,6 +240,7 @@ export function GoalDialog({
               <div className="space-y-2">
                 <Label>Priority</Label>
                 <Select
+                  data-cy="goal-priority-select"
                   value={priority}
                   onValueChange={(v) => setPriority(v as Priority)}
                 >
@@ -256,6 +260,7 @@ export function GoalDialog({
                   <Label htmlFor="dueDate">Due Date</Label>
                   <Input
                     id="dueDate"
+                    data-cy="goal-due-date-input"
                     type="date"
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
@@ -309,6 +314,7 @@ export function GoalDialog({
               </div>
               <div className="flex gap-2">
                 <Input
+                  data-cy="goal-milestone-input"
                   placeholder="Add milestone…"
                   value={newMilestone}
                   onChange={(e) => setNewMilestone(e.target.value)}
@@ -321,6 +327,7 @@ export function GoalDialog({
                   size="sm"
                   variant="outline"
                   onClick={addMilestone}
+                  data-cy="goal-milestone-add-button"
                   className="shrink-0"
                 >
                   <Plus className="size-3.5" />
@@ -360,6 +367,7 @@ export function GoalDialog({
               </div>
               <div className="flex gap-2">
                 <Input
+                  data-cy="goal-task-input"
                   placeholder="Add task…"
                   value={newTask}
                   onChange={(e) => setNewTask(e.target.value)}
@@ -372,6 +380,7 @@ export function GoalDialog({
                   size="sm"
                   variant="outline"
                   onClick={addTask}
+                  data-cy="goal-task-add-button"
                   className="shrink-0"
                 >
                   <Plus className="size-3.5" />
@@ -385,7 +394,7 @@ export function GoalDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!isValid}>
+          <Button onClick={handleSubmit} disabled={!isValid} data-cy="goal-save-button">
             {isEditing ? "Save Changes" : "Create Goal"}
           </Button>
         </DialogFooter>

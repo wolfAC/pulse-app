@@ -47,9 +47,12 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const priority = priorityConfig[goal.priority];
   const StatusIcon = statusIcons[goal.status];
   const isCompleted = goal.status === "completed";
+  const displayDate =
+    goal.dueDate ?? new Date(goal.createdAt).toISOString().split("T")[0];
 
   return (
     <Card
+      data-cy="goal-card"
       className={`cursor-pointer transition-all hover:border-primary/50 hover:shadow-md ${
         isCompleted ? "opacity-70" : ""
       }`}
@@ -75,6 +78,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           {/* Action buttons */}
           <div className="flex items-center gap-1 shrink-0">
             <Button
+              data-cy="goal-edit-button"
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground"
@@ -90,6 +94,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
+                  data-cy="goal-delete-trigger"
                   variant="ghost"
                   size="icon"
                   className="size-8 text-muted-foreground hover:text-destructive"
@@ -110,6 +115,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
+                    data-cy="goal-confirm-delete"
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -143,7 +149,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           </Badge>
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar className="size-3.5" />
-            <span>{formatSimpleDate(goal.dueDate || goal.createdAt)}</span>
+            <span>{formatSimpleDate(displayDate)}</span>
           </div>
         </div>
       </CardContent>

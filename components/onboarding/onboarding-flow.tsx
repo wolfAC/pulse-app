@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { login, registerUser } from "@/store/slices/auth";
 import { setCurrency } from "@/store/slices/app";
 import { currencies } from "@/lib/types/finance";
+import { RootState } from "@/store/index";
 import {
   ArrowLeft,
   ArrowRight,
@@ -37,17 +38,17 @@ import {
   Target,
   TrendingUp,
   User,
+  UserCircle,
   Wallet,
   Zap,
   PiggyBank,
   BarChart3,
   DollarSign,
-  Lock,
   ShieldCheck,
-  Smartphone,
 } from "lucide-react";
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { useRouter } from "next/navigation";
 
 interface OnboardingFlowProps {
   onComplete: () => void;
@@ -134,7 +135,6 @@ const steps = [
 
 const CARD_BODY_CLASS = "h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col";
 
-// Plain-language feature descriptions for the welcome screen
 const features = [
   {
     icon: <Wallet className="h-5 w-5 text-emerald-500" />,
@@ -171,6 +171,12 @@ const features = [
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
+  const router = useRouter();
+
+  const users = useSelector((state: RootState) => state.auth.users);
+  const registeredEmails = Object.keys(users);
+  const firstUser =
+    registeredEmails.length > 0 ? users[registeredEmails[0]] : null;
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -311,8 +317,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               <CardDescription className="text-sm">
                 Your personal dashboard for finance, health, and goals.
               </CardDescription>
-
-              {/* Privacy notice — prominent but not alarming */}
               <div className="flex items-center justify-center gap-1.5 mt-1 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 w-fit mx-auto">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                 <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
@@ -366,7 +370,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </CardHeader>
 
             <CardContent className="flex-1 flex flex-col justify-center space-y-4 py-4">
-              {/* Name */}
               <div className="space-y-1.5">
                 <label htmlFor="name" className="text-sm font-medium">
                   Your Name
@@ -388,15 +391,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   )}
                 />
                 {errors.name && (
-                  <p className="text-xs text-destructive" data-cy="onboarding-name-error">{errors.name}</p>
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-name-error"
+                  >
+                    {errors.name}
+                  </p>
                 )}
                 <p className="text-xs text-muted-foreground">
                   Shown on your dashboard to personalise the experience.
                 </p>
-              </div
->
+              </div>
 
-              {/* Email */}
               <div className="space-y-1.5">
                 <label htmlFor="email" className="text-sm font-medium">
                   Email Address
@@ -420,19 +426,27 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   )}
                 />
                 {errors.email && (
-                  <p className="text-xs text-destructive" data-cy="onboarding-email-error">{errors.email}</p>
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-email-error"
+                  >
+                    {errors.email}
+                  </p>
                 )}
                 <p className="text-xs text-muted-foreground">
                   Used as a local profile ID — not an account. We never send
                   emails or connect to the internet.
                 </p>
-              </div
->
+              </div>
 
-              {/* PIN */}
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">6-Digit PIN</label>
-                <InputOTP maxLength={6} value={pin} onChange={handlePinChange} data-cy="onboarding-pin-input">
+                <InputOTP
+                  maxLength={6}
+                  value={pin}
+                  onChange={handlePinChange}
+                  data-cy="onboarding-pin-input"
+                >
                   <InputOTPGroup>
                     {[0, 1, 2, 3, 4, 5].map((i) => (
                       <InputOTPSlot
@@ -447,15 +461,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   </InputOTPGroup>
                 </InputOTP>
                 {errors.pin ? (
-                  <p className="text-xs text-destructive" data-cy="onboarding-pin-error">{errors.pin}</p>
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-pin-error"
+                  >
+                    {errors.pin}
+                  </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
                     Acts as a screen lock when you step away. Stored only on
                     this device.
                   </p>
                 )}
-              </div
->
+              </div>
             </CardContent>
           </div>
         )}
@@ -493,8 +511,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     ))}
                   </SelectContent>
                 </Select>
-              </div
->
+              </div>
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">
@@ -661,9 +678,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </CardDescription>
             </CardHeader>
 
-            {/* ↓ overflow-y-auto here — same pattern as steps 3 & 4 */}
             <CardContent className="flex-1 overflow-y-auto py-3 flex flex-col gap-3">
-              {/* Summary */}
               <div className="p-3 rounded-xl bg-secondary/50 space-y-2">
                 <h4 className="font-medium text-xs text-muted-foreground uppercase tracking-wider">
                   Your setup
@@ -706,7 +721,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </div>
               </div>
 
-              {/* Goal chips */}
               {selectedGoals.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {selectedGoals.map((goalId) => {
@@ -728,7 +742,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </div>
               )}
 
-              {/* Local storage notice */}
               <div className="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/8">
                 <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                 <div>
@@ -791,6 +804,28 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               )}
             </Button>
           </div>
+
+          {/* Sign in banner — only shown when an account already exists */}
+          {firstUser && (
+            <div className="flex items-center justify-between mt-4 px-3 py-2.5 rounded-lg border bg-secondary/50">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <UserCircle className="size-4 shrink-0" />
+                <span>
+                  <span className="font-medium text-foreground">
+                    {firstUser.name}
+                  </span>{" "}
+                  is already set up on this device
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/login")}
+                className="text-sm font-medium text-primary hover:underline flex items-center gap-1 shrink-0 ml-3"
+              >
+                Sign in <ArrowRight className="size-3.5" />
+              </button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -1,10 +1,11 @@
+import { sampleUser } from "@/lib/samples";
 import { AuthState, UserProfile } from "@/lib/types/auth";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const initialState: AuthState = {
   currentEmail: null,
   isAuthenticated: false,
-  users: {},
+  users: sampleUser,
 };
 
 const authSlice = createSlice({

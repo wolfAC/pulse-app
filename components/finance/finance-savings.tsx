@@ -265,6 +265,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-primary"
+                        data-cy="savings-edit-button"
                         onClick={() =>
                           router.push(`/finance/savings/edit/${goal.id}`)
                         }
@@ -275,6 +276,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        data-cy="savings-delete-button"
                         onClick={() => dispatch(deleteSavingsGoal(goal.id))}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -320,7 +322,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         {contributionGoalId === goal.id ? (
                           <div className="flex gap-2">
                             <Input
-                              type="number"
+                              data-cy="savings-contribution-input" type="number"
                               step="0.01"
                               min="0"
                               placeholder="Amount"
@@ -332,14 +334,14 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                             />
                             <Button
                               size="sm"
-                              onClick={() => handleContribution(goal.id)}
+                              data-cy="savings-contribution-add-button" onClick={() => handleContribution(goal.id)}
                             >
                               Add
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              onClick={() => {
+                              data-cy="savings-contribution-cancel-button" onClick={() => {
                                 setContributionGoalId(null);
                                 setContributionAmount("");
                               }}
