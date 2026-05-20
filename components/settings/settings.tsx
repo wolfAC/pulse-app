@@ -230,14 +230,28 @@ export function SettingsPage() {
 
   // Add presets constant (above the component)
   const colorPresets = [
-    { label: "Violet", value: "oklch(0.65 0.2 250)", ring: "#6366f1" },
     { label: "Blue", value: "oklch(0.60 0.2 220)", ring: "#3b82f6" },
+    {
+      label: "Violet",
+      value: "oklch(0.65 0.22 300)",
+      ring: "#8b5cf6",
+    },
     { label: "Cyan", value: "oklch(0.65 0.15 200)", ring: "#06b6d4" },
     { label: "Green", value: "oklch(0.65 0.18 145)", ring: "#22c55e" },
     { label: "Amber", value: "oklch(0.70 0.18 75)", ring: "#f59e0b" },
     { label: "Rose", value: "oklch(0.60 0.22 15)", ring: "#f43f5e" },
     { label: "Pink", value: "oklch(0.65 0.2 330)", ring: "#ec4899" },
     { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
+    // {
+    //   label: "Black",
+    //   value: "oklch(0.18 0 0)",
+    //   ring: "#000000",
+    // },
+    // {
+    //   label: "Gray",
+    //   value: "oklch(0.55 0 0)",
+    //   ring: "#6b7280",
+    // },
   ];
 
   // Add to redux selectors inside SettingsPage:

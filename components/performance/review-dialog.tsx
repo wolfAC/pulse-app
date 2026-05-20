@@ -234,6 +234,7 @@ export function ReviewDialog({
               <Label>Date</Label>
               <Input
                 data-cy="review-date-input"
+                className="h-11.25"
                 type="date"
                 value={new Date(date).toISOString().split("T")[0]}
                 onChange={(e) => setDate(new Date(e.target.value).getTime())}

@@ -22,8 +22,11 @@ import { cn } from "@/lib/utils";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Filter,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Download,
+  Filter,
   Pencil,
   Search,
   Trash2,
@@ -31,7 +34,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { TransactionType } from "@/lib/types/finance";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -58,6 +61,229 @@ const fmtDate = (d: number) =>
     month: "short",
     year: "numeric",
   });
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const getLocalMonth = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// ─── Month Filter ─────────────────────────────────────────────────────────────
+
+interface MonthFilterProps {
+  selectedYear: number;
+  selectedMonth: number; // 0-indexed
+  availableMonths: { year: number; month: number }[];
+  onChange: (year: number, month: number) => void;
+  isMobile: boolean;
+}
+
+function MonthFilter({
+  selectedYear,
+  selectedMonth,
+  availableMonths,
+  onChange,
+  isMobile,
+}: MonthFilterProps) {
+  const availableYears = useMemo(
+    () =>
+      [...new Set(availableMonths.map((m) => m.year))].sort((a, b) => b - a),
+    [availableMonths],
+  );
+
+  const monthsForYear = useMemo(
+    () =>
+      availableMonths
+        .filter((m) => m.year === selectedYear)
+        .map((m) => m.month)
+        .sort((a, b) => a - b),
+    [availableMonths, selectedYear],
+  );
+
+  const sortedDesc = [...availableMonths].sort((a, b) =>
+    b.year !== a.year ? b.year - a.year : b.month - a.month,
+  );
+  const currentIndex = sortedDesc.findIndex(
+    (m) => m.year === selectedYear && m.month === selectedMonth,
+  );
+  const canGoPrev = currentIndex < sortedDesc.length - 1;
+  const canGoNext = currentIndex > 0;
+
+  const goToPrev = () => {
+    if (canGoPrev) {
+      const { year, month } = sortedDesc[currentIndex + 1];
+      onChange(year, month);
+    }
+  };
+  const goToNext = () => {
+    if (canGoNext) {
+      const { year, month } = sortedDesc[currentIndex - 1];
+      onChange(year, month);
+    }
+  };
+
+  const now = new Date();
+  const isCurrentMonth =
+    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
+
+  if (isMobile) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          onClick={goToPrev}
+          disabled={!canGoPrev}
+          aria-label="Previous month"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+
+        <Select
+          value={`${selectedYear}-${selectedMonth}`}
+          onValueChange={(val) => {
+            const [y, m] = val.split("-").map(Number);
+            onChange(y, m);
+          }}
+        >
+          <SelectTrigger className="h-8 flex-1 text-sm font-medium min-w-0">
+            <SelectValue>
+              <span className="flex items-center gap-1.5">
+                <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                {MONTH_NAMES[selectedMonth].slice(0, 3)} {selectedYear}
+              </span>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {sortedDesc.map(({ year, month }) => {
+              const isCurr =
+                year === now.getFullYear() && month === now.getMonth();
+              return (
+                <SelectItem key={`${year}-${month}`} value={`${year}-${month}`}>
+                  {MONTH_NAMES[month]} {year}
+                  {isCurr && (
+                    <span className="ml-1.5 text-[10px] text-muted-foreground">
+                      (current)
+                    </span>
+                  )}
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+
+        <Button
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          onClick={goToNext}
+          disabled={!canGoNext}
+          aria-label="Next month"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  // Desktop: year dropdown + month pills + arrows
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
+      <Select
+        value={String(selectedYear)}
+        onValueChange={(val) => {
+          const yr = Number(val);
+          const latest = availableMonths
+            .filter((m) => m.year === yr)
+            .sort((a, b) => b.month - a.month)[0];
+          if (latest) onChange(latest.year, latest.month);
+        }}
+      >
+        <SelectTrigger className="h-8 w-24 text-sm font-semibold">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {availableYears.map((yr) => (
+            <SelectItem key={yr} value={String(yr)}>
+              {yr}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <div className="h-5 w-px bg-border" />
+
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-7 w-7 shrink-0"
+        onClick={goToPrev}
+        disabled={!canGoPrev}
+        aria-label="Previous month"
+      >
+        <ChevronLeft className="h-3.5 w-3.5" />
+      </Button>
+
+      <div className="flex items-center gap-1 flex-wrap">
+        {monthsForYear.map((m) => {
+          const isSelected = m === selectedMonth;
+          return (
+            <button
+              key={m}
+              onClick={() => onChange(selectedYear, m)}
+              className={cn(
+                "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
+                isSelected
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {MONTH_NAMES[m].slice(0, 3)}
+            </button>
+          );
+        })}
+      </div>
+
+      <Button
+        variant="outline"
+        size="icon"
+        className="h-7 w-7 shrink-0"
+        onClick={goToNext}
+        disabled={!canGoNext}
+        aria-label="Next month"
+      >
+        <ChevronRight className="h-3.5 w-3.5" />
+      </Button>
+
+      {!isCurrentMonth && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2.5 text-xs text-muted-foreground"
+          onClick={() => onChange(now.getFullYear(), now.getMonth())}
+        >
+          Today
+        </Button>
+      )}
+    </div>
+  );
+}
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
@@ -146,6 +372,50 @@ export function TransactionsSection({
     [allTransactions, userEmail],
   );
 
+  // ── Available months from transactions ─────────────────────────────────────
+  const availableMonths = useMemo(() => {
+    const seen = new Set<string>();
+    const result: { year: number; month: number }[] = [];
+
+    // Always include current month
+    const now = new Date();
+    seen.add(`${now.getFullYear()}-${now.getMonth()}`);
+    result.push({ year: now.getFullYear(), month: now.getMonth() });
+
+    userTx.forEach((tx) => {
+      const d = new Date(tx.createdAt);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push({ year: d.getFullYear(), month: d.getMonth() });
+      }
+    });
+
+    return result.sort((a, b) =>
+      b.year !== a.year ? b.year - a.year : b.month - a.month,
+    );
+  }, [userTx]);
+
+  // ── Month filter state ─────────────────────────────────────────────────────
+  const [selectedYear, setSelectedYear] = useState(() =>
+    new Date().getFullYear(),
+  );
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    new Date().getMonth(),
+  );
+
+  const handleMonthChange = useCallback((year: number, month: number) => {
+    setSelectedYear(year);
+    setSelectedMonth(month);
+  }, []);
+
+  const selectedMonthKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
+  const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+  const now = new Date();
+  const isCurrentMonth =
+    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
+
+  // ── Filtering ──────────────────────────────────────────────────────────────
   const allCategories = useMemo(() => {
     const cats = new Set<string>();
     userTx.forEach((tx) => cats.add(tx.category));
@@ -155,6 +425,8 @@ export function TransactionsSection({
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return userTx.filter((tx) => {
+      const matchMonth =
+        getLocalMonth(new Date(tx.createdAt)) === selectedMonthKey;
       const matchSearch =
         (tx.note ?? "").toLowerCase().includes(q) ||
         tx.category.toLowerCase().includes(q) ||
@@ -162,9 +434,9 @@ export function TransactionsSection({
       const matchType = typeFilter === "all" || tx.type === typeFilter;
       const matchCat =
         categoryFilter === "all" || tx.category === categoryFilter;
-      return matchSearch && matchType && matchCat;
+      return matchMonth && matchSearch && matchType && matchCat;
     });
-  }, [userTx, search, typeFilter, categoryFilter]);
+  }, [userTx, search, typeFilter, categoryFilter, selectedMonthKey]);
 
   const totals = useMemo(() => {
     const income = filtered
@@ -178,7 +450,42 @@ export function TransactionsSection({
 
   return (
     <div className="space-y-4">
-      {/* Summary — strip on mobile, 3 cards on desktop */}
+      {/* ── Month Filter Bar ──────────────────────────────────────────────── */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight sm:text-lg truncate">
+              {filterLabel}
+            </h2>
+          </div>
+
+          {/* Mobile: inline with heading */}
+          {isMobile && (
+            <div className="flex-1 max-w-55">
+              <MonthFilter
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                availableMonths={availableMonths}
+                onChange={handleMonthChange}
+                isMobile={true}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Desktop filter row */}
+        {!isMobile && (
+          <MonthFilter
+            selectedYear={selectedYear}
+            selectedMonth={selectedMonth}
+            availableMonths={availableMonths}
+            onChange={handleMonthChange}
+            isMobile={false}
+          />
+        )}
+      </div>
+
+      {/* ── Summary ───────────────────────────────────────────────────────── */}
       {isMobile ? (
         <SummaryStrip {...totals} />
       ) : (
@@ -216,7 +523,7 @@ export function TransactionsSection({
         </div>
       )}
 
-      {/* Filters */}
+      {/* ── Search / Type / Category Filters ─────────────────────────────── */}
       <Card>
         <CardHeader>
           <CardTitle>Filter Transactions</CardTitle>
@@ -269,7 +576,7 @@ export function TransactionsSection({
         </CardContent>
       </Card>
 
-      {/* List */}
+      {/* ── Transaction List ──────────────────────────────────────────────── */}
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -277,7 +584,7 @@ export function TransactionsSection({
               <CardTitle>Transaction History</CardTitle>
               <CardDescription>
                 {filtered.length} transaction
-                {filtered.length !== 1 ? "s" : ""} found
+                {filtered.length !== 1 ? "s" : ""} in {filterLabel}
               </CardDescription>
             </div>
             <Button size="sm" variant="outline" onClick={onImportTransaction}>
@@ -289,7 +596,8 @@ export function TransactionsSection({
         <CardContent>
           {filtered.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              No transactions found. Adjust filters or add a new transaction.
+              No transactions found for {filterLabel}. Adjust filters or add a
+              new transaction.
             </p>
           ) : (
             <div

@@ -110,10 +110,14 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
       <div className="flex items-center gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="relative">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative overflow-visible"
+            >
               <Bell className="size-5" />
               {unreadCount > 0 && (
-                <Badge className="absolute -top-1 -right-1 size-5 rounded-full p-0 flex items-center justify-center text-[10px] bg-primary">
+                <Badge className="absolute -top-1.5 -right-1.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
                   {unreadCount}
                 </Badge>
               )}

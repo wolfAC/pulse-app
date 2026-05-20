@@ -47,8 +47,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const priority = priorityConfig[goal.priority];
   const StatusIcon = statusIcons[goal.status];
   const isCompleted = goal.status === "completed";
-  const displayDate =
-    goal.dueDate ?? new Date(goal.createdAt).toISOString().split("T")[0];
+  const displayDate = goal.dueDate ?? new Date(goal.createdAt)?.toString();
 
   return (
     <Card
@@ -130,7 +129,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
           </div>
         </div>
 
-        <p className="text-sm text-muted-foreground line-clamp-2">
+        <p className="text-sm h-10 text-muted-foreground line-clamp-2">
           {goal.description}
         </p>
       </CardHeader>

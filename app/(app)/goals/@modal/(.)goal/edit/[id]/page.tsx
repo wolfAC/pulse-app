@@ -18,7 +18,7 @@ export default function EditGoalModal() {
   const handleSave = (goalData: Partial<Goal>) => {
     if (!goal) return;
     dispatch(updateGoal({ ...goal, ...goalData }));
-    router.back();
+    router.replace("/goals");
   };
 
   if (!goal) return null;
