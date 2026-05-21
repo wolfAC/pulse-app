@@ -30,4 +30,5 @@ export type Goal = {
 
 export interface GoalsState {
   goals: Goal[];
+  loading: boolean;
 }

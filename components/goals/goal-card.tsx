@@ -3,6 +3,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { RootState } from "@/store/index";
+import { useSelector } from "react-redux";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +46,7 @@ const statusIcons = {
 };
 
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const priority = priorityConfig[goal.priority];
   const StatusIcon = statusIcons[goal.status];
   const isCompleted = goal.status === "completed";
@@ -85,8 +88,13 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
                 e.stopPropagation();
                 onEdit(goal);
               }}
+              disabled={isLoading}
             >
-              <Pencil className="size-3.5" />
+              {isLoading ? (
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <Pencil className="size-3.5" />
+              )}
               <span className="sr-only">Edit goal</span>
             </Button>
 

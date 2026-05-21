@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { RootState } from "@/store/index";
-import { deleteBudget } from "@/store/slices/finance";
+import { deleteBudget, setLoading } from "@/store/slices/finance";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
@@ -25,6 +25,7 @@ import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useRouter } from "next/navigation";
+import { setLoading as setAppLoading } from "@/store/slices/app";
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
@@ -131,6 +132,7 @@ export function BudgetsOverview({
 }: BudgetsOverviewProps) {
   const dispatch = useDispatch();
   const router = useRouter();
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const allBudgets = useSelector((state: RootState) => state.finance.budgets);
   const allTransactions = useSelector(
     (state: RootState) => state.finance.transactions,
@@ -200,8 +202,15 @@ export function BudgetsOverview({
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
               <CardTitle>Budgets — {currentMonth}</CardTitle>
-              <Button variant="link" onClick={onAddBudget}>
-                Add budget
+              <Button
+                variant="link"
+                disabled={isLoading}
+                onClick={() => {
+                  dispatch(setAppLoading(true));
+                  onAddBudget();
+                }}
+              >
+                {isLoading ? "Opening..." : "Add budget"}
               </Button>
             </div>
             <CardDescription>
@@ -232,11 +241,17 @@ export function BudgetsOverview({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-primary"
-                          onClick={() =>
-                            router.push(`/finance/budget/edit/${b.id}`)
-                          }
+                          onClick={() => {
+                            dispatch(setAppLoading(true));
+                            router.push(`/finance/budget/edit/${b.id}`);
+                          }}
+                          disabled={isLoading}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
+                          {isLoading ? (
+                            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          ) : (
+                            <Pencil className="h-3.5 w-3.5" />
+                          )}
                         </Button>
                         <Button
                           variant="ghost"
@@ -357,8 +372,15 @@ export function BudgetsOverview({
             <p className="text-muted-foreground mb-4">
               No budgets set for {currentMonth}.
             </p>
-            <Button variant="link" onClick={onAddBudget}>
-              Add your first Budget
+            <Button
+              variant="link"
+              disabled={isLoading}
+              onClick={() => {
+                dispatch(setAppLoading(true));
+                onAddBudget();
+              }}
+            >
+              {isLoading ? "Opening..." : "Add your first Budget"}
             </Button>
           </CardContent>
         </Card>
@@ -384,11 +406,17 @@ export function BudgetsOverview({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-primary"
-                        onClick={() =>
-                          router.push(`/finance/budget/edit/${b.id}`)
-                        }
+                        onClick={() => {
+                          dispatch(setAppLoading(true));
+                          router.push(`/finance/budget/edit/${b.id}`);
+                        }}
+                        disabled={isLoading}
                       >
-                        <Pencil className="h-4 w-4" />
+                        {isLoading ? (
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        ) : (
+                          <Pencil className="h-4 w-4" />
+                        )}
                       </Button>
                       <Button
                         variant="ghost"

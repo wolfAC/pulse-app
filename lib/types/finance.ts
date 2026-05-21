@@ -37,6 +37,7 @@ export interface BudgetsState {
   transactions: Transaction[];
   budgets: Budget[];
   savingsGoals: SavingsGoal[];
+  loading: boolean;
 }
 
 export const currencies = [

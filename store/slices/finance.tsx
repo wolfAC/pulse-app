@@ -15,6 +15,7 @@ const initialState: BudgetsState = {
   transactions: sampleTransactions,
   budgets: sampleBudgets,
   savingsGoals: sampleSavingsGoals,
+  loading: false,
 };
 
 const financeSlice = createSlice({
@@ -23,6 +24,10 @@ const financeSlice = createSlice({
   initialState,
 
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     // =========================
     // Transactions
     // =========================
@@ -127,6 +132,7 @@ export const {
   deleteSavingsGoal,
 
   clearBudgetsData,
+  setLoading,
 } = financeSlice.actions;
 
 export default financeSlice.reducer;

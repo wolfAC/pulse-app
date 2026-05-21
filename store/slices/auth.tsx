@@ -6,12 +6,17 @@ const initialState: AuthState = {
   currentEmail: null,
   isAuthenticated: false,
   users: sampleUser,
+  loading: false,
 };
 
 const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     registerUser(state, action: PayloadAction<Omit<UserProfile, "createdAt">>) {
       const { email } = action.payload;
       state.users[email] = {
@@ -49,7 +54,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { registerUser, login, logout, updateProfile, updatePin } =
+export const { registerUser, login, logout, updateProfile, updatePin, setLoading } =
   authSlice.actions;
 
 export default authSlice.reducer;

@@ -90,14 +90,24 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
   );
 
   const [filter, setFilter] = useState<string>("all");
+  const [selectedYear, setSelectedYear] = useState<string>(
+    new Date().getFullYear().toString(),
+  );
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    new Date().getMonth().toString(),
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const entriesPerPage = 8;
 
-  const filteredEntries = useMemo(
-    () =>
-      filter === "all" ? entries : entries.filter((e) => e.type === filter),
-    [entries, filter],
-  );
+  const filteredEntries = useMemo(() => {
+    return entries.filter((e) => {
+      const date = new Date(e.createdAt);
+      const yearMatch = date.getFullYear().toString() === selectedYear;
+      const monthMatch = date.getMonth().toString() === selectedMonth;
+      const typeMatch = filter === "all" || e.type === filter;
+      return yearMatch && monthMatch && typeMatch;
+    });
+  }, [entries, filter, selectedYear, selectedMonth]);
 
   const totalPages = Math.ceil(filteredEntries.length / entriesPerPage);
   const paginatedEntries = filteredEntries.slice(
@@ -112,31 +122,85 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-4">
+      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4">
         <CardTitle className="text-base font-medium flex items-center gap-2">
           <ListFilter className="size-4 text-muted-foreground" />
           Health Logs
         </CardTitle>
-        <Select
-          value={filter}
-          onValueChange={(value) => {
-            setFilter(value);
-            setCurrentPage(1);
-          }}
-        >
-          <SelectTrigger className="w-35 h-8 text-xs">
-            <SelectValue placeholder="Filter by type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            <SelectItem value="sleep">Sleep</SelectItem>
-            <SelectItem value="steps">Steps</SelectItem>
-            <SelectItem value="calories">Calories</SelectItem>
-            <SelectItem value="water">Water</SelectItem>
-            <SelectItem value="heart_rate">Heart Rate</SelectItem>
-            <SelectItem value="weight">Weight</SelectItem>
-          </SelectContent>
-        </Select>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            value={selectedYear}
+            onValueChange={(value) => {
+              setSelectedYear(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="w-24 h-8 text-xs">
+              <SelectValue placeholder="Year" />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: 5 }, (_, i) => {
+                const year = new Date().getFullYear() - i;
+                return (
+                  <SelectItem key={year} value={year.toString()}>
+                    {year}
+                  </SelectItem>
+                );
+              })}
+            </SelectContent>
+          </Select>
+          <Select
+            value={selectedMonth}
+            onValueChange={(value) => {
+              setSelectedMonth(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="w-32 h-8 text-xs">
+              <SelectValue placeholder="Month" />
+            </SelectTrigger>
+            <SelectContent>
+              {[
+                "January",
+                "February",
+                "March",
+                "April",
+                "May",
+                "June",
+                "July",
+                "August",
+                "September",
+                "October",
+                "November",
+                "December",
+              ].map((month, i) => (
+                <SelectItem key={month} value={i.toString()}>
+                  {month}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={filter}
+            onValueChange={(value) => {
+              setFilter(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="w-35 h-8 text-xs">
+              <SelectValue placeholder="Filter by type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="sleep">Sleep</SelectItem>
+              <SelectItem value="steps">Steps</SelectItem>
+              <SelectItem value="calories">Calories</SelectItem>
+              <SelectItem value="water">Water</SelectItem>
+              <SelectItem value="heart_rate">Heart Rate</SelectItem>
+              <SelectItem value="weight">Weight</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </CardHeader>
 
       <CardContent className="p-0">

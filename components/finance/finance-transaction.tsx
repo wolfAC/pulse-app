@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { RootState } from "@/store/index";
 import { deleteTransaction } from "@/store/slices/finance";
+import { setLoading as setAppLoading } from "@/store/slices/app";
 import { cn } from "@/lib/utils";
 import {
   ArrowDownRight,
@@ -358,6 +359,7 @@ export function TransactionsSection({
 }: TransactionsSectionProps) {
   const dispatch = useDispatch();
   const router = useRouter();
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const allTransactions = useSelector(
     (state: RootState) => state.finance.transactions,
   );
@@ -651,11 +653,17 @@ export function TransactionsSection({
                     size="icon"
                     className="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary"
                     data-cy="transaction-edit-button"
-                    onClick={() =>
-                      router.push(`/finance/transaction/edit/${tx.id}`)
-                    }
+                    onClick={() => {
+                      dispatch(setAppLoading(true));
+                      router.push(`/finance/transaction/edit/${tx.id}`);
+                    }}
+                    disabled={isLoading}
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    {isLoading ? (
+                      <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    ) : (
+                      <Pencil className="h-3.5 w-3.5" />
+                    )}
                   </Button>
                   <Button
                     variant="ghost"

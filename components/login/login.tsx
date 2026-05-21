@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
 import { login } from "@/store/slices/auth";
+import { setLoading } from "@/store/slices/app";
 import { ArrowRight, ChevronDown, UserPlus, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -26,6 +27,7 @@ export function Login() {
   const router = useRouter();
   const dispatch = useDispatch();
 
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const users = useSelector((state: RootState) => state.auth.users);
   const registeredEmails = Object.keys(users);
 
@@ -76,6 +78,7 @@ export function Login() {
       return;
     }
 
+    dispatch(setLoading(true));
     dispatch(login({ email: normalizedEmail }));
     router.replace("/");
   };
@@ -197,10 +200,17 @@ export function Login() {
             size="lg"
             className="h-14 w-full text-base"
             onClick={handleLogin}
-            disabled={pin.length < 6}
+            disabled={pin.length < 6 || isLoading}
             data-cy="login-submit-button"
           >
-            Unlock Dashboard
+            {isLoading ? (
+              <span className="flex items-center gap-2">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Unlocking...
+              </span>
+            ) : (
+              "Unlock Dashboard"
+            )}
           </Button>
 
           {/* Create account banner */}

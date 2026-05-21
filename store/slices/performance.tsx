@@ -4,6 +4,7 @@ import { sampleReviews } from "@/lib/samples";
 
 const initialState: PerformanceState = {
   reviews: sampleReviews,
+  loading: false,
 };
 
 const performanceSlice = createSlice({
@@ -12,6 +13,10 @@ const performanceSlice = createSlice({
   initialState,
 
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     addReview: (state, action: PayloadAction<Review>) => {
       state.reviews.unshift(action.payload);
     },
@@ -38,7 +43,7 @@ const performanceSlice = createSlice({
   },
 });
 
-export const { addReview, updateReview, deleteReview, clearReviews } =
+export const { addReview, updateReview, deleteReview, clearReviews, setLoading } =
   performanceSlice.actions;
 
 export default performanceSlice.reducer;

@@ -2,12 +2,19 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { WorkoutCard } from "./workout-card";
 import { Dumbbell, TrendingUp, Flame, Clock } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "@/store/index";
 import { deleteWorkout } from "@/store/slices/health";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 interface WorkoutsSectionProps {
   userEmail: string | null;
@@ -25,10 +32,20 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
     (state: RootState) => state.health.workouts ?? [],
   );
 
+  const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
+  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().getMonth().toString());
+
   // Scope to current user only
   const workouts = useMemo(
-    () => allWorkouts.filter((w) => w.userEmail === userEmail),
-    [allWorkouts, userEmail],
+    () => allWorkouts.filter((w) => {
+      const date = new Date(w.createdAt);
+      return (
+        w.userEmail === userEmail &&
+        date.getFullYear().toString() === selectedYear &&
+        date.getMonth().toString() === selectedMonth
+      );
+    }),
+    [allWorkouts, userEmail, selectedYear, selectedMonth],
   );
 
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
@@ -89,14 +106,43 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-4">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4">
           <CardTitle className="text-base font-medium flex items-center gap-2">
             <TrendingUp className="size-4 text-muted-foreground" />
             Recent Workouts
           </CardTitle>
-          <Badge variant="secondary" className="text-xs">
-            {workouts.length} workout{workouts.length !== 1 ? "s" : ""}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Select
+              value={selectedYear}
+              onValueChange={setSelectedYear}
+            >
+              <SelectTrigger className="w-24 h-8 text-xs">
+                <SelectValue placeholder="Year" />
+              </SelectTrigger>
+              <SelectContent>
+                {Array.from({ length: 5 }, (_, i) => {
+                  const year = new Date().getFullYear() - i;
+                  return <SelectItem key={year} value={year.toString()}>{year}</SelectItem>;
+                })}
+              </SelectContent>
+            </Select>
+            <Select
+              value={selectedMonth}
+              onValueChange={setSelectedMonth}
+            >
+              <SelectTrigger className="w-32 h-8 text-xs">
+                <SelectValue placeholder="Month" />
+              </SelectTrigger>
+              <SelectContent>
+                {["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((month, i) => (
+                  <SelectItem key={month} value={i.toString()}>{month}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Badge variant="secondary" className="text-xs">
+              {workouts.length} workout{workouts.length !== 1 ? "s" : ""}
+            </Badge>
+          </div>
         </CardHeader>
         <CardContent>
           {workouts.length === 0 ? (

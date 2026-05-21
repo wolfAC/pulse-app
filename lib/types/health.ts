@@ -59,6 +59,7 @@ export interface HealthState {
   workouts: Workout[];
   medicines: Medicine[];
   medicineLogs: MedicineLog[];
+  loading: boolean;
 }
 
 export interface Medicine {

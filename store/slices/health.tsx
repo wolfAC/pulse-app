@@ -13,12 +13,17 @@ const initialState: HealthState = {
   workouts: sampleWorkouts,
   medicines: sampleMedicines,
   medicineLogs: sampleMedicineLogs,
+  loading: false,
 };
 
 const healthSlice = createSlice({
   name: "health",
   initialState,
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     // ── existing ────────────────────────────────────────────────────────────
     addEntry: (state, action: PayloadAction<HealthEntry>) => {
       state.entries.unshift(action.payload);
@@ -90,6 +95,7 @@ export const {
   deleteMedicine,
   logMedicine,
   unLogMedicine,
+  setLoading,
 } = healthSlice.actions;
 
 export default healthSlice.reducer;

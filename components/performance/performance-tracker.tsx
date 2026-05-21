@@ -8,6 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Review, ReviewPeriod } from "@/lib/types/performance";
 import { RootState } from "@/store";
 import { deleteReview } from "@/store/slices/performance";
+import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -21,6 +22,7 @@ export function PerformanceTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const isMobile = useIsMobile();
+  const isLoading = useSelector((state: RootState) => state.app.loading);
 
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
@@ -47,6 +49,7 @@ export function PerformanceTracker() {
   );
 
   const handleEdit = (review: Review) => {
+    dispatch(setLoading(true));
     router.push(`/performance/review/edit/${review.id}`);
   };
 
@@ -65,12 +68,25 @@ export function PerformanceTracker() {
           />
           {!isMobile && (
             <Button
-              onClick={() => router.push("/performance/review/add")}
+              onClick={() => {
+                dispatch(setLoading(true));
+                router.push("/performance/review/add");
+              }}
+              disabled={isLoading}
               className="gap-2"
               data-cy="performance-add-button"
             >
-              <Plus className="h-4 w-4" />
-              Add Review
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add Review
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -111,9 +127,13 @@ export function PerformanceTracker() {
               <p className="text-muted-foreground mb-4">No reviews found</p>
               <Button
                 variant="link"
-                onClick={() => router.push("/performance/review/add")}
+                onClick={() => {
+                  dispatch(setLoading(true));
+                  router.push("/performance/review/add");
+                }}
+                disabled={isLoading}
               >
-                Create your first review
+                {isLoading ? "Opening..." : "Create your first review"}
               </Button>
             </CardContent>
           </Card>
@@ -139,12 +159,20 @@ export function PerformanceTracker() {
       {/* FAB — mobile only */}
       {isMobile && (
         <Button
-          onClick={() => router.push("/performance/review/add")}
+          onClick={() => {
+            dispatch(setLoading(true));
+            router.push("/performance/review/add");
+          }}
+          disabled={isLoading}
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
-          aria-label="Create goal"
+          aria-label="Create review"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

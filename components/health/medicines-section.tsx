@@ -11,7 +11,7 @@ import {
   logMedicine,
   unLogMedicine,
 } from "@/store/slices/health";
-import { MedicineDialog } from "@/components/health/medicine-dialog";
+import { HealthDialog } from "@/components/health/health-dialog";
 import {
   Check,
   ChevronLeft,
@@ -139,33 +139,21 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
 
   return (
     <div className="space-y-4">
-      {/* Header row */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Pill className="size-4 text-muted-foreground" />
-          <span className="text-sm font-medium text-muted-foreground">
-            {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set
-            up
-          </span>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="gap-1.5 h-8 text-xs"
-          onClick={openAdd}
-        >
-          <Plus className="size-3.5" />
-          Add
-        </Button>
-      </div>
-
       {/* 7-day streak strip */}
       {medicines.length > 0 && (
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs text-muted-foreground mb-3 font-medium uppercase tracking-wide">
-              7-day streak
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                7-day streak
+              </p>
+              <div className="flex items-center gap-1.5 text-muted-foreground">
+                <Pill className="size-3" />
+                <span className="text-[10px] font-medium">
+                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
+                </span>
+              </div>
+            </div>
             <div className="grid grid-cols-7 gap-1.5">
               {streakData.map(({ date, taken, total }) => {
                 const allTaken = total > 0 && taken === total;
@@ -264,13 +252,9 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
               <div>
                 <p className="text-sm font-medium">No medicines set up yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Add your medicines once and track them daily
+                  Use the add entry button to set up your medicines
                 </p>
               </div>
-              <Button size="sm" className="gap-1.5 mt-1" onClick={openAdd}>
-                <Plus className="size-3.5" />
-                Add Medicine
-              </Button>
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -353,7 +337,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
         </CardContent>
       </Card>
 
-      <MedicineDialog
+      <HealthDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         medicineId={editingId}

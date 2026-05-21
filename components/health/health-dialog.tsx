@@ -20,10 +20,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import type { HealthMetricType, WorkoutType } from "@/lib/types/health";
+import type { HealthMetricType, WorkoutType, Medicine } from "@/lib/types/health";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
-import { addEntry, addWorkout } from "@/store/slices/health";
+import { addEntry, addWorkout, addMedicine, updateMedicine } from "@/store/slices/health";
 import {
   Bike,
   Droplets,
@@ -37,13 +37,21 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
 interface AddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  medicineId?: string;
 }
+
+const UNITS = ["mg", "ml", "tablet", "capsule", "drop", "g", "mcg"];
+const FREQUENCIES: { value: Medicine["frequency"]; label: string }[] = [
+  { value: "daily", label: "Once daily" },
+  { value: "twice_daily", label: "Twice daily" },
+  { value: "weekly", label: "Weekly" },
+];
 
 const metricTypes = [
   {
@@ -111,16 +119,23 @@ const emptyForm = {
 const tabs = [
   { value: "metric" as const, label: "Health Metric" },
   { value: "workout" as const, label: "Workout" },
+  { value: "medicine" as const, label: "Medicine" },
 ];
 
-type HealthTab = "metric" | "workout";
+type HealthTab = "metric" | "workout" | "medicine";
 
-export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
+export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogProps) {
   const dispatch = useDispatch();
 
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
+
+  const existingMedicine = useSelector((state: RootState) =>
+    medicineId ? state.health.medicines.find((m) => m.id === medicineId) : undefined,
+  );
+
+  const isEdit = !!medicineId && !!existingMedicine;
 
   const [tab, setTab] = useState<HealthTab>("metric");
   const [selectedMetric, setSelectedMetric] =
@@ -129,6 +144,40 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
     useState<WorkoutType>("running");
   const [form, setForm] = useState(emptyForm);
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Medicine form state
+  const [medForm, setMedForm] = useState({
+    name: "",
+    dose: "",
+    unit: "mg",
+    frequency: "daily" as Medicine["frequency"],
+    notes: "",
+  });
+
+  useEffect(() => {
+    if (isEdit && existingMedicine) {
+      setTab("medicine");
+      setMedForm({
+        name: existingMedicine.name,
+        dose: existingMedicine.dose,
+        unit: existingMedicine.unit,
+        frequency: existingMedicine.frequency,
+        notes: existingMedicine.notes ?? "",
+      });
+    } else {
+      if (!open) {
+        setTab("metric");
+        setMedForm({
+          name: "",
+          dose: "",
+          unit: "mg",
+          frequency: "daily",
+          notes: "",
+        });
+      }
+    }
+  }, [isEdit, existingMedicine, open]);
 
   const set =
     (key: keyof typeof emptyForm) =>
@@ -140,41 +189,73 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
     setDate(new Date().toISOString().split("T")[0]);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!currentEmail) return;
+    setIsSubmitting(true);
 
-    if (tab === "metric") {
-      if (!form.value) return;
-      const config = metricTypes.find((m) => m.type === selectedMetric)!;
-      dispatch(
-        addEntry({
-          id: Date.now().toString(),
-          userEmail: currentEmail,
-          createdAt: +new Date(),
-          type: selectedMetric,
-          value: parseFloat(form.value),
-          unit: config.unit,
-          notes: form.notes || undefined,
-        }),
-      );
-    } else {
-      if (!form.workoutName || !form.duration || !form.calories) return;
-      dispatch(
-        addWorkout({
-          id: Date.now().toString(),
-          userEmail: currentEmail,
-          type: selectedWorkout,
-          name: form.workoutName,
-          duration: parseInt(form.duration),
-          caloriesBurned: parseInt(form.calories),
-          distance: form.distance ? parseFloat(form.distance) : undefined,
-          notes: form.notes || undefined,
-          createdAt: +new Date(),
-        }),
-      );
+    try {
+      if (tab === "metric") {
+        if (!form.value) return;
+        const config = metricTypes.find((m) => m.type === selectedMetric)!;
+        dispatch(
+          addEntry({
+            id: Date.now().toString(),
+            userEmail: currentEmail,
+            createdAt: +new Date(),
+            type: selectedMetric,
+            value: parseFloat(form.value),
+            unit: config.unit,
+            notes: form.notes || undefined,
+          }),
+        );
+      } else if (tab === "workout") {
+        if (!form.workoutName || !form.duration || !form.calories) return;
+        dispatch(
+          addWorkout({
+            id: Date.now().toString(),
+            userEmail: currentEmail,
+            type: selectedWorkout,
+            name: form.workoutName,
+            duration: parseInt(form.duration),
+            caloriesBurned: parseInt(form.calories),
+            distance: form.distance ? parseFloat(form.distance) : undefined,
+            notes: form.notes || undefined,
+            createdAt: +new Date(),
+          }),
+        );
+      } else if (tab === "medicine") {
+        if (!medForm.name.trim() || !medForm.dose.trim()) return;
+        if (isEdit && existingMedicine) {
+          dispatch(
+            updateMedicine({
+              ...existingMedicine,
+              name: medForm.name.trim(),
+              dose: medForm.dose.trim(),
+              unit: medForm.unit,
+              frequency: medForm.frequency,
+              notes: medForm.notes.trim() || undefined,
+            }),
+          );
+        } else {
+          dispatch(
+            addMedicine({
+              id: `med-${Date.now()}`,
+              userEmail: currentEmail,
+              name: medForm.name.trim(),
+              dose: medForm.dose.trim(),
+              unit: medForm.unit,
+              frequency: medForm.frequency,
+              notes: medForm.notes.trim() || undefined,
+              createdAt: Date.now(),
+            }),
+          );
+        }
+      }
+      reset();
+      onOpenChange(false);
+    } finally {
+      setIsSubmitting(false);
     }
-    reset();
-    onOpenChange(false);
   };
 
   const selectedMetricConfig = metricTypes.find(
@@ -185,9 +266,13 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg sm:max-w-125">
         <DialogHeader>
-          <DialogTitle>Add Health Entry</DialogTitle>
+          <DialogTitle>
+            {isEdit ? "Edit Medicine" : "Add Health Entry"}
+          </DialogTitle>
           <DialogDescription>
-            Track your health metrics or log a workout session.
+            {isEdit
+              ? "Update the details of your medicine."
+              : "Track your health metrics or log a workout session."}
           </DialogDescription>
         </DialogHeader>
 
@@ -341,6 +426,74 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
           </div>
         )}
 
+        {tab === "medicine" && (
+          <div className="space-y-4 mt-4">
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel>Name</FieldLabel>
+                <Input
+                  placeholder="e.g. Vitamin D"
+                  value={medForm.name}
+                  onChange={(e) => setMedForm((f) => ({ ...f, name: e.target.value }))}
+                />
+              </Field>
+              <div className="grid grid-cols-2 gap-4">
+                <Field>
+                  <FieldLabel>Dose</FieldLabel>
+                  <Input
+                    placeholder="e.g. 500"
+                    value={medForm.dose}
+                    onChange={(e) => setMedForm((f) => ({ ...f, dose: e.target.value }))}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Unit</FieldLabel>
+                  <Select
+                    value={medForm.unit}
+                    onValueChange={(v) => setMedForm((f) => ({ ...f, unit: v }))}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {UNITS.map((u) => (
+                        <SelectItem key={u} value={u}>{u}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              <Field>
+                <FieldLabel>Frequency</FieldLabel>
+                <Select
+                  value={medForm.frequency}
+                  onValueChange={(v) => setMedForm((f) => ({ ...f, frequency: v as Medicine["frequency"] }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {FREQUENCIES.map((f) => (
+                      <SelectItem key={f.value} value={f.value}>
+                        {f.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel>Notes (optional)</FieldLabel>
+                <Textarea
+                  placeholder="e.g. Take after food"
+                  value={medForm.notes}
+                  onChange={(e) => setMedForm((f) => ({ ...f, notes: e.target.value }))}
+                  rows={2}
+                />
+              </Field>
+            </FieldGroup>
+          </div>
+        )}
+
         <DialogFooter>
           <Button
             variant="outline"
@@ -348,10 +501,14 @@ export function HealthDialog({ open, onOpenChange }: AddEntryDialogProps) {
               reset();
               onOpenChange(false);
             }}
+            disabled={isSubmitting}
           >
             Cancel
           </Button>
-          <Button onClick={handleSubmit}>Add Entry</Button>
+          <Button onClick={handleSubmit} disabled={isSubmitting}>
+            {isSubmitting && "Saving..."}
+            {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

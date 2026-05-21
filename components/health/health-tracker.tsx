@@ -8,7 +8,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { RootState } from "@/store/index";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useSelector } from "react-redux";
 import { HealthLogs } from "./health-logs";
 import { HealthOverview } from "./health-overview";
@@ -17,6 +18,7 @@ import { WorkoutsSection } from "./workouts-section";
 
 export function HealthTracker() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const isMobile = useIsMobile();
@@ -24,7 +26,12 @@ export function HealthTracker() {
     (state: RootState) => state.auth.currentEmail,
   );
 
-  const showAddButton = activeTab !== "medicines";
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab && ["overview", "logs", "workouts", "medicines"].includes(tab)) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
@@ -35,7 +42,7 @@ export function HealthTracker() {
             title="Health Tracker"
             description="Monitor your daily health metrics and workouts"
           />
-          {!isMobile && showAddButton && (
+          {!isMobile && (
             <Button
               onClick={() => router.push("/health/entry/add")}
               className="gap-2"
@@ -76,8 +83,8 @@ export function HealthTracker() {
         )}
       </div>
 
-      {/* FAB — mobile only, hidden on medicines tab */}
-      {isMobile && showAddButton && (
+      {/* FAB — mobile only */}
+      {isMobile && (
         <Button
           onClick={() => router.push("/health/entry/add")}
           size="icon"

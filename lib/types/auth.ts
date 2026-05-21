@@ -11,4 +11,5 @@ export interface AuthState {
   currentEmail: string | null;
   isAuthenticated: boolean;
   users: Record<string, UserProfile>;
+  loading: boolean;
 }

@@ -2,8 +2,10 @@
 
 import { useRouter, useParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
+import { useEffect } from "react";
 import { ReviewDialog } from "@/components/performance/review-dialog";
 import { updateReview } from "@/store/slices/performance";
+import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/lib/types/performance";
 import type { RootState } from "@/store/index";
 
@@ -11,6 +13,10 @@ export default function EditReviewModal() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
+
+  useEffect(() => {
+    dispatch(setLoading(false));
+  }, [dispatch]);
 
   const review = useSelector((state: RootState) =>
     state.performance.reviews.find((r) => r.id === id),

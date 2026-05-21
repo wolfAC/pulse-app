@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useSelector } from "react-redux";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { RootState } from "@/store";
 import { Searcher } from "fast-fuzzy";
 import {
-  Search,
-  X,
-  Target,
-  Heart,
-  DollarSign,
-  Star,
   ArrowRight,
+  DollarSign,
+  Heart,
+  Search,
+  Star,
+  Target,
+  X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 
 type Category = "Finance" | "Goals" | "Health" | "Performance";
 
@@ -63,6 +64,7 @@ interface GlobalSearchProps {
 }
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -83,6 +85,9 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const goals = useSelector((state: RootState) => state.goals.goals ?? []);
   const workouts = useSelector(
     (state: RootState) => state.health.workouts ?? [],
+  );
+  const medicines = useSelector(
+    (state: RootState) => state.health.medicines ?? [],
   );
   const reviews = useSelector(
     (state: RootState) => state.performance.reviews ?? [],
@@ -141,6 +146,16 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
+    medicines.forEach((m) =>
+      items.push({
+        id: `med-${m.id}`,
+        title: m.name,
+        subtitle: `${m.dose} ${m.unit} · ${m.frequency}`,
+        category: "Health",
+        badge: "Medicine",
+      }),
+    );
+
     workouts.forEach((w) =>
       items.push({
         id: `wkt-${w.id}`,
@@ -192,7 +207,27 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     return map;
   }, [results]);
 
-  // ── keyboard ──────────────────────────────────────────────────────────────
+  const [clickedId, setClickedId] = useState<string | null>(null);
+
+  const handleAction = (id: string, category: Category) => {
+    setClickedId(id);
+    if (category === "Finance") {
+      router.push(`/finance`);
+    } else if (category === "Goals") {
+      router.push(`/goals`);
+    } else if (category === "Health") {
+      const tab = id.startsWith("med-") ? "medicines" : "workouts";
+      router.push(`/health?tab=${tab}`);
+    } else if (category === "Performance") {
+      router.push(`/performance`);
+    }
+
+    // Close search after a short delay to allow the user to see the loading state
+    setTimeout(() => {
+      onClose();
+      setClickedId(null);
+    }, 400);
+  };
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
@@ -323,6 +358,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                         <div
                           key={item.id}
                           onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => handleAction(item.id, item.category)}
                           className={cn(
                             "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
                             isActive ? "bg-accent/10" : "hover:bg-muted/40",

@@ -42,7 +42,10 @@ export default function RootLayout({
     <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`}>
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            {children}
+            {/* <LoadingOverlay /> */}
+          </AuthProvider>
         </StoreProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>

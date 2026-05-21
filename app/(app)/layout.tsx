@@ -4,10 +4,18 @@ import { TopNavbar } from "@/components/dashboard/top-navbar";
 import { BottomNav } from "@/components/navigation/bottom-nav";
 import { GlobalSearch } from "@/components/search/global-search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
+import { setLoading } from "@/store/slices/app";
 import { useState } from "react";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const dispatch = useDispatch();
   const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    dispatch(setLoading(false));
+  }, [dispatch]);
 
   return (
     <>

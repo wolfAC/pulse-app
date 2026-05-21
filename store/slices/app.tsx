@@ -8,6 +8,7 @@ interface AppState {
   appLocked: boolean;
   currency: string;
   primaryColor: string;
+  loading: boolean;
 }
 
 const initialState: AppState = {
@@ -16,12 +17,17 @@ const initialState: AppState = {
   appLocked: false,
   currency: "INR",
   primaryColor: "oklch(0.65 0.2 250)", // default violet
+  loading: false,
 };
 
 const appSlice = createSlice({
   name: "app",
   initialState,
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     setTheme(state, action: PayloadAction<Theme>) {
       state.theme = action.payload;
     },
@@ -54,6 +60,7 @@ export const {
   setSidebarOpen,
   lockApp,
   unlockApp,
+  setLoading,
 } = appSlice.actions;
 
 export default appSlice.reducer;

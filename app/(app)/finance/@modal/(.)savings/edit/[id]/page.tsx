@@ -3,11 +3,18 @@
 import { SavingsGoalDialog } from "@/components/finance/saving-dialog";
 import type { RootState } from "@/store/index";
 import { useParams, useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { setLoading } from "@/store/slices/app";
 
 export default function EditSavingsGoalModal() {
   const router = useRouter();
+  const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
+
+  useEffect(() => {
+    dispatch(setLoading(false));
+  }, [dispatch]);
 
   const goal = useSelector((state: RootState) =>
     state.finance.savingsGoals.find((g) => g.id === id),

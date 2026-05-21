@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { RootState } from "@/store/index";
 import { deleteSavingsGoal, updateSavingsGoal } from "@/store/slices/finance";
+import { setLoading } from "@/store/slices/app";
 import { cn } from "@/lib/utils";
 import { Pencil, Plus, PiggyBank, Target, Trash2, Trophy } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -117,6 +118,7 @@ interface SavingsSectionProps {
 export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
   const dispatch = useDispatch();
   const router = useRouter();
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const allGoals = useSelector(
     (state: RootState) => state.finance.savingsGoals,
   );
@@ -206,9 +208,12 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
             <p className="text-muted-foreground mb-4">
               No savings goals yet. Create one to start saving.
             </p>
-            <Button onClick={() => router.push("/finance/savings/add")}>
+            <Button onClick={() => {
+              dispatch(setLoading(true));
+              router.push("/finance/savings/add");
+            }} disabled={isLoading}>
               <Plus className="mr-2 h-4 w-4" />
-              Create Goal
+              {isLoading ? "Opening..." : "Create Goal"}
             </Button>
           </CardContent>
         </Card>
@@ -266,11 +271,17 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-primary"
                         data-cy="savings-edit-button"
-                        onClick={() =>
-                          router.push(`/finance/savings/edit/${goal.id}`)
-                        }
+                        onClick={() => {
+                          dispatch(setLoading(true));
+                          router.push(`/finance/savings/edit/${goal.id}`);
+                        }}
+                        disabled={isLoading}
                       >
-                        <Pencil className="h-4 w-4" />
+                        {isLoading ? (
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        ) : (
+                          <Pencil className="h-4 w-4" />
+                        )}
                       </Button>
                       <Button
                         variant="ghost"

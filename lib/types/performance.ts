@@ -42,4 +42,5 @@ export const metricIcons: Record<keyof ReviewMetrics, string> = {
 
 export interface PerformanceState {
   reviews: Review[];
+  loading: boolean;
 }

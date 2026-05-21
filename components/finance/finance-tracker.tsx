@@ -8,15 +8,18 @@ import { RootState } from "@/store/index";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { ViewToggle } from "../ui/view-toggle";
 import BudgetAnalytics from "./finance-analytics";
 import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
+import { setLoading } from "@/store/slices/app";
 
 export function FinanceTracker() {
+  const dispatch = useDispatch();
+
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
@@ -24,11 +27,14 @@ export function FinanceTracker() {
 
   const router = useRouter();
 
+  const isLoading = useSelector((state: RootState) => state.app.loading);
+
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
 
   const handleAdd = () => {
+    dispatch(setLoading(true));
     if (activeTab === "overview") router.push("/finance/budget/add");
     else if (activeTab === "transactions")
       router.push("/finance/transaction/add");
@@ -52,9 +58,23 @@ export function FinanceTracker() {
             description="Manage your budgets, transactions and savings"
           />
           {!isMobile && (
-            <Button onClick={handleAdd} className="gap-2" data-cy="finance-add-button">
-              <Plus className="h-4 w-4" />
-              {addLabel}
+            <Button
+              onClick={handleAdd}
+              disabled={isLoading}
+              className="gap-2"
+              data-cy="finance-add-button"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="size-4" />
+                  {addLabel}
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -110,12 +130,17 @@ export function FinanceTracker() {
       {isMobile && (
         <Button
           onClick={handleAdd}
+          disabled={isLoading}
           size="icon"
           data-cy="finance-fab-button"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           aria-label="Create goal"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

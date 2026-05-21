@@ -8,6 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { Goal } from "@/lib/types/goal";
 import { RootState } from "@/store/index";
 import { deleteGoal } from "@/store/slices/goals";
+import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -19,6 +20,7 @@ type TabValue = "active" | "completed" | "all";
 export function GoalsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
@@ -37,6 +39,7 @@ export function GoalsTracker() {
   }, [goals, activeTab]);
 
   const handleEditGoal = (goal: Goal) => {
+    dispatch(setLoading(true));
     router.push(`/goals/goal/edit/${goal.id}`);
   };
 
@@ -55,12 +58,25 @@ export function GoalsTracker() {
           />
           {!isMobile && (
             <Button
-              onClick={() => router.push("/goals/goal/add")}
+              onClick={() => {
+                dispatch(setLoading(true));
+                router.push("/goals/goal/add");
+              }}
+              disabled={isLoading}
               className="gap-2"
               data-cy="goals-create-button"
             >
-              <Plus className="size-4" />
-              Create Goal
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="size-4" />
+                  Create Goal
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -93,12 +109,16 @@ export function GoalsTracker() {
           <Card>
             <CardContent className="py-12 text-center">
               <p className="text-muted-foreground mb-4">No goals found</p>
-              <Button
-                variant="link"
-                onClick={() => router.push("/goals/goal/add")}
-              >
-                Create your first goal
-              </Button>
+                <Button
+                  variant="link"
+                  onClick={() => {
+                    dispatch(setLoading(true));
+                    router.push("/goals/goal/add");
+                  }}
+                  disabled={isLoading}
+                >
+                  {isLoading ? "Opening..." : "Create your first goal"}
+                </Button>
             </CardContent>
           </Card>
         ) : (
@@ -124,13 +144,21 @@ export function GoalsTracker() {
       {/* FAB — mobile only */}
       {isMobile && (
         <Button
-          onClick={() => router.push("/goals/goal/add")}
+          onClick={() => {
+            dispatch(setLoading(true));
+            router.push("/goals/goal/add");
+          }}
+          disabled={isLoading}
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           data-cy="goals-fab-button"
           aria-label="Create goal"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

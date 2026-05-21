@@ -4,12 +4,17 @@ import { sampleGoals } from "@/lib/samples";
 
 const initialState: GoalsState = {
   goals: sampleGoals,
+  loading: false,
 };
 
 const goalsSlice = createSlice({
   name: "goals",
   initialState,
   reducers: {
+    setLoading: (state, action: PayloadAction<boolean>) => {
+      state.loading = action.payload;
+    },
+
     addGoal: (state, action: PayloadAction<Goal>) => {
       state.goals.unshift(action.payload);
     },
@@ -41,6 +46,6 @@ const goalsSlice = createSlice({
   },
 });
 
-export const { addGoal, updateGoal, deleteGoal, markHabitDone } =
+export const { addGoal, updateGoal, deleteGoal, markHabitDone, setLoading } =
   goalsSlice.actions;
 export default goalsSlice.reducer;
