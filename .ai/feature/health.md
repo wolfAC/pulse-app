@@ -33,7 +33,7 @@ Detailed logs of physical activity, supporting various types:
 ## User Flow & CRUD Operations
 - **Adding a Health Entry**:
     1. User clicks "Add Entry" in the `HealthTracker`.
-    2. User is navigated to the entry creation page.
+    2. User is navigated to the entry creation page (`/health/entry/add`).
     3. User selects a metric type (e.g., "Water") and enters the value.
     4. `addEntry` action is dispatched to the Redux store.
 - **Adding a Workout**:

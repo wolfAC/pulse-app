@@ -25,12 +25,12 @@ The **Overall Score** is a derived value calculated from these four metrics.
 ## User Flow & CRUD Operations
 - **Creating a Review**:
     1. User clicks "Add Review" in the `PerformanceTracker`.
-    2. User is navigated to the review creation page.
+    2. User is navigated to the review creation page (`/performance/review/add`).
     3. User enters scores, highlights, blockers, and notes.
     4. `addReview` action is dispatched to the Redux store.
 - **Editing a Review**:
     1. User clicks a `ReviewCard` or the edit icon.
-    2. User is navigated to the review edit page for that specific ID.
+    2. User is navigated to the review edit page for that specific ID (`/performance/review/edit/[id]`).
     3. User modifies the review details.
     4. `updateReview` action is dispatched to the Redux store.
 - **Deleting a Review**:

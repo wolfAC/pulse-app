@@ -15,7 +15,9 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { setLoading } from "@/store/slices/app";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 type Category = "Finance" | "Goals" | "Health" | "Performance";
 
@@ -65,6 +67,8 @@ interface GlobalSearchProps {
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -211,27 +215,43 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   const handleAction = (id: string, category: Category) => {
     setClickedId(id);
+    dispatch(setLoading(true));
+
+    const recordId = id.split("-")[1];
+    let targetPath = "";
+
     if (category === "Finance") {
-      router.push(`/finance`);
+      if (id.startsWith("tx-")) targetPath = `/finance/transaction/edit/${recordId}`;
+      else if (id.startsWith("bgt-")) targetPath = `/finance/budget/edit/${recordId}`;
+      else if (id.startsWith("sg-")) targetPath = `/finance/savings/edit/${recordId}`;
     } else if (category === "Goals") {
-      router.push(`/goals`);
+      if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
     } else if (category === "Health") {
-      const tab = id.startsWith("med-") ? "medicines" : "workouts";
-      router.push(`/health?tab=${tab}`);
+      targetPath = `/health/entry/add`;
     } else if (category === "Performance") {
-      router.push(`/performance`);
+      if (id.startsWith("rev-")) targetPath = `/performance/review/edit/${recordId}`;
     }
 
-    // Close search after a short delay to allow the user to see the loading state
-    setTimeout(() => {
-      onClose();
-      setClickedId(null);
-    }, 400);
+    if (targetPath) {
+      router.replace(targetPath);
+    } else {
+      const roots = { Finance: "/finance", Goals: "/goals", Health: "/health", Performance: "/performance" };
+      router.replace(roots[category]);
+    }
+
+    onClose();
+    setClickedId(null);
   };
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
+      if (e.key === "Enter") {
+        if (results.length > 0) {
+          const active = results[activeIndex];
+          handleAction(active.id, active.category);
+        }
+      }
       if (e.key === "ArrowDown")
         setActiveIndex((i) => Math.min(i + 1, results.length - 1));
       if (e.key === "ArrowUp") setActiveIndex((i) => Math.max(i - 1, 0));
@@ -259,12 +279,17 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
       {/* Panel — mirrors DialogContent: centered, rounded, shadow, border */}
       <div
-        className="fixed left-1/2 top-[10%] z-201 w-full -translate-x-1/2
-                   sm:max-w-lg md:max-w-xl
-                   flex flex-col overflow-hidden rounded-xl border border-border
-                   bg-popover shadow-xl"
-        style={{ maxHeight: "78dvh" }}
+        className={cn(
+          "fixed z-201 w-full flex flex-col overflow-hidden border border-border bg-popover shadow-xl",
+          isMobile
+            ? "bottom-0 left-0 right-0 rounded-t-2xl"
+            : "left-1/2 top-[10%] -translate-x-1/2 sm:max-w-lg md:max-w-xl rounded-xl"
+        )}
+        style={{ maxHeight: isMobile ? "85dvh" : "78dvh" }}
       >
+        {isMobile && (
+          <div className="w-10 h-1 bg-muted-foreground/30 mx-auto mt-2 mb-1 rounded-full" />
+        )}
         {/* ── DialogHeader equivalent — search input ────────────────────── */}
         <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
           <Search className="size-4 shrink-0 text-muted-foreground" />

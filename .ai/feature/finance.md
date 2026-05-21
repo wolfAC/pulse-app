@@ -35,15 +35,15 @@ Targeted funds for future purchases or emergencies.
 
 ## User Flow & CRUD Operations
 - **Managing Budgets**:
-    - **Add/Edit**: Users can create or modify budget limits for specific categories via modals/pages.
+    - **Add/Edit**: Users can create or modify budget limits for specific categories via modals or direct page routes (`/finance/budget/add`, `/finance/budget/edit/[id]`).
     - **Delete**: Budgets can be removed through the budget management interface.
 - **Tracking Transactions**:
-    - **Add**: Users can log a single transaction manually.
+    - **Add**: Users can log a single transaction manually via `/finance/transaction/add`.
     - **Bulk Import**: Users can upload multiple transactions using the `StatementImportDialog`.
-    - **Edit/Delete**: Individual transactions can be updated or removed from the ledger.
+    - **Edit/Delete**: Individual transactions can be updated or removed via `/finance/transaction/edit/[id]`.
 - **Savings Management**:
-    - **Create Goal**: Users set a target amount and title for a new savings goal.
-    - **Update Progress**: Users can update the current amount saved.
+    - **Create Goal**: Users set a target amount and title for a new savings goal via `/finance/savings/add`.
+    - **Update Progress**: Users can update the current amount saved via `/finance/savings/edit/[id]`.
     - **Delete**: Savings goals can be removed once achieved or abandoned.
 
 ## Technical Implementation

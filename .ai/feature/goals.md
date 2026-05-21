@@ -18,12 +18,12 @@ The Goals feature allows users to set, track, and manage their personal aspirati
 ## User Flow & CRUD Operations
 - **Creating a Goal**:
     1. User clicks "Create Goal" in the `GoalsTracker`.
-    2. `GoalDialog` opens in "Create" mode.
+    2. `GoalDialog` opens in "Create" mode (intercepted route or direct route `/goals/goal/add`).
     3. User fills in details and optionally adds milestones/tasks.
     4. `addGoal` action is dispatched to the Redux store.
 - **Editing a Goal**:
     1. User clicks a `GoalCard` or the edit icon.
-    2. `GoalDialog` opens in "Edit" mode, pre-populated with the goal's current data.
+    2. `GoalDialog` opens in "Edit" mode (intercepted route or direct route `/goals/goal/edit/[id]`), pre-populated with the goal's current data.
     3. User modifies details or updates progress (checking off tasks/milestones).
     4. `updateGoal` action is dispatched to the Redux store.
 - **Deleting a Goal**:

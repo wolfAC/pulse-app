@@ -5,6 +5,8 @@
 - Next.js App Router
 - route groups for dashboards
 - server-first architecture
+- Intercepting and Parallel routes (`@modal/(.)`) used for dialogs to maintain state while providing a direct URL
+- Full-page mirror routes for all modals to prevent 404s on direct access/search navigation
 
 ## State
 
