@@ -64,18 +64,24 @@ function SummaryStrip({
       label: "Saved",
       value: fmtCompact(totalSaved),
       color: "text-green-600",
+      bgColor: "bg-green-500/10",
+      iconColor: "text-green-500",
     },
     {
       icon: Target,
       label: "Target",
       value: fmtCompact(totalTarget),
       color: "text-foreground",
+      bgColor: "bg-blue-500/10",
+      iconColor: "text-blue-500",
     },
     {
       icon: Trophy,
       label: "Done",
       value: `${completed}/${total}`,
       color: "text-primary",
+      bgColor: "bg-primary/10",
+      iconColor: "text-primary",
     },
   ];
 
@@ -83,12 +89,14 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, color }) => (
+          {cells.map(({ icon: Icon, label, value, color, bgColor, iconColor }) => (
             <div
               key={label}
-              className="flex flex-col items-center justify-center gap-0.5 p-3 text-center"
+              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
             >
-              <Icon className="h-3.5 w-3.5 text-muted-foreground mb-0.5" />
+              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
+                <Icon className={cn("size-3.5", iconColor)} />
+              </div>
               <p className="text-[11px] text-muted-foreground leading-none">
                 {label}
               </p>
@@ -169,30 +177,47 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Saved</p>
-              <p className="text-2xl font-bold text-green-600">
-                {fmt(stats.totalSaved)}
-              </p>
-              <Progress
-                value={
-                  stats.totalTarget > 0
-                    ? (stats.totalSaved / stats.totalTarget) * 100
-                    : 0
-                }
-                className="mt-2 h-2"
-              />
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-green-500/10">
+                  <PiggyBank className="size-5 text-green-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Saved</p>
+              </div>
+              <div className="flex flex-col gap-2">
+                <p className="text-2xl font-bold text-green-600">
+                  {fmt(stats.totalSaved)}
+                </p>
+                <Progress
+                  value={
+                    stats.totalTarget > 0
+                      ? (stats.totalSaved / stats.totalTarget) * 100
+                      : 0
+                  }
+                  className="h-2"
+                />
+              </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Target</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10">
+                  <Target className="size-5 text-blue-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Target</p>
+              </div>
               <p className="text-2xl font-bold">{fmt(stats.totalTarget)}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Goals Completed</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10">
+                  <Trophy className="size-5 text-primary" />
+                </div>
+                <p className="text-sm text-muted-foreground">Goals Completed</p>
+              </div>
               <p className="text-2xl font-bold text-primary">
                 {stats.completed} / {stats.total}
               </p>
@@ -246,7 +271,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                     <div className="flex items-center gap-3">
                       <div
                         className={cn(
-                          "flex h-10 w-10 items-center justify-center rounded-full",
+                          "flex h-10 w-10 items-center justify-center rounded-xl",
                           isCompleted
                             ? "bg-green-100 text-green-600"
                             : "bg-primary/10 text-primary",

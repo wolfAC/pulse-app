@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -34,8 +35,16 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
+  Utensils,
+  Home,
+  Car,
+  Gamepad2,
+  ShoppingBag,
+  Stethoscope,
+  Zap,
+  Tag,
 } from "lucide-react";
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { TransactionType } from "@/lib/types/finance";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -63,6 +72,73 @@ const fmtDate = (d: number) =>
     year: "numeric",
   });
 
+function getCategoryIcon(category: string) {
+  const cat = category.toLowerCase();
+  if (
+    cat.includes("food") ||
+    cat.includes("dining") ||
+    cat.includes("groceries")
+  ) {
+    return {
+      icon: Utensils,
+      color: "text-orange-500",
+      bgColor: "bg-orange-500/10",
+    };
+  }
+  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
+    return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
+  }
+  if (
+    cat.includes("transport") ||
+    cat.includes("gas") ||
+    cat.includes("car") ||
+    cat.includes("travel")
+  ) {
+    return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
+  }
+  if (
+    cat.includes("entertainment") ||
+    cat.includes("game") ||
+    cat.includes("movie")
+  ) {
+    return {
+      icon: Gamepad2,
+      color: "text-pink-500",
+      bgColor: "bg-pink-500/10",
+    };
+  }
+  if (
+    cat.includes("shopping") ||
+    cat.includes("clothes") ||
+    cat.includes("amazon")
+  ) {
+    return {
+      icon: ShoppingBag,
+      color: "text-amber-500",
+      bgColor: "bg-amber-500/10",
+    };
+  }
+  if (
+    cat.includes("health") ||
+    cat.includes("medicine") ||
+    cat.includes("doctor")
+  ) {
+    return {
+      icon: Stethoscope,
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-500/10",
+    };
+  }
+  if (
+    cat.includes("utility") ||
+    cat.includes("electricity") ||
+    cat.includes("water")
+  ) {
+    return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
+  }
+  return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const getLocalMonth = (date: Date) =>
@@ -83,208 +159,7 @@ const MONTH_NAMES = [
   "December",
 ];
 
-// ─── Month Filter ─────────────────────────────────────────────────────────────
-
-interface MonthFilterProps {
-  selectedYear: number;
-  selectedMonth: number; // 0-indexed
-  availableMonths: { year: number; month: number }[];
-  onChange: (year: number, month: number) => void;
-  isMobile: boolean;
-}
-
-function MonthFilter({
-  selectedYear,
-  selectedMonth,
-  availableMonths,
-  onChange,
-  isMobile,
-}: MonthFilterProps) {
-  const availableYears = useMemo(
-    () =>
-      [...new Set(availableMonths.map((m) => m.year))].sort((a, b) => b - a),
-    [availableMonths],
-  );
-
-  const monthsForYear = useMemo(
-    () =>
-      availableMonths
-        .filter((m) => m.year === selectedYear)
-        .map((m) => m.month)
-        .sort((a, b) => a - b),
-    [availableMonths, selectedYear],
-  );
-
-  const sortedDesc = [...availableMonths].sort((a, b) =>
-    b.year !== a.year ? b.year - a.year : b.month - a.month,
-  );
-  const currentIndex = sortedDesc.findIndex(
-    (m) => m.year === selectedYear && m.month === selectedMonth,
-  );
-  const canGoPrev = currentIndex < sortedDesc.length - 1;
-  const canGoNext = currentIndex > 0;
-
-  const goToPrev = () => {
-    if (canGoPrev) {
-      const { year, month } = sortedDesc[currentIndex + 1];
-      onChange(year, month);
-    }
-  };
-  const goToNext = () => {
-    if (canGoNext) {
-      const { year, month } = sortedDesc[currentIndex - 1];
-      onChange(year, month);
-    }
-  };
-
-  const now = new Date();
-  const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
-
-  if (isMobile) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8 shrink-0"
-          onClick={goToPrev}
-          disabled={!canGoPrev}
-          aria-label="Previous month"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-
-        <Select
-          value={`${selectedYear}-${selectedMonth}`}
-          onValueChange={(val) => {
-            const [y, m] = val.split("-").map(Number);
-            onChange(y, m);
-          }}
-        >
-          <SelectTrigger className="h-8 flex-1 text-sm font-medium min-w-0">
-            <SelectValue>
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                {MONTH_NAMES[selectedMonth].slice(0, 3)} {selectedYear}
-              </span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sortedDesc.map(({ year, month }) => {
-              const isCurr =
-                year === now.getFullYear() && month === now.getMonth();
-              return (
-                <SelectItem key={`${year}-${month}`} value={`${year}-${month}`}>
-                  {MONTH_NAMES[month]} {year}
-                  {isCurr && (
-                    <span className="ml-1.5 text-[10px] text-muted-foreground">
-                      (current)
-                    </span>
-                  )}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8 shrink-0"
-          onClick={goToNext}
-          disabled={!canGoNext}
-          aria-label="Next month"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    );
-  }
-
-  // Desktop: year dropdown + month pills + arrows
-  return (
-    <div className="flex items-center gap-2 flex-wrap">
-      <CalendarDays className="h-4 w-4 text-muted-foreground shrink-0" />
-      <Select
-        value={String(selectedYear)}
-        onValueChange={(val) => {
-          const yr = Number(val);
-          const latest = availableMonths
-            .filter((m) => m.year === yr)
-            .sort((a, b) => b.month - a.month)[0];
-          if (latest) onChange(latest.year, latest.month);
-        }}
-      >
-        <SelectTrigger className="h-8 w-24 text-sm font-semibold">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {availableYears.map((yr) => (
-            <SelectItem key={yr} value={String(yr)}>
-              {yr}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <div className="h-5 w-px bg-border" />
-
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        onClick={goToPrev}
-        disabled={!canGoPrev}
-        aria-label="Previous month"
-      >
-        <ChevronLeft className="h-3.5 w-3.5" />
-      </Button>
-
-      <div className="flex items-center gap-1 flex-wrap">
-        {monthsForYear.map((m) => {
-          const isSelected = m === selectedMonth;
-          return (
-            <button
-              key={m}
-              onClick={() => onChange(selectedYear, m)}
-              className={cn(
-                "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
-                isSelected
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              {MONTH_NAMES[m].slice(0, 3)}
-            </button>
-          );
-        })}
-      </div>
-
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        onClick={goToNext}
-        disabled={!canGoNext}
-        aria-label="Next month"
-      >
-        <ChevronRight className="h-3.5 w-3.5" />
-      </Button>
-
-      {!isCurrentMonth && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2.5 text-xs text-muted-foreground"
-          onClick={() => onChange(now.getFullYear(), now.getMonth())}
-        >
-          Today
-        </Button>
-      )}
-    </div>
-  );
-}
+// ─── Props ────────────────────────────────────────────────────────────────────
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
@@ -303,18 +178,24 @@ function SummaryStrip({
       label: "Income",
       value: fmtCompact(income),
       color: "text-green-600",
+      bgColor: "bg-green-500/10",
+      iconColor: "text-green-500",
     },
     {
       icon: TrendingDown,
       label: "Expenses",
       value: fmtCompact(expenses),
       color: "text-destructive",
+      bgColor: "bg-orange-500/10",
+      iconColor: "text-orange-500",
     },
     {
       icon: Wallet,
       label: "Net",
       value: (net >= 0 ? "+" : "−") + fmtCompact(Math.abs(net)),
       color: net >= 0 ? "text-green-600" : "text-destructive",
+      bgColor: net >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
+      iconColor: net >= 0 ? "text-emerald-500" : "text-destructive",
     },
   ];
 
@@ -322,20 +203,29 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, color }) => (
-            <div
-              key={label}
-              className="flex flex-col items-center justify-center gap-0.5 p-3 text-center"
-            >
-              <Icon className="h-3.5 w-3.5 text-muted-foreground mb-0.5" />
-              <p className="text-[11px] text-muted-foreground leading-none">
-                {label}
-              </p>
-              <p className={cn("text-base font-bold leading-tight", color)}>
-                {value}
-              </p>
-            </div>
-          ))}
+          {cells.map(
+            ({ icon: Icon, label, value, color, bgColor, iconColor }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
+              </div>
+            ),
+          )}
         </div>
       </CardContent>
     </Card>
@@ -374,30 +264,6 @@ export function TransactionsSection({
     [allTransactions, userEmail],
   );
 
-  // ── Available months from transactions ─────────────────────────────────────
-  const availableMonths = useMemo(() => {
-    const seen = new Set<string>();
-    const result: { year: number; month: number }[] = [];
-
-    // Always include current month
-    const now = new Date();
-    seen.add(`${now.getFullYear()}-${now.getMonth()}`);
-    result.push({ year: now.getFullYear(), month: now.getMonth() });
-
-    userTx.forEach((tx) => {
-      const d = new Date(tx.createdAt);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        result.push({ year: d.getFullYear(), month: d.getMonth() });
-      }
-    });
-
-    return result.sort((a, b) =>
-      b.year !== a.year ? b.year - a.year : b.month - a.month,
-    );
-  }, [userTx]);
-
   // ── Month filter state ─────────────────────────────────────────────────────
   const [selectedYear, setSelectedYear] = useState(() =>
     new Date().getFullYear(),
@@ -406,16 +272,9 @@ export function TransactionsSection({
     new Date().getMonth(),
   );
 
-  const handleMonthChange = useCallback((year: number, month: number) => {
-    setSelectedYear(year);
-    setSelectedMonth(month);
-  }, []);
-
   const selectedMonthKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
   const now = new Date();
-  const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
   // ── Filtering ──────────────────────────────────────────────────────────────
   const allCategories = useMemo(() => {
@@ -452,40 +311,8 @@ export function TransactionsSection({
 
   return (
     <div className="space-y-4">
-      {/* ── Month Filter Bar ──────────────────────────────────────────────── */}
-      <div className="space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight sm:text-lg truncate">
-              {filterLabel}
-            </h2>
-          </div>
-
-          {/* Mobile: inline with heading */}
-          {isMobile && (
-            <div className="flex-1 max-w-55">
-              <MonthFilter
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
-                availableMonths={availableMonths}
-                onChange={handleMonthChange}
-                isMobile={true}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Desktop filter row */}
-        {!isMobile && (
-          <MonthFilter
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            availableMonths={availableMonths}
-            onChange={handleMonthChange}
-            isMobile={false}
-          />
-        )}
-      </div>
+      {/* ── Section Heading ───────────────────────────────────────────────── */}
+      <div className="space-y-1"></div>
 
       {/* ── Summary ───────────────────────────────────────────────────────── */}
       {isMobile ? (
@@ -493,24 +320,49 @@ export function TransactionsSection({
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Income</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-green-500/10">
+                  <TrendingUp className="size-5 text-green-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Income</p>
+              </div>
               <p className="text-2xl font-bold text-green-600">
                 +{fmt(totals.income)}
               </p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Expenses</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10">
+                  <TrendingDown className="size-5 text-orange-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Expenses</p>
+              </div>
               <p className="text-2xl font-bold text-destructive">
                 -{fmt(totals.expenses)}
               </p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Net Balance</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-xl",
+                    totals.net >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
+                  )}
+                >
+                  <Wallet
+                    className={cn(
+                      "size-5",
+                      totals.net >= 0 ? "text-emerald-500" : "text-destructive",
+                    )}
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Net Balance</p>
+              </div>
               <p
                 className={cn(
                   "text-2xl font-bold",
@@ -530,7 +382,7 @@ export function TransactionsSection({
         <CardHeader>
           <CardTitle>Filter Transactions</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -575,6 +427,40 @@ export function TransactionsSection({
               </SelectContent>
             </Select>
           </div>
+          <div className="pt-4 border-t">
+            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+              <Select
+                value={String(selectedYear)}
+                onValueChange={(val) => setSelectedYear(Number(val))}
+              >
+                <SelectTrigger className="w-24 h-8 text-xs">
+                  <SelectValue placeholder="Year" />
+                </SelectTrigger>
+                <SelectContent>
+                  {Array.from({ length: 5 }, (_, i) => {
+                    const year = new Date().getFullYear() - i;
+                    return <SelectItem key={year} value={String(year)}>{year}</SelectItem>;
+                  })}
+                </SelectContent>
+              </Select>
+              <Select
+                value={String(selectedMonth)}
+                onValueChange={(val) => setSelectedMonth(Number(val))}
+              >
+                <SelectTrigger className="w-32 h-8 text-xs">
+                  <SelectValue placeholder="Month" />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTH_NAMES.map((month, i) => (
+                    <SelectItem key={month} value={String(i)}>{month}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Badge variant="secondary" className="text-xs shrink-0">
+                {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
+              </Badge>
+            </div>
+          </div>
         </CardContent>
       </Card>
 
@@ -617,16 +503,16 @@ export function TransactionsSection({
                 >
                   <div
                     className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
                       tx.type === "income"
                         ? "bg-green-100 text-green-600"
                         : "bg-destructive/10 text-destructive",
                     )}
                   >
                     {tx.type === "income" ? (
-                      <ArrowUpRight className="h-4 w-4" />
+                      <TrendingUp className="h-4 w-4" />
                     ) : (
-                      <ArrowDownRight className="h-4 w-4" />
+                      <TrendingDown className="h-4 w-4" />
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

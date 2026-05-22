@@ -11,15 +11,23 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { RootState } from "@/store/index";
-import { deleteBudget, setLoading } from "@/store/slices/finance";
+import { deleteBudget } from "@/store/slices/finance";
 import { cn } from "@/lib/utils";
 import {
   AlertTriangle,
   Pencil,
   Trash2,
-  TrendingDown,
-  TrendingUp,
   Wallet,
+  CreditCard,
+  PiggyBank,
+  Utensils,
+  Home,
+  Car,
+  Gamepad2,
+  ShoppingBag,
+  Stethoscope,
+  Zap,
+  Tag,
 } from "lucide-react";
 import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -41,6 +49,32 @@ const fmtCompact = (n: number) => {
   if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
   return `₹${n}`;
 };
+
+function getCategoryIcon(category: string) {
+  const cat = category.toLowerCase();
+  if (cat.includes("food") || cat.includes("dining") || cat.includes("groceries")) {
+    return { icon: Utensils, color: "text-orange-500", bgColor: "bg-orange-500/10" };
+  }
+  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
+    return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
+  }
+  if (cat.includes("transport") || cat.includes("gas") || cat.includes("car") || cat.includes("travel")) {
+    return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
+  }
+  if (cat.includes("entertainment") || cat.includes("game") || cat.includes("movie")) {
+    return { icon: Gamepad2, color: "text-pink-500", bgColor: "bg-pink-500/10" };
+  }
+  if (cat.includes("shopping") || cat.includes("clothes") || cat.includes("amazon")) {
+    return { icon: ShoppingBag, color: "text-amber-500", bgColor: "bg-amber-500/10" };
+  }
+  if (cat.includes("health") || cat.includes("medicine") || cat.includes("doctor")) {
+    return { icon: Stethoscope, color: "text-emerald-500", bgColor: "bg-emerald-500/10" };
+  }
+  if (cat.includes("utility") || cat.includes("electricity") || cat.includes("water")) {
+    return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
+  }
+  return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -71,20 +105,26 @@ function SummaryStrip({
       value: fmtCompact(totalBudget),
       sub: "this month",
       color: "text-foreground",
+      bgColor: "bg-blue-500/10",
+      iconColor: "text-blue-500",
     },
     {
-      icon: TrendingDown,
+      icon: CreditCard,
       label: "Spent",
       value: fmtCompact(totalSpent),
       sub: `${pct.toFixed(0)}% used`,
       color: pct >= 100 ? "text-destructive" : "text-foreground",
+      bgColor: "bg-orange-500/10",
+      iconColor: "text-orange-500",
     },
     {
-      icon: TrendingUp,
+      icon: PiggyBank,
       label: remaining >= 0 ? "Left" : "Over",
       value: fmtCompact(Math.abs(remaining)),
       sub: overBudgetCount > 0 ? `${overBudgetCount} over limit` : "on track",
       color: remaining >= 0 ? "text-green-600" : "text-destructive",
+      bgColor: remaining >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
+      iconColor: remaining >= 0 ? "text-emerald-500" : "text-destructive",
     },
   ];
 
@@ -92,12 +132,14 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, sub, color }) => (
+          {cells.map(({ icon: Icon, label, value, sub, color, bgColor, iconColor }) => (
             <div
               key={label}
-              className="flex flex-col items-center justify-center gap-0.5 p-3 text-center"
+              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
             >
-              <Icon className="h-3.5 w-3.5 text-muted-foreground mb-0.5" />
+              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
+                <Icon className={cn("size-3.5", iconColor)} />
+              </div>
               <p className="text-[11px] text-muted-foreground leading-none">
                 {label}
               </p>
@@ -326,28 +368,45 @@ export function BudgetsOverview({
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Budget</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10">
+                  <Wallet className="size-5 text-blue-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Budget</p>
+              </div>
               <p className="text-2xl font-bold">{fmt(stats.totalBudget)}</p>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Total Spent</p>
-              <p className="text-2xl font-bold">{fmt(stats.totalSpent)}</p>
-              <Progress
-                value={
-                  stats.totalBudget > 0
-                    ? (stats.totalSpent / stats.totalBudget) * 100
-                    : 0
-                }
-                className="mt-2 h-2"
-              />
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10">
+                  <CreditCard className="size-5 text-orange-500" />
+                </div>
+                <p className="text-sm text-muted-foreground">Total Spent</p>
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{fmt(stats.totalSpent)}</p>
+                <Progress
+                  value={
+                    stats.totalBudget > 0
+                      ? (stats.totalSpent / stats.totalBudget) * 100
+                      : 0
+                  }
+                  className="mt-2 h-2"
+                />
+              </div>
             </CardContent>
           </Card>
           <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">Remaining</p>
+            <CardContent className="pt-6 flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <div className={cn("flex size-10 items-center justify-center rounded-xl", stats.totalBudget - stats.totalSpent >= 0 ? "bg-emerald-500/10" : "bg-destructive/10")}>
+                  <PiggyBank className={cn("size-5", stats.totalBudget - stats.totalSpent >= 0 ? "text-emerald-500" : "text-destructive")} />
+                </div>
+                <p className="text-sm text-muted-foreground">Remaining</p>
+              </div>
               <p
                 className={cn(
                   "text-2xl font-bold",
@@ -400,7 +459,17 @@ export function BudgetsOverview({
               >
                 <CardHeader className="pb-2">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-lg">{b.category}</CardTitle>
+                    <div className="flex items-center gap-3">
+                      {(() => {
+                        const { icon: Icon, color, bgColor } = getCategoryIcon(b.category);
+                        return (
+                          <div className={cn("flex size-9 items-center justify-center rounded-xl", bgColor)}>
+                            <Icon className={cn("size-5", color)} />
+                          </div>
+                        );
+                      })()}
+                      <CardTitle className="text-lg">{b.category}</CardTitle>
+                    </div>
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
