@@ -1,4 +1,4 @@
-import { sampleUser } from "@/lib/samples";
+import { sampleUser } from "@/lib/constants/samples";
 import { AuthState, UserProfile } from "@/lib/types/auth";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 

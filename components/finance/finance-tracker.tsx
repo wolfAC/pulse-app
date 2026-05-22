@@ -3,12 +3,10 @@
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { RootState } from "@/store/index";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { ViewToggle } from "../ui/view-toggle";
 import BudgetAnalytics from "./finance-analytics";
 import { BudgetsOverview } from "./finance-overview";
@@ -16,22 +14,17 @@ import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
 import { setLoading } from "@/store/slices/app";
+import { useAppContext } from "@/contexts/app-context";
 
 export function FinanceTracker() {
   const dispatch = useDispatch();
+  const { isMobile, currentEmail, isLoading } = useAppContext();
 
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
-  const isMobile = useIsMobile();
 
   const router = useRouter();
-
-  const isLoading = useSelector((state: RootState) => state.app.loading);
-
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
 
   const handleAdd = () => {
     dispatch(setLoading(true));
@@ -57,7 +50,7 @@ export function FinanceTracker() {
             title="Finance"
             description="Manage your budgets, transactions and savings"
           />
-          {!isMobile && (
+          {isMobile === false && (
             <Button
               onClick={handleAdd}
               disabled={isLoading}
@@ -93,7 +86,7 @@ export function FinanceTracker() {
             ]}
           />
 
-          {!isMobile && (
+          {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
@@ -127,7 +120,7 @@ export function FinanceTracker() {
       />
 
       {/* FAB — mobile only */}
-      {isMobile && (
+      {isMobile === true && (
         <Button
           onClick={handleAdd}
           disabled={isLoading}

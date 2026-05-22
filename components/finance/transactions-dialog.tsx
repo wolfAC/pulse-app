@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -150,8 +151,8 @@ export function TransactionDialog({
         else onOpenChange(true);
       }}
     >
-      <DialogContent className="sm:max-w-106.25">
-        <DialogHeader>
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Transaction" : "Add Transaction"}
           </DialogTitle>
@@ -162,7 +163,7 @@ export function TransactionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 mt-2">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           {/* Type toggle */}
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -257,7 +258,7 @@ export function TransactionDialog({
           </div>
         </div>
 
-        <DialogFooter className="mt-4">
+        <DialogFooter className="px-6 py-4 shrink-0 border-t">
           <Button variant="outline" onClick={reset}>
             Cancel
           </Button>
@@ -268,7 +269,7 @@ export function TransactionDialog({
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

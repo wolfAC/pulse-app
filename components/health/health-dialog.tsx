@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,10 +20,19 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import type { HealthMetricType, WorkoutType, Medicine } from "@/lib/types/health";
+import type {
+  HealthMetricType,
+  WorkoutType,
+  Medicine,
+} from "@/lib/types/health";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
-import { addEntry, addWorkout, addMedicine, updateMedicine } from "@/store/slices/health";
+import {
+  addEntry,
+  addWorkout,
+  addMedicine,
+  updateMedicine,
+} from "@/store/slices/health";
 import {
   Bike,
   Droplets,
@@ -124,7 +133,11 @@ const tabs = [
 
 type HealthTab = "metric" | "workout" | "medicine";
 
-export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogProps) {
+export function HealthDialog({
+  open,
+  onOpenChange,
+  medicineId,
+}: AddEntryDialogProps) {
   const dispatch = useDispatch();
 
   const currentEmail = useSelector(
@@ -132,7 +145,9 @@ export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogP
   );
 
   const existingMedicine = useSelector((state: RootState) =>
-    medicineId ? state.health.medicines.find((m) => m.id === medicineId) : undefined,
+    medicineId
+      ? state.health.medicines.find((m) => m.id === medicineId)
+      : undefined,
   );
 
   const isEdit = !!medicineId && !!existingMedicine;
@@ -264,8 +279,8 @@ export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg sm:max-w-125">
-        <DialogHeader>
+      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEdit ? "Edit Medicine" : "Add Health Entry"}
           </DialogTitle>
@@ -275,77 +290,17 @@ export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogP
               : "Track your health metrics or log a workout session."}
           </DialogDescription>
         </DialogHeader>
+        <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
+          <NavTabs
+            value={tab}
+            onValueChange={setTab}
+            tabs={tabs}
+            fullWidthOnMobile
+          />
 
-        <NavTabs
-          value={tab}
-          onValueChange={setTab}
-          tabs={tabs}
-          fullWidthOnMobile
-        />
-
-        {tab === "metric" && (
-          <div className="space-y-4 mt-4">
-            <FieldGroup className="gap-4">
-              <Field>
-                <FieldLabel>Date</FieldLabel>
-                <Input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Metric Type</FieldLabel>
-                <div className="grid grid-cols-3 gap-2">
-                  {metricTypes.map((metric) => {
-                    const Icon = metric.icon;
-                    return (
-                      <Button
-                        key={metric.type}
-                        type="button"
-                        variant={
-                          selectedMetric === metric.type ? "default" : "outline"
-                        }
-                        className={cn(
-                          "h-auto py-3 flex flex-col gap-1",
-                          selectedMetric === metric.type &&
-                            "ring-2 ring-primary",
-                        )}
-                        onClick={() => setSelectedMetric(metric.type)}
-                      >
-                        <Icon className="size-5" />
-                        <span className="text-xs">{metric.label}</span>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </Field>
-              <Field>
-                <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
-                <Input
-                  type="number"
-                  placeholder={selectedMetricConfig?.placeholder}
-                  value={form.value}
-                  onChange={set("value")}
-                />
-              </Field>
-              <Field>
-                <FieldLabel>Notes (optional)</FieldLabel>
-                <Textarea
-                  placeholder="Add any notes..."
-                  value={form.notes}
-                  onChange={set("notes")}
-                  rows={2}
-                />
-              </Field>
-            </FieldGroup>
-          </div>
-        )}
-
-        {tab === "workout" && (
-          <div className="space-y-4 mt-4">
-            <FieldGroup className="gap-4">
-              <div className="grid grid-cols-2 gap-4">
+          {tab === "metric" && (
+            <div className="space-y-4 mt-4">
+              <FieldGroup className="gap-4">
                 <Field>
                   <FieldLabel>Date</FieldLabel>
                   <Input
@@ -355,146 +310,226 @@ export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogP
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>Workout Type</FieldLabel>
+                  <FieldLabel>Metric Type</FieldLabel>
+                  <div className="grid grid-cols-3 gap-2">
+                    {metricTypes.map((metric) => {
+                      const Icon = metric.icon;
+                      return (
+                        <Button
+                          key={metric.type}
+                          type="button"
+                          variant={
+                            selectedMetric === metric.type
+                              ? "default"
+                              : "outline"
+                          }
+                          className={cn(
+                            "h-auto py-3 flex flex-col gap-1",
+                            selectedMetric === metric.type &&
+                              "ring-2 ring-primary",
+                          )}
+                          onClick={() => setSelectedMetric(metric.type)}
+                        >
+                          <Icon className="size-5" />
+                          <span className="text-xs">{metric.label}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </Field>
+                <Field>
+                  <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
+                  <Input
+                    type="number"
+                    placeholder={selectedMetricConfig?.placeholder}
+                    value={form.value}
+                    onChange={set("value")}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <Textarea
+                    placeholder="Add any notes..."
+                    value={form.notes}
+                    onChange={set("notes")}
+                    rows={2}
+                  />
+                </Field>
+              </FieldGroup>
+            </div>
+          )}
+
+          {tab === "workout" && (
+            <div className="space-y-4 mt-4">
+              <FieldGroup className="gap-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel>Date</FieldLabel>
+                    <Input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Workout Type</FieldLabel>
+                    <Select
+                      value={selectedWorkout}
+                      onValueChange={(v) =>
+                        setSelectedWorkout(v as WorkoutType)
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {workoutTypes.map((type) => (
+                          <SelectItem key={type.type} value={type.type}>
+                            <div className="flex items-center gap-2">
+                              <type.icon className="size-4" />
+                              {type.label}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+                <Field>
+                  <FieldLabel>Workout Name</FieldLabel>
+                  <Input
+                    placeholder="e.g. Morning Run"
+                    value={form.workoutName}
+                    onChange={set("workoutName")}
+                  />
+                </Field>
+                <div className="grid grid-cols-3 gap-4">
+                  <Field>
+                    <FieldLabel>Duration (min)</FieldLabel>
+                    <Input
+                      type="number"
+                      placeholder="45"
+                      value={form.duration}
+                      onChange={set("duration")}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Calories</FieldLabel>
+                    <Input
+                      type="number"
+                      placeholder="300"
+                      value={form.calories}
+                      onChange={set("calories")}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Distance (km)</FieldLabel>
+                    <Input
+                      type="number"
+                      placeholder="5.0"
+                      value={form.distance}
+                      onChange={set("distance")}
+                    />
+                  </Field>
+                </div>
+                <Field>
+                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <Textarea
+                    placeholder="How was your workout?"
+                    value={form.notes}
+                    onChange={set("notes")}
+                    rows={2}
+                  />
+                </Field>
+              </FieldGroup>
+            </div>
+          )}
+
+          {tab === "medicine" && (
+            <div className="space-y-4 mt-4">
+              <FieldGroup className="gap-4">
+                <Field>
+                  <FieldLabel>Name</FieldLabel>
+                  <Input
+                    placeholder="e.g. Vitamin D"
+                    value={medForm.name}
+                    onChange={(e) =>
+                      setMedForm((f) => ({ ...f, name: e.target.value }))
+                    }
+                  />
+                </Field>
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel>Dose</FieldLabel>
+                    <Input
+                      placeholder="e.g. 500"
+                      value={medForm.dose}
+                      onChange={(e) =>
+                        setMedForm((f) => ({ ...f, dose: e.target.value }))
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Unit</FieldLabel>
+                    <Select
+                      value={medForm.unit}
+                      onValueChange={(v) =>
+                        setMedForm((f) => ({ ...f, unit: v }))
+                      }
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {UNITS.map((u) => (
+                          <SelectItem key={u} value={u}>
+                            {u}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+                <Field>
+                  <FieldLabel>Frequency</FieldLabel>
                   <Select
-                    value={selectedWorkout}
-                    onValueChange={(v) => setSelectedWorkout(v as WorkoutType)}
+                    value={medForm.frequency}
+                    onValueChange={(v) =>
+                      setMedForm((f) => ({
+                        ...f,
+                        frequency: v as Medicine["frequency"],
+                      }))
+                    }
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {workoutTypes.map((type) => (
-                        <SelectItem key={type.type} value={type.type}>
-                          <div className="flex items-center gap-2">
-                            <type.icon className="size-4" />
-                            {type.label}
-                          </div>
+                      {FREQUENCIES.map((f) => (
+                        <SelectItem key={f.value} value={f.value}>
+                          {f.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </Field>
-              </div>
-              <Field>
-                <FieldLabel>Workout Name</FieldLabel>
-                <Input
-                  placeholder="e.g. Morning Run"
-                  value={form.workoutName}
-                  onChange={set("workoutName")}
-                />
-              </Field>
-              <div className="grid grid-cols-3 gap-4">
                 <Field>
-                  <FieldLabel>Duration (min)</FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="45"
-                    value={form.duration}
-                    onChange={set("duration")}
+                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <Textarea
+                    placeholder="e.g. Take after food"
+                    value={medForm.notes}
+                    onChange={(e) =>
+                      setMedForm((f) => ({ ...f, notes: e.target.value }))
+                    }
+                    rows={2}
                   />
                 </Field>
-                <Field>
-                  <FieldLabel>Calories</FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="300"
-                    value={form.calories}
-                    onChange={set("calories")}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Distance (km)</FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder="5.0"
-                    value={form.distance}
-                    onChange={set("distance")}
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Notes (optional)</FieldLabel>
-                <Textarea
-                  placeholder="How was your workout?"
-                  value={form.notes}
-                  onChange={set("notes")}
-                  rows={2}
-                />
-              </Field>
-            </FieldGroup>
-          </div>
-        )}
+              </FieldGroup>
+            </div>
+          )}
+        </div>
 
-        {tab === "medicine" && (
-          <div className="space-y-4 mt-4">
-            <FieldGroup className="gap-4">
-              <Field>
-                <FieldLabel>Name</FieldLabel>
-                <Input
-                  placeholder="e.g. Vitamin D"
-                  value={medForm.name}
-                  onChange={(e) => setMedForm((f) => ({ ...f, name: e.target.value }))}
-                />
-              </Field>
-              <div className="grid grid-cols-2 gap-4">
-                <Field>
-                  <FieldLabel>Dose</FieldLabel>
-                  <Input
-                    placeholder="e.g. 500"
-                    value={medForm.dose}
-                    onChange={(e) => setMedForm((f) => ({ ...f, dose: e.target.value }))}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Unit</FieldLabel>
-                  <Select
-                    value={medForm.unit}
-                    onValueChange={(v) => setMedForm((f) => ({ ...f, unit: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {UNITS.map((u) => (
-                        <SelectItem key={u} value={u}>{u}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>Frequency</FieldLabel>
-                <Select
-                  value={medForm.frequency}
-                  onValueChange={(v) => setMedForm((f) => ({ ...f, frequency: v as Medicine["frequency"] }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {FREQUENCIES.map((f) => (
-                      <SelectItem key={f.value} value={f.value}>
-                        {f.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field>
-                <FieldLabel>Notes (optional)</FieldLabel>
-                <Textarea
-                  placeholder="e.g. Take after food"
-                  value={medForm.notes}
-                  onChange={(e) => setMedForm((f) => ({ ...f, notes: e.target.value }))}
-                  rows={2}
-                />
-              </Field>
-            </FieldGroup>
-          </div>
-        )}
-
-        <DialogFooter>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t">
           <Button
             variant="outline"
             onClick={() => {
@@ -510,7 +545,7 @@ export function HealthDialog({ open, onOpenChange, medicineId }: AddEntryDialogP
             {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

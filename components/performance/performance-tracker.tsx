@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Review, ReviewPeriod } from "@/lib/types/performance";
 import { RootState } from "@/store";
 import { deleteReview } from "@/store/slices/performance";
@@ -15,18 +14,14 @@ import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { ReviewCard } from "./review-card";
+import { useAppContext } from "@/contexts/app-context";
 
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const isMobile = useIsMobile();
-  const isLoading = useSelector((state: RootState) => state.app.loading);
-
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { isMobile, currentEmail, isLoading } = useAppContext();
   const allReviews = useSelector(
     (state: RootState) => state.performance.reviews ?? [],
   );
@@ -66,7 +61,7 @@ export function PerformanceTracker() {
             title="Performance Reviews"
             description="Track and reflect on your work performance"
           />
-          {!isMobile && (
+          {isMobile === false && (
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
@@ -113,7 +108,7 @@ export function PerformanceTracker() {
             ]}
           />
 
-          {!isMobile && (
+          {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
@@ -157,7 +152,7 @@ export function PerformanceTracker() {
         )}
       </div>
       {/* FAB — mobile only */}
-      {isMobile && (
+      {isMobile === true && (
         <Button
           onClick={() => {
             dispatch(setLoading(true));

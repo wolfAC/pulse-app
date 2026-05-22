@@ -9,7 +9,7 @@ import {
   sampleTransactions,
   sampleBudgets,
   sampleSavingsGoals,
-} from "@/lib/samples";
+} from "@/lib/constants/samples";
 
 const initialState: BudgetsState = {
   transactions: sampleTransactions,

@@ -4,27 +4,24 @@ import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { RootState } from "@/store/index";
+import { useAppContext } from "@/contexts/app-context";
+import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { HealthLogs } from "./health-logs";
 import { HealthOverview } from "./health-overview";
 import { MedicinesSection } from "./medicines-section";
 import { WorkoutsSection } from "./workouts-section";
 
 export function HealthTracker() {
+  const dispatch = useDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isMobile, currentEmail, isLoading } = useAppContext();
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const isMobile = useIsMobile();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
 
   useEffect(() => {
     const tab = searchParams.get("tab");
@@ -42,7 +39,7 @@ export function HealthTracker() {
             title="Health Tracker"
             description="Monitor your daily health metrics and workouts"
           />
-          {!isMobile && (
+          {isMobile === false && (
             <Button
               onClick={() => router.push("/health/entry/add")}
               className="gap-2"
@@ -63,7 +60,7 @@ export function HealthTracker() {
               { value: "medicines", label: "Medicines" },
             ]}
           />
-          {!isMobile && activeTab !== "medicines" && (
+          {isMobile === false && activeTab !== "medicines" && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
@@ -84,14 +81,22 @@ export function HealthTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile && (
+      {isMobile === true && (
         <Button
-          onClick={() => router.push("/health/entry/add")}
+          onClick={() => {
+            dispatch(setLoading(true));
+            router.push("/health/entry/add");
+          }}
+          disabled={isLoading}
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           aria-label="Add health entry"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

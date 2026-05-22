@@ -37,7 +37,8 @@ import {
 } from "lucide-react";
 import { Review, periodLabels, metricLabels } from "@/lib/types/performance";
 import { RadialScore } from "./radial-score";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/formatters";
 
 interface ReviewCardProps {
   review: Review;

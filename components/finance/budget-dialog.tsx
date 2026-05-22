@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -153,8 +153,8 @@ function BudgetDialogInner({
         else onOpenChange(true);
       }}
     >
-      <DialogContent className="sm:max-w-106.25">
-        <DialogHeader>
+      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Budget" : "Create Budget"}
           </DialogTitle>
@@ -162,62 +162,63 @@ function BudgetDialogInner({
             Set a monthly spending limit for a category to stay on track.
           </DialogDescription>
         </DialogHeader>
+        <div className="flex-1 overflow-y-auto  px-6 py-4 space-y-5">
+          <div className="space-y-4 mt-2">
+            {/* Month */}
+            <div className="space-y-2">
+              <Label htmlFor="month">Month</Label>
+              <Input
+                id="month"
+                type="month"
+                value={form.month}
+                onChange={setField("month")}
+              />
+            </div>
 
-        <div className="space-y-4 mt-2">
-          {/* Month */}
-          <div className="space-y-2">
-            <Label htmlFor="month">Month</Label>
-            <Input
-              id="month"
-              type="month"
-              value={form.month}
-              onChange={setField("month")}
-            />
-          </div>
-
-          {/* Category */}
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Select
-              value={safeCategory}
-              onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {isEditing &&
-                  editingBudget &&
-                  !availableCategories.includes(editingBudget.category) && (
-                    <SelectItem value={editingBudget.category}>
-                      {editingBudget.category}
+            {/* Category */}
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Select
+                value={safeCategory}
+                onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {isEditing &&
+                    editingBudget &&
+                    !availableCategories.includes(editingBudget.category) && (
+                      <SelectItem value={editingBudget.category}>
+                        {editingBudget.category}
+                      </SelectItem>
+                    )}
+                  {availableCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
                     </SelectItem>
-                  )}
-                {availableCategories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          {/* Limit */}
-          <div className="space-y-2">
-            <Label htmlFor="limit">Budget Limit (₹)</Label>
-            <Input
-              id="limit"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
-              value={form.limit}
-              onChange={setField("limit")}
-            />
+            {/* Limit */}
+            <div className="space-y-2">
+              <Label htmlFor="limit">Budget Limit (₹)</Label>
+              <Input
+                id="limit"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                value={form.limit}
+                onChange={setField("limit")}
+              />
+            </div>
           </div>
         </div>
 
-        <DialogFooter className="mt-4">
+        <DialogFooter className="px-6 py-4 shrink-0 border-t">
           <Button variant="outline" onClick={reset}>
             Cancel
           </Button>
@@ -228,7 +229,7 @@ function BudgetDialogInner({
             {isEditing ? "Update Budget" : "Create Budget"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

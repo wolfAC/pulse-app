@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
@@ -169,7 +169,7 @@ export function GoalDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
@@ -178,7 +178,7 @@ export function GoalDialog({
               : "Set a new goal or daily habit to track your progress."}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -336,7 +336,7 @@ export function GoalDialog({
                   </Button>
                 </div>
               </div>
-              <div className="p-0.5"></div>
+              <div className="p-0.5" />
 
               {/* Tasks */}
               <div className="space-y-3">
@@ -406,7 +406,7 @@ export function GoalDialog({
             {isEditing ? "Save Changes" : "Create Goal"}
           </Button>
         </DialogFooter>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

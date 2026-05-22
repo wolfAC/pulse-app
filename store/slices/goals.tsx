@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import type { Goal, GoalsState } from "@/lib/types/goal";
-import { sampleGoals } from "@/lib/samples";
+import { sampleGoals } from "@/lib/constants/samples";
 
 const initialState: GoalsState = {
   goals: sampleGoals,

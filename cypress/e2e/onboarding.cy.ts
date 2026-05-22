@@ -1,4 +1,4 @@
-import { sampleUser } from "../../lib/samples";
+import { sampleUser } from "../../lib/constants/samples";
 
 describe("Onboarding Flow", () => {
   const user = sampleUser[0];

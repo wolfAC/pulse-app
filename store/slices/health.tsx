@@ -6,7 +6,7 @@ import type {
   MedicineLog,
   Workout,
 } from "@/lib/types/health";
-import { sampleHealthEntries, sampleMedicineLogs, sampleMedicines, sampleWorkouts } from "@/lib/samples";
+import { sampleHealthEntries, sampleMedicineLogs, sampleMedicines, sampleWorkouts } from "@/lib/constants/samples";
 
 const initialState: HealthState = {
   entries: sampleHealthEntries,

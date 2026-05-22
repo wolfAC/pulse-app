@@ -1,23 +1,27 @@
-import type { Goal } from "@/lib/types/goal";
-import type { Review } from "@/lib/types/performance";
-import type { HealthEntry, Workout } from "@/lib/types/health";
+import { UserProfile } from "@/lib/types/auth";
 import type { Budget, SavingsGoal, Transaction } from "@/lib/types/finance";
-import type { Medicine, MedicineLog } from "@/lib/types/health";
-import { UserProfile } from "./types/auth";
-
-// Helper to get past dates for habit streaks
-function pastDate(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().split("T")[0];
-}
+import type { Goal } from "@/lib/types/goal";
+import type {
+  HealthEntry,
+  Medicine,
+  MedicineLog,
+  Workout,
+} from "@/lib/types/health";
+import type { Review } from "@/lib/types/performance";
 
 export const sampleUser: Record<string, UserProfile> = {
   "tester.pulse@gmail.com": {
     email: "tester.pulse@gmail.com",
     name: "Tester",
     pin: "000000",
-    selectedGoals: ["productivity", "health", "performance", "learning", "fitness", "sleep"],
+    selectedGoals: [
+      "productivity",
+      "health",
+      "performance",
+      "learning",
+      "fitness",
+      "sleep",
+    ],
     createdAt: 1779011476058,
     avatar: "/avatars/tester.png",
   },
@@ -114,8 +118,6 @@ export const sampleGoals: Goal[] = [
     ],
     createdAt: +new Date(),
   },
-
-  // ── Habits ──────────────────────────────────────────────
   {
     id: "5",
     userEmail: "tester.pulse@gmail.com",
@@ -126,20 +128,19 @@ export const sampleGoals: Goal[] = [
     priority: "high",
     status: "active",
     type: "habit",
-    // 9-day streak ending today, with a couple of gaps earlier in month
     completedDates: [
-      pastDate(0),
-      pastDate(1),
-      pastDate(2),
-      pastDate(3),
-      pastDate(4),
-      pastDate(5),
-      pastDate(6),
-      pastDate(7),
-      pastDate(8),
-      pastDate(10),
-      pastDate(11),
-      pastDate(14),
+      "2026-05-22",
+      "2026-05-21",
+      "2026-05-20",
+      "2026-05-19",
+      "2026-05-18",
+      "2026-05-17",
+      "2026-05-16",
+      "2026-05-15",
+      "2026-05-14",
+      "2026-05-20",
+      "2026-05-19",
+      "2026-05-15",
     ],
     createdAt: +new Date(),
   },
@@ -152,16 +153,16 @@ export const sampleGoals: Goal[] = [
     priority: "medium",
     status: "active",
     type: "habit",
-    // 3-day streak, patchy earlier
     completedDates: [
-      pastDate(0),
-      pastDate(1),
-      pastDate(2),
-      pastDate(4),
-      pastDate(5),
-      pastDate(8),
-      pastDate(9),
-      pastDate(10),
+      "2026-05-22",
+      "2026-05-21",
+      "2026-05-20",
+      "2026-05-18",
+      "2026-05-17",
+      "2026-05-15",
+      "2026-05-14",
+      "2026-05-13",
+      "2026-05-12",
     ],
     createdAt: +new Date(),
   },
@@ -174,16 +175,15 @@ export const sampleGoals: Goal[] = [
     priority: "low",
     status: "active",
     type: "habit",
-    // missed today, 5-day streak before that
     completedDates: [
-      pastDate(1),
-      pastDate(2),
-      pastDate(3),
-      pastDate(4),
-      pastDate(5),
-      pastDate(7),
-      pastDate(11),
-      pastDate(12),
+      "2026-05-21",
+      "2026-05-20",
+      "2026-05-19",
+      "2026-05-18",
+      "2026-05-17",
+      "2026-05-15",
+      "2026-05-14",
+      "2026-05-12",
     ],
     createdAt: +new Date(),
   },
@@ -414,8 +414,8 @@ export const sampleWorkouts: Workout[] = [
     type: "cycling",
     name: "Bike Commute",
     duration: 35,
-    caloriesBurned: 280,
-    distance: 12.5,
+    caloriesBurned: 500,
+    notes: "Fired to run",
     createdAt: +new Date(),
   },
   {
@@ -509,7 +509,7 @@ export const sampleMedicines: Medicine[] = [
     id: "med-2",
     userEmail: "tester.pulse@gmail.com",
     name: "Omega 3",
-    dose: "500",
+    dose: "eC l a l a",
     unit: "mg",
     frequency: "twice_daily",
     notes: "Take with meals",
@@ -536,178 +536,12 @@ export const sampleMedicines: Medicine[] = [
   },
 ];
 
-function toDateStr(daysAgo: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
 export const sampleMedicineLogs: MedicineLog[] = [
-  // today — all 4 taken
   {
     id: "log-med1-0",
     userEmail: "tester.pulse@gmail.com",
     medicineId: "med-1",
     takenAt: +new Date(),
-    scheduledDate: toDateStr(0),
-  },
-  {
-    id: "log-med2-0",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(0),
-  },
-  {
-    id: "log-med3-0",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-3",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(0),
-  },
-  {
-    id: "log-med4-0",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-4",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(0),
-  },
-
-  // yesterday — 3/4 taken
-  {
-    id: "log-med1-1",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-1",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(1),
-  },
-  {
-    id: "log-med2-1",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(1),
-  },
-  {
-    id: "log-med3-1",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-3",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(1),
-  },
-
-  // 2 days ago — all 4 taken
-  {
-    id: "log-med1-2",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-1",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(2),
-  },
-  {
-    id: "log-med2-2",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(2),
-  },
-  {
-    id: "log-med3-2",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-3",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(2),
-  },
-  {
-    id: "log-med4-2",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-4",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(2),
-  },
-
-  // 3 days ago — 2/4 taken
-  {
-    id: "log-med1-3",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-1",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(3),
-  },
-  {
-    id: "log-med4-3",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-4",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(3),
-  },
-
-  // 4 days ago — all 4 taken
-  {
-    id: "log-med1-4",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-1",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(4),
-  },
-  {
-    id: "log-med2-4",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(4),
-  },
-  {
-    id: "log-med3-4",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-3",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(4),
-  },
-  {
-    id: "log-med4-4",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-4",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(4),
-  },
-
-  // 5 days ago — 1/4 taken
-  {
-    id: "log-med2-5",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(5),
-  },
-
-  // 6 days ago — all 4 taken
-  {
-    id: "log-med1-6",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-1",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(6),
-  },
-  {
-    id: "log-med2-6",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-2",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(6),
-  },
-  {
-    id: "log-med3-6",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-3",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(6),
-  },
-  {
-    id: "log-med4-6",
-    userEmail: "tester.pulse@gmail.com",
-    medicineId: "med-4",
-    takenAt: +new Date(),
-    scheduledDate: toDateStr(6),
+    scheduledDate: "2026-05-22",
   },
 ];

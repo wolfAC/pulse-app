@@ -4,11 +4,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useAppContext } from "@/contexts/app-context";
 import type { Goal } from "@/lib/types/goal";
 import { RootState } from "@/store/index";
-import { deleteGoal } from "@/store/slices/goals";
 import { setLoading } from "@/store/slices/app";
+import { deleteGoal } from "@/store/slices/goals";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -20,11 +20,7 @@ type TabValue = "active" | "completed" | "all";
 export function GoalsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const isLoading = useSelector((state: RootState) => state.app.loading);
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const isMobile = useIsMobile();
+  const { isMobile, currentEmail, isLoading } = useAppContext();
   const allGoals = useSelector((state: RootState) => state.goals.goals ?? []);
   const goals = useMemo(
     () => allGoals.filter((g) => g.userEmail === currentEmail),
@@ -56,7 +52,7 @@ export function GoalsTracker() {
             title="Goals Tracker"
             description="Manage and track your goals progress"
           />
-          {!isMobile && (
+          {isMobile === false && (
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
@@ -97,7 +93,7 @@ export function GoalsTracker() {
               { value: "all", label: `All (${goals.length})` },
             ]}
           />
-          {!isMobile && (
+          {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
@@ -109,16 +105,16 @@ export function GoalsTracker() {
           <Card>
             <CardContent className="py-12 text-center">
               <p className="text-muted-foreground mb-4">No goals found</p>
-                <Button
-                  variant="link"
-                  onClick={() => {
-                    dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
-                  }}
-                  disabled={isLoading}
-                >
-                  {isLoading ? "Opening..." : "Create your first goal"}
-                </Button>
+              <Button
+                variant="link"
+                onClick={() => {
+                  dispatch(setLoading(true));
+                  router.push("/goals/goal/add");
+                }}
+                disabled={isLoading}
+              >
+                {isLoading ? "Opening..." : "Create your first goal"}
+              </Button>
             </CardContent>
           </Card>
         ) : (
@@ -142,7 +138,7 @@ export function GoalsTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile && (
+      {isMobile === true && (
         <Button
           onClick={() => {
             dispatch(setLoading(true));

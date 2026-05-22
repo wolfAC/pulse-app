@@ -24,7 +24,8 @@ import {
   Footprints,
   Activity,
 } from "lucide-react";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/formatters";
 import type { Workout, WorkoutType } from "@/lib/types/health";
 
 const workoutConfig: Record<

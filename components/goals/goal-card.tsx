@@ -25,7 +25,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import type { Goal, Priority } from "@/lib/types/goal";
-import { formatSimpleDate } from "@/lib/utils";
+import { formatSimpleDate } from "@/lib/formatters";
 
 interface GoalCardProps {
   goal: Goal;

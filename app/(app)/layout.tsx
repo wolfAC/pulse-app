@@ -5,12 +5,17 @@ import { BottomNav } from "@/components/navigation/bottom-nav";
 import { GlobalSearch } from "@/components/search/global-search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { setLoading } from "@/store/slices/app";
 import { useState } from "react";
+import { AppContext } from "@/contexts/app-context";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
+  const isMobile = useIsMobile();
+  const currentEmail = useSelector((state: any) => state.auth.currentEmail);
+  const isLoading = useSelector((state: any) => state.app.loading);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -18,26 +23,34 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [dispatch]);
 
   return (
-    <>
-      <div
-        className="h-screen transition-[filter] duration-200"
-        style={searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined}
-      >
-        <SidebarProvider className="h-full">
-          <AppSidebar />
-          <SidebarInset className="flex flex-col h-full overflow-hidden">
-            <TopNavbar onSearchOpen={() => setSearchOpen(true)} />
-            <main className="flex-1 overflow-hidden pb-20 md:pb-0">
-              <div className="h-full container mx-auto p-4 lg:p-6">
-                {children}
-              </div>
-            </main>
-          </SidebarInset>
-          <BottomNav />
-        </SidebarProvider>
-      </div>
+    <AppContext.Provider
+      value={{
+        isMobile: isMobile ?? false,
+        currentEmail: currentEmail ?? "",
+        isLoading: isLoading ?? false,
+      }}
+    >
+      <>
+        <div
+          className="h-screen transition-[filter] duration-200"
+          style={searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined}
+        >
+          <SidebarProvider className="h-full">
+            <AppSidebar />
+            <SidebarInset className="flex flex-col h-full overflow-hidden">
+              <TopNavbar onSearchOpen={() => setSearchOpen(true)} />
+              <main className="flex-1 overflow-hidden pb-20 md:pb-0">
+                <div className="h-full container mx-auto p-4 lg:p-6">
+                  {children}
+                </div>
+              </main>
+            </SidebarInset>
+            <BottomNav />
+          </SidebarProvider>
+        </div>
 
-      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-    </>
+        <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      </>
+    </AppContext.Provider>
   );
 }

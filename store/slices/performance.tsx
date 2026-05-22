@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { PerformanceState, Review } from "@/lib/types/performance";
-import { sampleReviews } from "@/lib/samples";
+import { sampleReviews } from "@/lib/constants/samples";
 
 const initialState: PerformanceState = {
   reviews: sampleReviews,

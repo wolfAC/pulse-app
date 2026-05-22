@@ -11,7 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { HealthEntry, HealthMetricType } from "@/lib/types/health";
-import { cn, formatDate } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/formatters";
 import type { RootState } from "@/store/index";
 import {
   ChevronLeft,
