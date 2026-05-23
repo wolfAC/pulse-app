@@ -10,7 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -21,14 +20,7 @@ import {
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
-import {
-  PiggyBank,
-  TrendingDown,
-  TrendingUp,
-  ChevronLeft,
-  ChevronRight,
-  CalendarDays,
-} from "lucide-react";
+import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState, useCallback } from "react";
 import { useSelector } from "react-redux";
 
@@ -68,209 +60,63 @@ const MONTH_NAMES = [
 // ─── Month/Year Filter ────────────────────────────────────────────────────────
 interface MonthFilterProps {
   selectedYear: number;
-  selectedMonth: number; // 0-indexed
-  availableMonths: { year: number; month: number }[];
+  selectedMonth: number;
+  availableYears: number[];
   onChange: (year: number, month: number) => void;
-  isMobile: boolean;
 }
 
 function MonthFilter({
   selectedYear,
   selectedMonth,
-  availableMonths,
+  availableYears,
   onChange,
-  isMobile,
 }: MonthFilterProps) {
-  const availableYears = useMemo(
-    () =>
-      [...new Set(availableMonths.map((m) => m.year))].sort((a, b) => b - a),
-    [availableMonths],
-  );
-
-  const monthsForYear = useMemo(
-    () =>
-      availableMonths
-        .filter((m) => m.year === selectedYear)
-        .map((m) => m.month)
-        .sort((a, b) => a - b),
-    [availableMonths, selectedYear],
-  );
-
-  // Arrow navigation sorted descending (newest first)
-  const sortedDesc = [...availableMonths].sort((a, b) =>
-    b.year !== a.year ? b.year - a.year : b.month - a.month,
-  );
-  const currentIndex = sortedDesc.findIndex(
-    (m) => m.year === selectedYear && m.month === selectedMonth,
-  );
-  const canGoPrev = currentIndex < sortedDesc.length - 1; // older
-  const canGoNext = currentIndex > 0; // newer
-
-  const goToPrev = () => {
-    if (canGoPrev) {
-      const { year, month } = sortedDesc[currentIndex + 1];
-      onChange(year, month);
-    }
-  };
-  const goToNext = () => {
-    if (canGoNext) {
-      const { year, month } = sortedDesc[currentIndex - 1];
-      onChange(year, month);
-    }
-  };
-
   const now = new Date();
-  const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
-  if (isMobile) {
-    return (
-      <div className="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8 shrink-0"
-          onClick={goToPrev}
-          disabled={!canGoPrev}
-          aria-label="Previous month"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-
-        <Select
-          value={`${selectedYear}-${selectedMonth}`}
-          onValueChange={(val) => {
-            const [y, m] = val.split("-").map(Number);
-            onChange(y, m);
-          }}
-        >
-          <SelectTrigger className="h-8 flex-1 text-sm font-medium min-w-0">
-            <SelectValue>
-              <span className="flex items-center gap-1.5">
-                <CalendarDays className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                {MONTH_NAMES[selectedMonth].slice(0, 3)} {selectedYear}
-              </span>
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {sortedDesc.map(({ year, month }) => {
-              const isCurr =
-                year === now.getFullYear() && month === now.getMonth();
-              return (
-                <SelectItem key={`${year}-${month}`} value={`${year}-${month}`}>
-                  {MONTH_NAMES[month]} {year}
-                  {isCurr && (
-                    <span className="ml-1.5 text-[10px] text-muted-foreground">
-                      (current)
-                    </span>
-                  )}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8 shrink-0"
-          onClick={goToNext}
-          disabled={!canGoNext}
-          aria-label="Next month"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    );
-  }
-
-  // Desktop: year dropdown + month pills + arrows
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      {/* Year select */}
-      <div className="flex items-center gap-2 shrink-0">
-        <CalendarDays className="h-4 w-4 text-muted-foreground" />
-        <Select
-          value={String(selectedYear)}
-          onValueChange={(val) => {
-            const yr = Number(val);
-            const latest = availableMonths
-              .filter((m) => m.year === yr)
-              .sort((a, b) => b.month - a.month)[0];
-            if (latest) onChange(latest.year, latest.month);
-          }}
-        >
-          <SelectTrigger className="h-8 w-21.5 text-sm font-semibold">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {availableYears.map((yr) => (
-              <SelectItem key={yr} value={String(yr)}>
-                {yr}
+    <div className="flex items-center gap-2">
+      <Select
+        value={String(selectedYear)}
+        onValueChange={(val) => {
+          const yr = Number(val);
+          const newMonth =
+            yr === now.getFullYear() && selectedMonth > now.getMonth()
+              ? now.getMonth()
+              : selectedMonth;
+          onChange(yr, newMonth);
+        }}
+      >
+        <SelectTrigger className="w-24 h-9 text-sm">
+          <SelectValue placeholder="Year" />
+        </SelectTrigger>
+        <SelectContent>
+          {availableYears.map((yr) => (
+            <SelectItem key={yr} value={String(yr)}>
+              {yr}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <Select
+        value={String(selectedMonth)}
+        onValueChange={(val) => onChange(selectedYear, Number(val))}
+      >
+        <SelectTrigger className="w-36 h-9 text-sm">
+          <SelectValue placeholder="Month" />
+        </SelectTrigger>
+        <SelectContent>
+          {MONTH_NAMES.map((name, i) => {
+            const isFuture =
+              selectedYear === now.getFullYear() && i > now.getMonth();
+            return (
+              <SelectItem key={i} value={String(i)} disabled={isFuture}>
+                {name}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="h-5 w-px bg-border hidden sm:block" />
-
-      {/* Prev arrow */}
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        onClick={goToPrev}
-        disabled={!canGoPrev}
-        aria-label="Previous month"
-      >
-        <ChevronLeft className="h-3.5 w-3.5" />
-      </Button>
-
-      {/* Month pills for selected year */}
-      <div className="flex items-center gap-1 flex-wrap">
-        {monthsForYear.map((m) => {
-          const isSelected = m === selectedMonth;
-          return (
-            <button
-              key={m}
-              onClick={() => onChange(selectedYear, m)}
-              className={cn(
-                "h-7 rounded-md px-2.5 text-xs font-medium transition-colors",
-                isSelected
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-              )}
-            >
-              {MONTH_NAMES[m].slice(0, 3)}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Next arrow */}
-      <Button
-        variant="outline"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        onClick={goToNext}
-        disabled={!canGoNext}
-        aria-label="Next month"
-      >
-        <ChevronRight className="h-3.5 w-3.5" />
-      </Button>
-
-      {/* "Today" jump button */}
-      {!isCurrentMonth && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-7 px-2.5 text-xs text-muted-foreground"
-          onClick={() => onChange(now.getFullYear(), now.getMonth())}
-        >
-          Today
-        </Button>
-      )}
+            );
+          })}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -366,28 +212,14 @@ export default function BudgetAnalytics() {
     [allTransactions, currentEmail],
   );
 
-  // ── All months that have any transaction data ─────────────────────────────
-  const availableMonths = useMemo(() => {
-    const seen = new Set<string>();
-    const result: { year: number; month: number }[] = [];
-
-    // Always include current month
-    const now = new Date();
-    seen.add(`${now.getFullYear()}-${now.getMonth()}`);
-    result.push({ year: now.getFullYear(), month: now.getMonth() });
-
-    transactions.forEach((tx) => {
-      const d = new Date(tx.createdAt);
-      const key = `${d.getFullYear()}-${d.getMonth()}`;
-      if (!seen.has(key)) {
-        seen.add(key);
-        result.push({ year: d.getFullYear(), month: d.getMonth() });
-      }
-    });
-
-    return result.sort((a, b) =>
-      b.year !== a.year ? b.year - a.year : b.month - a.month,
+  // ── Available years derived from transactions ─────────────────────────────
+  const availableYears = useMemo(() => {
+    const years = new Set<number>();
+    years.add(new Date().getFullYear());
+    transactions.forEach((tx) =>
+      years.add(new Date(tx.createdAt).getFullYear()),
     );
+    return [...years].sort((a, b) => b - a);
   }, [transactions]);
 
   // ── Filter state ──────────────────────────────────────────────────────────
@@ -473,7 +305,6 @@ export default function BudgetAnalytics() {
       .sort((a, b) => b.amount - a.amount);
   }, [transactions, selectedMonthKey]);
 
-  // Only this month's transactions for the trend chart
   const selectedMonthTransactions = useMemo(
     () =>
       transactions.filter(
@@ -491,44 +322,24 @@ export default function BudgetAnalytics() {
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* ── Filter Bar ─────────────────────────────────────────────────────── */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold tracking-tight sm:text-lg truncate">
-              {filterLabel}
-            </h2>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <div>
+            <CardTitle className="text-base">{filterLabel}</CardTitle>
             {!isCurrentMonth && (
               <p className="text-[11px] text-muted-foreground mt-0.5">
                 Viewing historical data
               </p>
             )}
           </div>
-
-          {/* Mobile filter inline with heading */}
-          {isMobile && (
-            <div className="flex-1 max-w-55">
-              <MonthFilter
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
-                availableMonths={availableMonths}
-                onChange={handleFilterChange}
-                isMobile={true}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Desktop filter bar */}
-        {!isMobile && (
           <MonthFilter
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
-            availableMonths={availableMonths}
+            availableYears={availableYears}
             onChange={handleFilterChange}
-            isMobile={false}
           />
-        )}
-      </div>
+        </CardHeader>
+      </Card>
 
       {/* ── Summary cards ──────────────────────────────────────────────────── */}
       {isMobile ? (
@@ -606,7 +417,6 @@ export default function BudgetAnalytics() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {/* OverviewChart shows 6-month window around the selected month */}
             <OverviewChart transactions={transactions} />
           </CardContent>
         </Card>

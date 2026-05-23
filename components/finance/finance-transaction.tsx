@@ -22,11 +22,6 @@ import { deleteTransaction } from "@/store/slices/finance";
 import { setLoading as setAppLoading } from "@/store/slices/app";
 import { cn } from "@/lib/utils";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Download,
   Filter,
   Pencil,
@@ -78,64 +73,57 @@ function getCategoryIcon(category: string) {
     cat.includes("food") ||
     cat.includes("dining") ||
     cat.includes("groceries")
-  ) {
+  )
     return {
       icon: Utensils,
       color: "text-orange-500",
       bgColor: "bg-orange-500/10",
     };
-  }
-  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
+  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home"))
     return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
-  }
   if (
     cat.includes("transport") ||
     cat.includes("gas") ||
     cat.includes("car") ||
     cat.includes("travel")
-  ) {
+  )
     return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
-  }
   if (
     cat.includes("entertainment") ||
     cat.includes("game") ||
     cat.includes("movie")
-  ) {
+  )
     return {
       icon: Gamepad2,
       color: "text-pink-500",
       bgColor: "bg-pink-500/10",
     };
-  }
   if (
     cat.includes("shopping") ||
     cat.includes("clothes") ||
     cat.includes("amazon")
-  ) {
+  )
     return {
       icon: ShoppingBag,
       color: "text-amber-500",
       bgColor: "bg-amber-500/10",
     };
-  }
   if (
     cat.includes("health") ||
     cat.includes("medicine") ||
     cat.includes("doctor")
-  ) {
+  )
     return {
       icon: Stethoscope,
       color: "text-emerald-500",
       bgColor: "bg-emerald-500/10",
     };
-  }
   if (
     cat.includes("utility") ||
     cat.includes("electricity") ||
     cat.includes("water")
-  ) {
+  )
     return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
-  }
   return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
 }
 
@@ -159,7 +147,40 @@ const MONTH_NAMES = [
   "December",
 ];
 
-// ─── Props ────────────────────────────────────────────────────────────────────
+// ─── Weekly bars helper ───────────────────────────────────────────────────────
+
+type WeeklyBars = {
+  income: number[];
+  expenses: number[];
+  net: number[];
+  netRaw: number[];
+};
+
+function computeWeeklyBars(
+  filtered: { createdAt: number; type: string; amount: number }[],
+): WeeklyBars {
+  const incomeW: [number, number, number, number] = [0, 0, 0, 0];
+  const expW: [number, number, number, number] = [0, 0, 0, 0];
+
+  filtered.forEach((tx) => {
+    const day = new Date(tx.createdAt).getDate();
+    const wk = Math.min(Math.floor((day - 1) / 7), 3) as 0 | 1 | 2 | 3;
+    if (tx.type === "income") incomeW[wk] += tx.amount;
+    else expW[wk] += tx.amount;
+  });
+
+  const maxInc = Math.max(...incomeW, 1);
+  const maxExp = Math.max(...expW, 1);
+  const netRaw = incomeW.map((v, i) => v - expW[i]);
+  const maxNet = Math.max(...netRaw.map(Math.abs), 1);
+
+  return {
+    income: incomeW.map((v) => v / maxInc),
+    expenses: expW.map((v) => v / maxExp),
+    net: netRaw.map((v) => Math.abs(v) / maxNet),
+    netRaw,
+  };
+}
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
@@ -274,7 +295,6 @@ export function TransactionsSection({
 
   const selectedMonthKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
-  const now = new Date();
 
   // ── Filtering ──────────────────────────────────────────────────────────────
   const allCategories = useMemo(() => {
@@ -309,68 +329,191 @@ export function TransactionsSection({
     return { income, expenses, net: income - expenses };
   }, [filtered]);
 
+  // ── Weekly bars ────────────────────────────────────────────────────────────
+  const weeklyBars = useMemo(() => computeWeeklyBars(filtered), [filtered]);
+
+  const incomeTxCount = filtered.filter((tx) => tx.type === "income").length;
+  const expenseTxCount = filtered.filter((tx) => tx.type === "expense").length;
+
+  const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
+
   return (
     <div className="space-y-4">
-      {/* ── Section Heading ───────────────────────────────────────────────── */}
-      <div className="space-y-1"></div>
-
       {/* ── Summary ───────────────────────────────────────────────────────── */}
       {isMobile ? (
         <SummaryStrip {...totals} />
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
+          {/* Income card */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-green-500/10">
-                  <TrendingUp className="size-5 text-green-500" />
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-green-500/10">
+                  <TrendingUp className="size-4 text-green-500" />
                 </div>
-                <p className="text-sm text-muted-foreground">Total Income</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">Total income</p>
+                  <p className="text-lg font-semibold text-green-600 leading-tight">
+                    +{fmt(totals.income)}
+                  </p>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-green-600">
-                +{fmt(totals.income)}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.income.map((fill, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 flex flex-col justify-end h-full"
+                  >
+                    <div
+                      className="w-full rounded-sm bg-green-500/10"
+                      style={{ height: `${(1 - fill) * 100}%` }}
+                    />
+                    <div
+                      className="w-full rounded-sm bg-green-500"
+                      style={{ height: `${fill * 100}%` }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {incomeTxCount} income transaction
+                {incomeTxCount !== 1 ? "s" : ""}
               </p>
             </CardContent>
           </Card>
+
+          {/* Expenses card */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10">
-                  <TrendingDown className="size-5 text-orange-500" />
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-orange-500/10">
+                  <TrendingDown className="size-4 text-orange-500" />
                 </div>
-                <p className="text-sm text-muted-foreground">Total Expenses</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Total expenses
+                  </p>
+                  <p className="text-lg font-semibold text-destructive leading-tight">
+                    -{fmt(totals.expenses)}
+                  </p>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-destructive">
-                -{fmt(totals.expenses)}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.expenses.map((fill, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 flex flex-col justify-end h-full"
+                  >
+                    <div
+                      className="w-full rounded-sm bg-orange-500/10"
+                      style={{ height: `${(1 - fill) * 100}%` }}
+                    />
+                    <div
+                      className="w-full rounded-sm bg-orange-500"
+                      style={{ height: `${fill * 100}%` }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {expenseTxCount} expense transaction
+                {expenseTxCount !== 1 ? "s" : ""}
               </p>
             </CardContent>
           </Card>
+
+          {/* Net balance card — bar colour per week */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
                   className={cn(
-                    "flex size-10 items-center justify-center rounded-xl",
+                    "flex size-9 items-center justify-center rounded-xl",
                     totals.net >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
                   )}
                 >
                   <Wallet
                     className={cn(
-                      "size-5",
+                      "size-4",
                       totals.net >= 0 ? "text-emerald-500" : "text-destructive",
                     )}
                   />
                 </div>
-                <p className="text-sm text-muted-foreground">Net Balance</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">Net balance</p>
+                  <p
+                    className={cn(
+                      "text-lg font-semibold leading-tight",
+                      totals.net >= 0 ? "text-green-600" : "text-destructive",
+                    )}
+                  >
+                    {totals.net >= 0 ? "+" : ""}
+                    {fmt(totals.net)}
+                  </p>
+                </div>
               </div>
-              <p
-                className={cn(
-                  "text-2xl font-bold",
-                  totals.net >= 0 ? "text-green-600" : "text-destructive",
-                )}
-              >
-                {totals.net >= 0 ? "+" : ""}
-                {fmt(totals.net)}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.net.map((fill, i) => {
+                  const isPos = weeklyBars.netRaw[i] >= 0;
+                  return (
+                    <div
+                      key={i}
+                      className="flex-1 flex flex-col justify-end h-full"
+                    >
+                      <div
+                        className={cn(
+                          "w-full rounded-sm",
+                          isPos ? "bg-emerald-500/10" : "bg-destructive/10",
+                        )}
+                        style={{ height: `${(1 - fill) * 100}%` }}
+                      />
+                      <div
+                        className={cn(
+                          "w-full rounded-sm",
+                          isPos ? "bg-emerald-500" : "bg-destructive",
+                        )}
+                        style={{ height: `${fill * 100}%` }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {filtered.length} total transaction
+                {filtered.length !== 1 ? "s" : ""}
               </p>
             </CardContent>
           </Card>
@@ -379,11 +522,18 @@ export function TransactionsSection({
 
       {/* ── Search / Type / Category Filters ─────────────────────────────── */}
       <Card>
-        <CardHeader>
+        <CardHeader className="flex justify-between items-center">
           <CardTitle>Filter Transactions</CardTitle>
+          <Badge
+            variant="secondary"
+            className="text-xs shrink-0 h-7 px-3 flex items-center"
+          >
+            {filtered.length} Transactions
+          </Badge>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
+        <CardContent>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            {/* Search */}
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -394,13 +544,15 @@ export function TransactionsSection({
                 className="pl-10"
               />
             </div>
+
+            {/* Type filter */}
             <Select
               data-cy="finance-type-filter"
               value={typeFilter}
               onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
             >
-              <SelectTrigger className="w-full sm:w-37.5">
-                <Filter className="mr-2 h-4 w-4" />
+              <SelectTrigger className="w-full lg:w-36">
+                <Filter className="mr-2 h-4 w-4 shrink-0" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -409,12 +561,14 @@ export function TransactionsSection({
                 <SelectItem value="expense">Expense</SelectItem>
               </SelectContent>
             </Select>
+
+            {/* Category filter */}
             <Select
               data-cy="finance-category-filter"
               value={categoryFilter}
               onValueChange={setCategoryFilter}
             >
-              <SelectTrigger className="w-full sm:w-45">
+              <SelectTrigger className="w-full lg:w-44">
                 <SelectValue placeholder="All Categories" />
               </SelectTrigger>
               <SelectContent>
@@ -426,39 +580,46 @@ export function TransactionsSection({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <div className="pt-4 border-t">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+
+            {/* Divider — desktop only */}
+            <div className="hidden lg:block h-5 w-px bg-border shrink-0" />
+
+            {/* Month / Year */}
+            <div className="flex items-center gap-2">
               <Select
                 value={String(selectedYear)}
                 onValueChange={(val) => setSelectedYear(Number(val))}
               >
-                <SelectTrigger className="w-24 h-8 text-xs">
+                <SelectTrigger className="w-24 h-9 text-sm">
                   <SelectValue placeholder="Year" />
                 </SelectTrigger>
                 <SelectContent>
                   {Array.from({ length: 5 }, (_, i) => {
                     const year = new Date().getFullYear() - i;
-                    return <SelectItem key={year} value={String(year)}>{year}</SelectItem>;
+                    return (
+                      <SelectItem key={year} value={String(year)}>
+                        {year}
+                      </SelectItem>
+                    );
                   })}
                 </SelectContent>
               </Select>
+
               <Select
                 value={String(selectedMonth)}
                 onValueChange={(val) => setSelectedMonth(Number(val))}
               >
-                <SelectTrigger className="w-32 h-8 text-xs">
+                <SelectTrigger className="w-32 h-9 text-sm">
                   <SelectValue placeholder="Month" />
                 </SelectTrigger>
                 <SelectContent>
                   {MONTH_NAMES.map((month, i) => (
-                    <SelectItem key={month} value={String(i)}>{month}</SelectItem>
+                    <SelectItem key={month} value={String(i)}>
+                      {month}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              <Badge variant="secondary" className="text-xs shrink-0">
-                {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
-              </Badge>
             </div>
           </div>
         </CardContent>
@@ -470,10 +631,6 @@ export function TransactionsSection({
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>Transaction History</CardTitle>
-              <CardDescription>
-                {filtered.length} transaction
-                {filtered.length !== 1 ? "s" : ""} in {filterLabel}
-              </CardDescription>
             </div>
             <Button size="sm" variant="outline" onClick={onImportTransaction}>
               <Download className="mr-1 h-3.5 w-3.5" />

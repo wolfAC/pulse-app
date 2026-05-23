@@ -43,6 +43,39 @@ const fmtDate = (d: string) =>
     year: "numeric",
   });
 
+// ─── Weekly bars helper ───────────────────────────────────────────────────────
+// Distributes a 0–100 progress value across 4 week buckets (same pattern as transactions)
+
+function computeGoalWeeklyBars(
+  goals: { currentAmount: number; targetAmount: number }[],
+): {
+  saved: number[];
+  target: number[];
+  completion: number[];
+} {
+  // Spread each goal's progress across weeks proportionally
+  const savedW: [number, number, number, number] = [0, 0, 0, 0];
+  const targetW: [number, number, number, number] = [0, 0, 0, 0];
+
+  goals.forEach((g, i) => {
+    const wk = Math.min(i, 3) as 0 | 1 | 2 | 3;
+    savedW[wk] += g.currentAmount;
+    targetW[wk] += g.targetAmount;
+  });
+
+  const maxSaved = Math.max(...savedW, 1);
+  const maxTarget = Math.max(...targetW, 1);
+  const completionRaw = savedW.map((v, i) =>
+    targetW[i] > 0 ? Math.min(v / targetW[i], 1) : 0,
+  );
+
+  return {
+    saved: savedW.map((v) => v / maxSaved),
+    target: targetW.map((v) => v / maxTarget),
+    completion: completionRaw,
+  };
+}
+
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
 function SummaryStrip({
@@ -89,22 +122,29 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, color, bgColor, iconColor }) => (
-            <div
-              key={label}
-              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
-            >
-              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
-                <Icon className={cn("size-3.5", iconColor)} />
+          {cells.map(
+            ({ icon: Icon, label, value, color, bgColor, iconColor }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-none">
-                {label}
-              </p>
-              <p className={cn("text-base font-bold leading-tight", color)}>
-                {value}
-              </p>
-            </div>
-          ))}
+            ),
+          )}
         </div>
         <div className="px-4 pb-3 pt-1">
           <Progress value={Math.min(pct, 100)} className="h-1.5" />
@@ -120,6 +160,8 @@ interface SavingsSectionProps {
   viewMode: string;
   userEmail: string | null;
 }
+
+const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -151,6 +193,17 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
     return { totalTarget, totalSaved, completed, total: savingsGoals.length };
   }, [savingsGoals]);
 
+  // ── Weekly bars ────────────────────────────────────────────────────────────
+  const weeklyBars = useMemo(
+    () => computeGoalWeeklyBars(savingsGoals),
+    [savingsGoals],
+  );
+
+  const overallPct =
+    stats.totalTarget > 0
+      ? Math.min((stats.totalSaved / stats.totalTarget) * 100, 100)
+      : 0;
+
   const handleContribution = (goalId: string) => {
     const amount = parseFloat(contributionAmount);
     if (isNaN(amount) || amount <= 0) return;
@@ -171,72 +224,193 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
 
   return (
     <div className="space-y-4">
-      {/* Summary — strip on mobile, 3 cards on desktop */}
+      {/* ── Summary ───────────────────────────────────────────────────────── */}
       {isMobile ? (
         <SummaryStrip {...stats} />
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
+          {/* Total Saved */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-green-500/10">
-                  <PiggyBank className="size-5 text-green-500" />
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-green-500/10">
+                  <PiggyBank className="size-4 text-green-500" />
                 </div>
-                <p className="text-sm text-muted-foreground">Total Saved</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">Total saved</p>
+                  <p className="text-lg font-semibold text-green-600 leading-tight">
+                    {fmt(stats.totalSaved)}
+                  </p>
+                </div>
               </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-2xl font-bold text-green-600">
-                  {fmt(stats.totalSaved)}
-                </p>
-                <Progress
-                  value={
-                    stats.totalTarget > 0
-                      ? (stats.totalSaved / stats.totalTarget) * 100
-                      : 0
-                  }
-                  className="h-2"
-                />
+
+              {/* Weekly bars — saved amounts per bucket */}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.saved.map((fill, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 flex flex-col justify-end h-full"
+                  >
+                    <div
+                      className="w-full rounded-sm bg-green-500/10"
+                      style={{ height: `${(1 - fill) * 100}%` }}
+                    />
+                    <div
+                      className="w-full rounded-sm bg-green-500"
+                      style={{ height: `${fill * 100}%` }}
+                    />
+                  </div>
+                ))}
               </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {overallPct.toFixed(0)}% of total target reached
+              </p>
             </CardContent>
           </Card>
+
+          {/* Total Target */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10">
-                  <Target className="size-5 text-blue-500" />
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10">
+                  <Target className="size-4 text-blue-500" />
                 </div>
-                <p className="text-sm text-muted-foreground">Total Target</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">Total target</p>
+                  <p className="text-lg font-semibold leading-tight">
+                    {fmt(stats.totalTarget)}
+                  </p>
+                </div>
               </div>
-              <p className="text-2xl font-bold">{fmt(stats.totalTarget)}</p>
+
+              {/* Weekly bars — target amounts per bucket */}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.target.map((fill, i) => (
+                  <div
+                    key={i}
+                    className="flex-1 flex flex-col justify-end h-full"
+                  >
+                    <div
+                      className="w-full rounded-sm bg-blue-500/10"
+                      style={{ height: `${(1 - fill) * 100}%` }}
+                    />
+                    <div
+                      className="w-full rounded-sm bg-blue-500"
+                      style={{ height: `${fill * 100}%` }}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {fmt(stats.totalTarget - stats.totalSaved)} remaining across all
+                goals
+              </p>
             </CardContent>
           </Card>
+
+          {/* Goals Completed — bars show per-bucket completion rate */}
           <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Trophy className="size-5 text-primary" />
+            <CardContent className="pt-5 flex flex-col gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
+                  <Trophy className="size-4 text-primary" />
                 </div>
-                <p className="text-sm text-muted-foreground">Goals Completed</p>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    Goals completed
+                  </p>
+                  <p className="text-lg font-semibold text-primary leading-tight">
+                    {stats.completed} / {stats.total}
+                  </p>
+                </div>
               </div>
-              <p className="text-2xl font-bold text-primary">
-                {stats.completed} / {stats.total}
+
+              {/* Weekly bars — completion rate (0–1) per bucket */}
+              <div className="flex gap-1.5 items-end h-9">
+                {weeklyBars.completion.map((fill, i) => {
+                  const isFullyDone = fill >= 1;
+                  return (
+                    <div
+                      key={i}
+                      className="flex-1 flex flex-col justify-end h-full"
+                    >
+                      <div
+                        className={cn(
+                          "w-full rounded-sm",
+                          isFullyDone ? "bg-green-500/10" : "bg-primary/10",
+                        )}
+                        style={{ height: `${(1 - fill) * 100}%` }}
+                      />
+                      <div
+                        className={cn(
+                          "w-full rounded-sm",
+                          isFullyDone ? "bg-green-500" : "bg-primary",
+                        )}
+                        style={{ height: `${fill * 100}%` }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="flex justify-between -mt-1">
+                {WK_LABELS.map((w) => (
+                  <span
+                    key={w}
+                    className="text-[10px] text-muted-foreground flex-1 text-center"
+                  >
+                    {w}
+                  </span>
+                ))}
+              </div>
+
+              <div className="h-px bg-border" />
+              <p className="text-xs text-muted-foreground">
+                {stats.total - stats.completed} goal
+                {stats.total - stats.completed !== 1 ? "s" : ""} in progress
               </p>
             </CardContent>
           </Card>
         </div>
       )}
 
-      {/* Goals */}
+      {/* ── Goals list ────────────────────────────────────────────────────── */}
       {savingsGoals.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground mb-4">
               No savings goals yet. Create one to start saving.
             </p>
-            <Button onClick={() => {
-              dispatch(setLoading(true));
-              router.push("/finance/savings/add");
-            }} disabled={isLoading}>
+            <Button
+              onClick={() => {
+                dispatch(setLoading(true));
+                router.push("/finance/savings/add");
+              }}
+              disabled={isLoading}
+            >
               <Plus className="mr-2 h-4 w-4" />
               {isLoading ? "Opening..." : "Create Goal"}
             </Button>
@@ -358,7 +532,8 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         {contributionGoalId === goal.id ? (
                           <div className="flex gap-2">
                             <Input
-                              data-cy="savings-contribution-input" type="number"
+                              data-cy="savings-contribution-input"
+                              type="number"
                               step="0.01"
                               min="0"
                               placeholder="Amount"
@@ -370,14 +545,16 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                             />
                             <Button
                               size="sm"
-                              data-cy="savings-contribution-add-button" onClick={() => handleContribution(goal.id)}
+                              data-cy="savings-contribution-add-button"
+                              onClick={() => handleContribution(goal.id)}
                             >
                               Add
                             </Button>
                             <Button
                               size="sm"
                               variant="outline"
-                              data-cy="savings-contribution-cancel-button" onClick={() => {
+                              data-cy="savings-contribution-cancel-button"
+                              onClick={() => {
                                 setContributionGoalId(null);
                                 setContributionAmount("");
                               }}
