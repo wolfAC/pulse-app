@@ -96,6 +96,7 @@ export function FinanceTracker() {
       <div className="flex-1 overflow-y-auto pb-24">
         {activeTab === "overview" && (
           <BudgetsOverview
+            isMobile={isMobile}
             viewMode={viewMode}
             userEmail={currentEmail}
             onAddBudget={() => router.push("/finance/budget/add")}

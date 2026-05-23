@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -71,10 +72,11 @@ interface SavingsGoalDialogProps {
 
 const emptyForm = {
   title: "",
-  targetAmount: "",
-  currentAmount: "",
+  targetAmount: 0,
+  currentAmount: 0,
   deadline: "",
   icon: "Target",
+  currency: "INR",
 };
 
 // ---------------------------------------------------------------------------
@@ -89,6 +91,9 @@ export function SavingsGoalDialog({
   const dispatch = useDispatch();
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
+  );
+  const defaultCurrency = useSelector(
+    (state: RootState) => state.app.currency,
   );
   const savingsGoals = useSelector(
     (state: RootState) => state.finance.savingsGoals,
@@ -105,22 +110,29 @@ export function SavingsGoalDialog({
     if (editingGoal) {
       setForm({
         title: editingGoal.title,
-        targetAmount: editingGoal.targetAmount.toString(),
-        currentAmount: editingGoal.currentAmount.toString(),
+        targetAmount: editingGoal.targetAmount,
+        currentAmount: editingGoal.currentAmount,
         deadline: editingGoal.deadline ?? "",
         icon: (editingGoal as any).icon ?? "Target",
+        currency: (editingGoal as any).currency || defaultCurrency,
       });
     } else {
-      setForm(emptyForm);
+      setForm({
+        ...emptyForm,
+        currency: defaultCurrency,
+      });
     }
-  }, [editingGoal, open]);
+  }, [editingGoal, open, defaultCurrency]);
 
   const setField =
     (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const reset = () => {
-    setForm(emptyForm);
+    setForm({
+      ...emptyForm,
+      currency: defaultCurrency,
+    });
     onOpenChange(false);
   };
 
@@ -132,9 +144,10 @@ export function SavingsGoalDialog({
         updateSavingsGoal({
           ...editingGoal,
           title: form.title,
-          targetAmount: parseFloat(form.targetAmount),
-          currentAmount: parseFloat(form.currentAmount) || 0,
+          targetAmount: form.targetAmount,
+          currentAmount: form.currentAmount,
           deadline: form.deadline || undefined,
+          currency: form.currency,
           // icon stored as extra field
           ...({ icon: form.icon } as any),
         } as any),
@@ -145,9 +158,10 @@ export function SavingsGoalDialog({
           id: Date.now().toString(),
           userEmail: currentEmail,
           title: form.title,
-          targetAmount: parseFloat(form.targetAmount),
-          currentAmount: parseFloat(form.currentAmount) || 0,
+          targetAmount: form.targetAmount,
+          currentAmount: form.currentAmount,
           deadline: form.deadline || undefined,
+          currency: form.currency,
           createdAt: Date.now(),
           // icon stored as extra field
           ...({ icon: form.icon } as any),
@@ -217,27 +231,21 @@ export function SavingsGoalDialog({
           {/* Amounts */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="target">Target Amount (₹)</Label>
-              <Input
+              <Label htmlFor="target">Target Amount</Label>
+              <CurrencyInput
                 id="target"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
                 value={form.targetAmount}
-                onChange={setField("targetAmount")}
+                currency={form.currency}
+                onChange={(val: number) => setForm((f) => ({ ...f, targetAmount: val }))}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="current">Amount Saved (₹)</Label>
-              <Input
+              <Label htmlFor="current">Amount Saved</Label>
+              <CurrencyInput
                 id="current"
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="0.00"
                 value={form.currentAmount}
-                onChange={setField("currentAmount")}
+                currency={form.currency}
+                onChange={(val: number) => setForm((f) => ({ ...f, currentAmount: val }))}
               />
             </div>
           </div>

@@ -55,6 +55,30 @@ describe("Finance Management", () => {
     cy.get('[data-cy="budget-item"]').should("not.exist");
   });
 
+  it("should format currency correctly in transactions", () => {
+    createUser(testUser);
+    cy.visit("/finance");
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+
+    // Test INR formatting (Default)
+    cy.get('[data-cy="currency-amount-input"]').type("123456.78");
+    cy.get('[data-cy="currency-amount-input"]').should("have.value", "1,23,456.78");
+
+    // Test USD formatting
+    cy.get('[data-cy="currency-selector"]').click();
+    cy.contains("US Dollar").click();
+    cy.get('[data-cy="currency-amount-input"]').should("have.value", "123,456.78");
+
+    // Test EUR formatting
+    cy.get('[data-cy="currency-selector"]').click();
+    cy.contains("Euro").click();
+    cy.get('[data-cy="currency-amount-input"]').should("have.value", "123.456,78");
+
+    // Cleanup
+    cy.get('button').contains("Cancel").click();
+  });
+
   it("should manage transactions", () => {
     createUser(testUser);
     cy.visit("/finance");
@@ -62,7 +86,7 @@ describe("Finance Management", () => {
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
-    cy.get('input[name="amount"]').type("100");
+    cy.get('[data-cy="currency-amount-input"]').type("100");
     cy.get('select[name="type"]').select("expense");
     cy.get('input[name="category"]').type("Shopping");
     cy.get('button[type="submit"]').click();

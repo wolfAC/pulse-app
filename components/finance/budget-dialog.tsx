@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -64,7 +65,7 @@ function BudgetDialogInner({
 
   const isEditing = Boolean(editingBudget);
 
-  // Initialise directly from props — no useEffect needed
+  // Initialize directly from props — no useEffect needed
   const [form, setForm] = useState(() =>
     editingBudget
       ? {
@@ -205,14 +206,12 @@ function BudgetDialogInner({
             {/* Limit */}
             <div className="space-y-2">
               <Label htmlFor="limit">Budget Limit (₹)</Label>
-              <Input
+              <CurrencyInput
                 id="limit"
-                type="number"
-                step="0.01"
-                min="0"
+                value={parseFloat(form.limit) || 0}
+                onChange={(val: number) => setForm((f) => ({ ...f, limit: val.toString() }))}
                 placeholder="0.00"
-                value={form.limit}
-                onChange={setField("limit")}
+                currency="INR"
               />
             </div>
           </div>

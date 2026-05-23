@@ -3,13 +3,13 @@
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -34,6 +34,7 @@ import { useDispatch, useSelector } from "react-redux";
 export interface TransactionFormData {
   type: TransactionType;
   amount: number;
+  currency: string;
   category: string;
   note?: string;
   counterParty?: string;
@@ -54,7 +55,8 @@ interface TransactionDialogProps {
 const emptyForm = {
   type: "expense" as TransactionType,
   category: "",
-  amount: "",
+  amount: 0,
+  currency: "INR",
   note: "",
   date: new Date().toISOString().split("T")[0],
   counterParty: "",
@@ -74,6 +76,9 @@ export function TransactionDialog({
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
+  const defaultCurrency = useSelector(
+    (state: RootState) => state.app.currency,
+  );
 
   const isEditing = !!transaction;
   const [form, setForm] = useState(emptyForm);
@@ -84,23 +89,30 @@ export function TransactionDialog({
         setForm({
           type: transaction.type,
           category: transaction.category,
-          amount: String(transaction.amount),
+          amount: transaction.amount,
+          currency: (transaction as any).currency || defaultCurrency,
           note: transaction.note ?? "",
           date: new Date(transaction.createdAt).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
         });
       } else {
-        setForm(emptyForm);
+        setForm({
+          ...emptyForm,
+          currency: defaultCurrency,
+        });
       }
     }
-  }, [transaction, open]);
+  }, [transaction, open, defaultCurrency]);
 
   const setField =
     (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm((f) => ({ ...f, [key]: e.target.value }));
 
   const reset = () => {
-    setForm(emptyForm);
+    setForm({
+      ...emptyForm,
+      currency: defaultCurrency,
+    });
     onOpenChange(false);
   };
 
@@ -115,7 +127,8 @@ export function TransactionDialog({
     if (onSave) {
       onSave({
         type: form.type,
-        amount: parseFloat(form.amount),
+        amount: form.amount,
+        currency: form.currency,
         category: form.category,
         note: form.note || undefined,
         counterParty: form.counterParty || undefined,
@@ -131,7 +144,7 @@ export function TransactionDialog({
         id: Date.now().toString(),
         userEmail: currentEmail as "wolf8132609@gmail.com",
         type: form.type,
-        amount: parseFloat(form.amount),
+        amount: form.amount,
         category: form.category,
         note: form.note || undefined,
         counterParty: form.counterParty || undefined,
@@ -208,15 +221,12 @@ export function TransactionDialog({
 
           {/* Amount */}
           <div className="space-y-2">
-            <Label htmlFor="amount">Amount (₹)</Label>
-            <Input
+            <Label htmlFor="amount">Amount</Label>
+            <CurrencyInput
               id="amount"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="0.00"
               value={form.amount}
-              onChange={setField("amount")}
+              currency={form.currency}
+              onChange={(val: number) => setForm((f) => ({ ...f, amount: val }))}
             />
           </div>
 

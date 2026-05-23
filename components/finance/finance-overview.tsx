@@ -52,25 +52,66 @@ const fmtCompact = (n: number) => {
 
 function getCategoryIcon(category: string) {
   const cat = category.toLowerCase();
-  if (cat.includes("food") || cat.includes("dining") || cat.includes("groceries")) {
-    return { icon: Utensils, color: "text-orange-500", bgColor: "bg-orange-500/10" };
+  if (
+    cat.includes("food") ||
+    cat.includes("dining") ||
+    cat.includes("groceries")
+  ) {
+    return {
+      icon: Utensils,
+      color: "text-orange-500",
+      bgColor: "bg-orange-500/10",
+    };
   }
   if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
     return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
   }
-  if (cat.includes("transport") || cat.includes("gas") || cat.includes("car") || cat.includes("travel")) {
+  if (
+    cat.includes("transport") ||
+    cat.includes("gas") ||
+    cat.includes("car") ||
+    cat.includes("travel")
+  ) {
     return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
   }
-  if (cat.includes("entertainment") || cat.includes("game") || cat.includes("movie")) {
-    return { icon: Gamepad2, color: "text-pink-500", bgColor: "bg-pink-500/10" };
+  if (
+    cat.includes("entertainment") ||
+    cat.includes("game") ||
+    cat.includes("movie")
+  ) {
+    return {
+      icon: Gamepad2,
+      color: "text-pink-500",
+      bgColor: "bg-pink-500/10",
+    };
   }
-  if (cat.includes("shopping") || cat.includes("clothes") || cat.includes("amazon")) {
-    return { icon: ShoppingBag, color: "text-amber-500", bgColor: "bg-amber-500/10" };
+  if (
+    cat.includes("shopping") ||
+    cat.includes("clothes") ||
+    cat.includes("amazon")
+  ) {
+    return {
+      icon: ShoppingBag,
+      color: "text-amber-500",
+      bgColor: "bg-amber-500/10",
+    };
   }
-  if (cat.includes("health") || cat.includes("medicine") || cat.includes("doctor")) {
-    return { icon: Stethoscope, color: "text-emerald-500", bgColor: "bg-emerald-500/10" };
+  if (
+    cat.includes("health") ||
+    cat.includes("medicine") ||
+    cat.includes("doctor")
+  ) {
+    return {
+      icon: Stethoscope,
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-500/10",
+    };
   }
-  if (cat.includes("utility") || cat.includes("electricity") || cat.includes("water")) {
+  if (
+    cat.includes("utility") ||
+    cat.includes("electricity") ||
+    cat.includes("water")
+  ) {
     return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
   }
   return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
@@ -79,6 +120,7 @@ function getCategoryIcon(category: string) {
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface BudgetsOverviewProps {
+  isMobile: boolean;
   viewMode: string;
   userEmail: string | null;
   onAddBudget: () => void;
@@ -132,23 +174,30 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, sub, color, bgColor, iconColor }) => (
-            <div
-              key={label}
-              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
-            >
-              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
-                <Icon className={cn("size-3.5", iconColor)} />
+          {cells.map(
+            ({ icon: Icon, label, value, sub, color, bgColor, iconColor }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
+                <p className="text-[10px] text-muted-foreground">{sub}</p>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-none">
-                {label}
-              </p>
-              <p className={cn("text-base font-bold leading-tight", color)}>
-                {value}
-              </p>
-              <p className="text-[10px] text-muted-foreground">{sub}</p>
-            </div>
-          ))}
+            ),
+          )}
         </div>
         <div className="px-4 pb-3 pt-1">
           <Progress
@@ -168,6 +217,7 @@ function SummaryStrip({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function BudgetsOverview({
+  isMobile,
   viewMode,
   userEmail,
   onAddBudget,
@@ -179,7 +229,6 @@ export function BudgetsOverview({
   const allTransactions = useSelector(
     (state: RootState) => state.finance.transactions,
   );
-  const isMobile = useIsMobile();
 
   const currentMonth = new Date().toISOString().slice(0, 7);
 
@@ -402,8 +451,22 @@ export function BudgetsOverview({
           <Card>
             <CardContent className="pt-6 flex flex-col gap-4">
               <div className="flex items-center gap-3">
-                <div className={cn("flex size-10 items-center justify-center rounded-xl", stats.totalBudget - stats.totalSpent >= 0 ? "bg-emerald-500/10" : "bg-destructive/10")}>
-                  <PiggyBank className={cn("size-5", stats.totalBudget - stats.totalSpent >= 0 ? "text-emerald-500" : "text-destructive")} />
+                <div
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-xl",
+                    stats.totalBudget - stats.totalSpent >= 0
+                      ? "bg-emerald-500/10"
+                      : "bg-destructive/10",
+                  )}
+                >
+                  <PiggyBank
+                    className={cn(
+                      "size-5",
+                      stats.totalBudget - stats.totalSpent >= 0
+                        ? "text-emerald-500"
+                        : "text-destructive",
+                    )}
+                  />
                 </div>
                 <p className="text-sm text-muted-foreground">Remaining</p>
               </div>
@@ -461,9 +524,18 @@ export function BudgetsOverview({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       {(() => {
-                        const { icon: Icon, color, bgColor } = getCategoryIcon(b.category);
+                        const {
+                          icon: Icon,
+                          color,
+                          bgColor,
+                        } = getCategoryIcon(b.category);
                         return (
-                          <div className={cn("flex size-9 items-center justify-center rounded-xl", bgColor)}>
+                          <div
+                            className={cn(
+                              "flex size-9 items-center justify-center rounded-xl",
+                              bgColor,
+                            )}
+                          >
                             <Icon className={cn("size-5", color)} />
                           </div>
                         );
