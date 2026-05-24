@@ -213,12 +213,9 @@ export function SavingsSection({
     if (isNaN(amount) || amount <= 0) return;
     const goal = savingsGoals.find((g) => g.id === goalId);
     if (goal) {
-      const id = typeof goal.id === "number" ? goal.id : parseInt(goal.id, 10);
-      if (!isNaN(id)) {
-        await goalsRepo.updateSavingsGoal(String(id), {
-          currentAmount: goal.currentAmount + amount,
-        });
-      }
+      await goalsRepo.updateSavingsGoal(goal.id, {
+        currentAmount: goal.currentAmount + amount,
+      });
     }
     setContributionGoalId(null);
     setContributionAmount("");
@@ -492,12 +489,7 @@ export function SavingsSection({
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         data-cy="savings-delete-button"
                         onClick={async () => {
-                          const id =
-                            typeof goal.id === "number"
-                              ? goal.id
-                              : parseInt(goal.id, 10);
-                          if (!isNaN(id))
-                            await goalsRepo.deleteSavingsGoal(String(id));
+                          await goalsRepo.deleteSavingsGoal(goal.id);
                         }}
                       >
                         <Trash2 className="h-4 w-4" />

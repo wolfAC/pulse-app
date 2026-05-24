@@ -24,8 +24,8 @@ import { categories, TransactionType } from "@/lib/types/finance";
 import { financeService } from "@/services/financeService";
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { useForm, Controller } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,8 +52,8 @@ interface TransactionDialogProps {
 // Constants
 // ---------------------------------------------------------------------------
 
-const emptyForm = {
-  type: "expense" as TransactionType,
+const emptyForm: TransactionFormData = {
+  type: "expense",
   category: "",
   amount: 0,
   currency: "INR",
@@ -78,12 +78,19 @@ export function TransactionDialog({
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;
-  const [form, setForm] = useState(emptyForm);
 
-  useEffect(() => {
-    if (open) {
-      if (transaction) {
-        setForm({
+  // Initialize form with current values
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    register,
+    watch,
+    reset,
+    formState: { isValid },
+  } = useForm<TransactionFormData>({
+    defaultValues: transaction
+      ? {
           type: transaction.type,
           category: transaction.category,
           amount: transaction.amount,
@@ -91,70 +98,57 @@ export function TransactionDialog({
           note: transaction.note ?? "",
           date: new Date(transaction.createdAt).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
-        });
-      } else {
-        setForm({
+        }
+      : {
           ...emptyForm,
           currency: defaultCurrency,
-        });
-      }
-    }
-  }, [transaction, open, defaultCurrency]);
+        },
+    mode: "onChange",
+  });
 
-  const setField =
-    (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+  const currentType = watch("type");
 
-  const reset = () => {
-    setForm({
+  const handleTypeChange = (type: TransactionType) => {
+    setValue("type", type);
+    setValue("category", "");
+  };
+
+  const onReset = () => {
+    reset({
       ...emptyForm,
       currency: defaultCurrency,
     });
     onOpenChange(false);
   };
 
-  const handleTypeChange = (type: TransactionType) => {
-    setForm((f) => ({ ...f, type, category: "" }));
-  };
+  const onSubmit = async (data: TransactionFormData) => {
+    if (!data.category || !data.amount) return;
 
-  const handleSubmit = async () => {
-    if (!form.category || !form.amount) return;
-
-    // If a custom onSave handler is provided (e.g. from edit route), delegate to it
     if (onSave) {
-      onSave({
-        type: form.type,
-        amount: form.amount,
-        currency: form.currency,
-        category: form.category,
-        note: form.note || undefined,
-        counterParty: form.counterParty || undefined,
-        date: form.date,
-      });
-      return; // caller is responsible for closing / navigating
+      onSave(data);
+      return;
     }
 
-    // Default: add new transaction via service
     if (!currentEmail) return;
     await financeService.addTransaction({
       userEmail: currentEmail,
-      type: form.type,
-      amount: form.amount,
-      category: form.category,
-      note: form.note || undefined,
-      counterParty: form.counterParty || undefined,
+      type: data.type,
+      amount: data.amount,
+      category: data.category,
+      note: data.note || undefined,
+      counterParty: data.counterParty || undefined,
       source: "manual",
-      transactionDate: new Date(form.date).toISOString(),
+      transactionDate: new Date(data.date).toISOString(),
     });
 
-    reset();
+    onReset();
   };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (!o) reset();
+        if (!o) onReset();
         else onOpenChange(true);
       }}
     >
@@ -175,7 +169,7 @@ export function TransactionDialog({
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"
-              variant={form.type === "income" ? "default" : "outline"}
+              variant={currentType === "income" ? "default" : "outline"}
               onClick={() => handleTypeChange("income")}
               className="w-full"
             >
@@ -184,7 +178,7 @@ export function TransactionDialog({
             </Button>
             <Button
               type="button"
-              variant={form.type === "expense" ? "default" : "outline"}
+              variant={currentType === "expense" ? "default" : "outline"}
               onClick={() => handleTypeChange("expense")}
               className="w-full"
             >
@@ -196,48 +190,59 @@ export function TransactionDialog({
           {/* Category */}
           <div className="space-y-2">
             <Label>Category</Label>
-            <Select
-              value={form.category}
-              onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {categories[form.type].map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Controller
+              control={control}
+              name="category"
+              rules={{ required: true }}
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories[currentType].map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </div>
 
           {/* Amount */}
           <div className="space-y-2">
             <Label htmlFor="amount">Amount</Label>
-            <CurrencyInput
-              id="amount"
-              value={form.amount}
-              currency={form.currency}
-              onChange={(val: number) =>
-                setForm((f) => ({ ...f, amount: val }))
-              }
+            <Controller
+              control={control}
+              name="amount"
+              rules={{ required: true, min: 0.01 }}
+              render={({ field }) => (
+                <CurrencyInput
+                  id="amount"
+                  value={field.value}
+                  currency={defaultCurrency}
+                  onChange={field.onChange}
+                />
+              )}
             />
           </div>
 
           {/* Counter Party */}
           <div className="space-y-2">
             <Label htmlFor="counterParty">
-              {form.type === "income" ? "From" : "To / Merchant"}
+              {currentType === "income" ? "From" : "To / Merchant"}
             </Label>
             <Input
               id="counterParty"
               placeholder={
-                form.type === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
+                currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
               }
-              value={form.counterParty}
-              onChange={setField("counterParty")}
+              {...register("counterParty")}
             />
           </div>
 
@@ -247,8 +252,7 @@ export function TransactionDialog({
             <Input
               id="note"
               placeholder="Add a note..."
-              value={form.note}
-              onChange={setField("note")}
+              {...register("note")}
             />
           </div>
 
@@ -258,19 +262,18 @@ export function TransactionDialog({
             <Input
               id="date"
               type="date"
-              value={form.date}
-              onChange={setField("date")}
+              {...register("date")}
             />
           </div>
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button variant="outline" onClick={reset}>
+          <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
-            disabled={!form.category || !form.amount}
+            onClick={handleSubmit(onSubmit)}
+            disabled={!isValid}
           >
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>

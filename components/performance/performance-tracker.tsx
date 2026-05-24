@@ -48,10 +48,7 @@ export function PerformanceTracker() {
   };
 
   const handleDelete = async (id: string) => {
-    const numId = parseInt(id, 10);
-    if (!isNaN(numId)) {
-      await performanceRepo.deleteReview(String(numId));
-    }
+    await performanceRepo.deleteReview(id);
   };
 
   return (

@@ -121,17 +121,11 @@ function BudgetDialogInner({
     }
 
     if (isEditing && editingBudget) {
-      const id =
-        typeof editingBudget.id === "number"
-          ? editingBudget.id
-          : parseInt(String(editingBudget.id), 10);
-      if (!isNaN(id)) {
-        await budgetsRepo.update(String(id), {
-          category: form.category,
-          limit: parseFloat(form.limit),
-          month: form.month,
-        });
-      }
+      await budgetsRepo.update(editingBudget.id, {
+        category: form.category,
+        limit: parseFloat(form.limit),
+        month: form.month,
+      });
     } else {
       await budgetsRepo.create({
         userEmail: currentEmail,

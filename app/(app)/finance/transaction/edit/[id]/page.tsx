@@ -6,20 +6,12 @@ import {
 } from "@/components/finance/transactions-dialog";
 import { useTransaction } from "@/hooks/useTransactions";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
 
 export default function EditTransactionModal() {
   const router = useRouter();
-  const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
   const { transaction, isLoading: isFetching } = useTransaction(id);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (data: TransactionFormData) => {
     if (!transaction) return;

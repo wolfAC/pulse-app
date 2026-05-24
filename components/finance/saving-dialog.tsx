@@ -134,20 +134,14 @@ function SavingsGoalDialogInner({
     if (!form.title || !form.targetAmount || !currentEmail) return;
 
     if (isEditing && editingGoal) {
-      const id =
-        typeof editingGoal.id === "number"
-          ? editingGoal.id
-          : parseInt(String(editingGoal.id), 10);
-      if (!isNaN(id)) {
-        await goalsRepo.updateSavingsGoal(String(id), {
-          title: form.title,
-          targetAmount: form.targetAmount,
-          currentAmount: form.currentAmount,
-          deadline: form.deadline || undefined,
-          currency: form.currency,
-          icon: form.icon,
-        });
-      }
+      await goalsRepo.updateSavingsGoal(editingGoal.id, {
+        title: form.title,
+        targetAmount: form.targetAmount,
+        currentAmount: form.currentAmount,
+        deadline: form.deadline || undefined,
+        currency: form.currency,
+        icon: form.icon,
+      });
     } else {
       await goalsRepo.createSavingsGoal({
         userEmail: currentEmail,
