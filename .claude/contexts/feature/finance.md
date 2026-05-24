@@ -46,8 +46,20 @@ Targeted funds for future purchases or emergencies.
     - **Update Progress**: Users can update the current amount saved via `/finance/savings/edit/[id]`.
     - **Delete**: Savings goals can be removed once achieved or abandoned.
 
+## Performance & Architecture
+To ensure smooth user experience with larger datasets and complex forms, the following optimizations have been implemented:
+- **Form Management**: Transitioned from top-level controlled state to `react-hook-form` in primary modals (e.g., Transaction Dialog) to prevent full-component rerenders on every keystroke.
+- **Memoization**: Key-input components like `CurrencyInput` are memoized to isolate rendering updates.
+- **Data Integrity**: All ID handling has been migrated to UUID strings to support the scalable indexing system.
+
 ## Technical Implementation
-- **State Management**: Managed via `financeSlice` in Redux, which maintains three arrays: `transactions`, `budgets`, and `savingsGoals`.
+- **State Management**: Managed via Dexie.js (IndexedDB) through repositories (`transactionsRepo`, `budgetsRepo`, `goalsRepo`). This provides persistent storage and efficient indexing.
+- **Data Model**: Defined in `lib/types/finance.ts`, including a robust set of predefined categories and icons for consistency.
+- **Currency Support**: Supports multiple global currencies (USD, EUR, GBP, JPY, CAD, AUD, INR), allowing users to personalize their financial dashboard.
+- **View Flexibility**: Supports Grid and List layouts via the `ViewToggle` component in the main tracker.
+
+## Technical Implementation
+- **State Management**: Managed via Dexie.js (IndexedDB) through repositories (`transactionsRepo`, `budgetsRepo`, `goalsRepo`). This provides persistent storage and efficient indexing.
 - **Data Model**: Defined in `lib/types/finance.ts`, including a robust set of predefined categories and icons for consistency.
 - **Currency Support**: Supports multiple global currencies (USD, EUR, GBP, JPY, CAD, AUD, INR), allowing users to personalize their financial dashboard.
 - **View Flexibility**: Supports Grid and List layouts via the `ViewToggle` component in the main tracker.

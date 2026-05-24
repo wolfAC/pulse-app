@@ -10,7 +10,8 @@
 
 ## State
 
-- Redux Toolkit
+- Dexie.js (IndexedDB) for persistent application data (Transactions, Budgets, Goals, Performance Reviews)
+- Redux Toolkit for ephemeral UI state and global settings
 - local component state for UI
 
 ## UI

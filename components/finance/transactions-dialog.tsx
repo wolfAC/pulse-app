@@ -226,7 +226,7 @@ export function TransactionDialog({
                   id="amount"
                   value={field.value}
                   currency={defaultCurrency}
-                  onChange={field.onChange}
+                  onValueChange={field.onChange}
                 />
               )}
             />

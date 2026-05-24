@@ -18,23 +18,23 @@ The Goals feature allows users to set, track, and manage their personal aspirati
 ## User Flow & CRUD Operations
 - **Creating a Goal**:
     1. User clicks "Create Goal" in the `GoalsTracker`.
-    2. `GoalDialog` opens in "Create" mode (intercepted route or direct route `/goals/goal/add`).
+    2. `GoalDialog` opens in "Create" mode (intercept intercepted route or direct route `/goals/goal/add`).
     3. User fills in details and optionally adds milestones/tasks.
-    4. `addGoal` action is dispatched to the Redux store.
+    4. Data is persisted via `goalsRepo.createSavingsGoal`.
 - **Editing a Goal**:
     1. User clicks a `GoalCard` or the edit icon.
     2. `GoalDialog` opens in "Edit" mode (intercepted route or direct route `/goals/goal/edit/[id]`), pre-populated with the goal's current data.
     3. User modifies details or updates progress (checking off tasks/milestones).
-    4. `updateGoal` action is dispatched to the Redux store.
+    4. Data is updated via `goalsRepo.updateSavingsGoal`.
 - **Deleting a Goal**:
     1. User clicks the trash icon on a `GoalCard`.
     2. `AlertDialog` prompts for confirmation.
-    3. `deleteGoal` action is dispatched to remove the goal from the store.
+    3. `goalsRepo.deleteSavingsGoal` is called to remove the goal.
 - **Tracking Habits**:
-    - Users can mark habits as completed for specific dates via the `markHabitDone` action, which toggles the completion status for that day.
+    - Users can mark habits as completed for specific dates via `goalsRepo.updateSavingsGoal`, which toggles the completion status for that day.
 
 ## Technical Implementation
-- **State Management**: Managed via `goalsSlice` in Redux, which handles the list of goals and specific updates for habits.
+- **State Management**: Managed via Dexie.js (IndexedDB) for persistent storage of goals and habits.
 - **Progress Calculation**: For standard goals, progress is automatically computed as:
   `((completedMilestones + completedTasks) / (totalMilestones + totalTasks)) * 100`
 - **Data Model**: Defined in `lib/types/goal.ts`, utilizing a flexible `Goal` type that adapts based on whether it's a standard goal or a habit.

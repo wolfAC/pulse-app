@@ -221,7 +221,7 @@ function SavingsGoalDialogInner({
                 id="target"
                 value={form.targetAmount}
                 currency={form.currency}
-                onChange={(val: number) =>
+                onValueChange={(val: number) =>
                   setForm((f) => ({ ...f, targetAmount: val }))
                 }
               />
@@ -232,7 +232,7 @@ function SavingsGoalDialogInner({
                 id="current"
                 value={form.currentAmount}
                 currency={form.currency}
-                onChange={(val: number) =>
+                onValueChange={(val: number) =>
                   setForm((f) => ({ ...f, currentAmount: val }))
                 }
               />

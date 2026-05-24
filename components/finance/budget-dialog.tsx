@@ -201,7 +201,7 @@ function BudgetDialogInner({
               <CurrencyInput
                 id="limit"
                 value={parseFloat(form.limit) || 0}
-                onChange={(val: number) =>
+                onValueChange={(val: number) =>
                   setForm((f) => ({ ...f, limit: val.toString() }))
                 }
                 placeholder="0.00"

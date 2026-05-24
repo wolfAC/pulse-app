@@ -27,18 +27,18 @@ The **Overall Score** is a derived value calculated from these four metrics.
     1. User clicks "Add Review" in the `PerformanceTracker`.
     2. User is navigated to the review creation page (`/performance/review/add`).
     3. User enters scores, highlights, blockers, and notes.
-    4. `addReview` action is dispatched to the Redux store.
+    4. Data is persisted via `performanceRepo.createReview`.
 - **Editing a Review**:
     1. User clicks a `ReviewCard` or the edit icon.
     2. User is navigated to the review edit page for that specific ID (`/performance/review/edit/[id]`).
     3. User modifies the review details.
-    4. `updateReview` action is dispatched to the Redux store.
+    4. Data is updated via `performanceRepo.updateReview`.
 - **Deleting a Review**:
     1. User clicks the trash icon on a `ReviewCard`.
     2. `AlertDialog` prompts for confirmation.
-    3. `deleteReview` action is dispatched to remove the review from the store.
+    3. `performanceRepo.deleteReview` is called to remove the review.
 
 ## Technical Implementation
-- **State Management**: Managed via `performanceSlice` in Redux, handling the collection of reviews and providing actions for CRUD operations and bulk clearing.
+- **State Management**: Managed via Dexie.js (IndexedDB) for persistent storage of performance reviews.
 - **Data Model**: Defined in `lib/types/performance.ts`, using a `Review` interface that separates quantitative metrics from qualitative feedback (highlights, blockers, improvements).
 - **Filtering & Sorting**: Reviews are filtered by `ReviewPeriod` and sorted by `createdAt` in descending order to ensure the most recent reflections are shown first.
