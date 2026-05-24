@@ -72,7 +72,6 @@ async function loadParser(id: ProviderId): Promise<ParserModule> {
 // ─── PDF text extractor ───────────────────────────────────────────────────────
 
 async function extractLines(file: File): Promise<string[]> {
-  // @ts-ignore — dynamic import inside worker
   const pdfjsLib = await import("pdfjs-dist");
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     "pdfjs-dist/build/pdf.worker.min.mjs",

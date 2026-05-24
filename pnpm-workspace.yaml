@@ -1,3 +1,4 @@
 allowBuilds:
   cypress: false
   sharp: false
+  unrs-resolver: true

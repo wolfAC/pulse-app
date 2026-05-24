@@ -25,7 +25,7 @@ export type Goal = {
   tasks?: Task[];
   type?: "goal" | "habit";
   completedDates?: string[];
-  createdAt: number;
+  createdAt: string;
 };
 
 export interface GoalsState {

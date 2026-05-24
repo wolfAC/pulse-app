@@ -2,35 +2,31 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
+import { useAppContext } from "@/contexts/app-context";
+import { usePerformance } from "@/hooks/usePerformance";
 import { Review, ReviewPeriod } from "@/lib/types/performance";
-import { RootState } from "@/store";
-import { deleteReview } from "@/store/slices/performance";
+import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { NavTabs } from "@/components/ui/nav-tabs";
+import { useDispatch } from "react-redux";
 import { ReviewCard } from "./review-card";
-import { useAppContext } from "@/contexts/app-context";
-
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile, currentEmail, isLoading } = useAppContext();
-  const allReviews = useSelector(
-    (state: RootState) => state.performance.reviews ?? [],
-  );
+  const { reviews: allReviews } = usePerformance({ userEmail: currentEmail });
 
   const reviews = useMemo(
     () => allReviews.filter((r) => r.userEmail === currentEmail),
     [allReviews, currentEmail],
   );
-
   const [filter, setFilter] = useState<FilterType>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
@@ -39,7 +35,10 @@ export function PerformanceTracker() {
       reviews
         .filter((r) => filter === "all" || r.period === filter)
         .slice()
-        .sort((a, b) => b.createdAt - a.createdAt),
+        .sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        ),
     [reviews, filter],
   );
 
@@ -48,8 +47,11 @@ export function PerformanceTracker() {
     router.push(`/performance/review/edit/${review.id}`);
   };
 
-  const handleDelete = (id: string) => {
-    dispatch(deleteReview(id));
+  const handleDelete = async (id: string) => {
+    const numId = parseInt(id, 10);
+    if (!isNaN(numId)) {
+      await performanceRepo.deleteReview(String(numId));
+    }
   };
 
   return (

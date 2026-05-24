@@ -11,9 +11,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { HealthEntry, HealthMetricType } from "@/lib/types/health";
+import { useHealth } from "@/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/formatters";
-import type { RootState } from "@/store/index";
 import {
   ChevronLeft,
   ChevronRight,
@@ -27,7 +27,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
 
 interface HealthLogsProps {
   userEmail: string | null;
@@ -80,13 +79,11 @@ const typeConfig: Record<HealthMetricType, MetricConfig> = {
 };
 
 export function HealthLogs({ userEmail }: HealthLogsProps) {
-  const allEntries = useSelector(
-    (state: RootState) => state.health.entries ?? [],
-  );
+  const { entries: allEntries } = useHealth({ userEmail: userEmail ?? undefined });
 
   // Scope to current user
   const entries = useMemo(
-    () => allEntries.filter((e) => e.userEmail === userEmail),
+    () => allEntries.filter((e) => e.userEmail === userEmail) as unknown as HealthEntry[],
     [allEntries, userEmail],
   );
 
@@ -117,7 +114,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
   );
 
   const formatValue = (entry: HealthEntry) =>
-    entry.type === "steps" || entry.type === "calories"
+    (entry.type === "steps" || entry.type === "calories")
       ? entry.value.toLocaleString()
       : entry.value;
 
@@ -219,7 +216,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
             </p>
           ) : (
             paginatedEntries.map((entry) => {
-              const config = typeConfig[entry.type];
+              const config = typeConfig[entry.type as HealthMetricType];
               const Icon = config.icon;
               return (
                 <div

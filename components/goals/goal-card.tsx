@@ -1,10 +1,4 @@
 "use client";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { RootState } from "@/store/index";
-import { useSelector } from "react-redux";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,16 +10,22 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { formatSimpleDate } from "@/lib/formatters";
+import type { Goal, Priority } from "@/lib/types/goal";
+import { RootState } from "@/store/index";
 import {
   Calendar,
-  Pencil,
-  Trash2,
-  Target,
-  Flag,
   CheckCircle2,
+  Flag,
+  Pencil,
+  Target,
+  Trash2,
 } from "lucide-react";
-import type { Goal, Priority } from "@/lib/types/goal";
-import { formatSimpleDate } from "@/lib/formatters";
+import { useSelector } from "react-redux";
 
 interface GoalCardProps {
   goal: Goal;

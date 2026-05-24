@@ -10,11 +10,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { Progress } from "@/components/ui/progress";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -93,7 +93,7 @@ export function GoalDialog({
     setMilestones((prev) => [
       ...(prev ?? []),
       {
-        id: Date.now().toString(),
+        id: crypto.randomUUID(),
         title: newMilestone.trim(),
         completed: false,
       },
@@ -101,11 +101,12 @@ export function GoalDialog({
     setNewMilestone("");
   };
 
+
   const addTask = () => {
     if (!newTask.trim()) return;
     setTasks((prev) => [
       ...(prev ?? []),
-      { id: Date.now().toString(), title: newTask.trim(), completed: false },
+      { id: crypto.randomUUID(), title: newTask.trim(), completed: false },
     ]);
     setNewTask("");
   };

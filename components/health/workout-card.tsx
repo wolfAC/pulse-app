@@ -1,32 +1,32 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-  Clock,
-  Flame,
-  Route,
-  Dumbbell,
-  Bike,
-  Waves,
-  PersonStanding,
-  Zap,
-  Footprints,
-  Activity,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/formatters";
 import type { Workout, WorkoutType } from "@/lib/types/health";
+import { cn } from "@/lib/utils";
+import {
+  Activity,
+  Bike,
+  Clock,
+  Dumbbell,
+  Flame,
+  Footprints,
+  MoreHorizontal,
+  Pencil,
+  PersonStanding,
+  Route,
+  Trash2,
+  Waves,
+  Zap,
+} from "lucide-react";
 
 const workoutConfig: Record<
   WorkoutType,
@@ -99,8 +99,8 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
     return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
   };
 
-  const formatWorkoutDate = (dateValue: number) => {
-    return formatDate(dateValue, { includeWeekday: true });
+  const formatWorkoutDate = (dateValue: string) => {
+    return formatDate(new Date(dateValue).getTime(), { includeWeekday: true });
   };
 
   return (

@@ -1,27 +1,24 @@
-import { combineReducers } from "@reduxjs/toolkit";
+import { combineReducers, UnknownAction } from "@reduxjs/toolkit";
 import appReducer from "./slices/app";
 import authReducer from "./slices/auth";
-import financeReducer from "./slices/finance";
-import goalsReducer from "./slices/goals";
-import healthReducer from "./slices/health";
-import performanceReducer from "./slices/performance";
 
 const combinedReducer = combineReducers({
   auth: authReducer,
   app: appReducer,
-  goals: goalsReducer,
-  health: healthReducer,
-  performance: performanceReducer,
-  finance: financeReducer,
 });
 
 export type AppState = ReturnType<typeof combinedReducer>;
 
-const rootReducer = (state: AppState | undefined, action: any): AppState => {
+type ImportStateAction = {
+  type: "IMPORT_STATE";
+  payload: AppState;
+};
+
+const rootReducer = (state: AppState | undefined, action: UnknownAction | ImportStateAction): AppState => {
   if (action.type === "IMPORT_STATE") {
-    return action.payload;
+    return (action as ImportStateAction).payload;
   }
-  return combinedReducer(state, action);
+  return combinedReducer(state, action as UnknownAction) as AppState;
 };
 
 export default rootReducer;

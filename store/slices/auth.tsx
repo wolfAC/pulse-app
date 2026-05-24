@@ -54,7 +54,13 @@ const authSlice = createSlice({
   },
 });
 
-export const { registerUser, login, logout, updateProfile, updatePin, setLoading } =
-  authSlice.actions;
+export const {
+  registerUser,
+  login,
+  logout,
+  updateProfile,
+  updatePin,
+  setLoading,
+} = authSlice.actions;
 
 export default authSlice.reducer;

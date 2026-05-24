@@ -23,7 +23,7 @@ export interface HealthEntry {
   value: number;
   unit: string;
   notes?: string;
-  createdAt: number;
+  createdAt: string;
 }
 
 export interface HealthMetric {
@@ -44,7 +44,7 @@ export interface Workout {
   caloriesBurned: number;
   distance?: number; // in km
   notes?: string;
-  createdAt: number;
+  createdAt: string;
 }
 
 export interface HealthStats {
@@ -70,7 +70,7 @@ export interface Medicine {
   unit: string;
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
-  createdAt: number;
+  createdAt: string;
 }
 
 export interface MedicineLog {

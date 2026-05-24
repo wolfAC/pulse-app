@@ -138,8 +138,8 @@ export default function SupportPage() {
         EMAILJS_PUBLIC_KEY,
       );
       setStatus("success");
-    } catch (e) {
-      console.error(e);
+    } catch {
+      // Error sending email
       setErrorMsg("Failed to send. Please try again or email us directly.");
       setStatus("error");
     }

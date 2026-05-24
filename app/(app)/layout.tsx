@@ -7,6 +7,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setLoading } from "@/store/slices/app";
+import { RootState } from "@/store/index";
 import { useState } from "react";
 import { AppContext } from "@/contexts/app-context";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -14,8 +15,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
   const isMobile = useIsMobile();
-  const currentEmail = useSelector((state: any) => state.auth.currentEmail);
-  const isLoading = useSelector((state: any) => state.app.loading);
+  const currentEmail = useSelector((state: RootState) => state.auth.currentEmail);
+  const isLoading = useSelector((state: RootState) => state.app.loading);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {

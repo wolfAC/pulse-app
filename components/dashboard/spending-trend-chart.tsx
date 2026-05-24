@@ -1,25 +1,24 @@
 "use client";
-import { useSelector } from "react-redux";
-import { useMemo } from "react";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
-import { TrendingUp, BarChart3 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { RootState } from "@/store/index";
+import { useTransactions } from "@/hooks/useTransactions";
+import { BarChart3, TrendingUp } from "lucide-react";
+import { useMemo } from "react";
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -28,19 +27,16 @@ const fmt = (n: number) =>
     maximumFractionDigits: 0,
   }).format(n);
 
-export function SpendingTrendChart() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allTransactions = useSelector(
-    (state: RootState) => state.finance.transactions ?? [],
-  );
+interface SpendingTrendChartProps {
+  currentEmail: string;
+}
 
-  const { data, totalIncome, totalExpenses } = useMemo(() => {
-    const userTx = allTransactions.filter(
-      (tx) => tx.userEmail === currentEmail,
-    );
+export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
+  const { transactions: allTransactions } = useTransactions({
+    userEmail: currentEmail,
+  });
 
+  const { data, totalIncome } = useMemo(() => {
     // Build last 6 months
     const months = Array.from({ length: 6 }, (_, i) => {
       const d = new Date();
@@ -49,7 +45,7 @@ export function SpendingTrendChart() {
     });
 
     const data = months.map((month) => {
-      const monthTx = userTx.filter((tx) => {
+      const monthTx = allTransactions.filter((tx) => {
         const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
 
         return txMonth === month;
@@ -68,9 +64,8 @@ export function SpendingTrendChart() {
     });
 
     const totalIncome = data.reduce((s, d) => s + d.income, 0);
-    const totalExpenses = data.reduce((s, d) => s + d.expenses, 0);
-    return { data, totalIncome, totalExpenses };
-  }, [allTransactions, currentEmail]);
+    return { data, totalIncome };
+  }, [allTransactions]);
 
   return (
     <Card className="col-span-full lg:col-span-2">

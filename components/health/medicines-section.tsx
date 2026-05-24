@@ -1,28 +1,22 @@
 "use client";
 
+import { HealthDialog } from "@/components/health/health-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { useHealth } from "@/hooks/useHealth";
 import type { Medicine } from "@/lib/types/health";
-import type { RootState } from "@/store/index";
-import {
-  deleteMedicine,
-  logMedicine,
-  unLogMedicine,
-} from "@/store/slices/health";
-import { HealthDialog } from "@/components/health/health-dialog";
+import { cn } from "@/lib/utils";
+import { healthRepo } from "@/repositories/healthRepo";
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   Pencil,
   Pill,
-  Plus,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 
 interface MedicinesSectionProps {
   userEmail: string | null;
@@ -34,7 +28,7 @@ function toDateStr(date: Date) {
 
 function formatDateLabel(dateStr: string) {
   const today = toDateStr(new Date());
-  const yesterday = toDateStr(new Date(Date.now() - 86400000));
+  const yesterday = toDateStr(new Date(+new Date() - 86400000));
   if (dateStr === today) return "Today";
   if (dateStr === yesterday) return "Yesterday";
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -52,14 +46,9 @@ const FREQUENCY_LABELS: Record<Medicine["frequency"], string> = {
 };
 
 export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
-  const dispatch = useDispatch();
-
-  const allMedicines = useSelector(
-    (state: RootState) => state.health.medicines ?? [],
-  );
-  const allLogs = useSelector(
-    (state: RootState) => state.health.medicineLogs ?? [],
-  );
+  const { medicines: allMedicines, medicineLogs: allLogs } = useHealth({
+    userEmail: userEmail ?? undefined,
+  });
 
   const medicines = useMemo(
     () => allMedicines.filter((m) => m.userEmail === userEmail),
@@ -73,11 +62,6 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
   // dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | undefined>();
-
-  const openAdd = () => {
-    setEditingId(undefined);
-    setDialogOpen(true);
-  };
 
   const openEdit = (id: string) => {
     setEditingId(id);
@@ -106,34 +90,29 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
 
   const streakData = useMemo(() => {
     return Array.from({ length: 7 }, (_, i) => {
-      const d = toDateStr(new Date(Date.now() - (6 - i) * 86400000));
+      const d = toDateStr(new Date(+new Date() - (6 - i) * 86400000));
       const total = medicines.length;
       const taken = logs.filter((l) => l.scheduledDate === d).length;
       return { date: d, taken, total };
     });
   }, [medicines, logs]);
 
-  const handleToggle = (medicine: Medicine) => {
+  const handleToggle = async (medicine: Medicine) => {
     if (!userEmail) return;
     const taken = dateLogMap.get(medicine.id);
     if (taken) {
-      dispatch(
-        unLogMedicine({
-          medicineId: medicine.id,
-          scheduledDate: selectedDate,
-          userEmail,
-        }),
+      await healthRepo.unlogMedicine(
+        userEmail,
+        medicine.id,
+        selectedDate,
       );
     } else {
-      dispatch(
-        logMedicine({
-          id: `${medicine.id}-${selectedDate}`,
-          userEmail,
-          medicineId: medicine.id,
-          takenAt: Date.now(),
-          scheduledDate: selectedDate,
-        }),
-      );
+      await healthRepo.logMedicine({
+        userEmail,
+        medicineId: medicine.id,
+        takenAt: new Date().toISOString(),
+        scheduledDate: selectedDate,
+      });
     }
   };
 
@@ -150,7 +129,8 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Pill className="size-3" />
                 <span className="text-[10px] font-medium">
-                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
+                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""}{" "}
+                  set up
                 </span>
               </div>
             </div>
@@ -324,7 +304,12 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
                         variant="ghost"
                         size="icon"
                         className="size-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => dispatch(deleteMedicine(medicine.id))}
+                        onClick={async () => {
+                          if (!medicine.id) return;
+                          await healthRepo.deleteMedicine(
+                            medicine.id,
+                          );
+                        }}
                       >
                         <Trash2 className="size-3.5" />
                       </Button>

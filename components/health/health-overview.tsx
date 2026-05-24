@@ -1,20 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { MetricCard } from "./metric-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Moon, Footprints, Flame, Droplets, TrendingUp } from "lucide-react";
+import { useHealth } from "@/hooks/useHealth";
+import type { HealthEntry } from "@/lib/types/health";
+import { Droplets, Flame, Footprints, Moon, TrendingUp } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
   ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
 } from "recharts";
-import { useSelector } from "react-redux";
-import type { RootState } from "@/store/index";
-import type { HealthEntry } from "@/lib/types/health";
+import { MetricCard } from "./metric-card";
 
 interface HealthOverviewProps {
   viewMode?: string;
@@ -24,10 +23,14 @@ interface HealthOverviewProps {
 function getLatestByType(entries: HealthEntry[], type: string) {
   return entries
     .filter((e) => e.type === type)
-    .sort((a, b) => b.createdAt - a.createdAt)[0];
+    .sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    })[0];
 }
 
-function toDateKey(ts: number) {
+function toDateKey(ts: string | number) {
   const d = new Date(ts);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
@@ -100,15 +103,12 @@ export function HealthOverview({
   viewMode = "grid",
   userEmail,
 }: HealthOverviewProps) {
-  const allEntries = useSelector(
-    (state: RootState) => state.health.entries ?? [],
-  );
+  const { entries: allEntries } = useHealth({ userEmail: userEmail ?? undefined });
 
   const entries = useMemo(
-    () => allEntries.filter((e) => e.userEmail === userEmail),
+    () => allEntries.filter((e) => e.userEmail === userEmail) as unknown as HealthEntry[],
     [allEntries, userEmail],
   );
-
   const [selectedMetric, setSelectedMetric] = useState<
     (typeof METRICS)[number]
   >(METRICS[0]);

@@ -4,7 +4,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
 import { ReviewDialog } from "@/components/performance/review-dialog";
-import { updateReview } from "@/store/slices/performance";
+import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/lib/types/performance";
 import type { RootState } from "@/store/index";
@@ -22,7 +22,7 @@ export default function EditReviewModal() {
     state.performance.reviews.find((r) => r.id === id),
   );
 
-  const handleSave = (reviewData: Omit<Review, "id" | "overallScore">) => {
+  const handleSave = async (reviewData: Omit<Review, "id" | "overallScore">) => {
     if (!review) return;
     const overallScore = Math.round(
       (reviewData.metrics.productivity +
@@ -31,7 +31,10 @@ export default function EditReviewModal() {
         reviewData.metrics.learning) /
         4,
     );
-    dispatch(updateReview({ ...review, ...reviewData, overallScore }));
+    const numId = typeof review.id === "number" ? review.id : parseInt(review.id, 10);
+    if (!isNaN(numId)) {
+      await performanceRepo.updateReview(numId, { ...reviewData, overallScore });
+    }
     router.replace('/performance');
   };
 

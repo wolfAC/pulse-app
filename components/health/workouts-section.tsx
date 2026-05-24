@@ -1,7 +1,7 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -9,15 +9,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { WorkoutCard } from "./workout-card";
-import { Dumbbell, TrendingUp, Flame, Clock } from "lucide-react";
-import { useDispatch, useSelector } from "react-redux";
-import type { RootState } from "@/store/index";
-import { deleteWorkout } from "@/store/slices/health";
+import { useHealth } from "@/hooks/useHealth";
+import { healthRepo } from "@/repositories/healthRepo";
+import { Clock, Dumbbell, Flame, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
+import { WorkoutCard } from "./workout-card";
 
 interface WorkoutsSectionProps {
-  userEmail: string | null;
+  userEmail: string;
 }
 
 function formatDuration(minutes: number) {
@@ -27,32 +26,34 @@ function formatDuration(minutes: number) {
 }
 
 export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
-  const dispatch = useDispatch();
-  const allWorkouts = useSelector(
-    (state: RootState) => state.health.workouts ?? [],
-  );
+  const { workouts: allWorkouts } = useHealth({ userEmail });
 
-  const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
-  const [selectedMonth, setSelectedMonth] = useState<string>(new Date().getMonth().toString());
+  const [selectedYear, setSelectedYear] = useState<string>(
+    new Date().getFullYear().toString(),
+  );
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    new Date().getMonth().toString(),
+  );
 
   // Scope to current user only
   const workouts = useMemo(
-    () => allWorkouts.filter((w) => {
-      const date = new Date(w.createdAt);
-      return (
-        w.userEmail === userEmail &&
-        date.getFullYear().toString() === selectedYear &&
-        date.getMonth().toString() === selectedMonth
-      );
-    }),
+    () =>
+      allWorkouts.filter((w) => {
+        const date = new Date(w.createdAt);
+        return (
+          w.userEmail === userEmail &&
+          date.getFullYear().toString() === selectedYear &&
+          date.getMonth().toString() === selectedMonth
+        );
+      }),
     [allWorkouts, userEmail, selectedYear, selectedMonth],
   );
 
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
   const totalDuration = workouts.reduce((sum, w) => sum + w.duration, 0);
 
-  const handleDelete = (id: string) => {
-    dispatch(deleteWorkout(id));
+  const handleDelete = async (id: string) => {
+    await healthRepo.deleteWorkout(id);
   };
 
   return (
@@ -112,30 +113,43 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
             Recent Workouts
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Select
-              value={selectedYear}
-              onValueChange={setSelectedYear}
-            >
+            <Select value={selectedYear} onValueChange={setSelectedYear}>
               <SelectTrigger className="w-24 h-8 text-xs">
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
               <SelectContent>
                 {Array.from({ length: 5 }, (_, i) => {
                   const year = new Date().getFullYear() - i;
-                  return <SelectItem key={year} value={year.toString()}>{year}</SelectItem>;
+                  return (
+                    <SelectItem key={year} value={year.toString()}>
+                      {year}
+                    </SelectItem>
+                  );
                 })}
               </SelectContent>
             </Select>
-            <Select
-              value={selectedMonth}
-              onValueChange={setSelectedMonth}
-            >
+            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
               <SelectTrigger className="w-32 h-8 text-xs">
                 <SelectValue placeholder="Month" />
               </SelectTrigger>
               <SelectContent>
-                {["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((month, i) => (
-                  <SelectItem key={month} value={i.toString()}>{month}</SelectItem>
+                {[
+                  "January",
+                  "February",
+                  "March",
+                  "April",
+                  "May",
+                  "June",
+                  "July",
+                  "August",
+                  "September",
+                  "October",
+                  "November",
+                  "December",
+                ].map((month, i) => (
+                  <SelectItem key={month} value={i.toString()}>
+                    {month}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

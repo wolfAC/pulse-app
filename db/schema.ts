@@ -1,0 +1,61 @@
+import Dexie, { Table } from 'dexie';
+import {
+  User,
+  Transaction, Wallet, Budget, HabitGoal, SavingsGoal, Category,
+  Review, HealthEntry, HealthWorkout, HealthMedicine, HealthMedicineLog,
+  SyncQueueItem, AnalyticsCache, AIInsight, ImportDataset, AuditLog
+} from '../lib/types/db';
+
+/**
+ * Dexie Database Tables Definition
+ * Using the Table interface for full type safety.
+ */
+export interface PulseDatabase extends Dexie {
+  users: Table<User, string>;
+  transactions: Table<Transaction, string>;
+  wallets: Table<Wallet, string>;
+  budgets: Table<Budget, string>;
+  savingsGoals: Table<SavingsGoal, string>;
+  goals: Table<HabitGoal, string>;
+  categories: Table<Category, string>;
+  reviews: Table<Review, string>;
+  healthEntries: Table<HealthEntry, string>;
+  healthWorkouts: Table<HealthWorkout, string>;
+  healthMedicines: Table<HealthMedicine, string>;
+  healthMedicineLogs: Table<HealthMedicineLog, string>;
+  analyticsCache: Table<AnalyticsCache, string>;
+  aiInsightsCache: Table<AIInsight, string>;
+  syncQueue: Table<SyncQueueItem, string>;
+  imports: Table<ImportDataset, string>;
+  reports: Table<unknown, string>; // Define a Report type if needed
+  recurringTransactions: Table<unknown, string>;
+  auditHistory: Table<AuditLog, string>;
+  appCache: Table<unknown, string>;
+}
+
+export const dbSchema = {
+  users: "id, email",
+  transactions:
+    "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, createdAt, updatedAt",
+  wallets: "id, name, currency, balance, createdAt, updatedAt",
+  budgets:
+    "id, userEmail, categoryId, limit, month, walletId, createdAt, updatedAt",
+  savingsGoals:
+    "id, userEmail, title, targetAmount, currentAmount, deadline, createdAt, updatedAt",
+  goals: "id, userEmail, title, status, createdAt, updatedAt",
+  reviews: "id, userEmail, period, overallScore, createdAt",
+  healthEntries: "id, userEmail, type, value, createdAt",
+  healthWorkouts: "id, userEmail, type, name, createdAt",
+  healthMedicines: "id, userEmail, name, createdAt",
+  healthMedicineLogs: "id, userEmail, medicineId, scheduledDate, takenAt",
+  categories: "id, name, type, icon, color, parentId",
+  analyticsCache: "id, period, data, createdAt",
+  aiInsightsCache: "id, insightType, content, createdAt",
+  syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
+  imports: "id, source, fileName, parsedData, status, createdAt",
+  reports: "id, reportType, period, content, createdAt",
+  recurringTransactions:
+    "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
+  auditHistory: "id, entityType, entityId, action, changeData, createdAt",
+  appCache: "id, cacheKey, data, expiresAt",
+};

@@ -1,8 +1,15 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { useAppContext } from "@/contexts/app-context";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useBudgets } from "@/hooks/useBudgets";
+import { useHabitGoals, useSavingsGoals } from "@/hooks/useGoals";
+import { useHealth } from "@/hooks/useHealth";
+import { usePerformance } from "@/hooks/usePerformance";
+import { useTransactions } from "@/hooks/useTransactions";
 import { cn } from "@/lib/utils";
-import { RootState } from "@/store";
+import { setLoading } from "@/store/slices/app";
 import { Searcher } from "fast-fuzzy";
 import {
   ArrowRight,
@@ -14,10 +21,8 @@ import {
   X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { setLoading } from "@/store/slices/app";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 
 type Category = "Finance" | "Goals" | "Health" | "Performance";
 
@@ -74,33 +79,13 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   // ── selectors ─────────────────────────────────────────────────────────────
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const transactions = useSelector(
-    (state: RootState) => state.finance.transactions ?? [],
-  );
-  const budgets = useSelector(
-    (state: RootState) => state.finance.budgets ?? [],
-  );
-  const savingsGoals = useSelector(
-    (state: RootState) => state.finance.savingsGoals ?? [],
-  );
-  const goals = useSelector((state: RootState) => state.goals.goals ?? []);
-  const workouts = useSelector(
-    (state: RootState) => state.health.workouts ?? [],
-  );
-  const medicines = useSelector(
-    (state: RootState) => state.health.medicines ?? [],
-  );
-  const reviews = useSelector(
-    (state: RootState) => state.performance.reviews ?? [],
-  );
-
-  const userGoals = useMemo(
-    () => goals.filter((g) => g.userEmail === currentEmail),
-    [goals, currentEmail],
-  );
+  const { currentEmail } = useAppContext();
+  const { transactions } = useTransactions({ walletId: undefined }); // Simplified for global search
+  const { budgets } = useBudgets();
+  const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
+  const { goals: habitGoals } = useHabitGoals({ userEmail: currentEmail });
+  const { workouts, medicines } = useHealth({ userEmail: currentEmail });
+  const { reviews } = usePerformance({ userEmail: currentEmail });
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
@@ -140,7 +125,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    userGoals.forEach((g) =>
+    habitGoals.forEach((g) =>
       items.push({
         id: `goal-${g.id}`,
         title: g.title,
@@ -181,7 +166,15 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     );
 
     return items;
-  }, [transactions, budgets, savingsGoals, userGoals, workouts, reviews]);
+  }, [
+    transactions,
+    budgets,
+    savingsGoals,
+    habitGoals,
+    workouts,
+    reviews,
+    medicines,
+  ]);
 
   // ── fuzzy ─────────────────────────────────────────────────────────────────
   const searcher = useMemo(
@@ -211,37 +204,42 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     return map;
   }, [results]);
 
-  const [clickedId, setClickedId] = useState<string | null>(null);
-
-  const handleAction = (id: string, category: Category) => {
-    setClickedId(id);
+  const handleAction = useCallback((id: string, category: Category) => {
     dispatch(setLoading(true));
 
     const recordId = id.split("-")[1];
     let targetPath = "";
 
     if (category === "Finance") {
-      if (id.startsWith("tx-")) targetPath = `/finance/transaction/edit/${recordId}`;
-      else if (id.startsWith("bgt-")) targetPath = `/finance/budget/edit/${recordId}`;
-      else if (id.startsWith("sg-")) targetPath = `/finance/savings/edit/${recordId}`;
+      if (id.startsWith("tx-"))
+        targetPath = `/finance/transaction/edit/${recordId}`;
+      else if (id.startsWith("bgt-"))
+        targetPath = `/finance/budget/edit/${recordId}`;
+      else if (id.startsWith("sg-"))
+        targetPath = `/finance/savings/edit/${recordId}`;
     } else if (category === "Goals") {
       if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
     } else if (category === "Health") {
       targetPath = `/health/entry/add`;
     } else if (category === "Performance") {
-      if (id.startsWith("rev-")) targetPath = `/performance/review/edit/${recordId}`;
+      if (id.startsWith("rev-"))
+        targetPath = `/performance/review/edit/${recordId}`;
     }
 
     if (targetPath) {
       router.replace(targetPath);
     } else {
-      const roots = { Finance: "/finance", Goals: "/goals", Health: "/health", Performance: "/performance" };
+      const roots = {
+        Finance: "/finance",
+        Goals: "/goals",
+        Health: "/health",
+        Performance: "/performance",
+      };
       router.replace(roots[category]);
     }
 
     onClose();
-    setClickedId(null);
-  };
+  }, [dispatch, router, onClose]);
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
@@ -258,13 +256,15 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, results.length, onClose]);
+  }, [open, results.length, onClose, results, activeIndex, handleAction]);
 
   useEffect(() => {
     if (open) {
-      setTimeout(() => inputRef.current?.focus(), 50);
-      setQuery("");
-      setActiveIndex(0);
+      setTimeout(() => {
+        inputRef.current?.focus();
+        setQuery("");
+        setActiveIndex(0);
+      }, 50);
     }
   }, [open]);
 
@@ -283,7 +283,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           "fixed z-201 w-full flex flex-col overflow-hidden border border-border bg-popover shadow-xl",
           isMobile
             ? "bottom-0 left-0 right-0 rounded-t-2xl"
-            : "left-1/2 top-[10%] -translate-x-1/2 sm:max-w-lg md:max-w-xl rounded-xl"
+            : "left-1/2 top-[10%] -translate-x-1/2 sm:max-w-lg md:max-w-xl rounded-xl",
         )}
         style={{ maxHeight: isMobile ? "85dvh" : "78dvh" }}
       >
@@ -335,7 +335,9 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               No results for{" "}
-              <span className="font-semibold text-foreground">"{query}"</span>
+              <span className="font-semibold text-foreground">
+                &quot;{query}&quot;
+              </span>
             </p>
           </div>
         )}

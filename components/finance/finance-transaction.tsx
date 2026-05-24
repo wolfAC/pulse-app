@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -17,10 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RootState } from "@/store/index";
-import { deleteTransaction } from "@/store/slices/finance";
-import { setLoading as setAppLoading } from "@/store/slices/app";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useTransactions } from "@/hooks/useTransactions";
+import { Transaction, TransactionType } from "@/lib/types/finance";
 import { cn } from "@/lib/utils";
+import { transactionsRepo } from "@/repositories/transactionsRepo";
+import { RootState } from "@/store/index";
+import { setLoading as setAppLoading } from "@/store/slices/app";
 import {
   Download,
   Filter,
@@ -30,22 +27,10 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
-  Utensils,
-  Home,
-  Car,
-  Gamepad2,
-  ShoppingBag,
-  Stethoscope,
-  Zap,
-  Tag,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { TransactionType } from "@/lib/types/finance";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useRouter } from "next/navigation";
-
-// ─── Formatters ───────────────────────────────────────────────────────────────
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("en-IN", {
@@ -60,72 +45,12 @@ const fmtCompact = (n: number) => {
   return `₹${n}`;
 };
 
-const fmtDate = (d: number) =>
+const fmtDate = (d: number | string) =>
   new Date(d).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-
-function getCategoryIcon(category: string) {
-  const cat = category.toLowerCase();
-  if (
-    cat.includes("food") ||
-    cat.includes("dining") ||
-    cat.includes("groceries")
-  )
-    return {
-      icon: Utensils,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
-    };
-  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home"))
-    return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
-  if (
-    cat.includes("transport") ||
-    cat.includes("gas") ||
-    cat.includes("car") ||
-    cat.includes("travel")
-  )
-    return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
-  if (
-    cat.includes("entertainment") ||
-    cat.includes("game") ||
-    cat.includes("movie")
-  )
-    return {
-      icon: Gamepad2,
-      color: "text-pink-500",
-      bgColor: "bg-pink-500/10",
-    };
-  if (
-    cat.includes("shopping") ||
-    cat.includes("clothes") ||
-    cat.includes("amazon")
-  )
-    return {
-      icon: ShoppingBag,
-      color: "text-amber-500",
-      bgColor: "bg-amber-500/10",
-    };
-  if (
-    cat.includes("health") ||
-    cat.includes("medicine") ||
-    cat.includes("doctor")
-  )
-    return {
-      icon: Stethoscope,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
-    };
-  if (
-    cat.includes("utility") ||
-    cat.includes("electricity") ||
-    cat.includes("water")
-  )
-    return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
-  return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -156,14 +81,12 @@ type WeeklyBars = {
   netRaw: number[];
 };
 
-function computeWeeklyBars(
-  filtered: { createdAt: number; type: string; amount: number }[],
-): WeeklyBars {
+function computeWeeklyBars(filtered: Transaction[]): WeeklyBars {
   const incomeW: [number, number, number, number] = [0, 0, 0, 0];
   const expW: [number, number, number, number] = [0, 0, 0, 0];
 
   filtered.forEach((tx) => {
-    const day = new Date(tx.createdAt).getDate();
+    const day = new Date(tx.transactionDate).getDate();
     const wk = Math.min(Math.floor((day - 1) / 7), 3) as 0 | 1 | 2 | 3;
     if (tx.type === "income") incomeW[wk] += tx.amount;
     else expW[wk] += tx.amount;
@@ -257,7 +180,7 @@ function SummaryStrip({
 
 interface TransactionsSectionProps {
   viewMode: string;
-  userEmail: string | null;
+  currentEmail: string;
   onImportTransaction: () => void;
 }
 
@@ -265,15 +188,15 @@ interface TransactionsSectionProps {
 
 export function TransactionsSection({
   viewMode,
-  userEmail,
+  currentEmail,
   onImportTransaction,
 }: TransactionsSectionProps) {
   const dispatch = useDispatch();
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const allTransactions = useSelector(
-    (state: RootState) => state.finance.transactions,
-  );
+  const { transactions: allTransactions } = useTransactions({
+    userEmail: currentEmail,
+  });
   const isMobile = useIsMobile();
 
   const [search, setSearch] = useState("");
@@ -281,8 +204,8 @@ export function TransactionsSection({
   const [categoryFilter, setCategoryFilter] = useState("all");
 
   const userTx = useMemo(
-    () => allTransactions.filter((tx) => tx.userEmail === userEmail),
-    [allTransactions, userEmail],
+    () => allTransactions.filter((tx) => tx.userEmail === currentEmail),
+    [allTransactions, currentEmail],
   );
 
   // ── Month filter state ─────────────────────────────────────────────────────
@@ -713,7 +636,10 @@ export function TransactionsSection({
                     size="icon"
                     className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
                     data-cy="transaction-delete-button"
-                    onClick={() => dispatch(deleteTransaction(tx.id))}
+                    onClick={async () => {
+                      if (!tx.id) return;
+                      await transactionsRepo.delete(tx.id);
+                    }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>

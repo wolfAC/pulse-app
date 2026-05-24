@@ -1,11 +1,10 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Target, CheckCircle2 } from "lucide-react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { useHabitGoals } from "@/hooks/useGoals";
+import { CheckCircle2, Target } from "lucide-react";
 import { useMemo } from "react";
 
 const statusColors = {
@@ -20,11 +19,9 @@ const statusLabels = {
   behind: "Behind",
 };
 
-export function GoalsProgress() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allGoals = useSelector((state: RootState) => state.goals.goals ?? []);
+export function GoalsProgress({ currentEmail }) {
+  const { goals: allGoals } = useHabitGoals({ userEmail: currentEmail });
+
   const goals = useMemo(
     () => allGoals.filter((g) => g.userEmail === currentEmail),
     [allGoals, currentEmail],

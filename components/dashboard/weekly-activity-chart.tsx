@@ -1,41 +1,43 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { BarChart3, TrendingUp, TrendingDown } from "lucide-react";
+import { useHealth } from "@/hooks/useHealth";
+import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
+import { useMemo } from "react";
 import {
-  AreaChart,
   Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
 } from "recharts";
-import { useSelector } from "react-redux";
-import { useMemo } from "react";
-import { RootState } from "@/store";
 
-export function WeeklyActivityChart() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allWorkouts = useSelector(
-    (state: RootState) => state.health.workouts ?? [],
-  );
+interface WeeklyActivityChartProps {
+  currentEmail: string;
+}
+
+export function WeeklyActivityChart({
+  currentEmail,
+}: WeeklyActivityChartProps) {
+  const { workouts: allWorkouts } = useHealth({ userEmail: currentEmail });
   const workouts = useMemo(
     () => allWorkouts.filter((w) => w.userEmail === currentEmail),
     [allWorkouts, currentEmail],
   );
 
   // Build last-7-days chart data from workouts
-  const sorted = [...workouts].sort((a, b) => b.createdAt - a.createdAt);
+  const sorted = [...workouts].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
   const last7 = sorted.slice(0, 7).reverse();
   const prev7 = sorted.slice(7, 14);
 

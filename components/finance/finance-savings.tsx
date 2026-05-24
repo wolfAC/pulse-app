@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -7,19 +8,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { RootState } from "@/store/index";
-import { deleteSavingsGoal, updateSavingsGoal } from "@/store/slices/finance";
-import { setLoading } from "@/store/slices/app";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useSavingsGoals } from "@/hooks/useGoals";
 import { cn } from "@/lib/utils";
-import { Pencil, Plus, PiggyBank, Target, Trash2, Trophy } from "lucide-react";
+import { goalsRepo } from "@/repositories/goalsRepo";
+import { RootState } from "@/store/index";
+import { setLoading } from "@/store/slices/app";
+import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useRouter } from "next/navigation";
-import { ICON_MAP, SavingsGoalDialog } from "./saving-dialog";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { ICON_MAP } from "./saving-dialog";
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
@@ -158,20 +159,23 @@ function SummaryStrip({
 
 interface SavingsSectionProps {
   viewMode: string;
-  userEmail: string | null;
+  currentEmail: string;
 }
 
 const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
+export function SavingsSection({
+  viewMode,
+  currentEmail,
+}: SavingsSectionProps) {
   const dispatch = useDispatch();
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const allGoals = useSelector(
-    (state: RootState) => state.finance.savingsGoals,
-  );
+  const { goals: allGoals } = useSavingsGoals({
+    userEmail: currentEmail,
+  });
   const isMobile = useIsMobile();
 
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(
@@ -180,8 +184,8 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
   const [contributionAmount, setContributionAmount] = useState("");
 
   const savingsGoals = useMemo(
-    () => allGoals.filter((g) => g.userEmail === userEmail),
-    [allGoals, userEmail],
+    () => allGoals.filter((g) => g.userEmail === currentEmail),
+    [allGoals, currentEmail],
   );
 
   const stats = useMemo(() => {
@@ -204,17 +208,17 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
       ? Math.min((stats.totalSaved / stats.totalTarget) * 100, 100)
       : 0;
 
-  const handleContribution = (goalId: string) => {
+  const handleContribution = async (goalId: string) => {
     const amount = parseFloat(contributionAmount);
     if (isNaN(amount) || amount <= 0) return;
     const goal = savingsGoals.find((g) => g.id === goalId);
     if (goal) {
-      dispatch(
-        updateSavingsGoal({
-          ...goal,
+      const id = typeof goal.id === "number" ? goal.id : parseInt(goal.id, 10);
+      if (!isNaN(id)) {
+        await goalsRepo.updateSavingsGoal(String(id), {
           currentAmount: goal.currentAmount + amount,
-        }),
-      );
+        });
+      }
     }
     setContributionGoalId(null);
     setContributionAmount("");
@@ -430,7 +434,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                 : 0;
             const isCompleted = pct >= 100;
             const remaining = goal.targetAmount - goal.currentAmount;
-            const Icon = ICON_MAP[(goal as any).icon ?? "Target"] ?? Target;
+            const Icon = ICON_MAP[goal.icon ?? "Target"] ?? Target;
 
             return (
               <Card
@@ -487,7 +491,14 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         data-cy="savings-delete-button"
-                        onClick={() => dispatch(deleteSavingsGoal(goal.id))}
+                        onClick={async () => {
+                          const id =
+                            typeof goal.id === "number"
+                              ? goal.id
+                              : parseInt(goal.id, 10);
+                          if (!isNaN(id))
+                            await goalsRepo.deleteSavingsGoal(String(id));
+                        }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -529,7 +540,7 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                         <p className="text-center text-sm text-muted-foreground">
                           {fmt(remaining)} to go
                         </p>
-                        {contributionGoalId === goal.id ? (
+                        {contributionGoalId === String(goal.id) ? (
                           <div className="flex gap-2">
                             <Input
                               data-cy="savings-contribution-input"
@@ -546,7 +557,9 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                             <Button
                               size="sm"
                               data-cy="savings-contribution-add-button"
-                              onClick={() => handleContribution(goal.id)}
+                              onClick={() =>
+                                handleContribution(String(goal.id))
+                              }
                             >
                               Add
                             </Button>
@@ -566,7 +579,9 @@ export function SavingsSection({ viewMode, userEmail }: SavingsSectionProps) {
                           <Button
                             variant="outline"
                             className="w-full"
-                            onClick={() => setContributionGoalId(goal.id)}
+                            onClick={() =>
+                              setContributionGoalId(String(goal.id))
+                            }
                           >
                             <Plus className="mr-2 h-4 w-4" />
                             Add Contribution

@@ -1,32 +1,30 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
-  DialogDescription,
 } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Slider } from "@/components/ui/slider";
 import { NavTabs } from "@/components/ui/nav-tabs";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { Slider } from "@/components/ui/slider";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Review,
-  ReviewPeriod,
   ReviewMetrics,
+  ReviewPeriod,
   metricLabels,
 } from "@/lib/types/performance";
-import { Zap, Award, MessageSquare, BookOpen, Plus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSelector } from "react-redux";
 import { RootState } from "@/store";
-
+import { Award, BookOpen, MessageSquare, Plus, X, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 interface ReviewDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -115,7 +113,7 @@ export function ReviewDialog({
   review,
   onSave,
 }: ReviewDialogProps) {
-  const [date, setDate] = useState(Date.now());
+  const [date, setDate] = useState(new Date().toISOString());
   const [period, setPeriod] = useState<ReviewPeriod>("daily");
   const [metrics, setMetrics] = useState<ReviewMetrics>({
     productivity: 75,
@@ -146,7 +144,7 @@ export function ReviewDialog({
       setNotes(review.notes || "");
       return;
     }
-    setDate(Date.now());
+    setDate(new Date().toISOString());
     setPeriod("daily");
     setMetrics({
       productivity: 75,
@@ -200,7 +198,7 @@ export function ReviewDialog({
   const handleSave = () => {
     if (!currentEmail) return;
     onSave({
-      createdAt: +new Date(),
+      createdAt: date,
       userEmail: currentEmail,
       period,
       metrics,
@@ -237,8 +235,8 @@ export function ReviewDialog({
                 data-cy="review-date-input"
                 className="h-11.25"
                 type="date"
-                value={new Date(date).toISOString().split("T")[0]}
-                onChange={(e) => setDate(new Date(e.target.value).getTime())}
+                value={date.split("T")[0]}
+                onChange={(e) => setDate(new Date(e.target.value).toISOString())}
               />
             </div>
             <div className="space-y-2">

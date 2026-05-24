@@ -53,7 +53,7 @@ function useRipple() {
     const size = Math.max(rect.width, rect.height) * 2;
     const x = e.clientX - rect.left - size / 2;
     const y = e.clientY - rect.top - size / 2;
-    const id = Date.now();
+    const id = +new Date();
 
     setRipples((prev) => [...prev, { id, x, y, size }]);
     setTimeout(() => {

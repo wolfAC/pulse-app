@@ -1,9 +1,4 @@
-import { RootState } from "./store";
+import { RootState } from ".";
 
 export const selectIsAnyLoading = (state: RootState) =>
-  state.app.loading ||
-  state.auth.loading ||
-  state.finance.loading ||
-  state.performance.loading ||
-  state.goals.loading ||
-  state.health.loading;
+  state.app.loading || state.auth.loading;

@@ -1,31 +1,33 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { RootState } from "@/store";
-import { Heart, Moon, Footprints, Droplets, Flame } from "lucide-react";
+import { useHealth } from "@/hooks/useHealth";
+import { Droplets, Flame, Footprints, Heart, Moon } from "lucide-react";
 import { useMemo } from "react";
-import { useSelector } from "react-redux";
 
-export function HealthSummary() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allEntries = useSelector(
-    (state: RootState) => state.health.entries ?? [],
-  );
-  const entries = useMemo(
-    () =>
-      allEntries
-        .filter((e) => e.userEmail === currentEmail)
-        .slice()
-        .sort((a, b) => b.createdAt - a.createdAt),
-    [allEntries, currentEmail],
-  );
+interface HealthSummaryProps {
+  currentEmail: string;
+}
 
-  const latestDate = entries[0]?.createdAt;
-  const latestEntries = entries.filter((e) => e.createdAt === latestDate);
+export function HealthSummary({ currentEmail }: HealthSummaryProps) {
+  const { entries: allEntries } = useHealth({ userEmail: currentEmail });
 
-  const get = (type: string) => latestEntries.find((e) => e.type === type);
+  const latestEntries = useMemo(() => {
+    const sorted = [...allEntries].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+
+    const latest: Record<string, typeof allEntries[0]> = {};
+    sorted.forEach((entry) => {
+      if (!latest[entry.type]) {
+        latest[entry.type] = entry;
+      }
+    });
+
+    return latest;
+  }, [allEntries]);
+
+  const get = (type: string) => latestEntries[type];
 
   const sleep = get("sleep");
   const steps = get("steps");

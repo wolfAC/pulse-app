@@ -1,21 +1,7 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { nanoid } from "@reduxjs/toolkit";
-import {
-  Upload,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  ArrowDownRight,
-  ArrowUpRight,
-  ChevronLeft,
-  ArrowLeftRight,
-  Clock,
-  Timer,
-} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -32,18 +18,31 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { addManyTransactions } from "@/store/slices/finance";
-import { Transaction } from "@/lib/types/finance";
-import { RootState } from "@/store/index";
 import { useStatementParser } from "@/hooks/use-statement-parser";
-import type { ParsedRow } from "@/workers/statement-parser.worker";
 import { mapCategory } from "@/lib/finance/category-mapper";
+import { Transaction } from "@/lib/types/db";
+import { transactionsRepo } from "@/repositories/transactionsRepo";
+import { RootState } from "@/store/index";
+import type { ParsedRow } from "@/workers/statement-parser.worker";
+import {
+  AlertCircle,
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronLeft,
+  Clock,
+  FileText,
+  Loader2,
+  Timer,
+  Upload,
+} from "lucide-react";
+import { useCallback, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 
 // ─── Provider metadata ────────────────────────────────────────────────────────
 
@@ -74,10 +73,13 @@ const fmt = (n: number) =>
   }).format(n);
 
 function toTimestamp(date: string, time: string): number {
+  if (!date) return +new Date();
   try {
-    return new Date(`${date} ${time}`).getTime();
+    const timestamp = new Date(`${date} ${time}`).getTime();
+    if (isNaN(timestamp)) throw new Error("Invalid Date");
+    return timestamp;
   } catch {
-    return Date.now();
+    return +new Date();
   }
 }
 
@@ -401,7 +403,6 @@ export function StatementImportDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const dispatch = useDispatch();
   const currentEmail = useSelector((s: RootState) => s.auth.currentEmail);
   const parser = useStatementParser();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -484,41 +485,45 @@ export function StatementImportDialog({
     .filter((r) => r.type !== "income")
     .reduce((s, r) => s + r.amount, 0);
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!currentEmail) return;
     const label = selectedProvider?.label ?? "Import";
     const source = selectedProvider?.source ?? "manual";
 
-    const transactions: Transaction[] = visibleRows
-      .filter((r: ParsedRow) => r.type !== "self" || includeSelf)
-      .map((row: ParsedRow) => {
-        const txType = (row.type === "self" ? "expense" : row.type) as
-          | "income"
-          | "expense";
-        return {
-          id: nanoid(),
-          userEmail: currentEmail as Transaction["userEmail"],
-          type: txType,
-          amount: row.amount,
-          category:
-            row.type === "self"
-              ? "Other"
-              : mapCategory(txType, row.counterParty, row.details),
-          note: `${label} – Ref: ${row.refId}`,
-          counterParty: row.counterParty,
-          bankName: row.bank || selectedProvider?.label,
-          account: row.bank,
-          tags: [
-            "imported",
-            providerId || parser.detectedProvider,
-            ...(row.type === "self" ? ["self-transfer"] : []),
-          ],
-          source: source as Transaction["source"],
-          createdAt: toTimestamp(row.date, row.time),
-        };
-      });
+    const transactions: Omit<Transaction, "id" | "updatedAt" | "syncStatus">[] =
+      visibleRows
+        .filter((r: ParsedRow) => r.type !== "self" || includeSelf)
+        .map((row: ParsedRow) => {
+          const txType = (row.type === "self" ? "expense" : row.type) as
+            | "income"
+            | "expense";
+          return {
+            userEmail: currentEmail as Transaction["userEmail"],
+            type: txType,
+            amount: row.amount,
+            category:
+              row.type === "self"
+                ? "Other"
+                : mapCategory(txType, row.counterParty, row.details),
+            note: `${label} – Ref: ${row.refId}`,
+            counterParty: row.counterParty,
+            bankName: row.bank || selectedProvider?.label,
+            account: row.bank,
+            tags: [
+              "imported",
+              providerId || parser.detectedProvider,
+              ...(row.type === "self" ? ["self-transfer"] : []),
+            ],
+            source: source as Transaction["source"],
+            transactionDate: new Date(
+              toTimestamp(row.date, row.time),
+            ).toISOString(),
+            createdAt: new Date(toTimestamp(row.date, row.time)).toISOString(),
+            updatedAt: new Date().toISOString(),
+          };
+        });
 
-    dispatch(addManyTransactions(transactions));
+    await transactionsRepo.createMany(transactions);
     setImportedCount(transactions.length);
     setStep("done");
   };

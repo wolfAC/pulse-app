@@ -1,24 +1,24 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePerformance } from "@/hooks/usePerformance";
 import { TrendingUp, Zap } from "lucide-react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { useMemo } from "react";
 
-export function ProductivityScoreCard() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allReviews = useSelector(
-    (state: RootState) => state.performance.reviews ?? [],
-  );
+interface ProductivityScoreCardProps {
+  currentEmail: string;
+}
+
+export function ProductivityScoreCard({
+  currentEmail,
+}: ProductivityScoreCardProps) {
+  const { reviews: allReviews } = usePerformance({ userEmail: currentEmail });
+
   const reviews = useMemo(
     () => allReviews.filter((r) => r.userEmail === currentEmail),
     [allReviews, currentEmail],
   );
-
   const latest = reviews[0];
   const previous = reviews[1];
   const score = latest?.overallScore ?? 0;

@@ -19,10 +19,9 @@ import {
 } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { RootState } from "@/store/index";
 import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
-import { useMemo, useState, useCallback } from "react";
-import { useSelector } from "react-redux";
+import { useCallback, useMemo, useState } from "react";
+import { useTransactions } from "@/hooks/useTransactions";
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const fmt = (n: number) =>
@@ -198,19 +197,19 @@ function SummaryStrip({
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
-export default function BudgetAnalytics() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allTransactions = useSelector(
-    (state: RootState) => state.finance.transactions ?? [],
-  );
+export default function BudgetAnalytics({
+  currentEmail,
+}: {
+  currentEmail: string;
+}) {
   const isMobile = useIsMobile();
 
-  const transactions = useMemo(
-    () => allTransactions.filter((tx) => tx.userEmail === currentEmail),
-    [allTransactions, currentEmail],
-  );
+  const { transactions: allTransactions } = useTransactions({
+    userEmail: currentEmail ?? undefined,
+    all: true,
+  });
+
+  const transactions = useMemo(() => allTransactions, [allTransactions]);
 
   // ── Available years derived from transactions ─────────────────────────────
   const availableYears = useMemo(() => {

@@ -1,18 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -20,20 +19,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAppContext } from "@/contexts/app-context";
+import { useSavingsGoals } from "@/hooks/useGoals";
+import { goalsRepo } from "@/repositories/goalsRepo";
 import type { RootState } from "@/store/index";
-import { addSavingsGoal, updateSavingsGoal } from "@/store/slices/finance";
 import {
   Car,
   Gift,
   Home,
-  Plane,
   PersonStanding,
+  Plane,
   Shield,
   Sparkles,
   Target,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -83,46 +84,39 @@ const emptyForm = {
 // Component
 // ---------------------------------------------------------------------------
 
-export function SavingsGoalDialog({
+function SavingsGoalDialogInner({
   open,
   onOpenChange,
   editingGoalId = null,
 }: SavingsGoalDialogProps) {
-  const dispatch = useDispatch();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const defaultCurrency = useSelector(
-    (state: RootState) => state.app.currency,
-  );
-  const savingsGoals = useSelector(
-    (state: RootState) => state.finance.savingsGoals,
-  );
+  const { currentEmail } = useAppContext();
+  const defaultCurrency = useSelector((state: RootState) => state.app.currency);
+  const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
 
   const editingGoal = editingGoalId
-    ? savingsGoals.find((g) => g.id === editingGoalId)
+    ? savingsGoals.find(
+        (g) =>
+          (typeof g.id === "number" ? String(g.id) : g.id) === editingGoalId,
+      )
     : null;
-
   const isEditing = Boolean(editingGoal);
-  const [form, setForm] = useState(emptyForm);
 
-  useEffect(() => {
+  const [form, setForm] = useState(() => {
     if (editingGoal) {
-      setForm({
+      return {
         title: editingGoal.title,
         targetAmount: editingGoal.targetAmount,
         currentAmount: editingGoal.currentAmount,
         deadline: editingGoal.deadline ?? "",
-        icon: (editingGoal as any).icon ?? "Target",
-        currency: (editingGoal as any).currency || defaultCurrency,
-      });
-    } else {
-      setForm({
-        ...emptyForm,
-        currency: defaultCurrency,
-      });
+        icon: editingGoal.icon ?? "Target",
+        currency: editingGoal.currency || defaultCurrency,
+      };
     }
-  }, [editingGoal, open, defaultCurrency]);
+    return {
+      ...emptyForm,
+      currency: defaultCurrency,
+    };
+  });
 
   const setField =
     (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -136,37 +130,34 @@ export function SavingsGoalDialog({
     onOpenChange(false);
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.title || !form.targetAmount || !currentEmail) return;
 
     if (isEditing && editingGoal) {
-      dispatch(
-        updateSavingsGoal({
-          ...editingGoal,
+      const id =
+        typeof editingGoal.id === "number"
+          ? editingGoal.id
+          : parseInt(String(editingGoal.id), 10);
+      if (!isNaN(id)) {
+        await goalsRepo.updateSavingsGoal(String(id), {
           title: form.title,
           targetAmount: form.targetAmount,
           currentAmount: form.currentAmount,
           deadline: form.deadline || undefined,
           currency: form.currency,
-          // icon stored as extra field
-          ...({ icon: form.icon } as any),
-        } as any),
-      );
+          icon: form.icon,
+        });
+      }
     } else {
-      dispatch(
-        addSavingsGoal({
-          id: Date.now().toString(),
-          userEmail: currentEmail,
-          title: form.title,
-          targetAmount: form.targetAmount,
-          currentAmount: form.currentAmount,
-          deadline: form.deadline || undefined,
-          currency: form.currency,
-          createdAt: Date.now(),
-          // icon stored as extra field
-          ...({ icon: form.icon } as any),
-        } as any),
-      );
+      await goalsRepo.createSavingsGoal({
+        userEmail: currentEmail,
+        title: form.title,
+        targetAmount: form.targetAmount,
+        currentAmount: form.currentAmount,
+        deadline: form.deadline || undefined,
+        currency: form.currency,
+        icon: form.icon,
+      });
     }
 
     reset();
@@ -236,7 +227,9 @@ export function SavingsGoalDialog({
                 id="target"
                 value={form.targetAmount}
                 currency={form.currency}
-                onChange={(val: number) => setForm((f) => ({ ...f, targetAmount: val }))}
+                onChange={(val: number) =>
+                  setForm((f) => ({ ...f, targetAmount: val }))
+                }
               />
             </div>
             <div className="space-y-2">
@@ -245,7 +238,9 @@ export function SavingsGoalDialog({
                 id="current"
                 value={form.currentAmount}
                 currency={form.currency}
-                onChange={(val: number) => setForm((f) => ({ ...f, currentAmount: val }))}
+                onChange={(val: number) =>
+                  setForm((f) => ({ ...f, currentAmount: val }))
+                }
               />
             </div>
           </div>
@@ -275,5 +270,11 @@ export function SavingsGoalDialog({
         </DialogFooter>
       </ResponsiveDialogContent>
     </Dialog>
+  );
+}
+
+export function SavingsGoalDialog(props: SavingsGoalDialogProps) {
+  return (
+    <SavingsGoalDialogInner key={props.editingGoalId ?? "new"} {...props} />
   );
 }

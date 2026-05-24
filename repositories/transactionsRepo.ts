@@ -1,0 +1,161 @@
+import { typedDb } from "../db/dexie";
+import { Transaction } from "../lib/types/db";
+
+interface PaginationOptions {
+  userEmail?: string;
+  walletId?: string;
+  categoryId?: string;
+  startDate?: string;
+  endDate?: string;
+  limit?: number;
+  offset?: number;
+  all?: boolean;
+}
+
+/**
+ * Transactions Repository
+ */
+export const transactionsRepo = {
+  /**
+   * Fetch a single transaction by ID
+   */
+  async getById(id: string): Promise<Transaction | undefined> {
+    return await typedDb.transactions.get(id);
+  },
+
+  /**
+   * Fetch paginated transactions
+   */
+  async getPaginated({
+    userEmail,
+    walletId,
+    categoryId,
+    startDate,
+    endDate,
+    limit,
+    offset = 0,
+    all = false,
+  }: PaginationOptions): Promise<Transaction[]> {
+    let collection = typedDb.transactions.toCollection();
+
+    // Indexed filters
+    if (userEmail) {
+      collection = typedDb.transactions.where("userEmail").equals(userEmail);
+    } else if (walletId) {
+      collection = typedDb.transactions.where("walletId").equals(walletId);
+    } else if (categoryId) {
+      collection = typedDb.transactions.where("categoryId").equals(categoryId);
+    }
+
+    // Date filters
+    if (startDate || endDate) {
+      const start = startDate ?? "1900-01-01";
+      const end = endDate ?? "9999-12-31";
+
+      collection = collection.filter((t: Transaction) => {
+        return t.transactionDate >= start && t.transactionDate <= end;
+      });
+    }
+
+    // Pagination
+    if (!all && limit !== undefined) {
+      collection = collection.offset(offset).limit(limit);
+    } else if (offset > 0) {
+      collection = collection.offset(offset);
+    }
+
+    return await collection.toArray();
+  },
+
+  /**
+   * Create a single transaction
+   */
+  async create(
+    transaction: Omit<
+      Transaction,
+      "id" | "createdAt" | "updatedAt" | "syncStatus"
+    >,
+  ): Promise<string> {
+    const id = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    await typedDb.transaction("rw", typedDb.transactions, async () => {
+      await typedDb.transactions.add({
+        ...transaction,
+        id,
+        createdAt: now,
+        updatedAt: now,
+        syncStatus: "pending",
+      });
+    });
+
+    return id;
+  },
+
+  /**
+   * Update transaction
+   */
+  async update(id: string, updates: Partial<Transaction>): Promise<boolean> {
+    const updated = await typedDb.transactions.update(id, {
+      ...updates,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return updated > 0;
+  },
+
+  /**
+   * Delete transaction
+   */
+  async delete(id: string): Promise<void> {
+    await typedDb.transactions.delete(id);
+  },
+
+  /**
+   * Bulk create transactions
+   */
+  async createMany(
+    transactions: Omit<Transaction, "id" | "updatedAt" | "syncStatus">[],
+  ): Promise<string[]> {
+    const now = new Date().toISOString();
+
+    const entries: Transaction[] = transactions.map((t) => ({
+      ...t,
+      id: crypto.randomUUID(),
+      updatedAt: now,
+      syncStatus: "pending",
+    }));
+
+    await typedDb.transaction("rw", typedDb.transactions, async () => {
+      await typedDb.transactions.bulkAdd(entries);
+    });
+
+    return entries.map((e) => e.id);
+  },
+
+  /**
+   * Monthly summary
+   */
+  async getMonthlySummary(
+    month: string,
+    walletId: string,
+  ): Promise<{ total: number; count: number }> {
+    const transactions = await typedDb.transactions
+      .where("walletId")
+      .equals(walletId)
+      .filter((t: Transaction) => t.transactionDate.startsWith(month))
+      .toArray();
+
+    return transactions.reduce(
+      (acc: { total: number; count: number }, t: Transaction) => {
+        acc.total += t.amount;
+        acc.count += 1;
+        return acc;
+      },
+      {
+        total: 0,
+        count: 0,
+      },
+    );
+  },
+};

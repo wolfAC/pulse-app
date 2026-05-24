@@ -10,30 +10,32 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { RootState } from "@/store/index";
-import { deleteBudget } from "@/store/slices/finance";
+import { useBudgets } from "@/hooks/useBudgets";
+import { useTransactions } from "@/hooks/useTransactions";
+import { Budget, Transaction } from "@/lib/types/db";
 import { cn } from "@/lib/utils";
+import { budgetsRepo } from "@/repositories/budgetsRepo";
+import { RootState } from "@/store/index";
+import { setLoading as setAppLoading } from "@/store/slices/app";
 import {
   AlertTriangle,
-  Pencil,
-  Trash2,
-  Wallet,
-  CreditCard,
-  PiggyBank,
-  Utensils,
-  Home,
   Car,
+  CreditCard,
   Gamepad2,
+  Home,
+  Pencil,
+  PiggyBank,
   ShoppingBag,
   Stethoscope,
-  Zap,
   Tag,
+  Trash2,
+  Utensils,
+  Wallet,
+  Zap,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useRouter } from "next/navigation";
-import { setLoading as setAppLoading } from "@/store/slices/app";
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 
@@ -122,7 +124,7 @@ function getCategoryIcon(category: string) {
 interface BudgetsOverviewProps {
   isMobile: boolean;
   viewMode: string;
-  userEmail: string | null;
+  currentEmail: string;
   onAddBudget: () => void;
 }
 
@@ -219,54 +221,57 @@ function SummaryStrip({
 export function BudgetsOverview({
   isMobile,
   viewMode,
-  userEmail,
+  currentEmail,
   onAddBudget,
 }: BudgetsOverviewProps) {
   const dispatch = useDispatch();
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const allBudgets = useSelector((state: RootState) => state.finance.budgets);
-  const allTransactions = useSelector(
-    (state: RootState) => state.finance.transactions,
-  );
+  const { budgets: allBudgets } = useBudgets({ userEmail: currentEmail });
+  const { transactions: allTransactions } = useTransactions({
+    userEmail: currentEmail,
+  });
 
   const currentMonth = new Date().toISOString().slice(0, 7);
 
   const budgets = useMemo(
-    () =>
-      allBudgets.filter(
-        (b) => b.userEmail === userEmail && b.month === currentMonth,
-      ),
-    [allBudgets, userEmail, currentMonth],
+    () => allBudgets.filter((b: Budget) => b.month === currentMonth),
+    [allBudgets, currentMonth],
   );
-
   const spentByCategory = useMemo(() => {
     const map: Record<string, number> = {};
     allTransactions
-      .filter((tx) => {
+      .filter((tx: Transaction) => {
         const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
-        return (
-          tx.userEmail === userEmail &&
-          tx.type === "expense" &&
-          txMonth === currentMonth
-        );
+        return tx.type === "expense" && txMonth === currentMonth;
       })
-      .forEach((tx) => {
+      .forEach((tx: Transaction) => {
         map[tx.category] = (map[tx.category] ?? 0) + tx.amount;
       });
     return map;
-  }, [allTransactions, userEmail, currentMonth]);
+  }, [allTransactions, currentMonth]);
 
   const enriched = useMemo(
     () =>
-      budgets.map((b) => ({ ...b, spent: spentByCategory[b.category] ?? 0 })),
+      budgets.map((b: Budget) => ({
+        ...b,
+        spent: spentByCategory[b.category] ?? 0,
+      })),
     [budgets, spentByCategory],
   );
 
   const stats = useMemo(() => {
-    const totalBudget = enriched.reduce((s, b) => s + b.limit, 0);
-    const totalSpent = enriched.reduce((s, b) => s + b.spent, 0);
-    const overBudgetCount = enriched.filter((b) => b.spent > b.limit).length;
+    const totalBudget = enriched.reduce(
+      (s: number, b: Budget & { spent: number }) => s + b.limit,
+      0,
+    );
+    const totalSpent = enriched.reduce(
+      (s: number, b: Budget & { spent: number }) => s + b.spent,
+      0,
+    );
+    const overBudgetCount = enriched.filter(
+      (b: Budget & { spent: number }) => b.spent > b.limit,
+    ).length;
     return { totalBudget, totalSpent, overBudgetCount };
   }, [enriched]);
 
@@ -314,7 +319,7 @@ export function BudgetsOverview({
                 No budgets set for this month.
               </p>
             ) : (
-              enriched.map((b) => {
+              enriched.map((b: Budget & { spent: number }) => {
                 const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
                 const over = pct > 100;
                 return (
@@ -348,7 +353,9 @@ export function BudgetsOverview({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          onClick={() => dispatch(deleteBudget(b.id))}
+                          onClick={async () => {
+                            await budgetsRepo.delete(String(b.id));
+                          }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -392,7 +399,9 @@ export function BudgetsOverview({
                         size="icon"
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
                         data-cy="budget-delete-button"
-                        onClick={() => dispatch(deleteBudget(b.id))}
+                        onClick={async () => {
+                          await budgetsRepo.delete(String(b.id));
+                        }}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -508,7 +517,7 @@ export function BudgetsOverview({
         </Card>
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {enriched.map((b) => {
+          {enriched.map((b: Budget & { spent: number }) => {
             const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
             const over = pct > 100;
             const remaining = b.limit - b.spent;
@@ -563,7 +572,9 @@ export function BudgetsOverview({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => dispatch(deleteBudget(b.id))}
+                        onClick={async () => {
+                          await budgetsRepo.delete(String(b.id));
+                        }}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>

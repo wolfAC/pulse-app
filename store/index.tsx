@@ -1,14 +1,14 @@
 // store.ts
 import { configureStore } from "@reduxjs/toolkit";
 import {
-  persistStore,
-  persistReducer,
   FLUSH,
-  REHYDRATE,
   PAUSE,
   PERSIST,
+  persistReducer,
+  persistStore,
   PURGE,
   REGISTER,
+  REHYDRATE,
 } from "redux-persist";
 import storage from "redux-persist/lib/storage";
 import rootReducer, { AppState } from "./rootReducer";
@@ -16,7 +16,7 @@ import rootReducer, { AppState } from "./rootReducer";
 const persistConfig = {
   key: "pulse-app",
   storage,
-  whitelist: ["auth", "app", "goals", "health", "performance", "finance"],
+  whitelist: ["auth", "app"], // Only persist lightweight UI and session state
 };
 
 const persistedReducer = persistReducer<AppState>(persistConfig, rootReducer);

@@ -1,37 +1,8 @@
-export type TransactionType = "income" | "expense";
+import { Transaction, Budget, SavingsGoal, TransactionType } from "./entities";
 
-export interface Transaction {
-  id: string;
-  type: TransactionType;
-  userEmail: string;
-  amount: number;
-  category: string;
-  note?: string;
-  account?: string;
-  bankName?: string;
-  counterParty?: string;
-  tags?: string[];
-  source?: "manual" | "import";
-  createdAt: number;
-}
+export type { TransactionType };
 
-export interface Budget {
-  id: string;
-  category: string;
-  limit: number;
-  month: string;
-  userEmail: string;
-}
-
-export interface SavingsGoal {
-  id: string;
-  title: string;
-  targetAmount: number;
-  currentAmount: number;
-  deadline?: string;
-  createdAt: number;
-  userEmail: string;
-}
+export type { Transaction, Budget, SavingsGoal };
 
 export interface BudgetsState {
   transactions: Transaction[];

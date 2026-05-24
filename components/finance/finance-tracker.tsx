@@ -3,6 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import { useAppContext } from "@/contexts/app-context";
+import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -13,8 +15,6 @@ import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
-import { setLoading } from "@/store/slices/app";
-import { useAppContext } from "@/contexts/app-context";
 
 export function FinanceTracker() {
   const dispatch = useDispatch();
@@ -98,21 +98,23 @@ export function FinanceTracker() {
           <BudgetsOverview
             isMobile={isMobile}
             viewMode={viewMode}
-            userEmail={currentEmail}
+            currentEmail={currentEmail}
             onAddBudget={() => router.push("/finance/budget/add")}
           />
         )}
         {activeTab === "transactions" && (
           <TransactionsSection
             viewMode={viewMode}
-            userEmail={currentEmail}
+            currentEmail={currentEmail}
             onImportTransaction={() => setStDialogOpen(true)}
           />
         )}
         {activeTab === "savings" && (
-          <SavingsSection viewMode={viewMode} userEmail={currentEmail} />
+          <SavingsSection viewMode={viewMode} currentEmail={currentEmail} />
         )}
-        {activeTab === "analytics" && <BudgetAnalytics />}
+        {activeTab === "analytics" && (
+          <BudgetAnalytics currentEmail={currentEmail} />
+        )}
       </div>
 
       <StatementImportDialog

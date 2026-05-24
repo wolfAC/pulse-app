@@ -5,23 +5,22 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useAppContext } from "@/contexts/app-context";
-import type { Goal } from "@/lib/types/goal";
-import { RootState } from "@/store/index";
+import { useHabitGoals } from "@/hooks/useGoals";
+import { Goal } from "@/lib/types/goal";
+import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
-import { deleteGoal } from "@/store/slices/goals";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
-
 type TabValue = "active" | "completed" | "all";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile, currentEmail, isLoading } = useAppContext();
-  const allGoals = useSelector((state: RootState) => state.goals.goals ?? []);
+  const { goals: allGoals } = useHabitGoals({ userEmail: currentEmail });
   const goals = useMemo(
     () => allGoals.filter((g) => g.userEmail === currentEmail),
     [allGoals, currentEmail],
@@ -39,8 +38,8 @@ export function GoalsTracker() {
     router.push(`/goals/goal/edit/${goal.id}`);
   };
 
-  const handleDeleteGoal = (id: string) => {
-    dispatch(deleteGoal(id));
+  const handleDeleteGoal = async (id: string) => {
+    await goalsRepo.deleteHabitGoal(id);
   };
 
   return (

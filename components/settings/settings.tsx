@@ -32,6 +32,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { currencies } from "@/lib/types/finance";
+import { userRepo } from "@/repositories/userRepo";
 import { RootState, store } from "@/store/index";
 import { AppState } from "@/store/rootReducer";
 import {
@@ -40,7 +41,7 @@ import {
   setTheme,
   type Theme,
 } from "@/store/slices/app";
-import { logout, updatePin, updateProfile } from "@/store/slices/auth";
+import { logout } from "@/store/slices/auth";
 import {
   Bell,
   Download,
@@ -165,19 +166,19 @@ export function SettingsPage() {
     }, 0);
   };
 
-  const handleSaveProfile = () => {
+  const handleSaveProfile = async () => {
     if (!currentEmail) return;
-    dispatch(updateProfile({ email: currentEmail, name }));
+    await userRepo.updateProfile(currentEmail, { name });
     flash();
   };
 
-  const handleUpdatePin = () => {
+  const handleUpdatePin = async () => {
     if (!currentEmail) return;
     if (newPin.length < 4) {
       setPinError("PIN must be at least 4 digits");
       return;
     }
-    dispatch(updatePin({ email: currentEmail, pin: newPin }));
+    await userRepo.updatePin(currentEmail, newPin);
     setNewPin("");
     setPinError("");
     flash();

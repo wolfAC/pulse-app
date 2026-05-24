@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
 import { ReviewDialog } from "@/components/performance/review-dialog";
-import { addReview } from "@/store/slices/performance";
+import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/lib/types/performance";
 import type { RootState } from "@/store/index";
@@ -20,7 +20,8 @@ export default function AddReviewModal() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
-  const handleSave = (reviewData: Omit<Review, "id" | "overallScore">) => {
+  const handleSave = async (reviewData: Omit<Review, "id" | "overallScore">) => {
+    if (!currentEmail) return;
     const overallScore = Math.round(
       (reviewData.metrics.productivity +
         reviewData.metrics.quality +
@@ -28,14 +29,11 @@ export default function AddReviewModal() {
         reviewData.metrics.learning) /
         4,
     );
-    dispatch(
-      addReview({
-        ...reviewData,
-        id: crypto.randomUUID(),
-        userEmail: currentEmail!,
-        overallScore,
-      }),
-    );
+    await performanceRepo.createReview({
+      ...reviewData,
+      userEmail: currentEmail,
+      overallScore,
+    });
     router.back();
   };
 

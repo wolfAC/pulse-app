@@ -12,7 +12,7 @@
 // ─── Regexes ──────────────────────────────────────────────────────────────────
 
 const DATE_RE =
-  /\b(\d{2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec),? \d{4})\b/;
+  /\b(\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec),? \d{4})\b/;
 const TIME_RE = /\b(\d{1,2}:\d{2} [AP]M)\b/;
 const AMT_RE = /₹([\d,]+(?:\.\d{1,2})?)/;
 const UPI_RE = /UPI Transaction ID[:\s]+(\d+)/i;

@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
-import { login } from "@/store/slices/auth";
 import { setLoading } from "@/store/slices/app";
+import { login } from "@/store/slices/auth";
 import { ArrowRight, ChevronDown, UserPlus, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";

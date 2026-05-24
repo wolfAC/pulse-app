@@ -1,15 +1,5 @@
 "use client";
 
-import { useState } from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,24 +11,34 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { Progress } from "@/components/ui/progress";
+import { formatDate } from "@/lib/formatters";
+import { Review, metricLabels, periodLabels } from "@/lib/types/performance";
+import { cn } from "@/lib/utils";
+import {
+  AlertCircle,
+  Award,
+  BookOpen,
+  Calendar,
   ChevronDown,
   ChevronUp,
+  Lightbulb,
+  MessageSquare,
   Pencil,
   Trash2,
-  Zap,
-  Award,
-  MessageSquare,
-  BookOpen,
-  Lightbulb,
-  AlertCircle,
   TrendingUp,
-  Calendar,
+  Zap,
 } from "lucide-react";
-import { Review, periodLabels, metricLabels } from "@/lib/types/performance";
+import { useState } from "react";
 import { RadialScore } from "./radial-score";
-import { cn } from "@/lib/utils";
-import { formatDate } from "@/lib/formatters";
 
 interface ReviewCardProps {
   review: Review;
@@ -56,7 +56,7 @@ const metricIcons = {
 export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const formatReviewDate = (dateValue: number) => {
+  const formatReviewDate = (dateValue: string) => {
     return formatDate(dateValue, { includeWeekday: true, includeYear: true });
   };
 
@@ -104,7 +104,8 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   return (
     <Card
       data-cy="review-card"
-      className="group relative overflow-hidden transition-all hover:border-primary/50">
+      className="group relative overflow-hidden transition-all hover:border-primary/50"
+    >
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
         <CardHeader className="pb-3 pl-5">
           {/* Top row */}

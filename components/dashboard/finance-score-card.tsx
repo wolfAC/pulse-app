@@ -1,31 +1,28 @@
 "use client";
-import { useSelector } from "react-redux";
-import { useMemo } from "react";
-import { TrendingUp, TrendingDown, Wallet } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { RootState } from "@/store/index";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTransactions } from "@/hooks/useTransactions";
+import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { useMemo } from "react";
 
-export function FinanceScoreCard() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const allTransactions = useSelector(
-    (state: RootState) => state.finance.transactions ?? [],
-  );
+interface FinanceScoreCardProps {
+  currentEmail: string;
+}
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
-  const prevMonth = new Date(new Date().setMonth(new Date().getMonth() - 1))
-    .toISOString()
-    .slice(0, 7);
+export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
+  const { transactions: allTransactions } = useTransactions({
+    userEmail: currentEmail,
+  });
 
   const { score, trend, trendPositive, savingsRate } = useMemo(() => {
-    const userTx = allTransactions.filter(
-      (tx) => tx.userEmail === currentEmail,
-    );
+    const now = new Date();
+    const currentMonth = now.toISOString().slice(0, 7);
+    const prevMonth = new Date(new Date().setMonth(now.getMonth() - 1))
+      .toISOString()
+      .slice(0, 7);
 
     const calc = (month: string) => {
-      const monthTx = userTx.filter((tx) => {
+      const monthTx = allTransactions.filter((tx) => {
         const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
 
         return txMonth === month;
@@ -60,7 +57,7 @@ export function FinanceScoreCard() {
     const trend = prevSavings !== 0 ? savingsRate - prevSavings : 0;
 
     return { score, trend, trendPositive: trend >= 0, savingsRate };
-  }, [allTransactions, currentEmail, currentMonth, prevMonth]);
+  }, [allTransactions]);
 
   return (
     <Card className="relative overflow-hidden">

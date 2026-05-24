@@ -1,5 +1,6 @@
 "use client";
 
+import { useBudgets } from "@/hooks/useBudgets";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,10 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { categories } from "@/lib/types/finance";
-import type { RootState } from "@/store/index";
-import { addBudget, updateBudget } from "@/store/slices/finance";
+import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useAppContext } from "@/contexts/app-context";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -52,17 +52,15 @@ function BudgetDialogInner({
   editingBudgetId = null,
   onSave,
 }: BudgetDialogProps) {
-  const dispatch = useDispatch();
-
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const budgets = useSelector((state: RootState) => state.finance.budgets);
+  const { currentEmail } = useAppContext();
+  const { budgets } = useBudgets();
 
   const editingBudget = editingBudgetId
-    ? budgets.find((b) => b.id === editingBudgetId)
+    ? budgets.find(
+        (b) =>
+          (typeof b.id === "number" ? String(b.id) : b.id) === editingBudgetId,
+      )
     : null;
-
   const isEditing = Boolean(editingBudget);
 
   // Initialize directly from props — no useEffect needed
@@ -91,7 +89,7 @@ function BudgetDialogInner({
       (b) =>
         b.month === form.month &&
         b.userEmail === currentEmail &&
-        b.id !== editingBudgetId,
+        (typeof b.id === "number" ? String(b.id) : b.id) !== editingBudgetId,
     )
     .map((b) => b.category);
 
@@ -110,7 +108,7 @@ function BudgetDialogInner({
         ? form.category
         : "";
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.category || !form.limit || !currentEmail) return;
 
     if (onSave) {
@@ -123,24 +121,24 @@ function BudgetDialogInner({
     }
 
     if (isEditing && editingBudget) {
-      dispatch(
-        updateBudget({
-          ...editingBudget,
+      const id =
+        typeof editingBudget.id === "number"
+          ? editingBudget.id
+          : parseInt(String(editingBudget.id), 10);
+      if (!isNaN(id)) {
+        await budgetsRepo.update(String(id), {
           category: form.category,
           limit: parseFloat(form.limit),
           month: form.month,
-        }),
-      );
+        });
+      }
     } else {
-      dispatch(
-        addBudget({
-          id: Date.now().toString(),
-          userEmail: currentEmail,
-          category: form.category,
-          limit: parseFloat(form.limit),
-          month: form.month,
-        }),
-      );
+      await budgetsRepo.create({
+        userEmail: currentEmail,
+        category: form.category,
+        limit: parseFloat(form.limit),
+        month: form.month,
+      });
     }
 
     reset();
@@ -209,7 +207,9 @@ function BudgetDialogInner({
               <CurrencyInput
                 id="limit"
                 value={parseFloat(form.limit) || 0}
-                onChange={(val: number) => setForm((f) => ({ ...f, limit: val.toString() }))}
+                onChange={(val: number) =>
+                  setForm((f) => ({ ...f, limit: val.toString() }))
+                }
                 placeholder="0.00"
                 currency="INR"
               />

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import {
   Dialog,
   DialogDescription,
@@ -8,10 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { CurrencyInput } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -19,13 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { categories, TransactionType } from "@/lib/types/finance";
 import type { Transaction } from "@/lib/types/finance";
+import { categories, TransactionType } from "@/lib/types/finance";
+import { financeService } from "@/services/financeService";
 import type { RootState } from "@/store/index";
-import { addTransaction } from "@/store/slices/finance";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -72,13 +72,10 @@ export function TransactionDialog({
   transaction,
   onSave,
 }: TransactionDialogProps) {
-  const dispatch = useDispatch();
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
-  const defaultCurrency = useSelector(
-    (state: RootState) => state.app.currency,
-  );
+  const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;
   const [form, setForm] = useState(emptyForm);
@@ -90,7 +87,7 @@ export function TransactionDialog({
           type: transaction.type,
           category: transaction.category,
           amount: transaction.amount,
-          currency: (transaction as any).currency || defaultCurrency,
+          currency: transaction?.currency || defaultCurrency,
           note: transaction.note ?? "",
           date: new Date(transaction.createdAt).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
@@ -120,7 +117,7 @@ export function TransactionDialog({
     setForm((f) => ({ ...f, type, category: "" }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!form.category || !form.amount) return;
 
     // If a custom onSave handler is provided (e.g. from edit route), delegate to it
@@ -137,21 +134,18 @@ export function TransactionDialog({
       return; // caller is responsible for closing / navigating
     }
 
-    // Default: add new transaction via dispatch
+    // Default: add new transaction via service
     if (!currentEmail) return;
-    dispatch(
-      addTransaction({
-        id: Date.now().toString(),
-        userEmail: currentEmail as "wolf8132609@gmail.com",
-        type: form.type,
-        amount: form.amount,
-        category: form.category,
-        note: form.note || undefined,
-        counterParty: form.counterParty || undefined,
-        source: "manual",
-        createdAt: new Date(form.date).getTime(),
-      }),
-    );
+    await financeService.addTransaction({
+      userEmail: currentEmail,
+      type: form.type,
+      amount: form.amount,
+      category: form.category,
+      note: form.note || undefined,
+      counterParty: form.counterParty || undefined,
+      source: "manual",
+      transactionDate: new Date(form.date).toISOString(),
+    });
 
     reset();
   };
@@ -226,7 +220,9 @@ export function TransactionDialog({
               id="amount"
               value={form.amount}
               currency={form.currency}
-              onChange={(val: number) => setForm((f) => ({ ...f, amount: val }))}
+              onChange={(val: number) =>
+                setForm((f) => ({ ...f, amount: val }))
+              }
             />
           </div>
 

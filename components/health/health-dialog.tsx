@@ -8,9 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NavTabs } from "@/components/ui/nav-tabs";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -19,20 +20,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { NavTabs } from "@/components/ui/nav-tabs";
+import { useHealth } from "@/hooks/useHealth";
 import type {
   HealthMetricType,
-  WorkoutType,
   Medicine,
+  WorkoutType,
 } from "@/lib/types/health";
 import { cn } from "@/lib/utils";
+import { healthRepo } from "@/repositories/healthRepo";
 import { RootState } from "@/store/index";
-import {
-  addEntry,
-  addWorkout,
-  addMedicine,
-  updateMedicine,
-} from "@/store/slices/health";
 import {
   Bike,
   Droplets,
@@ -47,7 +43,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 
 interface AddEntryDialogProps {
   open: boolean;
@@ -138,18 +134,15 @@ export function HealthDialog({
   onOpenChange,
   medicineId,
 }: AddEntryDialogProps) {
-  const dispatch = useDispatch();
-
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
 
-  const existingMedicine = useSelector((state: RootState) =>
-    medicineId
-      ? state.health.medicines.find((m) => m.id === medicineId)
-      : undefined,
-  );
+  const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
 
+  const existingMedicine = medicineId
+    ? medicines.find((m) => m.id === medicineId)
+    : undefined;
   const isEdit = !!medicineId && !!existingMedicine;
 
   const [tab, setTab] = useState<HealthTab>("metric");
@@ -197,7 +190,7 @@ export function HealthDialog({
   const set =
     (key: keyof typeof emptyForm) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+      setForm((f: typeof emptyForm) => ({ ...f, [key]: e.target.value }));
 
   const reset = () => {
     setForm(emptyForm);
@@ -212,58 +205,45 @@ export function HealthDialog({
       if (tab === "metric") {
         if (!form.value) return;
         const config = metricTypes.find((m) => m.type === selectedMetric)!;
-        dispatch(
-          addEntry({
-            id: Date.now().toString(),
-            userEmail: currentEmail,
-            createdAt: +new Date(),
-            type: selectedMetric,
-            value: parseFloat(form.value),
-            unit: config.unit,
-            notes: form.notes || undefined,
-          }),
-        );
+        await healthRepo.createEntry({
+          userEmail: currentEmail,
+          type: selectedMetric,
+          value: parseFloat(form.value),
+          unit: config.unit,
+          notes: form.notes || undefined,
+          createdAt: new Date(date).toISOString(),
+        });
       } else if (tab === "workout") {
         if (!form.workoutName || !form.duration || !form.calories) return;
-        dispatch(
-          addWorkout({
-            id: Date.now().toString(),
-            userEmail: currentEmail,
-            type: selectedWorkout,
-            name: form.workoutName,
-            duration: parseInt(form.duration),
-            caloriesBurned: parseInt(form.calories),
-            distance: form.distance ? parseFloat(form.distance) : undefined,
-            notes: form.notes || undefined,
-            createdAt: +new Date(),
-          }),
-        );
+        await healthRepo.createWorkout({
+          userEmail: currentEmail,
+          type: selectedWorkout,
+          name: form.workoutName,
+          duration: parseInt(form.duration),
+          caloriesBurned: parseInt(form.calories),
+          distance: form.distance ? parseFloat(form.distance) : undefined,
+          notes: form.notes || undefined,
+          createdAt: new Date(date).toISOString(),
+        });
       } else if (tab === "medicine") {
         if (!medForm.name.trim() || !medForm.dose.trim()) return;
         if (isEdit && existingMedicine) {
-          dispatch(
-            updateMedicine({
-              ...existingMedicine,
-              name: medForm.name.trim(),
-              dose: medForm.dose.trim(),
-              unit: medForm.unit,
-              frequency: medForm.frequency,
-              notes: medForm.notes.trim() || undefined,
-            }),
-          );
+          await healthRepo.updateMedicine(existingMedicine.id, {
+            name: medForm.name.trim(),
+            dose: medForm.dose.trim(),
+            unit: medForm.unit,
+            frequency: medForm.frequency,
+            notes: medForm.notes.trim() || undefined,
+          });
         } else {
-          dispatch(
-            addMedicine({
-              id: `med-${Date.now()}`,
-              userEmail: currentEmail,
-              name: medForm.name.trim(),
-              dose: medForm.dose.trim(),
-              unit: medForm.unit,
-              frequency: medForm.frequency,
-              notes: medForm.notes.trim() || undefined,
-              createdAt: Date.now(),
-            }),
-          );
+          await healthRepo.createMedicine({
+            userEmail: currentEmail,
+            name: medForm.name.trim(),
+            dose: medForm.dose.trim(),
+            unit: medForm.unit,
+            frequency: medForm.frequency,
+            notes: medForm.notes.trim() || undefined,
+          });
         }
       }
       reset();
