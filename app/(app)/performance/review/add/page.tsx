@@ -1,28 +1,27 @@
 "use client";
 
-import { useRouter, useParams } from "next/navigation";
-import { useDispatch, useSelector } from "react-redux";
-import { useEffect } from "react";
 import { ReviewDialog } from "@/components/performance/review-dialog";
+import { useReview } from "@/hooks/usePerformance";
+import type { Review } from "@/lib/types/performance";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Review } from "@/lib/types/performance";
-import type { RootState } from "@/store/index";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 
 export default function EditReviewModal() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
+  const { review, isLoading: isFetching } = useReview(id);
 
   useEffect(() => {
     dispatch(setLoading(false));
   }, [dispatch]);
 
-  const review = useSelector((state: RootState) =>
-    state.performance.reviews.find((r) => r.id === id),
-  );
-
-  const handleSave = async (reviewData: Omit<Review, "id" | "overallScore">) => {
+  const handleSave = async (
+    reviewData: Omit<Review, "id" | "overallScore">,
+  ) => {
     if (!review) return;
     const overallScore = Math.round(
       (reviewData.metrics.productivity +
@@ -31,20 +30,21 @@ export default function EditReviewModal() {
         reviewData.metrics.learning) /
         4,
     );
-    const numId = typeof review.id === "number" ? review.id : parseInt(review.id, 10);
-    if (!isNaN(numId)) {
-      await performanceRepo.updateReview(numId, { ...reviewData, overallScore });
-    }
-    router.replace('/performance');
+
+    await performanceRepo.updateReview(review.id, {
+      ...reviewData,
+      overallScore,
+    });
+    router.replace("/performance");
   };
 
-  if (!review) return null;
+  if (!review || isFetching) return null;
 
   return (
     <ReviewDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace('/performance');
+        if (!open) router.replace("/performance");
       }}
       review={review}
       onSave={handleSave}
