@@ -14,18 +14,14 @@ import {
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTransactions } from "@/hooks/useTransactions";
-import { TransactionType } from "@/features/finance/types/finance";
 import { cn } from "@/lib/utils";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { RootState } from "@/store/index";
 import { setLoading as setAppLoading } from "@/store/slices/app";
 import { getLocalMonthKey } from "@/utils/date";
-import {
-  computeWeeklyBars,
-  formatCurrency,
-  formatCurrencyCompact,
-  formatFinanceDate,
-} from "@/utils/finance";
+import { computeWeeklyBars, formatFinanceDate } from "@/utils/finance";
+import { formatINR as formatCurrency, formatINRCompact as formatCurrencyCompact } from "@/utils/formatters";
+import { TransactionType } from "../constants/finance.constants";
 import {
   Download,
   Filter,
