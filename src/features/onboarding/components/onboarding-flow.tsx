@@ -21,41 +21,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { currencies } from "@/features/finance/types";
+import {
+  BUDGET_CATEGORIES,
+  GOAL_PRESETS,
+  ONBOARDING_FEATURES,
+  ONBOARDING_MESSAGES,
+  ONBOARDING_STEPS,
+} from "@/features/onboarding/constants/onboarding.constants";
 import { cn } from "@/lib/utils";
-import { login, registerUser } from "@/store/slices/auth";
-import { setCurrency } from "@/store/slices/app";
-import { currencies } from "@/features/finance/types/finance";
 import { RootState } from "@/store/index";
+import { setCurrency } from "@/store/slices/app";
+import { login, registerUser } from "@/store/slices/auth";
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
   CheckCircle2,
-  Dumbbell,
-  Heart,
+  DollarSign,
   Mail,
-  Moon,
+  ShieldCheck,
   Target,
-  TrendingUp,
   User,
   UserCircle,
   Wallet,
   Zap,
-  PiggyBank,
-  BarChart3,
-  DollarSign,
-  ShieldCheck,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useRouter } from "next/navigation";
-import {
-  GOAL_PRESETS,
-  BUDGET_CATEGORIES,
-  ONBOARDING_STEPS,
-  ONBOARDING_FEATURES,
-  ONBOARDING_MESSAGES,
-} from "@/features/onboarding/constants/onboarding.constants";
 
 interface OnboardingFlowProps {
   onComplete: () => void;

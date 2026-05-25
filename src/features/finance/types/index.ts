@@ -24,6 +24,13 @@ export interface BudgetDialogProps {
   onSave?: (data: BudgetFormData) => void;
 }
 
+export interface TransactionDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  transaction?: Transaction;
+  onSave?: (data: TransactionFormData) => void;
+}
+
 export type StatementImportStep =
   | "select-provider"
   | "upload"

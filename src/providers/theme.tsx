@@ -1,12 +1,12 @@
 "use client";
 
+import { RootState } from "@/store";
 import {
   ThemeProvider as NextThemesProvider,
   type ThemeProviderProps,
 } from "next-themes";
+import { useEffect } from "react";
 import { useSelector } from "react-redux";
-import { RootState, store } from "@/store";
-import { useState, useEffect } from "react";
 
 function PrimaryColorInjector() {
   const primaryColor = useSelector(

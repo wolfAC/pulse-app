@@ -19,15 +19,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Transaction } from "@/features/finance/types/finance";
-import { categories, TransactionType } from "@/features/finance/types/finance";
-import { TransactionFormData } from "@/features/finance/types";
+import { categories, TransactionFormData, TransactionDialogProps } from "@/features/finance/types";
 import { financeService } from "@/services/financeService";
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-import { useForm, Controller } from "react-hook-form";
-
+import { TransactionType } from "../constants/finance.constants";
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
@@ -175,10 +173,7 @@ export function TransactionDialog({
               name="category"
               rules={{ required: true }}
               render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                >
+                <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
@@ -239,11 +234,7 @@ export function TransactionDialog({
           {/* Date */}
           <div className="space-y-2">
             <Label htmlFor="date">Date</Label>
-            <Input
-              id="date"
-              type="date"
-              {...register("date")}
-            />
+            <Input id="date" type="date" {...register("date")} />
           </div>
         </div>
 
@@ -251,10 +242,7 @@ export function TransactionDialog({
           <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
-          <Button
-            onClick={handleSubmit(onSubmit)}
-            disabled={!isValid}
-          >
+          <Button onClick={handleSubmit(onSubmit)} disabled={!isValid}>
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>
         </DialogFooter>
