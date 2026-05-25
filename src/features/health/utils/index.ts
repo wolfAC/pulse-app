@@ -1,0 +1,84 @@
+import type { HealthEntry } from "@/features/health/types";
+import { formatDate } from "@/utils/formatters";
+
+export function getLatestByType(entries: HealthEntry[], type: string) {
+  return entries
+    .filter((e) => e.type === type)
+    .sort((a, b) => {
+      const dateA = new Date(a.createdAt).getTime();
+      const dateB = new Date(b.createdAt).getTime();
+      return dateB - dateA;
+    })[0];
+}
+
+export function toDateKey(ts: string | number) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+export function buildWeeklyData(entries: HealthEntry[]) {
+  // Group entries by calendar day (not exact timestamp)
+  const byDay = new Map<string, HealthEntry[]>();
+  for (const entry of entries) {
+    const key = toDateKey(entry.createdAt);
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key)!.push(entry);
+  }
+
+  // Sort days and take the last 7
+  const sortedDays = [...byDay.keys()].sort().slice(-7);
+
+  return sortedDays.map((dateKey) => {
+    const dayEntries = byDay.get(dateKey)!;
+    // Use the first entry's timestamp just to format the weekday label
+    const label = new Date(dayEntries[0].createdAt).toLocaleDateString(
+      "en-US",
+      {
+        weekday: "short",
+      },
+    );
+    const get = (type: string) =>
+      dayEntries.find((e) => e.type === type)?.value ?? 0;
+    return {
+      day: label,
+      sleep: get("sleep"),
+      steps: get("steps"),
+      calories: get("calories"),
+      water: get("water"),
+    };
+  });
+}
+
+export function toDateStr(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function formatDateLabel(dateStr: string) {
+  const today = toDateStr(new Date());
+  const yesterday = toDateStr(new Date(+new Date() - 86400000));
+  if (dateStr === today) return "Today";
+  if (dateStr === yesterday) return "Yesterday";
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function formatDuration(minutes: number) {
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+}
+
+export function formatValue(entry: HealthEntry) {
+  return entry.type === "steps" || entry.type === "calories"
+    ? entry.value.toLocaleString()
+    : entry.value;
+}
+
+export function formatWorkoutDate(dateValue: string) {
+  return formatDate(new Date(dateValue).getTime(), { includeWeekday: true });
+}

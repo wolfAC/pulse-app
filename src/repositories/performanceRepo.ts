@@ -1,5 +1,5 @@
+import { Review } from "@/db/types";
 import { typedDb } from "../db/dexie";
-import { Review } from "../lib/types/db";
 
 /**
  * Performance Repository

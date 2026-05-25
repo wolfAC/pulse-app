@@ -29,15 +29,8 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
+import { EMAILJS_PUBLIC_KEY, EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID } from "@/lib/constants/app.constants";
 import { RootState } from "@/store/index";
-
-// ─── EmailJS config ───────────────────────────────────────────────────────────
-const EMAILJS_SERVICE_ID =
-  process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID ?? "service_4hmed0c";
-const EMAILJS_TEMPLATE_ID =
-  process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID ?? "template_l9ummtz";
-const EMAILJS_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY ?? "vY-VPec8ajHsSlQK8";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 type Category = "feedback" | "bug" | "feature";

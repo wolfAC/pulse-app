@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { useHabitGoals } from "@/hooks/useGoals";
 import { CheckCircle2, Target } from "lucide-react";
 import { useMemo } from "react";
+import { GoalsProgressProps } from "../types";
 
 const statusColors = {
   "on-track": "bg-accent/20 text-accent",
@@ -19,7 +20,7 @@ const statusLabels = {
   behind: "Behind",
 };
 
-export function GoalsProgress({ currentEmail }) {
+export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const { goals: allGoals } = useHabitGoals({ userEmail: currentEmail });
 
   const goals = useMemo(

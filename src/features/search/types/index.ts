@@ -1,0 +1,10 @@
+export type Category = "Finance" | "Goals" | "Health" | "Performance";
+
+export interface SearchResult {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: Category;
+  badge?: string;
+  badgeColor?: string;
+}

@@ -14,15 +14,10 @@ import { healthRepo } from "@/repositories/healthRepo";
 import { Clock, Dumbbell, Flame, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WorkoutCard } from "./workout-card";
+import { formatDuration } from "@/features/health/utils";
 
 interface WorkoutsSectionProps {
   userEmail: string;
-}
-
-function formatDuration(minutes: number) {
-  const hours = Math.floor(minutes / 60);
-  const mins = minutes % 60;
-  return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
 }
 
 export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {

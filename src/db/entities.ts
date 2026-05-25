@@ -4,7 +4,7 @@
  * All IDs must be strings (UUIDs) for sync-ready, offline-first architecture.
  */
 
-import { Milestone, Task } from "@/features/goals/types/goal";
+import { Milestone, Task } from "@/features/goals/types";
 
 export type TransactionType = "income" | "expense";
 

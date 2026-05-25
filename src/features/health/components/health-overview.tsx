@@ -1,8 +1,9 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { HealthEntry } from "@/features/health/types";
+import { buildWeeklyData, getLatestByType } from "@/features/health/utils";
 import { useHealth } from "@/hooks/useHealth";
-import type { HealthEntry } from "@/features/health/types/health";
 import { Droplets, Flame, Footprints, Moon, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -18,54 +19,6 @@ import { MetricCard } from "./metric-card";
 interface HealthOverviewProps {
   viewMode?: string;
   userEmail: string | null;
-}
-
-function getLatestByType(entries: HealthEntry[], type: string) {
-  return entries
-    .filter((e) => e.type === type)
-    .sort((a, b) => {
-      const dateA = new Date(a.createdAt).getTime();
-      const dateB = new Date(b.createdAt).getTime();
-      return dateB - dateA;
-    })[0];
-}
-
-function toDateKey(ts: string | number) {
-  const d = new Date(ts);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
-function buildWeeklyData(entries: HealthEntry[]) {
-  // Group entries by calendar day (not exact timestamp)
-  const byDay = new Map<string, HealthEntry[]>();
-  for (const entry of entries) {
-    const key = toDateKey(entry.createdAt);
-    if (!byDay.has(key)) byDay.set(key, []);
-    byDay.get(key)!.push(entry);
-  }
-
-  // Sort days and take the last 7
-  const sortedDays = [...byDay.keys()].sort().slice(-7);
-
-  return sortedDays.map((dateKey) => {
-    const dayEntries = byDay.get(dateKey)!;
-    // Use the first entry's timestamp just to format the weekday label
-    const label = new Date(dayEntries[0].createdAt).toLocaleDateString(
-      "en-US",
-      {
-        weekday: "short",
-      },
-    );
-    const get = (type: string) =>
-      dayEntries.find((e) => e.type === type)?.value ?? 0;
-    return {
-      day: label,
-      sleep: get("sleep"),
-      steps: get("steps"),
-      calories: get("calories"),
-      water: get("water"),
-    };
-  });
 }
 
 const METRICS = [
@@ -103,10 +56,15 @@ export function HealthOverview({
   viewMode = "grid",
   userEmail,
 }: HealthOverviewProps) {
-  const { entries: allEntries } = useHealth({ userEmail: userEmail ?? undefined });
+  const { entries: allEntries } = useHealth({
+    userEmail: userEmail ?? undefined,
+  });
 
   const entries = useMemo(
-    () => allEntries.filter((e) => e.userEmail === userEmail) as unknown as HealthEntry[],
+    () =>
+      allEntries.filter(
+        (e) => e.userEmail === userEmail,
+      ) as unknown as HealthEntry[],
     [allEntries, userEmail],
   );
   const [selectedMetric, setSelectedMetric] = useState<

@@ -1,10 +1,23 @@
-import Dexie, { Table } from 'dexie';
+import Dexie, { Table } from "dexie";
 import {
   User,
-  Transaction, Wallet, Budget, HabitGoal, SavingsGoal, Category,
-  Review, HealthEntry, HealthWorkout, HealthMedicine, HealthMedicineLog,
-  SyncQueueItem, AnalyticsCache, AIInsight, ImportDataset, AuditLog
-} from '../lib/types/db';
+  Transaction,
+  Wallet,
+  Budget,
+  HabitGoal,
+  SavingsGoal,
+  Category,
+  Review,
+  HealthEntry,
+  HealthWorkout,
+  HealthMedicine,
+  HealthMedicineLog,
+  SyncQueueItem,
+  AnalyticsCache,
+  AIInsight,
+  ImportDataset,
+  AuditLog,
+} from "./types";
 
 /**
  * Dexie Database Tables Definition

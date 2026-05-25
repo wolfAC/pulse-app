@@ -20,8 +20,11 @@ import { RootState } from "@/store/index";
 import { setLoading as setAppLoading } from "@/store/slices/app";
 import { getLocalMonthKey } from "@/utils/date";
 import { computeWeeklyBars, formatFinanceDate } from "@/utils/finance";
-import { formatINR as formatCurrency, formatINRCompact as formatCurrencyCompact } from "@/utils/formatters";
-import { TransactionType } from "../constants/finance.constants";
+import {
+  formatINR as formatCurrency,
+  formatINRCompact as formatCurrencyCompact,
+} from "@/utils/formatters";
+import { WK_LABELS } from "@/features/finance/constants";
 import {
   Download,
   Filter,
@@ -35,6 +38,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { TransactionType } from "../types";
 
 function SummaryStrip({
   income,
@@ -186,8 +190,6 @@ export function TransactionsSection({
 
   const incomeTxCount = filtered.filter((tx) => tx.type === "income").length;
   const expenseTxCount = filtered.filter((tx) => tx.type === "expense").length;
-
-  const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 
   return (
     <div className="space-y-4">

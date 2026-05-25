@@ -1,4 +1,4 @@
-import { Transaction } from "../lib/types/db";
+import { Transaction } from "@/db/entities";
 import { syncRepo } from "../repositories/syncRepo";
 import { transactionsRepo } from "../repositories/transactionsRepo";
 import { walletsRepo } from "../repositories/walletsRepo";

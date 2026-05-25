@@ -1,16 +1,16 @@
-import { UserPreference } from './types/db';
-
 /**
  * Preferences Service
  * Handles lightweight, instant-load user preferences using localStorage.
  */
 
-const PREF_KEY = 'pulse_user_prefs';
+import { UserPreference } from "@/db/types";
+
+const PREF_KEY = "pulse_user_prefs";
 
 const DEFAULT_PREFS: UserPreference = {
-  theme: 'system',
-  locale: 'en-US',
-  currency: 'USD',
+  theme: "system",
+  locale: "en-US",
+  currency: "USD",
   sidebarCollapsed: false,
   onboardingCompleted: false,
   lastSelectedWalletId: null,
@@ -34,7 +34,10 @@ export const preferences = {
   /**
    * Update a specific preference
    */
-  set<K extends keyof UserPreference>(key: K, value: UserPreference[K]): UserPreference {
+  set<K extends keyof UserPreference>(
+    key: K,
+    value: UserPreference[K],
+  ): UserPreference {
     try {
       const current = this.get();
       const updated = { ...current, [key]: value };
@@ -52,5 +55,5 @@ export const preferences = {
   reset(): UserPreference {
     localStorage.removeItem(PREF_KEY);
     return { ...DEFAULT_PREFS };
-  }
+  },
 };

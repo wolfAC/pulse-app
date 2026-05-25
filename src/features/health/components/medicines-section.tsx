@@ -1,11 +1,13 @@
 "use client";
 
-import { HealthDialog } from "@/features/health/components/health-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HealthDialog } from "@/features/health/components/health-dialog";
+import { FREQUENCY_LABELS } from "@/features/health/constants";
+import type { Medicine } from "@/features/health/types";
+import { formatDateLabel, toDateStr } from "@/features/health/utils";
 import { useHealth } from "@/hooks/useHealth";
-import type { Medicine } from "@/features/health/types/health";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import {
@@ -21,29 +23,6 @@ import { useMemo, useState } from "react";
 interface MedicinesSectionProps {
   userEmail: string | null;
 }
-
-function toDateStr(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function formatDateLabel(dateStr: string) {
-  const today = toDateStr(new Date());
-  const yesterday = toDateStr(new Date(+new Date() - 86400000));
-  if (dateStr === today) return "Today";
-  if (dateStr === yesterday) return "Yesterday";
-  const [y, m, d] = dateStr.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-}
-
-const FREQUENCY_LABELS: Record<Medicine["frequency"], string> = {
-  daily: "Once daily",
-  twice_daily: "Twice daily",
-  weekly: "Weekly",
-};
 
 export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
   const { medicines: allMedicines, medicineLogs: allLogs } = useHealth({
@@ -101,11 +80,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
     if (!userEmail) return;
     const taken = dateLogMap.get(medicine.id);
     if (taken) {
-      await healthRepo.unlogMedicine(
-        userEmail,
-        medicine.id,
-        selectedDate,
-      );
+      await healthRepo.unlogMedicine(userEmail, medicine.id, selectedDate);
     } else {
       await healthRepo.logMedicine({
         userEmail,
@@ -273,7 +248,11 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
                       </p>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         {medicine.dose} {medicine.unit} ·{" "}
-                        {FREQUENCY_LABELS[medicine.frequency]}
+                        {
+                          FREQUENCY_LABELS[
+                            medicine.frequency as keyof typeof FREQUENCY_LABELS
+                          ]
+                        }
                       </p>
                       {medicine.notes && (
                         <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
@@ -306,9 +285,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
                         className="size-8 text-muted-foreground hover:text-destructive"
                         onClick={async () => {
                           if (!medicine.id) return;
-                          await healthRepo.deleteMedicine(
-                            medicine.id,
-                          );
+                          await healthRepo.deleteMedicine(medicine.id);
                         }}
                       >
                         <Trash2 className="size-3.5" />

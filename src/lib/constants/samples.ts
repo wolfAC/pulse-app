@@ -1,13 +1,17 @@
-import { UserProfile } from "@/features/auth/types/auth";
-import type { Budget, SavingsGoal, Transaction } from "@/features/finance/types/finance";
-import type { Goal } from "@/features/goals/types/goal";
+import { UserProfile } from "@/features/auth/types";
+import type {
+  Budget,
+  SavingsGoal,
+  Transaction,
+} from "@/features/finance/types/finance";
+import type { Goal } from "@/features/goals/types";
 import type {
   HealthEntry,
   Medicine,
   MedicineLog,
   Workout,
-} from "@/features/health/types/health";
-import type { Review } from "@/features/performance/types/performance";
+} from "@/features/health/types";
+import type { Review } from "@/features/performance/types";
 
 export const sampleUser: Record<string, UserProfile> = {
   "tester.pulse@gmail.com": {

@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useAppContext } from "@/contexts/app-context";
 import { usePerformance } from "@/hooks/usePerformance";
-import { Review, ReviewPeriod } from "@/features/performance/types/performance";
+import { Review, ReviewPeriod } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";

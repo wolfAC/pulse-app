@@ -1,9 +1,9 @@
 "use client";
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/index";
 import { Dashboard } from "@/features/dashboard/components/dashboard";
+import { RootState } from "@/store/index";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
 
 export default function DashboardPage() {
   const router = useRouter();

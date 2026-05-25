@@ -1,6 +1,5 @@
 "use client";
 
-import { Transaction } from "@/features/finance/types/finance";
 import { useMemo } from "react";
 import {
   Bar,
@@ -11,16 +10,9 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const INCOME_COLOR = "#10b981";
-const EXPENSE_COLOR = "#f43f5e";
+import { INCOME_COLOR, EXPENSE_COLOR } from "@/features/finance/constants";
+import { Transaction } from "@/db/entities";
+import { fmt } from "@/features/finance/utils";
 
 export function OverviewChart({
   transactions,

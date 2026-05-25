@@ -19,7 +19,7 @@ import {
   ReviewMetrics,
   ReviewPeriod,
   metricLabels,
-} from "@/features/performance/types/performance";
+} from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store";
 import { Award, BookOpen, MessageSquare, Plus, X, Zap } from "lucide-react";
@@ -236,7 +236,9 @@ export function ReviewDialog({
                 className="h-11.25"
                 type="date"
                 value={date.split("T")[0]}
-                onChange={(e) => setDate(new Date(e.target.value).toISOString())}
+                onChange={(e) =>
+                  setDate(new Date(e.target.value).toISOString())
+                }
               />
             </div>
             <div className="space-y-2">

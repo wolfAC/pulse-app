@@ -20,46 +20,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/app-context";
+import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/hooks/useGoals";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import type { RootState } from "@/store/index";
-import {
-  Car,
-  Gift,
-  Home,
-  PersonStanding,
-  Plane,
-  Shield,
-  Sparkles,
-  Target,
-} from "lucide-react";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-export const ICON_MAP: Record<string, React.ElementType> = {
-  Target,
-  Plane,
-  Car,
-  Home,
-  Shield,
-  Gift,
-  Sparkles,
-  PersonStanding,
-};
-
-const ICON_OPTIONS = [
-  { value: "Target", label: "Goal" },
-  { value: "Plane", label: "Travel" },
-  { value: "Car", label: "Vehicle" },
-  { value: "Home", label: "Home" },
-  { value: "Shield", label: "Emergency" },
-  { value: "Gift", label: "Gift" },
-  { value: "Sparkles", label: "Other" },
-];
 
 // ---------------------------------------------------------------------------
 // Types

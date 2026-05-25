@@ -19,13 +19,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { categories, TransactionFormData, TransactionDialogProps } from "@/features/finance/types";
+import {
+  categories,
+  TransactionFormData,
+  TransactionDialogProps,
+  TransactionType,
+} from "@/features/finance/types";
 import { financeService } from "@/services/financeService";
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-import { TransactionType } from "../constants/finance.constants";
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------

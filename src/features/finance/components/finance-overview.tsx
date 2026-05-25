@@ -19,105 +19,16 @@ import { RootState } from "@/store/index";
 import { setLoading as setAppLoading } from "@/store/slices/app";
 import {
   AlertTriangle,
-  Car,
   CreditCard,
-  Gamepad2,
-  Home,
   Pencil,
   PiggyBank,
-  ShoppingBag,
-  Stethoscope,
-  Tag,
   Trash2,
-  Utensils,
   Wallet,
-  Zap,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
-
-// ─── Formatters ───────────────────────────────────────────────────────────────
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const fmtCompact = (n: number) => {
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n}`;
-};
-
-function getCategoryIcon(category: string) {
-  const cat = category.toLowerCase();
-  if (
-    cat.includes("food") ||
-    cat.includes("dining") ||
-    cat.includes("groceries")
-  ) {
-    return {
-      icon: Utensils,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
-    };
-  }
-  if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
-    return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
-  }
-  if (
-    cat.includes("transport") ||
-    cat.includes("gas") ||
-    cat.includes("car") ||
-    cat.includes("travel")
-  ) {
-    return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
-  }
-  if (
-    cat.includes("entertainment") ||
-    cat.includes("game") ||
-    cat.includes("movie")
-  ) {
-    return {
-      icon: Gamepad2,
-      color: "text-pink-500",
-      bgColor: "bg-pink-500/10",
-    };
-  }
-  if (
-    cat.includes("shopping") ||
-    cat.includes("clothes") ||
-    cat.includes("amazon")
-  ) {
-    return {
-      icon: ShoppingBag,
-      color: "text-amber-500",
-      bgColor: "bg-amber-500/10",
-    };
-  }
-  if (
-    cat.includes("health") ||
-    cat.includes("medicine") ||
-    cat.includes("doctor")
-  ) {
-    return {
-      icon: Stethoscope,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
-    };
-  }
-  if (
-    cat.includes("utility") ||
-    cat.includes("electricity") ||
-    cat.includes("water")
-  ) {
-    return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
-  }
-  return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
-}
+import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 

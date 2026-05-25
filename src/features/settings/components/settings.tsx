@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { currencies } from "@/features/finance/types/finance";
+import { currencies } from "@/features/finance/types";
 import { userRepo } from "@/repositories/userRepo";
 import { RootState, store } from "@/store/index";
 import { AppState } from "@/store/rootReducer";
@@ -56,6 +56,7 @@ import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { getInitials } from "@/lib/utils";
 
 function SettingsSection({
   icon: Icon,
@@ -142,14 +143,6 @@ export function SettingsPage() {
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
   };
-
-  const getInitials = (n: string) =>
-    n
-      .split(" ")
-      .map((w) => w[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
 
   // ── handlers ──────────────────────────────────────────────────────────────
   const handleThemeChange = (value: Theme) => {

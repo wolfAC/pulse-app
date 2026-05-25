@@ -1,5 +1,5 @@
+import { Transaction } from "@/db/entities";
 import { typedDb } from "../db/dexie";
-import { Transaction } from "../lib/types/db";
 
 interface PaginationOptions {
   userEmail?: string;

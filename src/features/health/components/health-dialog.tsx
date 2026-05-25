@@ -25,7 +25,7 @@ import type {
   HealthMetricType,
   Medicine,
   WorkoutType,
-} from "@/features/health/types/health";
+} from "@/features/health/types";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import { RootState } from "@/store/index";

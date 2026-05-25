@@ -1,5 +1,5 @@
+import { Wallet } from "@/db/entities";
 import { typedDb } from "../db/dexie";
-import { Wallet } from "../lib/types/db";
 
 /**
  * Wallets Repository

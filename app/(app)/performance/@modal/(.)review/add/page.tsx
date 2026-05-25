@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Review } from "@/features/performance/types/performance";
+import type { Review } from "@/features/performance/types";
 import type { RootState } from "@/store/index";
 
 export default function AddReviewModal() {
@@ -20,7 +20,9 @@ export default function AddReviewModal() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
-  const handleSave = async (reviewData: Omit<Review, "id" | "overallScore">) => {
+  const handleSave = async (
+    reviewData: Omit<Review, "id" | "overallScore">,
+  ) => {
     if (!currentEmail) return;
     const overallScore = Math.round(
       (reviewData.metrics.productivity +

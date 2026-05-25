@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import type { Goal, Priority } from "@/features/goals/types/goal";
+import type { Goal, Priority } from "@/features/goals/types";
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -100,7 +100,6 @@ export function GoalDialog({
     ]);
     setNewMilestone("");
   };
-
 
   const addTask = () => {
     if (!newTask.trim()) return;

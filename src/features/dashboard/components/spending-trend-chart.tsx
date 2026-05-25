@@ -19,17 +19,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-interface SpendingTrendChartProps {
-  currentEmail: string;
-}
+import { SpendingTrendChartProps } from "../types";
+import { fmt } from "@/features/finance/utils";
 
 export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
   const { transactions: allTransactions } = useTransactions({

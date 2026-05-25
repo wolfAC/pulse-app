@@ -3,6 +3,7 @@
  * These interfaces define the structure of data stored in Dexie/IndexedDB.
  */
 
+import { HealthMetricType, WorkoutType } from "@/features/health/types";
 import {
   Budget,
   Category,
@@ -11,7 +12,6 @@ import {
   Transaction,
   Wallet,
 } from "./entities";
-import type { HealthMetricType, WorkoutType } from "./health";
 
 export interface User {
   id: string;

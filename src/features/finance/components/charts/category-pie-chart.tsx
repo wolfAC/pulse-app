@@ -1,25 +1,16 @@
 "use client";
 
+import { fmt } from "@/features/finance/utils";
+
 import { useMemo } from "react";
 import {
-  PieChart,
-  Pie,
   Cell,
+  Legend,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
-  Legend,
 } from "recharts";
-
-interface CategoryPieChartProps {
-  data: { category: string; amount: number }[];
-}
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
 
 const COLORS = [
   "#6366f1", // indigo
@@ -30,12 +21,16 @@ const COLORS = [
   "#06b6d4", // cyan
 ];
 
+interface CategoryPieChartProps {
+  data: { category: string; amount: number }[];
+}
+
 export function CategoryPieChart({ data }: CategoryPieChartProps) {
   const chartData = useMemo(() => {
     const top5 = data.slice(0, 5);
     const othersTotal = data
       .slice(5)
-      .reduce((sum, item) => sum + item.amount, 0);
+      .reduce((sum: number, item) => sum + item.amount, 0);
     return othersTotal > 0
       ? [...top5, { category: "Others", amount: othersTotal }]
       : top5;
@@ -77,9 +72,14 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
           nameKey="category"
           strokeWidth={0}
         >
-          {chartData.map((_, index) => (
-            <Cell key={index} fill={`url(#pieGrad${index % COLORS.length})`} />
-          ))}
+          {chartData.map(
+            (_: { category: string; amount: number }, index: number) => (
+              <Cell
+                key={index}
+                fill={`url(#pieGrad${index % COLORS.length})`}
+              />
+            ),
+          )}
         </Pie>
         <Tooltip
           contentStyle={{

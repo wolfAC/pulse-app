@@ -21,40 +21,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { useTransactions } from "@/hooks/useTransactions";
-
-// ─── Formatters ───────────────────────────────────────────────────────────────
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const fmtCompact = (n: number) => {
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${Math.round(n)}`;
-};
-
-// ─── Local-time month helper ──────────────────────────────────────────────────
-const getLocalMonth = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
 
 // ─── Month/Year Filter ────────────────────────────────────────────────────────
 interface MonthFilterProps {

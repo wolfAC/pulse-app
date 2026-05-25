@@ -37,9 +37,6 @@ export function Dashboard() {
 
           <FinanceScoreCard currentEmail={currentEmail} />
           <SpendingTrendChart currentEmail={currentEmail} />
-
-          {/* Recent Activity Feed - Takes 1 column */}
-          {/* <RecentActivityFeed /> */}
         </div>
       </div>
     </div>

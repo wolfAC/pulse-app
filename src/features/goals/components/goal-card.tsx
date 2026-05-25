@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { formatSimpleDate } from "@/utils/formatters";
-import type { Goal, Priority } from "@/features/goals/types/goal";
+import type { Goal, Priority } from "@/features/goals/types";
 import { RootState } from "@/store/index";
 import {
   Calendar,

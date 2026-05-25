@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { primaryNavItems } from "./nav-context";
+import { primaryNavItems } from "../constants";
 
 export function BottomNav() {
   const pathname = usePathname();

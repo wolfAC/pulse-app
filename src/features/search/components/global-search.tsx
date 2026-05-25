@@ -23,17 +23,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-
-type Category = "Finance" | "Goals" | "Health" | "Performance";
-
-interface SearchResult {
-  id: string;
-  title: string;
-  subtitle: string;
-  category: Category;
-  badge?: string;
-  badgeColor?: string;
-}
+import { Category, SearchResult } from "../types";
 
 const categoryConfig: Record<
   Category,
@@ -204,42 +194,45 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     return map;
   }, [results]);
 
-  const handleAction = useCallback((id: string, category: Category) => {
-    dispatch(setLoading(true));
+  const handleAction = useCallback(
+    (id: string, category: Category) => {
+      dispatch(setLoading(true));
 
-    const recordId = id.split("-")[1];
-    let targetPath = "";
+      const recordId = id.split("-")[1];
+      let targetPath = "";
 
-    if (category === "Finance") {
-      if (id.startsWith("tx-"))
-        targetPath = `/finance/transaction/edit/${recordId}`;
-      else if (id.startsWith("bgt-"))
-        targetPath = `/finance/budget/edit/${recordId}`;
-      else if (id.startsWith("sg-"))
-        targetPath = `/finance/savings/edit/${recordId}`;
-    } else if (category === "Goals") {
-      if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
-    } else if (category === "Health") {
-      targetPath = `/health/entry/add`;
-    } else if (category === "Performance") {
-      if (id.startsWith("rev-"))
-        targetPath = `/performance/review/edit/${recordId}`;
-    }
+      if (category === "Finance") {
+        if (id.startsWith("tx-"))
+          targetPath = `/finance/transaction/edit/${recordId}`;
+        else if (id.startsWith("bgt-"))
+          targetPath = `/finance/budget/edit/${recordId}`;
+        else if (id.startsWith("sg-"))
+          targetPath = `/finance/savings/edit/${recordId}`;
+      } else if (category === "Goals") {
+        if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
+      } else if (category === "Health") {
+        targetPath = `/health/entry/add`;
+      } else if (category === "Performance") {
+        if (id.startsWith("rev-"))
+          targetPath = `/performance/review/edit/${recordId}`;
+      }
 
-    if (targetPath) {
-      router.replace(targetPath);
-    } else {
-      const roots = {
-        Finance: "/finance",
-        Goals: "/goals",
-        Health: "/health",
-        Performance: "/performance",
-      };
-      router.replace(roots[category]);
-    }
+      if (targetPath) {
+        router.replace(targetPath);
+      } else {
+        const roots = {
+          Finance: "/finance",
+          Goals: "/goals",
+          Health: "/health",
+          Performance: "/performance",
+        };
+        router.replace(roots[category]);
+      }
 
-    onClose();
-  }, [dispatch, router, onClose]);
+      onClose();
+    },
+    [dispatch, router, onClose],
+  );
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {

@@ -8,8 +8,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
 import { Progress } from "@/components/ui/progress";
+import { ICON_MAP, WK_LABELS } from "@/features/finance/constants";
+import {
+  computeGoalWeeklyBars,
+  fmt,
+  fmtCompact,
+  fmtDate,
+} from "@/features/finance/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useSavingsGoals } from "@/hooks/useGoals";
 import { cn } from "@/lib/utils";
@@ -20,62 +27,9 @@ import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { ICON_MAP } from "./saving-dialog";
-
-// ─── Formatters ───────────────────────────────────────────────────────────────
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const fmtCompact = (n: number) => {
-  if (n >= 100_000) return `₹${(n / 100_000).toFixed(1)}L`;
-  if (n >= 1_000) return `₹${(n / 1_000).toFixed(0)}K`;
-  return `₹${n}`;
-};
-
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 
 // ─── Weekly bars helper ───────────────────────────────────────────────────────
 // Distributes a 0–100 progress value across 4 week buckets (same pattern as transactions)
-
-function computeGoalWeeklyBars(
-  goals: { currentAmount: number; targetAmount: number }[],
-): {
-  saved: number[];
-  target: number[];
-  completion: number[];
-} {
-  // Spread each goal's progress across weeks proportionally
-  const savedW: [number, number, number, number] = [0, 0, 0, 0];
-  const targetW: [number, number, number, number] = [0, 0, 0, 0];
-
-  goals.forEach((g, i) => {
-    const wk = Math.min(i, 3) as 0 | 1 | 2 | 3;
-    savedW[wk] += g.currentAmount;
-    targetW[wk] += g.targetAmount;
-  });
-
-  const maxSaved = Math.max(...savedW, 1);
-  const maxTarget = Math.max(...targetW, 1);
-  const completionRaw = savedW.map((v, i) =>
-    targetW[i] > 0 ? Math.min(v / targetW[i], 1) : 0,
-  );
-
-  return {
-    saved: savedW.map((v) => v / maxSaved),
-    target: targetW.map((v) => v / maxTarget),
-    completion: completionRaw,
-  };
-}
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
@@ -162,8 +116,6 @@ interface SavingsSectionProps {
   currentEmail: string;
 }
 
-const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
-
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function SavingsSection({
@@ -173,6 +125,7 @@ export function SavingsSection({
   const dispatch = useDispatch();
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
+  const currentCurrency = useSelector((state: RootState) => state.app.currency);
   const { goals: allGoals } = useSavingsGoals({
     userEmail: currentEmail,
   });
@@ -181,7 +134,7 @@ export function SavingsSection({
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(
     null,
   );
-  const [contributionAmount, setContributionAmount] = useState("");
+  const [contributionAmount, setContributionAmount] = useState(0);
 
   const savingsGoals = useMemo(
     () => allGoals.filter((g) => g.userEmail === currentEmail),
@@ -209,16 +162,15 @@ export function SavingsSection({
       : 0;
 
   const handleContribution = async (goalId: string) => {
-    const amount = parseFloat(contributionAmount);
-    if (isNaN(amount) || amount <= 0) return;
+    if (contributionAmount <= 0) return;
     const goal = savingsGoals.find((g) => g.id === goalId);
     if (goal) {
       await goalsRepo.updateSavingsGoal(goal.id, {
-        currentAmount: goal.currentAmount + amount,
+        currentAmount: goal.currentAmount + contributionAmount,
       });
     }
     setContributionGoalId(null);
-    setContributionAmount("");
+    setContributionAmount(0);
   };
 
   const isGrid = viewMode === "grid";
@@ -534,16 +486,12 @@ export function SavingsSection({
                         </p>
                         {contributionGoalId === String(goal.id) ? (
                           <div className="flex gap-2">
-                            <Input
+                            <CurrencyInput
                               data-cy="savings-contribution-input"
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              placeholder="Amount"
                               value={contributionAmount}
-                              onChange={(e) =>
-                                setContributionAmount(e.target.value)
-                              }
+                              onValueChange={setContributionAmount}
+                              currency={currentCurrency}
+                              placeholder="Amount"
                               className="flex-1"
                             />
                             <Button
@@ -561,7 +509,7 @@ export function SavingsSection({
                               data-cy="savings-contribution-cancel-button"
                               onClick={() => {
                                 setContributionGoalId(null);
-                                setContributionAmount("");
+                                setContributionAmount(0);
                               }}
                             >
                               Cancel

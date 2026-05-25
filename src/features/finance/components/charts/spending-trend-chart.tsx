@@ -1,24 +1,17 @@
 "use client";
 
-import { Transaction } from "@/features/finance/types/finance";
+import { Transaction } from "@/db/entities";
+import { TREND_COLOR } from "@/features/finance/constants";
+import { fmt } from "@/features/finance/utils";
 import { useMemo } from "react";
 import {
-  AreaChart,
   Area,
+  AreaChart,
   ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
 } from "recharts";
-
-const fmt = (n: number) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(n);
-
-const TREND_COLOR = "#6366f1";
 
 export function SpendingTrendChart({
   transactions,
@@ -35,7 +28,10 @@ export function SpendingTrendChart({
         day: "numeric",
       });
       const amount = transactions
-        .filter((t) => t.type === "expense" && t.date === dateStr)
+        .filter((t) => {
+          const txDate = new Date(t.createdAt).toISOString().slice(0, 10);
+          return t.type === "expense" && txDate === dateStr;
+        })
         .reduce((s, t) => s + t.amount, 0);
       return { date: dateStr, label, amount };
     });

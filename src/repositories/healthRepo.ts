@@ -1,10 +1,10 @@
-import { typedDb } from "../db/dexie";
 import {
   HealthEntry,
   HealthMedicine,
   HealthMedicineLog,
   HealthWorkout,
-} from "../lib/types/db";
+} from "@/db/types";
+import { typedDb } from "../db/dexie";
 
 /**
  * Health Repository
@@ -24,9 +24,7 @@ export const healthRepo = {
     return await typedDb.healthEntries.toArray();
   },
 
-  async createEntry(
-    entry: Omit<HealthEntry, "id">,
-  ): Promise<string> {
+  async createEntry(entry: Omit<HealthEntry, "id">): Promise<string> {
     const id = crypto.randomUUID();
     await typedDb.healthEntries.add({
       ...entry,
@@ -49,9 +47,7 @@ export const healthRepo = {
     return await typedDb.healthWorkouts.toArray();
   },
 
-  async createWorkout(
-    workout: Omit<HealthWorkout, "id">,
-  ): Promise<string> {
+  async createWorkout(workout: Omit<HealthWorkout, "id">): Promise<string> {
     const id = crypto.randomUUID();
     await typedDb.healthWorkouts.add({
       ...workout,
@@ -134,12 +130,15 @@ export const healthRepo = {
       .where("userEmail")
       .equals(userEmail)
       .and(
-        (l: HealthMedicineLog) => l.medicineId === medicineId && l.scheduledDate === scheduledDate,
+        (l: HealthMedicineLog) =>
+          l.medicineId === medicineId && l.scheduledDate === scheduledDate,
       )
       .toArray();
 
     await Promise.all(
-      logs.map((l: HealthMedicineLog) => typedDb.healthMedicineLogs.delete(l.id!)),
+      logs.map((l: HealthMedicineLog) =>
+        typedDb.healthMedicineLogs.delete(l.id!),
+      ),
     );
   },
 };

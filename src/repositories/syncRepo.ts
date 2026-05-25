@@ -1,5 +1,5 @@
+import { SyncQueueItem } from "@/db/types";
 import { typedDb } from "../db/dexie";
-import { SyncQueueItem } from "../lib/types/db";
 
 /**
  * Sync Repository
@@ -25,7 +25,9 @@ export const syncRepo = {
   },
 
   async markAsSynced(id: string): Promise<boolean> {
-    const updated = await typedDb.syncQueue.update(id, { syncStatus: "synced" });
+    const updated = await typedDb.syncQueue.update(id, {
+      syncStatus: "synced",
+    });
     return updated > 0;
   },
 

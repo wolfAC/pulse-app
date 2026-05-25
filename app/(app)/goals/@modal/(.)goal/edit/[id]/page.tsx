@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Goal } from "@/features/goals/types/goal";
+import type { Goal } from "@/features/goals/types";
 import { useHabitGoal } from "@/hooks/useGoals";
 
 export default function EditGoalModal() {

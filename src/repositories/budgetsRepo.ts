@@ -1,5 +1,5 @@
+import { Budget } from "@/db/entities";
 import { typedDb } from "../db/dexie";
-import { Budget } from "../lib/types/db";
 
 /**
  * Budgets Repository

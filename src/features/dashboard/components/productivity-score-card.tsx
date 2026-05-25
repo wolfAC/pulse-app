@@ -5,10 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePerformance } from "@/hooks/usePerformance";
 import { TrendingUp, Zap } from "lucide-react";
 import { useMemo } from "react";
-
-interface ProductivityScoreCardProps {
-  currentEmail: string;
-}
+import { ProductivityScoreCardProps } from "../types";
 
 export function ProductivityScoreCard({
   currentEmail,

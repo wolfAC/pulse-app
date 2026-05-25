@@ -20,8 +20,12 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
-import { formatDate } from "@/utils/formatters";
-import { Review, metricLabels, periodLabels } from "@/features/performance/types/performance";
+import { formatReviewDate } from "@/features/performance/utils";
+import {
+  Review,
+  metricLabels,
+  periodLabels,
+} from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
@@ -55,10 +59,6 @@ const metricIcons = {
 
 export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const formatReviewDate = (dateValue: string) => {
-    return formatDate(dateValue, { includeWeekday: true, includeYear: true });
-  };
 
   const periodStyles: Record<
     string,

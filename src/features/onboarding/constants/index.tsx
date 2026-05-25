@@ -1,4 +1,18 @@
-import { Zap, Heart, TrendingUp, BookOpen, Dumbbell, Moon, Wallet, Target, BarChart3, PiggyBank } from "lucide-react";
+export const CARD_BODY_CLASS =
+  "h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col";
+
+import {
+  Zap,
+  Heart,
+  TrendingUp,
+  BookOpen,
+  Dumbbell,
+  Moon,
+  Wallet,
+  Target,
+  BarChart3,
+  PiggyBank,
+} from "lucide-react";
 
 export const GOAL_PRESETS = [
   {
@@ -115,19 +129,26 @@ export const ONBOARDING_MESSAGES = {
   welcomeBanner: "Works offline · No account needed · Your data stays with you",
   welcomeIntro: "Here's what you can do with Pulse:",
   profileTitle: "Set Up Your Local Profile",
-  profileDesc: "This stays on your device — no sign-up, no server, no verification email.",
+  profileDesc:
+    "This stays on your device — no sign-up, no server, no verification email.",
   profileNameHint: "Shown on your dashboard to personalise the experience.",
-  profileEmailHint: "Used as a local profile ID — not an account. We never send emails or connect to the internet.",
-  profilePinHint: "Acts as a screen lock when you step away. Stored only on this device.",
+  profileEmailHint:
+    "Used as a local profile ID — not an account. We never send emails or connect to the internet.",
+  profilePinHint:
+    "Acts as a screen lock when you step away. Stored only on this device.",
   financeTitle: "Finance Setup",
   financeDesc: "Configure your currency, income, and budget categories.",
   goalsTitle: "What do you want to improve?",
-  goalsDesc: "Pick the areas that matter most to you. You can always change these later.",
+  goalsDesc:
+    "Pick the areas that matter most to you. You can always change these later.",
   goalsSkipHint: "Select at least one, or skip to continue",
-  goalsSelected: (count: number) => `${count} area${count > 1 ? "s" : ""} selected`,
+  goalsSelected: (count: number) =>
+    `${count} area${count > 1 ? "s" : ""} selected`,
   finishTitle: "You're All Set!",
-  finishDesc: (name: string) => `Welcome, ${name || "friend"}! Your Pulse dashboard is ready.`,
+  finishDesc: (name: string) =>
+    `Welcome, ${name || "friend"}! Your Pulse dashboard is ready.`,
   finishSetupLabel: "Your setup",
   finishPrivacyTitle: "Private by design — your data never leaves this device",
-  finishPrivacyDesc: "Pulse is built as a desktop app (Electron) and works offline as a PWA. We store everything locally so it works without internet, loads instantly, and you never need an account or subscription. There's no server — nobody can access your data but you.",
+  finishPrivacyDesc:
+    "Pulse is built as a desktop app (Electron) and works offline as a PWA. We store everything locally so it works without internet, loads instantly, and you never need an account or subscription. There's no server — nobody can access your data but you.",
 } as const;

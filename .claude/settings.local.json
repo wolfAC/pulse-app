@@ -36,7 +36,8 @@
       "Bash(xargs sed -i 's|@/lib/formatters|@/utils/formatters|g')",
       "Bash(xargs sed -i 's|@/lib/types/db|@/db/types|g')",
       "Bash(xargs sed -i 's|@/lib/types/entities|@/db/entities|g')",
-      "Bash(xargs sed -i 's|@/lib/constants/app.constants|@/lib/constants/app.constants|g')"
+      "Bash(xargs sed -i 's|@/lib/constants/app.constants|@/lib/constants/app.constants|g')",
+      "Bash(pnpm build *)"
     ]
   }
 }

@@ -5,9 +5,9 @@ import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Review } from "@/features/performance/types/performance";
+import type { Review } from "@/features/performance/types";
 import type { RootState } from "@/store/index";
-import { ReviewDialog } from "@/src/features/performance/components/review-dialog";
+import { ReviewDialog } from "@/features/performance/components/review-dialog";
 
 export default function AddReviewModal() {
   const router = useRouter();

@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  primaryNavItems,
-  secondaryNavItems,
-} from "@/features/navigation/components/nav-context";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
@@ -29,35 +25,27 @@ import {
 import { RootState } from "@/store";
 import { logout } from "@/store/slices/auth";
 import { LogOut, Zap } from "lucide-react";
+import { getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { AppSidebarProps } from "../types";
+import {
+  primaryNavItems,
+  secondaryNavItems,
+} from "@/features/navigation/constants";
 
-export function AppSidebar() {
+export function AppSidebar({ currentEmail }: AppSidebarProps) {
   const pathname = usePathname();
   const dispatch = useDispatch();
   const router = useRouter();
 
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-
   const user = useSelector((state: RootState) =>
     currentEmail ? state.auth.users[currentEmail] : null,
   );
-
-  // Initials from name for avatar fallback
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "?";
 
   const handleSignOut = () => {
     dispatch(logout());
@@ -161,7 +149,7 @@ export function AppSidebar() {
                 <Avatar className="size-8">
                   <AvatarImage alt="User" />
                   <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
-                    {initials}
+                    {getInitials(user?.name)}
                   </AvatarFallback>
                 </Avatar>
 

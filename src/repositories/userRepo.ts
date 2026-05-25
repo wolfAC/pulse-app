@@ -1,5 +1,5 @@
+import { User } from "@/db/types";
 import { typedDb } from "../db/dexie";
-import { User } from "../lib/types/db";
 
 /**
  * User Repository

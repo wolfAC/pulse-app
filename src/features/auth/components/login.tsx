@@ -22,7 +22,7 @@ import { ArrowRight, ChevronDown, UserPlus, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/auth/constants/auth.constants";
+import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/auth/constants";
 
 export function Login() {
   const router = useRouter();
@@ -108,9 +108,7 @@ export function Login() {
         <CardContent className="space-y-6 pt-6">
           {/* Account selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">
-              {AUTH_LABELS.account}
-            </label>
+            <label className="text-sm font-medium">{AUTH_LABELS.account}</label>
             {registeredEmails.length > 1 ? (
               <div className="relative">
                 <select

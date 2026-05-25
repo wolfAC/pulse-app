@@ -20,10 +20,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-
-interface WeeklyActivityChartProps {
-  currentEmail: string;
-}
+import { WeeklyActivityChartProps } from "../types";
 
 export function WeeklyActivityChart({
   currentEmail,

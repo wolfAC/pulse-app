@@ -9,8 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDate } from "@/utils/formatters";
-import type { Workout, WorkoutType } from "@/features/health/types/health";
+import type { Workout, WorkoutType } from "@/features/health/types";
+import { formatDuration, formatWorkoutDate } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -27,7 +27,6 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
-
 const workoutConfig: Record<
   WorkoutType,
   { icon: typeof Dumbbell; color: string; bgColor: string; label: string }
@@ -91,17 +90,6 @@ interface WorkoutCardProps {
 export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
   const config = workoutConfig[workout.type];
   const Icon = config.icon;
-
-  const formatDuration = (minutes: number) => {
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
-  };
-
-  const formatWorkoutDate = (dateValue: string) => {
-    return formatDate(new Date(dateValue).getTime(), { includeWeekday: true });
-  };
 
   return (
     <Card className="overflow-hidden group hover:border-primary/30 transition-colors">

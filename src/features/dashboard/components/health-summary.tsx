@@ -4,20 +4,18 @@ import { Progress } from "@/components/ui/progress";
 import { useHealth } from "@/hooks/useHealth";
 import { Droplets, Flame, Footprints, Heart, Moon } from "lucide-react";
 import { useMemo } from "react";
-
-interface HealthSummaryProps {
-  currentEmail: string;
-}
+import { HealthSummaryProps } from "../types";
 
 export function HealthSummary({ currentEmail }: HealthSummaryProps) {
   const { entries: allEntries } = useHealth({ userEmail: currentEmail });
 
   const latestEntries = useMemo(() => {
     const sorted = [...allEntries].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      (a, b) =>
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
-    const latest: Record<string, typeof allEntries[0]> = {};
+    const latest: Record<string, (typeof allEntries)[0]> = {};
     sorted.forEach((entry) => {
       if (!latest[entry.type]) {
         latest[entry.type] = entry;

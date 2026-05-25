@@ -18,6 +18,8 @@ import { Bell, Command, Search, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
+import { getInitials } from "@/lib/utils";
+import { TopNavbarProps } from "../types";
 
 const notifications = [
   {
@@ -43,10 +45,6 @@ const notifications = [
   },
 ];
 
-interface TopNavbarProps {
-  onSearchOpen: () => void;
-}
-
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
   const isMobile = useIsMobile();
@@ -70,15 +68,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
     currentEmail ? state.auth.users[currentEmail] : null,
   );
 
-  // Initials from name for avatar fallback
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "?";
+  const initials = getInitials(user?.name);
 
   const unreadCount = notifications.filter((n) => n.unread).length;
 

@@ -23,12 +23,13 @@ import {
 } from "@/components/ui/select";
 import { currencies } from "@/features/finance/types";
 import {
+  CARD_BODY_CLASS,
   BUDGET_CATEGORIES,
   GOAL_PRESETS,
   ONBOARDING_FEATURES,
   ONBOARDING_MESSAGES,
   ONBOARDING_STEPS,
-} from "@/features/onboarding/constants/onboarding.constants";
+} from "@/features/onboarding/constants";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store/index";
 import { setCurrency } from "@/store/slices/app";
@@ -53,8 +54,6 @@ import { useDispatch, useSelector } from "react-redux";
 interface OnboardingFlowProps {
   onComplete: () => void;
 }
-
-const CARD_BODY_CLASS = "h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();

@@ -1,7 +1,7 @@
 "use client";
 
+import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
 import { useHabitGoal } from "@/hooks/useGoals";
-import { SavingsGoalDialog } from "@/src/features/finance/components/saving-dialog";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";

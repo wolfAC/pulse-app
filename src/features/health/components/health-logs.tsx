@@ -10,7 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { HealthEntry, HealthMetricType } from "@/features/health/types/health";
+import type { HealthEntry, HealthMetricType } from "@/features/health/types";
+import { formatValue } from "@/features/health/utils";
 import { useHealth } from "@/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
@@ -79,11 +80,16 @@ const typeConfig: Record<HealthMetricType, MetricConfig> = {
 };
 
 export function HealthLogs({ userEmail }: HealthLogsProps) {
-  const { entries: allEntries } = useHealth({ userEmail: userEmail ?? undefined });
+  const { entries: allEntries } = useHealth({
+    userEmail: userEmail ?? undefined,
+  });
 
   // Scope to current user
   const entries = useMemo(
-    () => allEntries.filter((e) => e.userEmail === userEmail) as unknown as HealthEntry[],
+    () =>
+      allEntries.filter(
+        (e) => e.userEmail === userEmail,
+      ) as unknown as HealthEntry[],
     [allEntries, userEmail],
   );
 
@@ -112,11 +118,6 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
     (currentPage - 1) * entriesPerPage,
     currentPage * entriesPerPage,
   );
-
-  const formatValue = (entry: HealthEntry) =>
-    (entry.type === "steps" || entry.type === "calories")
-      ? entry.value.toLocaleString()
-      : entry.value;
 
   return (
     <Card>

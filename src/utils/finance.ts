@@ -1,4 +1,4 @@
-import { Transaction } from "@/features/finance/types/finance";
+import { Transaction } from "@/db/entities";
 
 export interface WeeklyBars {
   income: number[];
@@ -46,4 +46,3 @@ export const formatFinanceDate = (d: number | string) =>
     month: "short",
     year: "numeric",
   });
-

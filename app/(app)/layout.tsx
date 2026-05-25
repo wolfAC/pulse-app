@@ -15,7 +15,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
   const isMobile = useIsMobile();
-  const currentEmail = useSelector((state: RootState) => state.auth.currentEmail);
+  const currentEmail = useSelector(
+    (state: RootState) => state.auth.currentEmail,
+  );
   const isLoading = useSelector((state: RootState) => state.app.loading);
   const [searchOpen, setSearchOpen] = useState(false);
 
@@ -34,10 +36,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <>
         <div
           className="h-screen transition-[filter] duration-200"
-          style={searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined}
+          style={
+            searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined
+          }
         >
           <SidebarProvider className="h-full">
-            <AppSidebar />
+            <AppSidebar currentEmail={currentEmail} />
             <SidebarInset className="flex flex-col h-full overflow-hidden">
               <TopNavbar onSearchOpen={() => setSearchOpen(true)} />
               <main className="flex-1 overflow-hidden pb-20 md:pb-0">

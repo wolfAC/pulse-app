@@ -1,4 +1,4 @@
-import type { TransactionType } from "@/features/finance/types/finance";
+import { TransactionType } from "@/db/entities";
 
 // Must match exactly what's in categories[] in finance.ts
 const EXPENSE_RULES: { pattern: RegExp; category: string }[] = [
