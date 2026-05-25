@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store/index";
-import { Dashboard } from "@/components/dashboard/dashboard";
+import { Dashboard } from "@/features/dashboard/components/dashboard";
 
 export default function DashboardPage() {
   const router = useRouter();

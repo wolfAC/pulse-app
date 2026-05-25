@@ -1,8 +1,8 @@
 "use client";
 
-import { ReviewDialog } from "@/components/performance/review-dialog";
+import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { useReview } from "@/hooks/usePerformance";
-import type { Review } from "@/lib/types/performance";
+import type { Review } from "@/features/performance/types/performance";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";

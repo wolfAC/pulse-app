@@ -1,9 +1,9 @@
-import { StoreProvider } from "@/components/providers/store";
+import { StoreProvider } from "@/providers/store";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/components/providers/auth";
+import { AuthProvider } from "@/providers/auth";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -39,7 +39,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`}>
+    <html
+      lang="en"
+      className={`dark ${geist.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
           <AuthProvider>

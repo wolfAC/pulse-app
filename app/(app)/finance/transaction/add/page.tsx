@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { setLoading } from "@/store/slices/app";
-import { TransactionDialog } from "@/components/finance/transactions-dialog";
+import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
 
 export default function AddTransactionModal() {
   const router = useRouter();

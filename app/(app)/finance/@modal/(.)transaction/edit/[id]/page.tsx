@@ -3,7 +3,7 @@
 import {
   TransactionDialog,
   TransactionFormData,
-} from "@/components/finance/transactions-dialog";
+} from "@/features/finance/components/transactions-dialog";
 import { useTransaction } from "@/hooks/useTransactions";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { useParams, useRouter } from "next/navigation";

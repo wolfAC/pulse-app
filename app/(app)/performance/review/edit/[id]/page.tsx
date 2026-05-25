@@ -3,11 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 import { useEffect } from "react";
-import { ReviewDialog } from "@/components/performance/review-dialog";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Review } from "@/lib/types/performance";
+import type { Review } from "@/features/performance/types/performance";
 import type { RootState } from "@/store/index";
+import { ReviewDialog } from "@/src/features/performance/components/review-dialog";
 
 export default function AddReviewModal() {
   const router = useRouter();
@@ -20,7 +20,9 @@ export default function AddReviewModal() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
-  const handleSave = async (reviewData: Omit<Review, "id" | "overallScore">) => {
+  const handleSave = async (
+    reviewData: Omit<Review, "id" | "overallScore">,
+  ) => {
     const overallScore = Math.round(
       (reviewData.metrics.productivity +
         reviewData.metrics.quality +
@@ -34,14 +36,14 @@ export default function AddReviewModal() {
       userEmail: currentEmail,
       overallScore,
     });
-    router.replace('/performance');
+    router.replace("/performance");
   };
 
   return (
     <ReviewDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace('/performance');
+        if (!open) router.replace("/performance");
       }}
       review={null}
       onSave={handleSave}

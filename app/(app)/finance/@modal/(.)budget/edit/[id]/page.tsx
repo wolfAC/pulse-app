@@ -1,6 +1,6 @@
 "use client";
 
-import { BudgetDialog } from "@/components/finance/budget-dialog";
+import { BudgetDialog } from "@/features/finance/components/budget-dialog";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";

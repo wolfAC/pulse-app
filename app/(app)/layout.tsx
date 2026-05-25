@@ -1,8 +1,8 @@
 "use client";
-import { AppSidebar } from "@/components/dashboard/app-sidebar";
-import { TopNavbar } from "@/components/dashboard/top-navbar";
-import { BottomNav } from "@/components/navigation/bottom-nav";
-import { GlobalSearch } from "@/components/search/global-search";
+import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
+import { TopNavbar } from "@/features/dashboard/components/top-navbar";
+import { BottomNav } from "@/features/navigation/components/bottom-nav";
+import { GlobalSearch } from "@/features/search/components/global-search";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";

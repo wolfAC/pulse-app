@@ -1,4 +1,4 @@
-import { GoalsTracker } from "@/components/goals/goals-tracker";
+import { GoalsTracker } from "@/features/goals/components/goals-tracker";
 
 export default function Page() {
   return <GoalsTracker />;

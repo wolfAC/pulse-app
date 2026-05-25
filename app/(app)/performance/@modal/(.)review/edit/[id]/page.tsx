@@ -3,10 +3,10 @@
 import { useRouter, useParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
-import { ReviewDialog } from "@/components/performance/review-dialog";
+import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Review } from "@/lib/types/performance";
+import type { Review } from "@/features/performance/types/performance";
 import { useReview } from "@/hooks/usePerformance";
 
 export default function EditReviewModal() {

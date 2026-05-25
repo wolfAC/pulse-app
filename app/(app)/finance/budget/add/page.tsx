@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { setLoading } from "@/store/slices/app";
-import { BudgetDialog } from "@/components/finance/budget-dialog";
+import { BudgetDialog } from "@/features/finance/components/budget-dialog";
 
 export default function AddBudgetPage() {
   const router = useRouter();

@@ -1,6 +1,6 @@
 "use client";
 
-import { SavingsGoalDialog } from "@/components/finance/saving-dialog";
+import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";

@@ -1,11 +1,11 @@
 "use client";
 
+import { useTransaction } from "@/hooks/useTransactions";
+import { transactionsRepo } from "@/repositories/transactionsRepo";
 import {
   TransactionDialog,
   TransactionFormData,
-} from "@/components/finance/transactions-dialog";
-import { useTransaction } from "@/hooks/useTransactions";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
+} from "@/src/features/finance/components/transactions-dialog";
 import { useParams, useRouter } from "next/navigation";
 
 export default function EditTransactionModal() {

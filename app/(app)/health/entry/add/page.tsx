@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { HealthDialog } from "@/components/health/health-dialog";
+import { HealthDialog } from "@/features/health/components/health-dialog";
 
 export default function AddEntryModal() {
   const router = useRouter();
