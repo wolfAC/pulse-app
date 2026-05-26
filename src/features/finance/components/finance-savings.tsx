@@ -28,9 +28,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-// ─── Weekly bars helper ───────────────────────────────────────────────────────
-// Distributes a 0–100 progress value across 4 week buckets (same pattern as transactions)
-
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
 function SummaryStrip({

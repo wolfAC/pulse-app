@@ -46,10 +46,7 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
-          <AuthProvider>
-            {children}
-            {/* <LoadingOverlay /> */}
-          </AuthProvider>
+          <AuthProvider>{children}</AuthProvider>
         </StoreProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>

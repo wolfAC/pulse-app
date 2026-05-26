@@ -1,6 +1,20 @@
 import { TransactionType } from "@/db/entities";
 import type { Budget, SavingsGoal, Transaction } from "@/db/types";
 
+export interface BudgetsOverviewProps {
+  isMobile: boolean;
+  viewMode: string;
+  currentEmail: string;
+  onAddBudget: () => void;
+}
+
+export interface MonthFilterProps {
+  selectedYear: number;
+  selectedMonth: number;
+  availableYears: number[];
+  onChange: (year: number, month: number) => void;
+}
+
 export interface TransactionFormData {
   type: TransactionType;
   amount: number;

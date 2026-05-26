@@ -154,6 +154,7 @@ export function TransactionDialog({
               variant={currentType === "income" ? "default" : "outline"}
               onClick={() => handleTypeChange("income")}
               className="w-full"
+              disabled={isEditing}
             >
               <ArrowUpRight className="mr-2 h-4 w-4" />
               Income
@@ -163,6 +164,7 @@ export function TransactionDialog({
               variant={currentType === "expense" ? "default" : "outline"}
               onClick={() => handleTypeChange("expense")}
               className="w-full"
+              disabled={isEditing}
             >
               <ArrowDownRight className="mr-2 h-4 w-4" />
               Expense
@@ -177,7 +179,7 @@ export function TransactionDialog({
               name="category"
               rules={{ required: true }}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
+                <Select value={field.value} onValueChange={field.onChange} disabled={isEditing}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
@@ -206,6 +208,7 @@ export function TransactionDialog({
                   value={field.value}
                   currency={defaultCurrency}
                   onValueChange={field.onChange}
+                  disabled={isEditing}
                 />
               )}
             />
@@ -222,6 +225,7 @@ export function TransactionDialog({
                 currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
               }
               {...register("counterParty")}
+              disabled={isEditing}
             />
           </div>
 
@@ -238,7 +242,7 @@ export function TransactionDialog({
           {/* Date */}
           <div className="space-y-2">
             <Label htmlFor="date">Date</Label>
-            <Input id="date" type="date" {...register("date")} />
+            <Input id="date" type="date" {...register("date")} disabled={isEditing} />
           </div>
         </div>
 

@@ -1,5 +1,82 @@
-import type { HealthEntry } from "@/features/health/types";
+import type { HealthEntry, MedicineLog } from "@/features/health/types";
+import { Droplets, Flame, Footprints, Moon } from "lucide-react";
 import { formatDate } from "@/utils/formatters";
+
+export function getHealthOverviewMetrics(latest: {
+  sleep: HealthEntry | undefined;
+  steps: HealthEntry | undefined;
+  calories: HealthEntry | undefined;
+  water: HealthEntry | undefined;
+}) {
+  return [
+    {
+      title: "Sleep",
+      value: latest.sleep ? `${latest.sleep.value}h` : "—",
+      target: "8h daily goal",
+      progress: latest.sleep ? Math.round((latest.sleep.value / 8) * 100) : 0,
+      trend: 5,
+      icon: Moon,
+      color: "text-indigo-500",
+      bgColor: "bg-indigo-500/10",
+    },
+    {
+      title: "Steps",
+      value: latest.steps ? latest.steps.value.toLocaleString() : "—",
+      target: "10,000 daily goal",
+      progress: latest.steps
+        ? Math.round((latest.steps.value / 10000) * 100)
+        : 0,
+      trend: 12,
+      icon: Footprints,
+      color: "text-emerald-500",
+      bgColor: "bg-emerald-500/10",
+    },
+    {
+      title: "Calories",
+      value: latest.calories ? latest.calories.value.toLocaleString() : "—",
+      target: "2,200 daily goal",
+      progress: latest.calories
+        ? Math.round((latest.calories.value / 2200) * 100)
+        : 0,
+      trend: -3,
+      icon: Flame,
+      color: "text-orange-500",
+      bgColor: "bg-orange-500/10",
+    },
+    {
+      title: "Water",
+      value: latest.water ? `${latest.water.value}L` : "—",
+      target: "3L daily goal",
+      progress: latest.water ? Math.round((latest.water.value / 3) * 100) : 0,
+      trend: 8,
+      icon: Droplets,
+      color: "text-sky-500",
+      bgColor: "bg-sky-500/10",
+    },
+  ];
+}
+
+export function getDateLogMap(logs: MedicineLog[], selectedDate: string) {
+  const map = new Map<string, boolean>();
+  for (const log of logs) {
+    if (log.scheduledDate === selectedDate) map.set(log.medicineId, true);
+  }
+  return map;
+}
+
+export function getStreakData(medicinesCount: number, logs: MedicineLog[]) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = toDateStr(new Date(+new Date() - (6 - i) * 86400000));
+    const total = medicinesCount;
+    const taken = logs.filter((l) => l.scheduledDate === d).length;
+    return { date: d, taken, total };
+  });
+}
+
+export function shiftDate(dateStr: string, dir: -1 | 1) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return toDateStr(new Date(y, m - 1, d + dir));
+}
 
 export function getLatestByType(entries: HealthEntry[], type: string) {
   return entries

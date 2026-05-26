@@ -1,10 +1,15 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { HealthEntry } from "@/features/health/types";
-import { buildWeeklyData, getLatestByType } from "@/features/health/utils";
+import type { HealthEntry, HealthOverviewProps } from "@/features/health/types";
+import {
+  buildWeeklyData,
+  getLatestByType,
+  getHealthOverviewMetrics,
+} from "@/features/health/utils";
+import { METRICS } from "@/features/health/constants";
 import { useHealth } from "@/hooks/useHealth";
-import { Droplets, Flame, Footprints, Moon, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   Area,
@@ -15,42 +20,6 @@ import {
   YAxis,
 } from "recharts";
 import { MetricCard } from "./metric-card";
-
-interface HealthOverviewProps {
-  viewMode?: string;
-  userEmail: string | null;
-}
-
-const METRICS = [
-  {
-    key: "sleep",
-    color: "#6366f1",
-    gradientId: "colorSleep",
-    label: "Sleep",
-    formatter: (v: number) => `${v}h`,
-  },
-  {
-    key: "steps",
-    color: "#10b981",
-    gradientId: "colorSteps",
-    label: "Steps",
-    formatter: (v: number) => `${(v / 1000).toFixed(1)}k`,
-  },
-  {
-    key: "calories",
-    color: "#f97316",
-    gradientId: "colorCalories",
-    label: "Calories",
-    formatter: (v: number) => `${v} kcal`,
-  },
-  {
-    key: "water",
-    color: "#0ea5e9",
-    gradientId: "colorWater",
-    label: "Water",
-    formatter: (v: number) => `${v}L`,
-  },
-] as const;
 
 export function HealthOverview({
   viewMode = "grid",
@@ -85,53 +54,6 @@ export function HealthOverview({
     water: getLatestByType(entries, "water"),
   };
 
-  const metrics = [
-    {
-      title: "Sleep",
-      value: latest.sleep ? `${latest.sleep.value}h` : "—",
-      target: "8h daily goal",
-      progress: latest.sleep ? Math.round((latest.sleep.value / 8) * 100) : 0,
-      trend: 5,
-      icon: Moon,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-500/10",
-    },
-    {
-      title: "Steps",
-      value: latest.steps ? latest.steps.value.toLocaleString() : "—",
-      target: "10,000 daily goal",
-      progress: latest.steps
-        ? Math.round((latest.steps.value / 10000) * 100)
-        : 0,
-      trend: 12,
-      icon: Footprints,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
-    },
-    {
-      title: "Calories",
-      value: latest.calories ? latest.calories.value.toLocaleString() : "—",
-      target: "2,200 daily goal",
-      progress: latest.calories
-        ? Math.round((latest.calories.value / 2200) * 100)
-        : 0,
-      trend: -3,
-      icon: Flame,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
-    },
-    {
-      title: "Water",
-      value: latest.water ? `${latest.water.value}L` : "—",
-      target: "3L daily goal",
-      progress: latest.water ? Math.round((latest.water.value / 3) * 100) : 0,
-      trend: 8,
-      icon: Droplets,
-      color: "text-sky-500",
-      bgColor: "bg-sky-500/10",
-    },
-  ];
-
   return (
     <div className="space-y-6">
       <div
@@ -141,7 +63,7 @@ export function HealthOverview({
             : "flex flex-col gap-4"
         }
       >
-        {metrics.map((metric) => (
+        {getHealthOverviewMetrics(latest).map((metric) => (
           <MetricCard key={metric.title} {...metric} />
         ))}
       </div>

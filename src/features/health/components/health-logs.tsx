@@ -10,74 +10,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { HealthEntry, HealthMetricType } from "@/features/health/types";
+import { metricTypes, MONTHS } from "@/features/health/constants";
+import type { HealthEntry } from "@/features/health/types";
 import { formatValue } from "@/features/health/utils";
 import { useHealth } from "@/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Droplets,
-  Flame,
-  Footprints,
-  Heart,
-  ListFilter,
-  Moon,
-  Scale,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ListFilter } from "lucide-react";
 import { useMemo, useState } from "react";
 
 interface HealthLogsProps {
   userEmail: string | null;
 }
-
-type MetricConfig = {
-  icon: LucideIcon;
-  color: string;
-  bgColor: string;
-  label: string;
-};
-
-const typeConfig: Record<HealthMetricType, MetricConfig> = {
-  sleep: {
-    icon: Moon,
-    color: "text-indigo-500",
-    bgColor: "bg-indigo-500/10",
-    label: "Sleep",
-  },
-  steps: {
-    icon: Footprints,
-    color: "text-emerald-500",
-    bgColor: "bg-emerald-500/10",
-    label: "Steps",
-  },
-  calories: {
-    icon: Flame,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-    label: "Calories",
-  },
-  water: {
-    icon: Droplets,
-    color: "text-sky-500",
-    bgColor: "bg-sky-500/10",
-    label: "Water",
-  },
-  heart_rate: {
-    icon: Heart,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    label: "Heart Rate",
-  },
-  weight: {
-    icon: Scale,
-    color: "text-violet-500",
-    bgColor: "bg-violet-500/10",
-    label: "Weight",
-  },
-};
 
 export function HealthLogs({ userEmail }: HealthLogsProps) {
   const { entries: allEntries } = useHealth({
@@ -159,20 +103,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
               <SelectValue placeholder="Month" />
             </SelectTrigger>
             <SelectContent>
-              {[
-                "January",
-                "February",
-                "March",
-                "April",
-                "May",
-                "June",
-                "July",
-                "August",
-                "September",
-                "October",
-                "November",
-                "December",
-              ].map((month, i) => (
+              {MONTHS.map((month, i) => (
                 <SelectItem key={month} value={i.toString()}>
                   {month}
                 </SelectItem>
@@ -191,12 +122,11 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="sleep">Sleep</SelectItem>
-              <SelectItem value="steps">Steps</SelectItem>
-              <SelectItem value="calories">Calories</SelectItem>
-              <SelectItem value="water">Water</SelectItem>
-              <SelectItem value="heart_rate">Heart Rate</SelectItem>
-              <SelectItem value="weight">Weight</SelectItem>
+              {metricTypes.map((m) => (
+                <SelectItem key={m.type} value={m.type}>
+                  {m.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -217,8 +147,8 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
             </p>
           ) : (
             paginatedEntries.map((entry) => {
-              const config = typeConfig[entry.type as HealthMetricType];
-              const Icon = config.icon;
+              const config = metricTypes.find((m) => m.type === entry.type);
+              const Icon = config?.icon;
               return (
                 <div
                   key={entry.id}
@@ -228,14 +158,14 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
                     <div
                       className={cn(
                         "flex size-8 items-center justify-center rounded-lg",
-                        config.bgColor,
+                        config?.bgColor,
                       )}
                     >
-                      <Icon className={cn("size-4", config.color)} />
+                      {Icon && <Icon className={cn("size-4", config?.color)} />}
                     </div>
                     <div className="flex flex-col">
                       <span className="text-sm font-medium">
-                        {config.label}
+                        {config?.label ?? entry.type}
                       </span>
                       {entry.notes && (
                         <span className="text-xs text-muted-foreground">

@@ -29,15 +29,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
-
-// ─── Props ────────────────────────────────────────────────────────────────────
-
-interface BudgetsOverviewProps {
-  isMobile: boolean;
-  viewMode: string;
-  currentEmail: string;
-  onAddBudget: () => void;
-}
+import { BudgetsOverviewProps } from "../types";
 
 // ─── Summary strip ────────────────────────────────────────────────────────────
 

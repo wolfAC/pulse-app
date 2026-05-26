@@ -5,8 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { FREQUENCY_LABELS } from "@/features/health/constants";
-import type { Medicine } from "@/features/health/types";
-import { formatDateLabel, toDateStr } from "@/features/health/utils";
+import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
+import {
+  formatDateLabel,
+  getDateLogMap,
+  getStreakData,
+  shiftDate,
+  toDateStr,
+} from "@/features/health/utils";
 import { useHealth } from "@/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
@@ -19,10 +25,6 @@ import {
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-
-interface MedicinesSectionProps {
-  userEmail: string | null;
-}
 
 export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
   const { medicines: allMedicines, medicineLogs: allLogs } = useHealth({
@@ -53,28 +55,20 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
   const isToday = selectedDate === today;
 
   const navigateDate = (dir: -1 | 1) => {
-    const [y, m, d] = selectedDate.split("-").map(Number);
-    setSelectedDate(toDateStr(new Date(y, m - 1, d + dir)));
+    setSelectedDate(shiftDate(selectedDate, dir));
   };
 
-  const dateLogMap = useMemo(() => {
-    const map = new Map<string, boolean>();
-    for (const log of logs) {
-      if (log.scheduledDate === selectedDate) map.set(log.medicineId, true);
-    }
-    return map;
-  }, [logs, selectedDate]);
+  const dateLogMap = useMemo(
+    () => getDateLogMap(logs, selectedDate),
+    [logs, selectedDate],
+  );
 
   const takenCount = medicines.filter((m) => dateLogMap.get(m.id)).length;
 
-  const streakData = useMemo(() => {
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = toDateStr(new Date(+new Date() - (6 - i) * 86400000));
-      const total = medicines.length;
-      const taken = logs.filter((l) => l.scheduledDate === d).length;
-      return { date: d, taken, total };
-    });
-  }, [medicines, logs]);
+  const streakData = useMemo(
+    () => getStreakData(medicines.length, logs),
+    [medicines.length, logs],
+  );
 
   const handleToggle = async (medicine: Medicine) => {
     if (!userEmail) return;

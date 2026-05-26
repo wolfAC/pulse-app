@@ -11,20 +11,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { MONTH_NAMES } from "@/lib/constants/app.constants";
+import { WK_LABELS } from "@/features/finance/constants";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTransactions } from "@/hooks/useTransactions";
+import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { RootState } from "@/store/index";
-import { setLoading as setAppLoading } from "@/store/slices/app";
 import { getLocalMonthKey } from "@/utils/date";
 import { computeWeeklyBars, formatFinanceDate } from "@/utils/finance";
 import {
   formatINR as formatCurrency,
   formatINRCompact as formatCurrencyCompact,
 } from "@/utils/formatters";
-import { WK_LABELS } from "@/features/finance/constants";
 import {
   Download,
   Filter,
@@ -35,9 +34,9 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { TransactionType } from "../types";
 
 function SummaryStrip({
@@ -124,8 +123,6 @@ export function TransactionsSection({
   currentEmail,
   onImportTransaction,
 }: TransactionsSectionProps) {
-  const dispatch = useDispatch();
-  const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
   const { transactions: allTransactions } = useTransactions({
     userEmail: currentEmail,
@@ -545,23 +542,20 @@ export function TransactionsSection({
                     {tx.type === "income" ? "+" : "−"}
                     {formatCurrency(tx.amount)}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 shrink-0 text-muted-foreground hover:text-primary"
+                  <Link
+                    href={`/finance/transaction/edit/${tx.id}`}
+                    className={cn(
+                      "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
+                      isLoading && "pointer-events-none opacity-50",
+                    )}
                     data-cy="transaction-edit-button"
-                    onClick={() => {
-                      dispatch(setAppLoading(true));
-                      router.push(`/finance/transaction/edit/${tx.id}`);
-                    }}
-                    disabled={isLoading}
                   >
                     {isLoading ? (
                       <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                     ) : (
                       <Pencil className="h-3.5 w-3.5" />
                     )}
-                  </Button>
+                  </Link>
                   <Button
                     variant="ghost"
                     size="icon"

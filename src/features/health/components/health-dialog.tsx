@@ -25,109 +25,27 @@ import type {
   HealthMetricType,
   Medicine,
   WorkoutType,
+  HealthTab,
 } from "@/features/health/types";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import { RootState } from "@/store/index";
-import {
-  Bike,
-  Droplets,
-  Dumbbell,
-  Flame,
-  Footprints,
-  Heart,
-  Moon,
-  PersonStanding,
-  Scale,
-  Waves,
-  Zap,
-} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import {
+  UNITS,
+  FREQUENCIES,
+  metricTypes,
+  workoutTypes,
+  emptyForm,
+  tabs,
+} from "@/features/health/constants";
 
 interface AddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   medicineId?: string;
 }
-
-const UNITS = ["mg", "ml", "tablet", "capsule", "drop", "g", "mcg"];
-const FREQUENCIES: { value: Medicine["frequency"]; label: string }[] = [
-  { value: "daily", label: "Once daily" },
-  { value: "twice_daily", label: "Twice daily" },
-  { value: "weekly", label: "Weekly" },
-];
-
-const metricTypes = [
-  {
-    type: "sleep" as HealthMetricType,
-    icon: Moon,
-    label: "Sleep",
-    unit: "hours",
-    placeholder: "7.5",
-  },
-  {
-    type: "steps" as HealthMetricType,
-    icon: Footprints,
-    label: "Steps",
-    unit: "steps",
-    placeholder: "10000",
-  },
-  {
-    type: "calories" as HealthMetricType,
-    icon: Flame,
-    label: "Calories",
-    unit: "kcal",
-    placeholder: "2000",
-  },
-  {
-    type: "water" as HealthMetricType,
-    icon: Droplets,
-    label: "Water",
-    unit: "L",
-    placeholder: "2.5",
-  },
-  {
-    type: "heart_rate" as HealthMetricType,
-    icon: Heart,
-    label: "Heart Rate",
-    unit: "bpm",
-    placeholder: "72",
-  },
-  {
-    type: "weight" as HealthMetricType,
-    icon: Scale,
-    label: "Weight",
-    unit: "kg",
-    placeholder: "70",
-  },
-];
-
-const workoutTypes = [
-  { type: "running" as WorkoutType, icon: Footprints, label: "Running" },
-  { type: "cycling" as WorkoutType, icon: Bike, label: "Cycling" },
-  { type: "swimming" as WorkoutType, icon: Waves, label: "Swimming" },
-  { type: "strength" as WorkoutType, icon: Dumbbell, label: "Strength" },
-  { type: "yoga" as WorkoutType, icon: PersonStanding, label: "Yoga" },
-  { type: "hiit" as WorkoutType, icon: Zap, label: "HIIT" },
-];
-
-const emptyForm = {
-  value: "",
-  duration: "",
-  calories: "",
-  distance: "",
-  workoutName: "",
-  notes: "",
-};
-
-const tabs = [
-  { value: "metric" as const, label: "Health Metric" },
-  { value: "workout" as const, label: "Workout" },
-  { value: "medicine" as const, label: "Medicine" },
-];
-
-type HealthTab = "metric" | "workout" | "medicine";
 
 export function HealthDialog({
   open,

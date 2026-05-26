@@ -1,7 +1,4 @@
 "use client";
-import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
-import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
-import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import {
   Card,
   CardContent,
@@ -17,21 +14,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
+import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
+import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
+import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useTransactions } from "@/hooks/useTransactions";
+import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { MONTH_NAMES } from "@/lib/constants/app.constants";
-import { useTransactions } from "@/hooks/useTransactions";
-import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
-
-// ─── Month/Year Filter ────────────────────────────────────────────────────────
-interface MonthFilterProps {
-  selectedYear: number;
-  selectedMonth: number;
-  availableYears: number[];
-  onChange: (year: number, month: number) => void;
-}
+import { MonthFilterProps } from "../types";
 
 function MonthFilter({
   selectedYear,

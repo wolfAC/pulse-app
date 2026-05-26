@@ -1,3 +1,18 @@
+export type HealthTab = "metric" | "workout" | "medicine";
+
+export interface MetricConfig {
+  icon: React.ElementType;
+  label: string;
+  unit: string;
+  color?: string;
+  bgColor?: string;
+}
+
+export interface HealthOverviewProps {
+  viewMode?: string;
+  userEmail: string | null;
+}
+
 export type HealthMetricType =
   | "sleep"
   | "steps"
@@ -80,4 +95,8 @@ export interface MedicineLog {
   takenAt: number;
   notes?: string;
   scheduledDate: string;
+}
+
+export interface MedicinesSectionProps {
+  userEmail: string | null;
 }

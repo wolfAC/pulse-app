@@ -112,7 +112,7 @@ export function SettingsPage() {
   const dispatch = useDispatch();
 
   // ── redux state ──────────────────────────────────────────────────────────
-  const reduxTheme = useSelector((state: RootState) => state.app.theme);
+  const theme = useSelector((state: RootState) => state.app.theme);
   const currency = useSelector((state: RootState) => state.app.currency);
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
@@ -338,7 +338,7 @@ export function SettingsPage() {
           >
             <SettingsRow label="Theme" hint="Select your preferred theme">
               <Select
-                value={reduxTheme}
+                value={theme}
                 onValueChange={(v) => handleThemeChange(v as Theme)}
               >
                 <SelectTrigger className="w-37.5">
