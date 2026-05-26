@@ -25,6 +25,7 @@ export default function EditBudgetModal() {
       onOpenChange={(open) => {
         if (!open) router.back();
       }}
+      budget={budget}
       editingBudgetId={id}
     />
   );

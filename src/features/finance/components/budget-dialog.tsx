@@ -32,18 +32,19 @@ import { useState } from "react";
 function BudgetDialogInner({
   open,
   onOpenChange,
+  budget,
   editingBudgetId = null,
   onSave,
 }: BudgetDialogProps) {
   const { currentEmail } = useAppContext();
   const { budgets } = useBudgets();
 
-  const editingBudget = editingBudgetId
+  const editingBudget = budget || (editingBudgetId
     ? budgets.find(
         (b) =>
           (typeof b.id === "number" ? String(b.id) : b.id) === editingBudgetId,
       )
-    : null;
+    : null);
   const isEditing = Boolean(editingBudget);
 
   // Initialize directly from props — no useEffect needed

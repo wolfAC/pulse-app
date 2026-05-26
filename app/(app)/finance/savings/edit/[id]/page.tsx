@@ -1,17 +1,22 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { setLoading } from "@/store/slices/app";
 import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
+import { useSavingsGoal } from "@/hooks/useGoals";
 
-export default function AddSavingsModal() {
+export default function EditSavingsGoalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
+  const { id } = useParams<{ id: string }>();
+  const { goal, isLoading: isFetching } = useSavingsGoal(id);
 
   useEffect(() => {
     dispatch(setLoading(false));
   }, [dispatch]);
+
+  if (!goal || isFetching) return null;
 
   return (
     <SavingsGoalDialog
@@ -19,6 +24,7 @@ export default function AddSavingsModal() {
       onOpenChange={(open) => {
         if (!open) router.replace('/finance');
       }}
+      editingGoalId={id}
     />
   );
 }

@@ -134,6 +134,11 @@ export function GoalDialog({
 
   const handleSubmit = () => {
     if (!isValid) return;
+
+    const status = type === "goal"
+      ? (progress === 100 ? "completed" : "active")
+      : (isEditing ? goal?.status : "active");
+
     onSave({
       ...(goal && { id: goal.id }),
       type,
@@ -144,7 +149,7 @@ export function GoalDialog({
       milestones,
       tasks,
       progress,
-      ...(!isEditing ? { status: "active" as const } : {}),
+      status,
       ...(type === "habit" && { completedDates: goal?.completedDates ?? [] }),
     });
     onOpenChange(false);

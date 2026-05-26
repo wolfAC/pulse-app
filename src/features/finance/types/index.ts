@@ -34,6 +34,7 @@ export interface BudgetFormData {
 export interface BudgetDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  budget?: Budget | null;
   editingBudgetId?: string | null;
   onSave?: (data: BudgetFormData) => void;
 }

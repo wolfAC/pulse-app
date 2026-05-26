@@ -25,6 +25,7 @@ export default function EditBudgetPage() {
       onOpenChange={(open) => {
         if (!open) router.replace("/finance");
       }}
+      budget={budget}
       editingBudgetId={id}
     />
   );
