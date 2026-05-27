@@ -1,7 +1,6 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { HealthEntry, HealthOverviewProps } from "@/features/health/types";
 import {
   buildWeeklyData,
   getLatestByType,
@@ -20,6 +19,8 @@ import {
   YAxis,
 } from "recharts";
 import { MetricCard } from "./metric-card";
+import { HealthOverviewProps } from "../types";
+import { HealthEntry } from "@/db/types";
 
 export function HealthOverview({
   viewMode = "grid",

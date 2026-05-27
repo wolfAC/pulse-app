@@ -54,7 +54,13 @@ export function ProfileStep() {
           <Controller
             control={control}
             name="name"
-            rules={{ required: ONBOARDING_MESSAGES.nameRequired }}
+            rules={{
+              required: ONBOARDING_MESSAGES.nameRequired,
+              minLength: {
+                value: 2,
+                message: "Name must be at least 2 characters"
+              }
+            }}
             render={({ field }) => (
               <Input
                 {...field}

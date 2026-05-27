@@ -118,6 +118,34 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]').should("not.exist");
   });
 
+  it("should disable save button when milestones or tasks are pending", () => {
+    createUser(testUser);
+    cy.visit("/goals");
+
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Pending Item Goal");
+    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+
+    cy.contains("Progress").click();
+
+    // Type something into milestone input but don't press enter or click add
+    cy.get('[data-cy="goal-milestone-input"]').type("Pending Milestone");
+    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
+
+    // Clear the input or add the milestone
+    cy.get('[data-cy="goal-milestone-add-button"]').click();
+    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
+
+    // Type something into task input
+    cy.get('[data-cy="goal-task-input"]').type("Pending Task");
+    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
+
+    // Add the task
+    cy.get('[data-cy="goal-task-add-button"]').click();
+    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
+  });
+
+
   it("should update progress when a milestone is completed", () => {
     createUser(testUser);
     cy.visit("/goals");

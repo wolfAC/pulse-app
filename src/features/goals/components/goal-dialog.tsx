@@ -263,6 +263,7 @@ function GoalDialogInner({
                           ? "Practice keyboard daily"
                           : "Learn a new language"
                       }
+                      maxLength={100}
                     />
                   )}
                 />
@@ -280,6 +281,7 @@ function GoalDialogInner({
                       data-cy="goal-description-input"
                       placeholder="Describe your goal..."
                       rows={10}
+                      maxLength={500}
                     />
                   )}
                 />
@@ -318,7 +320,14 @@ function GoalDialogInner({
                     <Controller
                       control={control}
                       name="dueDate"
-                      rules={{ required: true }}
+                      rules={{
+                        required: "Due date is required",
+                        validate: (value) => {
+                          if (!value) return true;
+                          const today = new Date().toISOString().split('T')[0];
+                          return value >= today || "Due date cannot be in the past";
+                        }
+                      }}
                       render={({ field }) => (
                         <Input
                           {...field}
@@ -387,6 +396,7 @@ function GoalDialogInner({
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.preventDefault(), addMilestone())
                     }
+                    maxLength={100}
                   />
                   <Button
                     size="sm"
@@ -441,6 +451,7 @@ function GoalDialogInner({
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.preventDefault(), addTask())
                     }
+                    maxLength={100}
                   />
                   <Button
                     size="sm"
