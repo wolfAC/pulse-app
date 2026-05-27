@@ -1,7 +1,7 @@
 "use client";
 
-import { useBudget } from "@/hooks/useBudgets";
 import { BudgetDialog } from "@/features/finance/components/budget-dialog";
+import { useBudget } from "@/features/finance/hooks/useBudgets";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";

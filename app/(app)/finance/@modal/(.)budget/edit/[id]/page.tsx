@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { setLoading } from "@/store/slices/app";
-import { useBudget } from "@/hooks/useBudgets";
+import { useBudget } from "@/features/finance/hooks/useBudgets";
 
 export default function EditBudgetModal() {
   const router = useRouter();

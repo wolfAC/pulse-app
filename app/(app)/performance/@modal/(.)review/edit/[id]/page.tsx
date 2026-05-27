@@ -7,7 +7,7 @@ import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/features/performance/types";
-import { useReview } from "@/hooks/usePerformance";
+import { useReview } from "@/features/performance/hooks/usePerformance";
 
 export default function EditReviewModal() {
   const router = useRouter();

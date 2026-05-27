@@ -33,7 +33,7 @@ export function useStatementParser() {
     setState({ ...INIT, status: "parsing", progress: 5 });
 
     const worker = new Worker(
-      new URL("../workers/statement-parser.worker.ts", import.meta.url),
+      new URL("../../../workers/statement-parser.worker.ts", import.meta.url),
       { type: "module" },
     );
     workerRef.current = worker;
