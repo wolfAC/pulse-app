@@ -1,5 +1,16 @@
 export type Priority = "low" | "medium" | "high";
 
+export type DialogTab = "details" | "progress";
+
+export type TabValue = "active" | "completed" | "all";
+
+export interface GoalDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  goal?: Goal | null;
+  onSave: (goal: Partial<Goal>) => void;
+}
+
 export interface Milestone {
   id: string;
   title: string;

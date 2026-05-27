@@ -27,6 +27,7 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
+
 const workoutConfig: Record<
   WorkoutType,
   { icon: typeof Dumbbell; color: string; bgColor: string; label: string }

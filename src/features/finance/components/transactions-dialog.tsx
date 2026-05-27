@@ -19,10 +19,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAppContext } from "@/contexts/app-context";
 import {
   categories,
-  TransactionFormData,
   TransactionDialogProps,
+  TransactionFormData,
   TransactionType,
 } from "@/features/finance/types";
 import { financeService } from "@/services/financeService";
@@ -30,33 +31,18 @@ import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-const emptyForm: TransactionFormData = {
-  type: "expense",
-  category: "",
-  amount: 0,
-  currency: "INR",
-  note: "",
-  date: new Date().toISOString().split("T")[0],
-  counterParty: "",
-};
 
 // ---------------------------------------------------------------------------
-// Component
+// Inner component (remounts on key change)
 // ---------------------------------------------------------------------------
 
-export function TransactionDialog({
+function TransactionDialogInner({
   open,
   onOpenChange,
   transaction,
   onSave,
 }: TransactionDialogProps) {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { currentEmail } = useAppContext();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;
@@ -68,7 +54,6 @@ export function TransactionDialog({
     setValue,
     register,
     watch,
-    reset,
     formState: { isValid },
   } = useForm<TransactionFormData>({
     defaultValues: transaction
@@ -82,8 +67,13 @@ export function TransactionDialog({
           counterParty: transaction.counterParty ?? "",
         }
       : {
-          ...emptyForm,
+          type: "expense",
+          category: "",
+          amount: 0,
           currency: defaultCurrency,
+          note: "",
+          date: new Date().toISOString().split("T")[0],
+          counterParty: "",
         },
     mode: "onChange",
   });
@@ -95,14 +85,7 @@ export function TransactionDialog({
     setValue("category", "");
   };
 
-  const onReset = () => {
-    reset({
-      ...emptyForm,
-      currency: defaultCurrency,
-    });
-    onOpenChange(false);
-  };
-
+  const onReset = () => onOpenChange(false);
   const onSubmit = async (data: TransactionFormData) => {
     if (!data.category || !data.amount) return;
 
@@ -257,4 +240,12 @@ export function TransactionDialog({
       </ResponsiveDialogContent>
     </Dialog>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Exported wrapper — key forces full remount per transaction / new
+// ---------------------------------------------------------------------------
+
+export function TransactionDialog(props: TransactionDialogProps) {
+  return <TransactionDialogInner key={props.transaction?.id ?? "new"} {...props} />;
 }

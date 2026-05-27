@@ -35,6 +35,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
     () => allMedicines.filter((m) => m.userEmail === userEmail),
     [allMedicines, userEmail],
   );
+
   const logs = useMemo(
     () => allLogs.filter((l) => l.userEmail === userEmail),
     [allLogs, userEmail],

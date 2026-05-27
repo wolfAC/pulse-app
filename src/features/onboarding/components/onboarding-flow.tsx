@@ -50,6 +50,8 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { Controller, useForm } from "react-hook-form";
+import { OnboardingFormData } from "../types";
 
 interface OnboardingFlowProps {
   onComplete: () => void;
@@ -66,76 +68,78 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   const [currentStep, setCurrentStep] = useState(1);
 
-  // profile
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [pin, setPin] = useState("");
-  const [errors, setErrors] = useState<{
-    name?: string;
-    email?: string;
-    pin?: string;
-  }>({});
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    trigger,
+    formState: { errors },
+  } = useForm<OnboardingFormData>({
+    defaultValues: {
+      name: "",
+      email: "",
+      pin: "",
+      selectedCurrency: "INR",
+      monthlyIncome: "",
+      selectedBudgetCats: [],
+      monthlySavingsGoal: "",
+      selectedGoals: [],
+    },
+    mode: "onChange",
+  });
 
-  // finance
-  const [selectedCurrency, setSelectedCurrency] = useState("INR");
-  const [monthlyIncome, setMonthlyIncome] = useState("");
-  const [selectedBudgetCats, setSelectedBudgetCats] = useState<string[]>([]);
-  const [monthlySavingsGoal, setMonthlySavingsGoal] = useState("");
-
-  // goals
-  const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
-
-  const validateStep2 = () => {
-    const newErrors: { name?: string; email?: string; pin?: string } = {};
-    if (!name.trim()) newErrors.name = ONBOARDING_MESSAGES.nameRequired;
-    if (!email.trim()) newErrors.email = ONBOARDING_MESSAGES.emailRequired;
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      newErrors.email = ONBOARDING_MESSAGES.emailInvalid;
-    if (pin.length !== 6) newErrors.pin = ONBOARDING_MESSAGES.pinRequired;
-    else if (!/^\d+$/.test(pin))
-      newErrors.pin = ONBOARDING_MESSAGES.pinNumericOnly;
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const validateStep2 = async () => {
+    return await trigger(["name", "email", "pin"]);
   };
 
-  const handleNext = () => {
-    if (currentStep === 2 && !validateStep2()) return;
+  const handleNext = async () => {
+    if (currentStep === 2 && !(await validateStep2())) return;
     if (currentStep < ONBOARDING_STEPS.length) {
       setCurrentStep(currentStep + 1);
       return;
     }
-    dispatch(setCurrency(selectedCurrency));
-    dispatch(
-      registerUser({
-        email: email.trim().toLowerCase(),
-        name: name.trim(),
-        pin,
-        selectedGoals,
-      }),
-    );
-    dispatch(login({ email: email.trim().toLowerCase() }));
-    onComplete();
+
+    handleSubmit((data) => {
+      dispatch(setCurrency(data.selectedCurrency));
+      dispatch(
+        registerUser({
+          email: data.email.trim().toLowerCase(),
+          name: data.name.trim(),
+          pin: data.pin,
+          selectedGoals: data.selectedGoals,
+        }),
+      );
+      dispatch(login({ email: data.email.trim().toLowerCase() }));
+      onComplete();
+    })();
   };
 
   const handleBack = () => {
     if (currentStep > 1) setCurrentStep(currentStep - 1);
   };
 
-  const toggleGoal = (id: string) =>
-    setSelectedGoals((prev) =>
-      prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id],
+  const toggleGoal = (id: string) => {
+    const current = watch("selectedGoals") ?? [];
+    setValue(
+      "selectedGoals",
+      current.includes(id) ? current.filter((g) => g !== id) : [...current, id],
     );
-
-  const toggleBudgetCat = (id: string) =>
-    setSelectedBudgetCats((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
-    );
-
-  const handlePinChange = (value: string) => {
-    setPin(value.replace(/\D/g, "").slice(0, 6));
-    if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
+  const toggleBudgetCat = (id: string) => {
+    const current = watch("selectedBudgetCats") ?? [];
+    setValue(
+      "selectedBudgetCats",
+      current.includes(id) ? current.filter((c) => c !== id) : [...current, id],
+    );
+  };
+
+  const handlePinChange = (value: string) => {
+    setValue("pin", value.replace(/\D/g, "").slice(0, 6));
+  };
+
+  const selectedCurrency = watch("selectedCurrency");
   const currencySymbol =
     currencies
       .find((c) => c.value === selectedCurrency)
@@ -259,20 +263,22 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <label htmlFor="name" className="text-sm font-medium">
                   Your Name
                 </label>
-                <Input
-                  id="name"
-                  data-cy="onboarding-name-input"
-                  placeholder="Enter your name"
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (errors.name)
-                      setErrors((prev) => ({ ...prev, name: undefined }));
-                  }}
-                  className={cn(
-                    "h-11",
-                    errors.name &&
-                      "border-destructive focus-visible:ring-destructive",
+                <Controller
+                  control={control}
+                  name="name"
+                  rules={{ required: ONBOARDING_MESSAGES.nameRequired }}
+                  render={({ field }) => (
+                    <Input
+                      {...field}
+                      id="name"
+                      data-cy="onboarding-name-input"
+                      placeholder="Enter your name"
+                      className={cn(
+                        "h-11",
+                        errors.name &&
+                          "border-destructive focus-visible:ring-destructive",
+                      )}
+                    />
                   )}
                 />
                 {errors.name && (
@@ -280,7 +286,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     className="text-xs text-destructive"
                     data-cy="onboarding-name-error"
                   >
-                    {errors.name}
+                    {errors.name.message}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
@@ -292,22 +298,29 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <label htmlFor="email" className="text-sm font-medium">
                   Email Address
                 </label>
-                <Input
-                  id="email"
-                  data-cy="onboarding-email-input"
-                  type="email"
-                  inputMode="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    if (errors.email)
-                      setErrors((prev) => ({ ...prev, email: undefined }));
+                <Controller
+                  control={control}
+                  name="email"
+                  rules={{
+                    required: ONBOARDING_MESSAGES.emailRequired,
+                    pattern: {
+                      value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                      message: ONBOARDING_MESSAGES.emailInvalid,
+                    },
                   }}
-                  className={cn(
-                    "h-11",
-                    errors.email &&
-                      "border-destructive focus-visible:ring-destructive",
+                  render={({ field }) => (
+                    <Input
+                      {...field}
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      placeholder="you@example.com"
+                      className={cn(
+                        "h-11",
+                        errors.email &&
+                          "border-destructive focus-visible:ring-destructive",
+                      )}
+                    />
                   )}
                 />
                 {errors.email && (
@@ -315,7 +328,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     className="text-xs text-destructive"
                     data-cy="onboarding-email-error"
                   >
-                    {errors.email}
+                    {errors.email.message}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">
@@ -325,31 +338,52 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">6-Digit PIN</label>
-                <InputOTP
-                  maxLength={6}
-                  value={pin}
-                  onChange={handlePinChange}
-                  data-cy="onboarding-pin-input"
-                >
-                  <InputOTPGroup>
-                    {[0, 1, 2, 3, 4, 5].map((i) => (
-                      <InputOTPSlot
-                        key={i}
-                        index={i}
-                        className={cn(
-                          "h-11 w-11 text-base font-bold",
-                          errors.pin && "border-destructive",
-                        )}
-                      />
-                    ))}
-                  </InputOTPGroup>
-                </InputOTP>
+                <Controller
+                  control={control}
+                  name="pin"
+                  rules={{
+                    required: ONBOARDING_MESSAGES.pinRequired,
+                    minLength: {
+                      value: 6,
+                      message: ONBOARDING_MESSAGES.pinRequired,
+                    },
+                    maxLength: {
+                      value: 6,
+                      message: ONBOARDING_MESSAGES.pinRequired,
+                    },
+                    pattern: {
+                      value: /^\d+$/,
+                      message: ONBOARDING_MESSAGES.pinNumericOnly,
+                    },
+                  }}
+                  render={({ field }) => (
+                    <InputOTP
+                      maxLength={6}
+                      value={field.value}
+                      onChange={handlePinChange}
+                      data-cy="onboarding-pin-input"
+                    >
+                      <InputOTPGroup>
+                        {[0, 1, 2, 3, 4, 5].map((i) => (
+                          <InputOTPSlot
+                            key={i}
+                            index={i}
+                            className={cn(
+                              "h-11 w-11 text-base font-bold",
+                              errors.pin && "border-destructive",
+                            )}
+                          />
+                        ))}
+                      </InputOTPGroup>
+                    </InputOTP>
+                  )}
+                />
                 {errors.pin ? (
                   <p
                     className="text-xs text-destructive"
                     data-cy="onboarding-pin-error"
                   >
-                    {errors.pin}
+                    {errors.pin.message}
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
@@ -380,22 +414,28 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <CardContent className="flex-1 flex flex-col justify-start space-y-4 py-4 overflow-y-auto">
               <div className="space-y-1.5">
                 <label className="text-sm font-medium">Currency</label>
-                <Select
-                  value={selectedCurrency}
-                  onValueChange={setSelectedCurrency}
-                  data-cy="onboarding-currency-select"
-                >
-                  <SelectTrigger className="h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {currencies.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="selectedCurrency"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      data-cy="onboarding-currency-select"
+                    >
+                      <SelectTrigger className="h-11">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {currencies.map((c) => (
+                          <SelectItem key={c.value} value={c.value}>
+                            {c.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               <div className="space-y-1.5">
@@ -409,14 +449,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                     {currencySymbol}
                   </span>
-                  <Input
-                    data-cy="onboarding-income-input"
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={monthlyIncome}
-                    onChange={(e) => setMonthlyIncome(e.target.value)}
-                    className="h-11 pl-8"
+                  <Controller
+                    control={control}
+                    name="monthlyIncome"
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        data-cy="onboarding-income-input"
+                        type="number"
+                        inputMode="numeric"
+                        placeholder="0"
+                        className="h-11 pl-8"
+                      />
+                    )}
                   />
                 </div>
               </div>
@@ -432,14 +477,19 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
                     {currencySymbol}
                   </span>
-                  <Input
-                    data-cy="onboarding-savings-input"
-                    type="number"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={monthlySavingsGoal}
-                    onChange={(e) => setMonthlySavingsGoal(e.target.value)}
-                    className="h-11 pl-8"
+                  <Controller
+                    control={control}
+                    name="monthlySavingsGoal"
+                    render={({ field }) => (
+                      <Input
+                        {...field}
+                        data-cy="onboarding-savings-input"
+                        type="number"
+                        inputMode="numeric"
+                        placeholder="0"
+                        className="h-11 pl-8"
+                      />
+                    )}
                   />
                 </div>
               </div>
@@ -453,7 +503,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {BUDGET_CATEGORIES.map((cat) => {
-                    const selected = selectedBudgetCats.includes(cat.id);
+                    const selected = watch("selectedBudgetCats").includes(
+                      cat.id,
+                    );
                     return (
                       <button
                         key={cat.id}
@@ -500,7 +552,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             <CardContent className="flex-1 flex flex-col pt-4 overflow-y-auto">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 flex-1">
                 {GOAL_PRESETS.map((goal) => {
-                  const isSelected = selectedGoals.includes(goal.id);
+                  const isSelected = watch("selectedGoals").includes(goal.id);
                   return (
                     <button
                       key={goal.id}
@@ -541,9 +593,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 })}
               </div>
               <p className="text-xs text-center text-muted-foreground pt-3">
-                {selectedGoals.length === 0
+                {watch("selectedGoals").length === 0
                   ? ONBOARDING_MESSAGES.goalsSkipHint
-                  : ONBOARDING_MESSAGES.goalsSelected(selectedGoals.length)}
+                  : ONBOARDING_MESSAGES.goalsSelected(
+                      watch("selectedGoals").length,
+                    )}
               </p>
             </CardContent>
           </div>
@@ -560,7 +614,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 {ONBOARDING_MESSAGES.finishTitle}
               </CardTitle>
               <CardDescription>
-                {ONBOARDING_MESSAGES.finishDesc(name)}
+                {ONBOARDING_MESSAGES.finishDesc(watch("name"))}
               </CardDescription>
             </CardHeader>
 
@@ -572,44 +626,44 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2.5">
                     <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-sm">{name || "User"}</span>
+                    <span className="text-sm">{watch("name") || "User"}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-sm truncate">{email}</span>
+                    <span className="text-sm truncate">{watch("email")}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
                     <DollarSign className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="text-sm">
                       {currencies.find((c) => c.value === selectedCurrency)
                         ?.label ?? selectedCurrency}
-                      {monthlyIncome &&
-                        ` · ${currencySymbol}${Number(monthlyIncome).toLocaleString()}/mo`}
+                      {watch("monthlyIncome") &&
+                        ` · ${currencySymbol}${Number(watch("monthlyIncome")).toLocaleString()}/mo`}
                     </span>
                   </div>
-                  {selectedBudgetCats.length > 0 && (
+                  {watch("selectedBudgetCats").length > 0 && (
                     <div className="flex items-center gap-2.5">
                       <Wallet className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="text-sm">
-                        {selectedBudgetCats.length} budget categor
-                        {selectedBudgetCats.length > 1 ? "ies" : "y"}
+                        {watch("selectedBudgetCats").length} budget
+                        {watch("selectedBudgetCats").length > 1 ? "ies" : "y"}
                       </span>
                     </div>
                   )}
                   <div className="flex items-center gap-2.5">
                     <Target className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="text-sm">
-                      {selectedGoals.length > 0
-                        ? `${selectedGoals.length} focus area${selectedGoals.length > 1 ? "s" : ""}`
+                      {watch("selectedGoals").length > 0
+                        ? `${watch("selectedGoals").length} focus area${watch("selectedGoals").length > 1 ? "s" : ""}`
                         : "No goals selected yet"}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {selectedGoals.length > 0 && (
+              {watch("selectedGoals").length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedGoals.map((goalId) => {
+                  {watch("selectedGoals").map((goalId) => {
                     const goal = GOAL_PRESETS.find((g) => g.id === goalId);
                     if (!goal) return null;
                     return (
@@ -674,7 +728,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   Go to Dashboard
                   <ArrowRight className="h-4 w-4 ml-2" />
                 </>
-              ) : currentStep === 4 && selectedGoals.length === 0 ? (
+              ) : currentStep === 4 && watch("selectedGoals").length === 0 ? (
                 "Skip"
               ) : currentStep === 3 ? (
                 "Continue"

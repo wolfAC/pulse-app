@@ -20,10 +20,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/app-context";
-import { BudgetDialogProps, categories } from "@/features/finance/types";
+import {
+  BudgetDialogProps,
+  BudgetFormData,
+  categories,
+} from "@/features/finance/types";
 import { useBudgets } from "@/hooks/useBudgets";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
-import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -39,39 +43,45 @@ function BudgetDialogInner({
   const { currentEmail } = useAppContext();
   const { budgets } = useBudgets();
 
-  const editingBudget = budget || (editingBudgetId
-    ? budgets.find(
-        (b) =>
-          (typeof b.id === "number" ? String(b.id) : b.id) === editingBudgetId,
-      )
-    : null);
+  const editingBudget =
+    budget ||
+    (editingBudgetId
+      ? budgets.find(
+          (b) =>
+            (typeof b.id === "number" ? String(b.id) : b.id) ===
+            editingBudgetId,
+        )
+      : null);
   const isEditing = Boolean(editingBudget);
 
-  // Initialize directly from props — no useEffect needed
-  const [form, setForm] = useState(() =>
-    editingBudget
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { isValid },
+  } = useForm<BudgetFormData>({
+    defaultValues: editingBudget
       ? {
           category: editingBudget.category,
-          limit: editingBudget.limit.toString(),
+          limit: editingBudget.limit,
           month: editingBudget.month,
         }
       : {
           category: "",
-          limit: "",
+          limit: 0,
           month: new Date().toISOString().slice(0, 7),
         },
-  );
+    mode: "onChange",
+  });
 
-  const setField =
-    (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+  const selectedMonth = watch("month");
 
-  const reset = () => onOpenChange(false);
+  const onReset = () => onOpenChange(false);
 
   const usedCategories = budgets
     .filter(
       (b) =>
-        b.month === form.month &&
+        b.month === selectedMonth &&
         b.userEmail === currentEmail &&
         (typeof b.id === "number" ? String(b.id) : b.id) !== editingBudgetId,
     )
@@ -81,52 +91,31 @@ function BudgetDialogInner({
     (c) => !usedCategories.includes(c),
   );
 
-  // In edit mode always show the current category even if used elsewhere
-  const safeCategory =
-    isEditing &&
-    editingBudget &&
-    !availableCategories.includes(form.category) &&
-    form.category
-      ? form.category
-      : availableCategories.includes(form.category)
-        ? form.category
-        : "";
-
-  const handleSubmit = async () => {
-    if (!form.category || !form.limit || !currentEmail) return;
+  const onSubmit = async (data: BudgetFormData) => {
+    if (!data.category || !data.limit || !currentEmail) return;
 
     if (onSave) {
-      onSave({
-        category: form.category,
-        limit: parseFloat(form.limit),
-        month: form.month,
-      });
+      onSave(data);
       return;
     }
 
     if (isEditing && editingBudget) {
-      await budgetsRepo.update(editingBudget.id, {
-        category: form.category,
-        limit: parseFloat(form.limit),
-        month: form.month,
-      });
+      await budgetsRepo.update(editingBudget.id, data);
     } else {
       await budgetsRepo.create({
+        ...data,
         userEmail: currentEmail,
-        category: form.category,
-        limit: parseFloat(form.limit),
-        month: form.month,
       });
     }
 
-    reset();
+    onReset();
   };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (!o) reset();
+        if (!o) onReset();
         else onOpenChange(true);
       }}
     >
@@ -144,65 +133,75 @@ function BudgetDialogInner({
             {/* Month */}
             <div className="space-y-2">
               <Label htmlFor="month">Month</Label>
-              <Input
-                id="month"
-                type="month"
-                value={form.month}
-                onChange={setField("month")}
+              <Controller
+                control={control}
+                name="month"
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <Input {...field} id="month" type="month" />
+                )}
               />
             </div>
 
             {/* Category */}
             <div className="space-y-2">
               <Label>Category</Label>
-              <Select
-                value={safeCategory}
-                onValueChange={(v) => setForm((f) => ({ ...f, category: v }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {isEditing &&
-                    editingBudget &&
-                    !availableCategories.includes(editingBudget.category) && (
-                      <SelectItem value={editingBudget.category}>
-                        {editingBudget.category}
-                      </SelectItem>
-                    )}
-                  {availableCategories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="category"
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {isEditing &&
+                        editingBudget &&
+                        !availableCategories.includes(
+                          editingBudget.category,
+                        ) && (
+                          <SelectItem value={editingBudget.category}>
+                            {editingBudget.category}
+                          </SelectItem>
+                        )}
+                      {availableCategories.map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             {/* Limit */}
             <div className="space-y-2">
               <Label htmlFor="limit">Budget Limit (₹)</Label>
-              <CurrencyInput
-                id="limit"
-                value={parseFloat(form.limit) || 0}
-                onValueChange={(val: number) =>
-                  setForm((f) => ({ ...f, limit: val.toString() }))
-                }
-                placeholder="0.00"
-                currency="INR"
+              <Controller
+                control={control}
+                name="limit"
+                rules={{ required: true, min: 0.01 }}
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="limit"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="0.00"
+                    currency="INR"
+                  />
+                )}
               />
             </div>
           </div>
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button variant="outline" onClick={reset}>
+          <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={!safeCategory || !form.limit}
-          >
+          <Button onClick={handleSubmit(onSubmit)} disabled={!isValid}>
             {isEditing ? "Update Budget" : "Create Budget"}
           </Button>
         </DialogFooter>

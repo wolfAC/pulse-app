@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  TransactionDialog,
-  TransactionFormData,
-} from "@/features/finance/components/transactions-dialog";
+import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
+import { TransactionFormData } from "@/features/finance/types";
 import { useTransaction } from "@/hooks/useTransactions";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { useParams, useRouter } from "next/navigation";

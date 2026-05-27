@@ -24,34 +24,12 @@ import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/hooks/useGoals";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import type { RootState } from "@/store/index";
-import { useState } from "react";
 import { useSelector } from "react-redux";
+import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
+import { Controller, useForm } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface SavingsGoalDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  editingGoalId?: string | null;
-}
-
-const emptyForm = {
-  title: "",
-  targetAmount: 0,
-  currentAmount: 0,
-  deadline: "",
-  icon: "Target",
-  currency: "INR",
-};
-
-// ---------------------------------------------------------------------------
-// Component
+// Inner component (remounts on key change)
 // ---------------------------------------------------------------------------
 
 function SavingsGoalDialogInner({
@@ -69,69 +47,71 @@ function SavingsGoalDialogInner({
           (typeof g.id === "number" ? String(g.id) : g.id) === editingGoalId,
       )
     : null;
+
   const isEditing = Boolean(editingGoal);
 
-  const [form, setForm] = useState(() => {
-    if (editingGoal) {
-      return {
-        title: editingGoal.title,
-        targetAmount: editingGoal.targetAmount,
-        currentAmount: editingGoal.currentAmount,
-        deadline: editingGoal.deadline ?? "",
-        icon: editingGoal.icon ?? "Target",
-        currency: editingGoal.currency || defaultCurrency,
-      };
-    }
-    return {
-      ...emptyForm,
-      currency: defaultCurrency,
-    };
+  const {
+    control,
+    handleSubmit,
+    watch,
+    formState: { isValid },
+  } = useForm<SavingsGoalFormData>({
+    defaultValues: editingGoal
+      ? {
+          title: editingGoal.title,
+          targetAmount: editingGoal.targetAmount,
+          currentAmount: editingGoal.currentAmount,
+          deadline: editingGoal.deadline ?? "",
+          icon: editingGoal.icon ?? "Target",
+          currency: editingGoal.currency || defaultCurrency,
+        }
+      : {
+          title: "",
+          targetAmount: 0,
+          currentAmount: 0,
+          deadline: "",
+          icon: "Target",
+          currency: defaultCurrency,
+        },
+    mode: "onChange",
   });
 
-  const setField =
-    (key: keyof typeof emptyForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+  const selectedCurrency = watch("currency");
 
-  const reset = () => {
-    setForm({
-      ...emptyForm,
-      currency: defaultCurrency,
-    });
-    onOpenChange(false);
-  };
+  const onReset = () => onOpenChange(false);
 
-  const handleSubmit = async () => {
-    if (!form.title || !form.targetAmount || !currentEmail) return;
+  const onSubmit = async (data: SavingsGoalFormData) => {
+    if (!data.title || !data.targetAmount || !currentEmail) return;
 
     if (isEditing && editingGoal) {
       await goalsRepo.updateSavingsGoal(editingGoal.id, {
-        title: form.title,
-        targetAmount: form.targetAmount,
-        currentAmount: form.currentAmount,
-        deadline: form.deadline || undefined,
-        currency: form.currency,
-        icon: form.icon,
+        title: data.title,
+        targetAmount: data.targetAmount,
+        currentAmount: data.currentAmount,
+        deadline: data.deadline || undefined,
+        currency: data.currency,
+        icon: data.icon,
       });
     } else {
       await goalsRepo.createSavingsGoal({
         userEmail: currentEmail,
-        title: form.title,
-        targetAmount: form.targetAmount,
-        currentAmount: form.currentAmount,
-        deadline: form.deadline || undefined,
-        currency: form.currency,
-        icon: form.icon,
+        title: data.title,
+        targetAmount: data.targetAmount,
+        currentAmount: data.currentAmount,
+        deadline: data.deadline || undefined,
+        currency: data.currency,
+        icon: data.icon,
       });
     }
 
-    reset();
+    onReset();
   };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(o) => {
-        if (!o) reset();
+        if (!o) onReset();
         else onOpenChange(true);
       }}
     >
@@ -149,62 +129,82 @@ function SavingsGoalDialogInner({
           {/* Title */}
           <div className="space-y-2">
             <Label htmlFor="title">Goal Name</Label>
-            <Input
-              id="title"
-              placeholder="e.g. Emergency Fund"
-              value={form.title}
-              onChange={setField("title")}
+            <Controller
+              control={control}
+              name="title"
+              rules={{ required: true }}
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  id="title"
+                  placeholder="e.g. Emergency Fund"
+                />
+              )}
             />
           </div>
 
           {/* Icon */}
           <div className="space-y-2">
             <Label>Icon</Label>
-            <Select
-              value={form.icon}
-              onValueChange={(v) => setForm((f) => ({ ...f, icon: v }))}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ICON_OPTIONS.map((opt) => {
-                  const Icon = ICON_MAP[opt.value];
-                  return (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      <div className="flex items-center gap-2">
-                        <Icon className="h-4 w-4" />
-                        {opt.label}
-                      </div>
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+            <Controller
+              control={control}
+              name="icon"
+              rules={{ required: true }}
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ICON_OPTIONS.map((opt) => {
+                      const Icon = ICON_MAP[opt.value];
+                      return (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          <div className="flex items-center gap-2">
+                            <Icon className="h-4 w-4" />
+                            {opt.label}
+                          </div>
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              )}
+            />
           </div>
 
           {/* Amounts */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="target">Target Amount</Label>
-              <CurrencyInput
-                id="target"
-                value={form.targetAmount}
-                currency={form.currency}
-                onValueChange={(val: number) =>
-                  setForm((f) => ({ ...f, targetAmount: val }))
-                }
+              <Controller
+                control={control}
+                name="targetAmount"
+                rules={{ required: true, min: 0.01 }}
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="target"
+                    value={field.value}
+                    currency={selectedCurrency || defaultCurrency}
+                    onValueChange={field.onChange}
+                  />
+                )}
               />
             </div>
             <div className="space-y-2">
               <Label htmlFor="current">Amount Saved</Label>
-              <CurrencyInput
-                id="current"
-                value={form.currentAmount}
-                currency={form.currency}
-                onValueChange={(val: number) =>
-                  setForm((f) => ({ ...f, currentAmount: val }))
-                }
+              <Controller
+                control={control}
+                name="currentAmount"
+                rules={{ required: true, min: 0 }}
+                render={({ field }) => (
+                  <CurrencyInput
+                    id="current"
+                    value={field.value}
+                    currency={selectedCurrency || defaultCurrency}
+                    onValueChange={field.onChange}
+                  />
+                )}
               />
             </div>
           </div>
@@ -212,22 +212,27 @@ function SavingsGoalDialogInner({
           {/* Deadline */}
           <div className="space-y-2">
             <Label htmlFor="deadline">Target Date (optional)</Label>
-            <Input
-              id="deadline"
-              type="date"
-              value={form.deadline}
-              onChange={setField("deadline")}
+            <Controller
+              control={control}
+              name="deadline"
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  id="deadline"
+                  type="date"
+                />
+              )}
             />
           </div>
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button variant="outline" onClick={reset}>
+          <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
           <Button
-            onClick={handleSubmit}
-            disabled={!form.title || !form.targetAmount}
+            onClick={handleSubmit(onSubmit)}
+            disabled={!isValid}
           >
             {isEditing ? "Update Goal" : "Create Goal"}
           </Button>
@@ -236,6 +241,10 @@ function SavingsGoalDialogInner({
     </Dialog>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Exported wrapper — key forces full remount per goal / new
+// ---------------------------------------------------------------------------
 
 export function SavingsGoalDialog(props: SavingsGoalDialogProps) {
   return (

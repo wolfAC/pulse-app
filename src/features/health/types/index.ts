@@ -13,6 +13,28 @@ export interface HealthOverviewProps {
   userEmail: string | null;
 }
 
+export interface AddEntryDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  medicineId?: string;
+}
+
+export interface HealthFormData {
+  date: string;
+  metricType: HealthMetricType;
+  metricValue: string;
+  workoutType: WorkoutType;
+  workoutName: string;
+  workoutDuration: string;
+  workoutCalories: string;
+  workoutDistance: string;
+  medName: string;
+  medDose: string;
+  medUnit: string;
+  medFrequency: Medicine["frequency"];
+  notes: string;
+}
+
 export type HealthMetricType =
   | "sleep"
   | "steps"

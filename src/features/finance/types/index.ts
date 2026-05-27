@@ -31,6 +31,31 @@ export interface BudgetFormData {
   month: string;
 }
 
+export interface SavingsGoalFormData {
+  title: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline?: string;
+  icon: string;
+  currency: string;
+}
+
+export interface GoalFormData {
+  type: "goal" | "habit";
+  title: string;
+  description: string;
+  priority: string;
+  dueDate?: string;
+  milestones: { id: string; title: string; completed: boolean }[];
+  tasks: { id: string; title: string; completed: boolean }[];
+}
+
+export interface SavingsGoalDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editingGoalId?: string | null;
+}
+
 export interface BudgetDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

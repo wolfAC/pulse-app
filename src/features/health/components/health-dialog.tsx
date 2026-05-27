@@ -20,42 +20,35 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useHealth } from "@/hooks/useHealth";
-import type {
-  HealthMetricType,
-  Medicine,
-  WorkoutType,
-  HealthTab,
-} from "@/features/health/types";
-import { cn } from "@/lib/utils";
-import { healthRepo } from "@/repositories/healthRepo";
-import { RootState } from "@/store/index";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useAppContext } from "@/contexts/app-context";
 import {
-  UNITS,
   FREQUENCIES,
   metricTypes,
-  workoutTypes,
-  emptyForm,
   tabs,
+  UNITS,
+  workoutTypes,
 } from "@/features/health/constants";
+import type {
+  AddEntryDialogProps,
+  HealthFormData,
+  HealthTab,
+} from "@/features/health/types";
+import { useHealth } from "@/hooks/useHealth";
+import { cn } from "@/lib/utils";
+import { healthRepo } from "@/repositories/healthRepo";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 
-interface AddEntryDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  medicineId?: string;
-}
+// ---------------------------------------------------------------------------
+// Inner component (remounts on key change)
+// ---------------------------------------------------------------------------
 
-export function HealthDialog({
+function HealthDialogInner({
   open,
   onOpenChange,
   medicineId,
 }: AddEntryDialogProps) {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-
+  const { currentEmail } = useAppContext();
   const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
 
   const existingMedicine = medicineId
@@ -64,110 +57,109 @@ export function HealthDialog({
   const isEdit = !!medicineId && !!existingMedicine;
 
   const [tab, setTab] = useState<HealthTab>("metric");
-  const [selectedMetric, setSelectedMetric] =
-    useState<HealthMetricType>("steps");
-  const [selectedWorkout, setSelectedWorkout] =
-    useState<WorkoutType>("running");
-  const [form, setForm] = useState(emptyForm);
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Medicine form state
-  const [medForm, setMedForm] = useState({
-    name: "",
-    dose: "",
-    unit: "mg",
-    frequency: "daily" as Medicine["frequency"],
-    notes: "",
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { isValid, isSubmitting },
+  } = useForm<HealthFormData>({
+    defaultValues: existingMedicine
+      ? {
+          date: new Date().toISOString().split("T")[0],
+          metricType: "steps",
+          metricValue: "",
+          workoutType: "running",
+          workoutName: "",
+          workoutDuration: "",
+          workoutCalories: "",
+          workoutDistance: "",
+          medName: existingMedicine.name,
+          medDose: existingMedicine.dose,
+          medUnit: existingMedicine.unit,
+          medFrequency: existingMedicine.frequency,
+          notes: existingMedicine.notes ?? "",
+        }
+      : {
+          date: new Date().toISOString().split("T")[0],
+          metricType: "steps",
+          metricValue: "",
+          workoutType: "running",
+          workoutName: "",
+          workoutDuration: "",
+          workoutCalories: "",
+          workoutDistance: "",
+          medName: "",
+          medDose: "",
+          medUnit: "mg",
+          medFrequency: "daily",
+          notes: "",
+        },
+    mode: "onChange",
   });
 
-  useEffect(() => {
-    if (isEdit && existingMedicine) {
-      setTab("medicine");
-      setMedForm({
-        name: existingMedicine.name,
-        dose: existingMedicine.dose,
-        unit: existingMedicine.unit,
-        frequency: existingMedicine.frequency,
-        notes: existingMedicine.notes ?? "",
-      });
-    } else {
-      if (!open) {
-        setTab("metric");
-        setMedForm({
-          name: "",
-          dose: "",
-          unit: "mg",
-          frequency: "daily",
-          notes: "",
-        });
-      }
-    }
-  }, [isEdit, existingMedicine, open]);
+  const selectedMetric = watch("metricType");
+  const selectedWorkout = watch("workoutType");
 
-  const set =
-    (key: keyof typeof emptyForm) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((f: typeof emptyForm) => ({ ...f, [key]: e.target.value }));
-
-  const reset = () => {
-    setForm(emptyForm);
-    setDate(new Date().toISOString().split("T")[0]);
+  const onReset = () => {
+    onOpenChange(false);
   };
 
-  const handleSubmit = async () => {
+  const onSubmit = async (data: HealthFormData) => {
     if (!currentEmail) return;
-    setIsSubmitting(true);
 
     try {
       if (tab === "metric") {
-        if (!form.value) return;
+        if (!data.metricValue) return;
         const config = metricTypes.find((m) => m.type === selectedMetric)!;
         await healthRepo.createEntry({
           userEmail: currentEmail,
           type: selectedMetric,
-          value: parseFloat(form.value),
+          value: parseFloat(data.metricValue),
           unit: config.unit,
-          notes: form.notes || undefined,
-          createdAt: new Date(date).toISOString(),
+          notes: data.notes || undefined,
+          createdAt: new Date(data.date).toISOString(),
         });
       } else if (tab === "workout") {
-        if (!form.workoutName || !form.duration || !form.calories) return;
+        if (!data.workoutName || !data.workoutDuration || !data.workoutCalories)
+          return;
         await healthRepo.createWorkout({
           userEmail: currentEmail,
           type: selectedWorkout,
-          name: form.workoutName,
-          duration: parseInt(form.duration),
-          caloriesBurned: parseInt(form.calories),
-          distance: form.distance ? parseFloat(form.distance) : undefined,
-          notes: form.notes || undefined,
-          createdAt: new Date(date).toISOString(),
+          name: data.workoutName,
+          duration: parseInt(data.workoutDuration),
+          caloriesBurned: parseInt(data.workoutCalories),
+          distance: data.workoutDistance
+            ? parseFloat(data.workoutDistance)
+            : undefined,
+          notes: data.notes || undefined,
+          createdAt: new Date(data.date).toISOString(),
         });
       } else if (tab === "medicine") {
-        if (!medForm.name.trim() || !medForm.dose.trim()) return;
+        if (!data.medName.trim() || !data.medDose.trim()) return;
         if (isEdit && existingMedicine) {
           await healthRepo.updateMedicine(existingMedicine.id, {
-            name: medForm.name.trim(),
-            dose: medForm.dose.trim(),
-            unit: medForm.unit,
-            frequency: medForm.frequency,
-            notes: medForm.notes.trim() || undefined,
+            name: data.medName.trim(),
+            dose: data.medDose.trim(),
+            unit: data.medUnit,
+            frequency: data.medFrequency,
+            notes: data.notes.trim() || undefined,
           });
         } else {
           await healthRepo.createMedicine({
             userEmail: currentEmail,
-            name: medForm.name.trim(),
-            dose: medForm.dose.trim(),
-            unit: medForm.unit,
-            frequency: medForm.frequency,
-            notes: medForm.notes.trim() || undefined,
+            name: data.medName.trim(),
+            dose: data.medDose.trim(),
+            unit: data.medUnit,
+            frequency: data.medFrequency,
+            notes: data.medName.trim() || undefined,
           });
         }
       }
-      reset();
-      onOpenChange(false);
+      onReset();
     } finally {
-      setIsSubmitting(false);
+      // isSubmitting is handled automatically by react-hook-form's handleSubmit
     }
   };
 
@@ -177,7 +169,7 @@ export function HealthDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEdit ? "Edit Medicine" : "Add Health Entry"}
@@ -201,10 +193,11 @@ export function HealthDialog({
               <FieldGroup className="gap-4">
                 <Field>
                   <FieldLabel>Date</FieldLabel>
-                  <Input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
+                  <Controller
+                    control={control}
+                    name="date"
+                    rules={{ required: true }}
+                    render={({ field }) => <Input type="date" {...field} />}
                   />
                 </Field>
                 <Field>
@@ -226,7 +219,7 @@ export function HealthDialog({
                             selectedMetric === metric.type &&
                               "ring-2 ring-primary",
                           )}
-                          onClick={() => setSelectedMetric(metric.type)}
+                          onClick={() => setValue("metricType", metric.type)}
                         >
                           <Icon className="size-5" />
                           <span className="text-xs">{metric.label}</span>
@@ -237,20 +230,31 @@ export function HealthDialog({
                 </Field>
                 <Field>
                   <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
-                  <Input
-                    type="number"
-                    placeholder={selectedMetricConfig?.placeholder}
-                    value={form.value}
-                    onChange={set("value")}
+                  <Controller
+                    control={control}
+                    name="metricValue"
+                    rules={{ required: true }}
+                    render={({ field }) => (
+                      <Input
+                        type="number"
+                        placeholder={selectedMetricConfig?.placeholder}
+                        {...field}
+                      />
+                    )}
                   />
                 </Field>
                 <Field>
                   <FieldLabel>Notes (optional)</FieldLabel>
-                  <Textarea
-                    placeholder="Add any notes..."
-                    value={form.notes}
-                    onChange={set("notes")}
-                    rows={2}
+                  <Controller
+                    control={control}
+                    name="notes"
+                    render={({ field }) => (
+                      <Textarea
+                        placeholder="Add any notes..."
+                        {...field}
+                        rows={2}
+                      />
+                    )}
                   />
                 </Field>
               </FieldGroup>
@@ -263,80 +267,99 @@ export function HealthDialog({
                 <div className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel>Date</FieldLabel>
-                    <Input
-                      type="date"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
+                    <Controller
+                      control={control}
+                      name="date"
+                      rules={{ required: true }}
+                      render={({ field }) => <Input type="date" {...field} />}
                     />
                   </Field>
                   <Field>
                     <FieldLabel>Workout Type</FieldLabel>
-                    <Select
-                      value={selectedWorkout}
-                      onValueChange={(v) =>
-                        setSelectedWorkout(v as WorkoutType)
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {workoutTypes.map((type) => (
-                          <SelectItem key={type.type} value={type.type}>
-                            <div className="flex items-center gap-2">
-                              <type.icon className="size-4" />
-                              {type.label}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={control}
+                      name="workoutType"
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {workoutTypes.map((type) => (
+                              <SelectItem key={type.type} value={type.type}>
+                                <div className="flex items-center gap-2">
+                                  <type.icon className="size-4" />
+                                  {type.label}
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </Field>
                 </div>
                 <Field>
                   <FieldLabel>Workout Name</FieldLabel>
-                  <Input
-                    placeholder="e.g. Morning Run"
-                    value={form.workoutName}
-                    onChange={set("workoutName")}
+                  <Controller
+                    control={control}
+                    name="workoutName"
+                    rules={{ required: true }}
+                    render={({ field }) => (
+                      <Input placeholder="e.g. Morning Run" {...field} />
+                    )}
                   />
                 </Field>
                 <div className="grid grid-cols-3 gap-4">
                   <Field>
                     <FieldLabel>Duration (min)</FieldLabel>
-                    <Input
-                      type="number"
-                      placeholder="45"
-                      value={form.duration}
-                      onChange={set("duration")}
+                    <Controller
+                      control={control}
+                      name="workoutDuration"
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Input type="number" placeholder="45" {...field} />
+                      )}
                     />
                   </Field>
                   <Field>
                     <FieldLabel>Calories</FieldLabel>
-                    <Input
-                      type="number"
-                      placeholder="300"
-                      value={form.calories}
-                      onChange={set("calories")}
+                    <Controller
+                      control={control}
+                      name="workoutCalories"
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Input type="number" placeholder="300" {...field} />
+                      )}
                     />
                   </Field>
                   <Field>
                     <FieldLabel>Distance (km)</FieldLabel>
-                    <Input
-                      type="number"
-                      placeholder="5.0"
-                      value={form.distance}
-                      onChange={set("distance")}
+                    <Controller
+                      control={control}
+                      name="workoutDistance"
+                      render={({ field }) => (
+                        <Input type="number" placeholder="5.0" {...field} />
+                      )}
                     />
                   </Field>
                 </div>
                 <Field>
                   <FieldLabel>Notes (optional)</FieldLabel>
-                  <Textarea
-                    placeholder="How was your workout?"
-                    value={form.notes}
-                    onChange={set("notes")}
-                    rows={2}
+                  <Controller
+                    control={control}
+                    name="notes"
+                    render={({ field }) => (
+                      <Textarea
+                        placeholder="How was your workout?"
+                        {...field}
+                        rows={2}
+                      />
+                    )}
                   />
                 </Field>
               </FieldGroup>
@@ -348,78 +371,90 @@ export function HealthDialog({
               <FieldGroup className="gap-4">
                 <Field>
                   <FieldLabel>Name</FieldLabel>
-                  <Input
-                    placeholder="e.g. Vitamin D"
-                    value={medForm.name}
-                    onChange={(e) =>
-                      setMedForm((f) => ({ ...f, name: e.target.value }))
-                    }
+                  <Controller
+                    control={control}
+                    name="medName"
+                    rules={{ required: true }}
+                    render={({ field }) => (
+                      <Input placeholder="e.g. Vitamin D" {...field} />
+                    )}
                   />
                 </Field>
                 <div className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel>Dose</FieldLabel>
-                    <Input
-                      placeholder="e.g. 500"
-                      value={medForm.dose}
-                      onChange={(e) =>
-                        setMedForm((f) => ({ ...f, dose: e.target.value }))
-                      }
+                    <Controller
+                      control={control}
+                      name="medDose"
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Input placeholder="e.g. 500" {...field} />
+                      )}
                     />
                   </Field>
                   <Field>
                     <FieldLabel>Unit</FieldLabel>
-                    <Select
-                      value={medForm.unit}
-                      onValueChange={(v) =>
-                        setMedForm((f) => ({ ...f, unit: v }))
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {UNITS.map((u) => (
-                          <SelectItem key={u} value={u}>
-                            {u}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={control}
+                      name="medUnit"
+                      rules={{ required: true }}
+                      render={({ field }) => (
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {UNITS.map((u) => (
+                              <SelectItem key={u} value={u}>
+                                {u}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </Field>
                 </div>
                 <Field>
                   <FieldLabel>Frequency</FieldLabel>
-                  <Select
-                    value={medForm.frequency}
-                    onValueChange={(v) =>
-                      setMedForm((f) => ({
-                        ...f,
-                        frequency: v as Medicine["frequency"],
-                      }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {FREQUENCIES.map((f) => (
-                        <SelectItem key={f.value} value={f.value}>
-                          {f.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Controller
+                    control={control}
+                    name="medFrequency"
+                    rules={{ required: true }}
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {FREQUENCIES.map((f) => (
+                            <SelectItem key={f.value} value={f.value}>
+                              {f.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
                 </Field>
                 <Field>
                   <FieldLabel>Notes (optional)</FieldLabel>
-                  <Textarea
-                    placeholder="e.g. Take after food"
-                    value={medForm.notes}
-                    onChange={(e) =>
-                      setMedForm((f) => ({ ...f, notes: e.target.value }))
-                    }
-                    rows={2}
+                  <Controller
+                    control={control}
+                    name="notes"
+                    render={({ field }) => (
+                      <Textarea
+                        placeholder="e.g. Take after food"
+                        {...field}
+                        rows={2}
+                      />
+                    )}
                   />
                 </Field>
               </FieldGroup>
@@ -431,14 +466,17 @@ export function HealthDialog({
           <Button
             variant="outline"
             onClick={() => {
-              reset();
+              onReset();
               onOpenChange(false);
             }}
             disabled={isSubmitting}
           >
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
+          <Button
+            onClick={handleSubmit(onSubmit)}
+            disabled={isSubmitting && !isValid}
+          >
             {isSubmitting && "Saving..."}
             {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
           </Button>
@@ -446,4 +484,12 @@ export function HealthDialog({
       </ResponsiveDialogContent>
     </Dialog>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Exported wrapper — key forces full remount per medicine / new
+// ---------------------------------------------------------------------------
+
+export function HealthDialog(props: AddEntryDialogProps) {
+  return <HealthDialogInner key={props.medicineId ?? "new"} {...props} />;
 }

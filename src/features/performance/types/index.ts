@@ -1,5 +1,22 @@
 export type ReviewPeriod = "daily" | "weekly" | "monthly";
 
+export interface ReviewFormData {
+  createdAt: string;
+  period: ReviewPeriod;
+  metrics: ReviewMetrics;
+  highlights: string[];
+  blockers: string[];
+  improvements: string[];
+  notes: string;
+}
+
+export interface ReviewDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  review?: Review | null;
+  onSave: (review: Omit<Review, "id" | "overallScore">) => void;
+}
+
 export interface ReviewMetrics {
   productivity: number; // 0-100
   quality: number; // 0-100

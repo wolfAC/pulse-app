@@ -15,35 +15,18 @@ import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Review,
+  ReviewDialogProps,
+  ReviewFormData,
   ReviewMetrics,
-  ReviewPeriod,
   metricLabels,
 } from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store";
-import { Award, BookOpen, MessageSquare, Plus, X, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-interface ReviewDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  review?: Review | null;
-  onSave: (review: Omit<Review, "id" | "overallScore">) => void;
-}
-
-const metricIcons = {
-  productivity: Zap,
-  quality: Award,
-  communication: MessageSquare,
-  learning: BookOpen,
-};
-
-const periodTabs = [
-  { value: "daily" as const, label: "Daily" },
-  { value: "weekly" as const, label: "Weekly" },
-  { value: "monthly" as const, label: "Monthly" },
-];
+import { metricIcons, periodTabs } from "../constants";
 
 const ItemInput = ({
   label,
@@ -107,105 +90,100 @@ const ItemInput = ({
   </div>
 );
 
-export function ReviewDialog({
+function ReviewDialogInner({
   open,
   onOpenChange,
   review,
   onSave,
 }: ReviewDialogProps) {
-  const [date, setDate] = useState(new Date().toISOString());
-  const [period, setPeriod] = useState<ReviewPeriod>("daily");
-  const [metrics, setMetrics] = useState<ReviewMetrics>({
-    productivity: 75,
-    quality: 75,
-    communication: 75,
-    learning: 75,
-  });
-  const [highlights, setHighlights] = useState<string[]>([]);
-  const [blockers, setBlockers] = useState<string[]>([]);
-  const [improvements, setImprovements] = useState<string[]>([]);
-  const [notes, setNotes] = useState("");
-  const [newHighlight, setNewHighlight] = useState("");
-  const [newBlocker, setNewBlocker] = useState("");
-  const [newImprovement, setNewImprovement] = useState("");
-
   const currentEmail = useSelector(
     (state: RootState) => state.auth.currentEmail,
   );
 
-  useEffect(() => {
-    if (review) {
-      setDate(review.createdAt);
-      setPeriod(review.period);
-      setMetrics(review.metrics);
-      setHighlights(review.highlights);
-      setBlockers(review.blockers);
-      setImprovements(review.improvements);
-      setNotes(review.notes || "");
-      return;
-    }
-    setDate(new Date().toISOString());
-    setPeriod("daily");
-    setMetrics({
-      productivity: 75,
-      quality: 75,
-      communication: 75,
-      learning: 75,
-    });
-    setHighlights([]);
-    setBlockers([]);
-    setImprovements([]);
-    setNotes("");
-  }, [review, open]);
+  const isEditing = !!review;
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { isValid },
+  } = useForm<ReviewFormData>({
+    defaultValues: review
+      ? {
+          createdAt: review.createdAt,
+          period: review.period,
+          metrics: review.metrics,
+          highlights: review.highlights,
+          blockers: review.blockers,
+          improvements: review.improvements,
+          notes: review.notes || "",
+        }
+      : {
+          createdAt: new Date().toISOString(),
+          period: "daily",
+          metrics: {
+            productivity: 75,
+            quality: 75,
+            communication: 75,
+            learning: 75,
+          },
+          highlights: [],
+          blockers: [],
+          improvements: [],
+          notes: "",
+        },
+    mode: "onChange",
+  });
+
+  const [newHighlight, setNewHighlight] = useState("");
+  const [newBlocker, setNewBlocker] = useState("");
+  const [newImprovement, setNewImprovement] = useState("");
+
+  const highlights = watch("highlights") ?? [];
+  const blockers = watch("blockers") ?? [];
+  const improvements = watch("improvements") ?? [];
 
   const handleAddItem = (
     type: "highlight" | "blocker" | "improvement",
     value: string,
-    setValue: (v: string) => void,
+    setValueLocal: (v: string) => void,
   ) => {
     if (!value.trim()) return;
-    switch (type) {
-      case "highlight":
-        setHighlights([...highlights, value.trim()]);
-        break;
-      case "blocker":
-        setBlockers([...blockers, value.trim()]);
-        break;
-      case "improvement":
-        setImprovements([...improvements, value.trim()]);
-        break;
-    }
-    setValue("");
+    const field =
+      type === "highlight"
+        ? "highlights"
+        : type === "blocker"
+          ? "blockers"
+          : "improvements";
+    const current = watch(field) ?? [];
+    setValue(field, [...current, value.trim()]);
+    setValueLocal("");
   };
 
   const handleRemoveItem = (
     type: "highlight" | "blocker" | "improvement",
     index: number,
   ) => {
-    switch (type) {
-      case "highlight":
-        setHighlights(highlights.filter((_, i) => i !== index));
-        break;
-      case "blocker":
-        setBlockers(blockers.filter((_, i) => i !== index));
-        break;
-      case "improvement":
-        setImprovements(improvements.filter((_, i) => i !== index));
-        break;
-    }
+    const field =
+      type === "highlight"
+        ? "highlights"
+        : type === "blocker"
+          ? "blockers"
+          : "improvements";
+    const current = watch(field) ?? [];
+    setValue(
+      field,
+      current.filter((_, i) => i !== index),
+    );
   };
 
-  const handleSave = () => {
+  const onSubmit = (data: ReviewFormData) => {
     if (!currentEmail) return;
     onSave({
-      createdAt: date,
+      ...data,
       userEmail: currentEmail,
-      period,
-      metrics,
-      highlights,
-      blockers,
-      improvements,
-      notes: notes || undefined,
+      notes: data.notes || undefined,
     });
     onOpenChange(false);
   };
@@ -213,72 +191,97 @@ export function ReviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        {/* Fixed header */}
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
-            {review ? "Edit Review" : "Add Performance Review"}
+            {isEditing ? "Edit Review" : "Add Performance Review"}
           </DialogTitle>
           <DialogDescription>
-            {review
+            {isEditing
               ? "Update your performance details and reflect on your progress."
               : "Record your performance, track progress, and note key improvements."}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Scrollable content */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          {/* Date and Period */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Date</Label>
-              <Input
-                data-cy="review-date-input"
-                className="h-11.25"
-                type="date"
-                value={date.split("T")[0]}
-                onChange={(e) =>
-                  setDate(new Date(e.target.value).toISOString())
-                }
+              <Controller
+                control={control}
+                name="createdAt"
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    data-cy="review-date-input"
+                    className="h-11.25"
+                    type="date"
+                    value={field.value.split("T")[0]}
+                    onChange={(e) =>
+                      field.onChange(new Date(e.target.value).toISOString())
+                    }
+                  />
+                )}
               />
             </div>
             <div className="space-y-2">
               <Label>Period</Label>
-              <NavTabs
-                data-cy="review-period-tabs"
-                value={period}
-                onValueChange={setPeriod}
-                tabs={periodTabs}
-                fullWidthOnMobile
+              <Controller
+                control={control}
+                name="period"
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <NavTabs
+                    data-cy="review-period-tabs"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    tabs={periodTabs}
+                    fullWidthOnMobile
+                  />
+                )}
               />
             </div>
           </div>
 
-          {/* Metrics */}
           <div className="space-y-4">
             <Label>Performance Metrics</Label>
-            {(Object.keys(metrics) as Array<keyof ReviewMetrics>).map((key) => {
-              const Icon = metricIcons[key];
-              return (
-                <div key={key} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-sm">
-                      <Icon className="h-4 w-4 text-muted-foreground" />
-                      {metricLabels[key]}
+            {(Object.keys(metricLabels) as Array<keyof ReviewMetrics>).map(
+              (key) => {
+                const Icon = metricIcons[key];
+                return (
+                  <div key={key} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-sm">
+                        <Icon className="h-4 w-4 text-muted-foreground" />
+                        {metricLabels[key]}
+                      </div>
+                      <Controller
+                        control={control}
+                        name={`metrics.${key}`}
+                        render={({ field }) => (
+                          <span className="text-sm font-medium">
+                            {field.value}%
+                          </span>
+                        )}
+                      />
                     </div>
-                    <span className="text-sm font-medium">{metrics[key]}%</span>
+                    <Controller
+                      control={control}
+                      name={`metrics.${key}`}
+                      render={({ field }) => (
+                        <Slider
+                          value={[field.value]}
+                          onValueChange={([value]) => field.onChange(value)}
+                          max={100}
+                          step={5}
+                          className="w-full"
+                        />
+                      )}
+                    />
                   </div>
-                  <Slider
-                    value={[metrics[key]]}
-                    onValueChange={([value]) =>
-                      setMetrics({ ...metrics, [key]: value })
-                    }
-                    max={100}
-                    step={5}
-                    className="w-full"
-                  />
-                </div>
-              );
-            })}
+                );
+              },
+            )}
           </div>
 
           <ItemInput
@@ -320,25 +323,37 @@ export function ReviewDialog({
 
           <div className="space-y-2">
             <Label>Additional Notes</Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Any additional notes..."
-              rows={3}
+            <Controller
+              control={control}
+              name="notes"
+              render={({ field }) => (
+                <Textarea
+                  {...field}
+                  placeholder="Any additional notes..."
+                  rows={3}
+                />
+              )}
             />
           </div>
         </div>
 
-        {/* Fixed footer */}
         <DialogFooter className="px-6 py-4 shrink-0 border-t">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave} data-cy="review-save-button">
-            {review ? "Save Changes" : "Add Review"}
+          <Button
+            onClick={handleSubmit(onSubmit)}
+            disabled={!isValid}
+            data-cy="review-save-button"
+          >
+            {isEditing ? "Save Changes" : "Add Review"}
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
     </Dialog>
   );
+}
+
+export function ReviewDialog(props: ReviewDialogProps) {
+  return <ReviewDialogInner key={props.review?.id ?? "new"} {...props} />;
 }

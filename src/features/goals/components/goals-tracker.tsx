@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useAppContext } from "@/contexts/app-context";
 import { useHabitGoals } from "@/hooks/useGoals";
-import { Goal } from "@/features/goals/types";
+import { Goal, TabValue } from "@/features/goals/types";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
-type TabValue = "active" | "completed" | "all";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
