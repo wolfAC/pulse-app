@@ -22,6 +22,20 @@ export interface User {
   updatedAt: string;
 }
 
+export interface Event {
+  id: string;
+  userEmail: string;
+  title: string;
+  description: string;
+  category: string;
+  startDate: string;
+  endDate?: string;
+  tags: string[];
+  impactLevel: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type { Budget, Category, HabitGoal, SavingsGoal, Transaction, Wallet };
 
 export interface Review {

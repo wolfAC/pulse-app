@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import { useSelector } from "react-redux";
 import { getInitials } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
+import Link from "next/link";
 
 const notifications = [
   {
@@ -75,9 +76,11 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 px-4 lg:px-6">
       {isMobile ? (
-        <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Zap className="size-4" />
-        </div>
+        <Link href="/">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Zap className="size-4" />
+          </div>
+        </Link>
       ) : (
         <SidebarTrigger className="-ml-1" />
       )}

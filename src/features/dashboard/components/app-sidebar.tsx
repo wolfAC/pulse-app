@@ -59,18 +59,20 @@ export function AppSidebar({ currentEmail }: AppSidebarProps) {
         <SidebarHeader className="border-b border-sidebar-border pb-4">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="gap-3">
-                <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Zap className="size-4" />
-                </div>
+              <SidebarMenuButton size="lg" className="gap-3" asChild>
+                <Link href="/">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Zap className="size-4" />
+                  </div>
 
-                {/* Hide when collapsed */}
-                <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
-                  <span className="font-semibold">Pulse</span>
-                  <span className="text-xs text-muted-foreground">
-                    Dashboard
-                  </span>
-                </div>
+                  {/* Hide when collapsed */}
+                  <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
+                    <span className="font-semibold">Pulse</span>
+                    <span className="text-xs text-muted-foreground">
+                      Dashboard
+                    </span>
+                  </div>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

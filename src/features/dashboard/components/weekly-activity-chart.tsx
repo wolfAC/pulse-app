@@ -25,13 +25,7 @@ import { WeeklyActivityChartProps } from "../types";
 export function WeeklyActivityChart({
   currentEmail,
 }: WeeklyActivityChartProps) {
-  const { workouts: allWorkouts } = useHealth({ userEmail: currentEmail });
-  const workouts = useMemo(
-    () => allWorkouts.filter((w) => w.userEmail === currentEmail),
-    [allWorkouts, currentEmail],
-  );
-
-  // Build last-7-days chart data from workouts
+  const { workouts } = useHealth({ userEmail: currentEmail });
   const sorted = [...workouts].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );

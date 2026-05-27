@@ -1,6 +1,7 @@
 import Dexie, { Table } from "dexie";
 import {
   User,
+  Event,
   Transaction,
   Wallet,
   Budget,
@@ -25,6 +26,7 @@ import {
  */
 export interface PulseDatabase extends Dexie {
   users: Table<User, string>;
+  events: Table<Event, string>;
   transactions: Table<Transaction, string>;
   wallets: Table<Wallet, string>;
   budgets: Table<Budget, string>;
@@ -48,6 +50,7 @@ export interface PulseDatabase extends Dexie {
 
 export const dbSchema = {
   users: "id, email",
+  events: "id, userEmail, category, startDate",
   transactions:
     "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, createdAt, updatedAt",
   wallets: "id, name, currency, balance, createdAt, updatedAt",

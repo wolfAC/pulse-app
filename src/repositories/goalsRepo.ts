@@ -1,5 +1,5 @@
+import { HabitGoal, SavingsGoal } from "@/db/entities";
 import { typedDb } from "../db/dexie";
-import { HabitGoal, SavingsGoal } from "../lib/types/db";
 
 /**
  * Goals Repository
@@ -25,7 +25,7 @@ export const goalsRepo = {
       id,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+    } as HabitGoal);
     return id;
   },
 
@@ -84,7 +84,7 @@ export const goalsRepo = {
       id,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    });
+    } as SavingsGoal);
     return id;
   },
 

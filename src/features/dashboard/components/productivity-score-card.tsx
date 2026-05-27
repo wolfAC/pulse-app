@@ -4,18 +4,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { TrendingUp, Zap } from "lucide-react";
-import { useMemo } from "react";
 import { ProductivityScoreCardProps } from "../types";
 
 export function ProductivityScoreCard({
   currentEmail,
 }: ProductivityScoreCardProps) {
-  const { reviews: allReviews } = usePerformance({ userEmail: currentEmail });
+  const { reviews } = usePerformance({ userEmail: currentEmail });
 
-  const reviews = useMemo(
-    () => allReviews.filter((r) => r.userEmail === currentEmail),
-    [allReviews, currentEmail],
-  );
   const latest = reviews[0];
   const previous = reviews[1];
   const score = latest?.overallScore ?? 0;

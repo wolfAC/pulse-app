@@ -27,19 +27,9 @@ import {
 import { useMemo, useState } from "react";
 
 export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
-  const { medicines: allMedicines, medicineLogs: allLogs } = useHealth({
+  const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
-
-  const medicines = useMemo(
-    () => allMedicines.filter((m) => m.userEmail === userEmail),
-    [allMedicines, userEmail],
-  );
-
-  const logs = useMemo(
-    () => allLogs.filter((l) => l.userEmail === userEmail),
-    [allLogs, userEmail],
-  );
 
   // dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -60,15 +50,15 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
   };
 
   const dateLogMap = useMemo(
-    () => getDateLogMap(logs, selectedDate),
-    [logs, selectedDate],
+    () => getDateLogMap(medicineLogs, selectedDate),
+    [medicineLogs, selectedDate],
   );
 
   const takenCount = medicines.filter((m) => dateLogMap.get(m.id)).length;
 
   const streakData = useMemo(
-    () => getStreakData(medicines.length, logs),
-    [medicines.length, logs],
+    () => getStreakData(medicines.length, medicineLogs),
+    [medicines.length, medicineLogs],
   );
 
   const handleToggle = async (medicine: Medicine) => {

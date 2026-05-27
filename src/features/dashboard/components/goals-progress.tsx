@@ -5,7 +5,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useHabitGoals } from "@/features/goals/hooks/useGoals";
 import { CheckCircle2, Target } from "lucide-react";
-import { useMemo } from "react";
 import { GoalsProgressProps } from "../types";
 
 const statusColors = {
@@ -21,12 +20,8 @@ const statusLabels = {
 };
 
 export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
-  const { goals: allGoals } = useHabitGoals({ userEmail: currentEmail });
+  const { goals } = useHabitGoals({ userEmail: currentEmail });
 
-  const goals = useMemo(
-    () => allGoals.filter((g) => g.userEmail === currentEmail),
-    [allGoals, currentEmail],
-  );
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">

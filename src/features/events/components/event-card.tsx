@@ -1,0 +1,104 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Calendar, Pencil, Trash2 } from "lucide-react";
+import React from "react";
+import { EVENT_CATEGORIES } from "../constants";
+import { formatEventRange } from "../lib/event-utils";
+import { Event } from "../types";
+
+interface EventCardProps {
+  event: Event;
+  onEdit: (event: Event) => void;
+  onDelete: (id: string) => void;
+}
+
+export const EventCard = React.memo(function EventCard({
+  event,
+  onEdit,
+  onDelete,
+}: EventCardProps) {
+  const category = EVENT_CATEGORIES.find((c) => c.value === event.category);
+
+  return (
+    <Card className="group relative overflow-hidden transition-all hover:ring-2 hover:ring-primary/20">
+      <CardContent className="p-4 flex gap-3">
+        {/* ── Date column ── */}
+        <div className="flex flex-col items-center pt-0.5 w-10 shrink-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            {new Date(event.startDate).toLocaleDateString("en-US", {
+              month: "short",
+            })}
+          </p>
+          <p className="text-2xl font-bold leading-none tabular-nums">
+            {new Date(event.startDate).toLocaleDateString("en-US", {
+              day: "numeric",
+            })}
+          </p>
+          <div className="mt-2 flex-1 w-px bg-border group-hover:bg-primary/30 transition-colors" />
+        </div>
+
+        {/* ── Main content ── */}
+        <div className="flex-1 min-w-0 flex flex-col gap-2">
+          {/* Row 1: title + actions */}
+          <div className="flex items-start justify-between gap-2">
+            <h4 className="font-semibold text-sm leading-snug">
+              {event.title}
+            </h4>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-foreground"
+                onClick={() => onEdit(event)}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 text-muted-foreground hover:text-destructive"
+                onClick={() => onDelete(event.id)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Row 2: category + date range */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
+              {category?.label || event.category}
+            </Badge>
+            <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+              <Calendar className="size-3 shrink-0" />
+              {formatEventRange(event.startDate, event.endDate)}
+            </span>
+          </div>
+
+          {/* Row 3: description */}
+          {event.description && (
+            <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+              {event.description}
+            </p>
+          )}
+
+          {/* Row 4: tags + impact */}
+          <div className="flex items-center gap-1.5 flex-wrap mt-auto pt-0.5">
+            {event.tags.map((tag) => (
+              <span
+                key={tag}
+                className="px-1.5 py-0.5 rounded-full bg-secondary text-[10px] text-muted-foreground border border-border"
+              >
+                #{tag}
+              </span>
+            ))}
+            <span className="ml-auto text-[10px] font-medium text-primary bg-primary/5 border border-primary/10 px-1.5 py-0.5 rounded">
+              Impact: {event.impactLevel}
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+});

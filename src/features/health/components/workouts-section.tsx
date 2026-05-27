@@ -33,12 +33,11 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
       allWorkouts.filter((w) => {
         const date = new Date(w.createdAt);
         return (
-          w.userEmail === userEmail &&
           date.getFullYear().toString() === selectedYear &&
           date.getMonth().toString() === selectedMonth
         );
       }),
-    [allWorkouts, userEmail, selectedYear, selectedMonth],
+    [allWorkouts, selectedYear, selectedMonth],
   );
 
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);

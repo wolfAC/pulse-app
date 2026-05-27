@@ -19,11 +19,7 @@ export function GoalsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile, currentEmail, isLoading } = useAppContext();
-  const { goals: allGoals } = useHabitGoals({ userEmail: currentEmail });
-  const goals = useMemo(
-    () => allGoals.filter((g) => g.userEmail === currentEmail),
-    [allGoals, currentEmail],
-  );
+  const { goals } = useHabitGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 

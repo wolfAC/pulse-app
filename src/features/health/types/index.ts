@@ -31,7 +31,7 @@ export interface WorkoutCardProps {
 
 export interface HealthOverviewProps {
   viewMode?: string;
-  userEmail: string | null;
+  userEmail?: string;
 }
 
 export interface AddEntryDialogProps {

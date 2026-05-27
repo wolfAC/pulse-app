@@ -8,6 +8,7 @@ import {
   Target,
   Settings,
   HelpCircle,
+  Calendar,
   type LucideIcon,
 } from "lucide-react";
 
@@ -27,6 +28,7 @@ export const primaryNavItems: NavItem[] = [
   },
   { label: "Health", icon: Heart, href: "/health" },
   { label: "Finance", href: "/finance", icon: PiggyBank },
+  { label: "Events", icon: Calendar, href: "/events" },
 ];
 
 export const secondaryNavItems: NavItem[] = [

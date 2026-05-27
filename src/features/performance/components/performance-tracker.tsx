@@ -21,12 +21,8 @@ export function PerformanceTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile, currentEmail, isLoading } = useAppContext();
-  const { reviews: allReviews } = usePerformance({ userEmail: currentEmail });
+  const { reviews } = usePerformance({ userEmail: currentEmail });
 
-  const reviews = useMemo(
-    () => allReviews.filter((r) => r.userEmail === currentEmail),
-    [allReviews, currentEmail],
-  );
   const [filter, setFilter] = useState<FilterType>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 

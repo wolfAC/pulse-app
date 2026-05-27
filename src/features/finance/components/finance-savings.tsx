@@ -117,7 +117,7 @@ export function SavingsSection({
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
   const currentCurrency = useSelector((state: RootState) => state.app.currency);
-  const { goals: allGoals } = useSavingsGoals({
+  const { goals } = useSavingsGoals({
     userEmail: currentEmail,
   });
   const isMobile = useIsMobile();
@@ -127,25 +127,17 @@ export function SavingsSection({
   );
   const [contributionAmount, setContributionAmount] = useState(0);
 
-  const savingsGoals = useMemo(
-    () => allGoals.filter((g) => g.userEmail === currentEmail),
-    [allGoals, currentEmail],
-  );
-
   const stats = useMemo(() => {
-    const totalTarget = savingsGoals.reduce((s, g) => s + g.targetAmount, 0);
-    const totalSaved = savingsGoals.reduce((s, g) => s + g.currentAmount, 0);
-    const completed = savingsGoals.filter(
+    const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
+    const totalSaved = goals.reduce((s, g) => s + g.currentAmount, 0);
+    const completed = goals.filter(
       (g) => g.currentAmount >= g.targetAmount,
     ).length;
-    return { totalTarget, totalSaved, completed, total: savingsGoals.length };
-  }, [savingsGoals]);
+    return { totalTarget, totalSaved, completed, total: goals.length };
+  }, [goals]);
 
   // ── Weekly bars ────────────────────────────────────────────────────────────
-  const weeklyBars = useMemo(
-    () => computeGoalWeeklyBars(savingsGoals),
-    [savingsGoals],
-  );
+  const weeklyBars = useMemo(() => computeGoalWeeklyBars(goals), [goals]);
 
   const overallPct =
     stats.totalTarget > 0
@@ -154,7 +146,7 @@ export function SavingsSection({
 
   const handleContribution = async (goalId: string) => {
     if (contributionAmount <= 0) return;
-    const goal = savingsGoals.find((g) => g.id === goalId);
+    const goal = goals.find((g) => g.id === goalId);
     if (goal) {
       await goalsRepo.updateSavingsGoal(goal.id, {
         currentAmount: goal.currentAmount + contributionAmount,
@@ -342,7 +334,7 @@ export function SavingsSection({
       )}
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
-      {savingsGoals.length === 0 ? (
+      {goals.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <p className="text-muted-foreground mb-4">
@@ -367,7 +359,7 @@ export function SavingsSection({
             isGrid ? "grid md:grid-cols-2 lg:grid-cols-3" : "flex flex-col",
           )}
         >
-          {savingsGoals.map((goal) => {
+          {goals.map((goal) => {
             const pct =
               goal.targetAmount > 0
                 ? (goal.currentAmount / goal.targetAmount) * 100

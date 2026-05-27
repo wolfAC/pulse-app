@@ -130,20 +130,16 @@ export function BudgetsOverview({
   const dispatch = useDispatch();
   const router = useRouter();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const { budgets: allBudgets } = useBudgets({ userEmail: currentEmail });
-  const { transactions: allTransactions } = useTransactions({
+  const { budgets } = useBudgets({ userEmail: currentEmail });
+  const { transactions } = useTransactions({
     userEmail: currentEmail,
   });
 
   const currentMonth = new Date().toISOString().slice(0, 7);
 
-  const budgets = useMemo(
-    () => allBudgets.filter((b: Budget) => b.month === currentMonth),
-    [allBudgets, currentMonth],
-  );
   const spentByCategory = useMemo(() => {
     const map: Record<string, number> = {};
-    allTransactions
+    transactions
       .filter((tx: Transaction) => {
         const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
         return tx.type === "expense" && txMonth === currentMonth;
@@ -152,7 +148,7 @@ export function BudgetsOverview({
         map[tx.category] = (map[tx.category] ?? 0) + tx.amount;
       });
     return map;
-  }, [allTransactions, currentMonth]);
+  }, [transactions, currentMonth]);
 
   const enriched = useMemo(
     () =>

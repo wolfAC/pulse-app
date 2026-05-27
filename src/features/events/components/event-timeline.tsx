@@ -1,0 +1,64 @@
+import { Event } from "../types";
+import { EventCard } from "./event-card";
+
+interface TimelineGroupProps {
+  date: string;
+  events: Event[];
+  onEdit: (event: Event) => void;
+  onDelete: (id: string) => void;
+}
+
+function TimelineGroup({ date, events, onEdit, onDelete }: TimelineGroupProps) {
+  return (
+    <div className="relative pl-8 pb-8 last:pb-0">
+      {/* Vertical Line */}
+      <div className="absolute left-2.75 top-2 bottom-2 w-px bg-border" />
+
+      <div className="flex items-center gap-3 mb-4">
+        <div className="absolute left-0 z-10 size-6 rounded-full bg-background border-2 border-primary shadow-sm flex items-center justify-center">
+          <div className="size-2 rounded-full bg-primary" />
+        </div>
+        <h3 className="text-sm font-semibold text-foreground/80">
+          {date}
+        </h3>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {events.map(event => (
+          <EventCard key={event.id} event={event} onEdit={onEdit} onDelete={onDelete} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export const EventTimeline = ({
+  events,
+  onEdit,
+  onDelete,
+}: {
+  events: Event[];
+  onEdit: (event: Event) => void;
+  onDelete: (id: string) => void;
+}) => {
+  if (events.length === 0) return null;
+
+  // This should actually be pre-grouped by a helper in the page component
+  // but we'll implement it here for robustness
+  const grouped = Object.entries(
+    events.reduce((acc: Record<string, Event[]>, event) => {
+      const d = event.startDate.split('T')[0];
+      if (!acc[d]) acc[d] = [];
+      acc[d].push(event);
+      return acc;
+    }, {})
+  ).sort((a, b) => b[0].localeCompare(a[0]));
+
+  return (
+    <div className="space-y-6">
+      {grouped.map(([date, events]) => (
+        <TimelineGroup key={date} date={date} events={events} onEdit={onEdit} onDelete={onDelete} />
+      ))}
+    </div>
+  );
+};

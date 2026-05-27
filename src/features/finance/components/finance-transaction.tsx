@@ -116,7 +116,7 @@ export function TransactionsSection({
   onImportTransaction,
 }: TransactionsSectionProps) {
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const { transactions: allTransactions } = useTransactions({
+  const { transactions } = useTransactions({
     userEmail: currentEmail,
   });
   const isMobile = useIsMobile();
@@ -124,11 +124,6 @@ export function TransactionsSection({
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-
-  const userTx = useMemo(
-    () => allTransactions.filter((tx) => tx.userEmail === currentEmail),
-    [allTransactions, currentEmail],
-  );
 
   // ── Month filter state ─────────────────────────────────────────────────────
   const [selectedYear, setSelectedYear] = useState(() =>
@@ -144,13 +139,13 @@ export function TransactionsSection({
   // ── Filtering ──────────────────────────────────────────────────────────────
   const allCategories = useMemo(() => {
     const cats = new Set<string>();
-    userTx.forEach((tx) => cats.add(tx.category));
+    transactions.forEach((tx) => cats.add(tx.category));
     return Array.from(cats).sort();
-  }, [userTx]);
+  }, [transactions]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return userTx.filter((tx) => {
+    return transactions.filter((tx) => {
       const matchMonth =
         getLocalMonthKey(new Date(tx.createdAt)) === selectedMonthKey;
       const matchSearch =
@@ -162,7 +157,7 @@ export function TransactionsSection({
         categoryFilter === "all" || tx.category === categoryFilter;
       return matchMonth && matchSearch && matchType && matchCat;
     });
-  }, [userTx, search, typeFilter, categoryFilter, selectedMonthKey]);
+  }, [transactions, search, typeFilter, categoryFilter, selectedMonthKey]);
 
   const totals = useMemo(() => {
     const income = filtered

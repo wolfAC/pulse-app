@@ -1,13 +1,13 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  buildWeeklyData,
-  getLatestByType,
-  getHealthOverviewMetrics,
-} from "@/features/health/utils";
 import { METRICS } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/useHealth";
+import {
+  buildWeeklyData,
+  getHealthOverviewMetrics,
+  getLatestByType,
+} from "@/features/health/utils";
 import { TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -18,25 +18,17 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { MetricCard } from "./metric-card";
 import { HealthOverviewProps } from "../types";
-import { HealthEntry } from "@/db/types";
+import { MetricCard } from "./metric-card";
 
 export function HealthOverview({
   viewMode = "grid",
   userEmail,
 }: HealthOverviewProps) {
-  const { entries: allEntries } = useHealth({
-    userEmail: userEmail ?? undefined,
+  const { entries } = useHealth({
+    userEmail: userEmail,
   });
 
-  const entries = useMemo(
-    () =>
-      allEntries.filter(
-        (e) => e.userEmail === userEmail,
-      ) as unknown as HealthEntry[],
-    [allEntries, userEmail],
-  );
   const [selectedMetric, setSelectedMetric] = useState<
     (typeof METRICS)[number]
   >(METRICS[0]);
