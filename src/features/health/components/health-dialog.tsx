@@ -33,7 +33,7 @@ import type {
   HealthFormData,
   HealthTab,
 } from "@/features/health/types";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import { useState } from "react";

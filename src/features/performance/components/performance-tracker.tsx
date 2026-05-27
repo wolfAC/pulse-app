@@ -6,7 +6,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useAppContext } from "@/contexts/app-context";
-import { usePerformance } from "@/hooks/usePerformance";
+import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { Review, ReviewPeriod } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";

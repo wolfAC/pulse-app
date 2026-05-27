@@ -18,7 +18,7 @@ import {
   fmtDate,
 } from "@/features/finance/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useSavingsGoals } from "@/hooks/useGoals";
+import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import { cn } from "@/lib/utils";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { RootState } from "@/store/index";
@@ -27,6 +27,7 @@ import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { SavingsSectionProps } from "../types";
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 
@@ -104,13 +105,6 @@ function SummaryStrip({
       </CardContent>
     </Card>
   );
-}
-
-// ─── Props ────────────────────────────────────────────────────────────────────
-
-interface SavingsSectionProps {
-  viewMode: string;
-  currentEmail: string;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────

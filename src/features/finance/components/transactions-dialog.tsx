@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/app-context";
 import {
-  categories,
   TransactionDialogProps,
   TransactionFormData,
   TransactionType,
@@ -31,6 +30,7 @@ import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
+import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -162,7 +162,11 @@ function TransactionDialogInner({
               name="category"
               rules={{ required: true }}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange} disabled={isEditing}>
+                <Select
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isEditing}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
@@ -225,7 +229,12 @@ function TransactionDialogInner({
           {/* Date */}
           <div className="space-y-2">
             <Label htmlFor="date">Date</Label>
-            <Input id="date" type="date" {...register("date")} disabled={isEditing} />
+            <Input
+              id="date"
+              type="date"
+              {...register("date")}
+              disabled={isEditing}
+            />
           </div>
         </div>
 
@@ -247,5 +256,7 @@ function TransactionDialogInner({
 // ---------------------------------------------------------------------------
 
 export function TransactionDialog(props: TransactionDialogProps) {
-  return <TransactionDialogInner key={props.transaction?.id ?? "new"} {...props} />;
+  return (
+    <TransactionDialogInner key={props.transaction?.id ?? "new"} {...props} />
+  );
 }

@@ -21,9 +21,13 @@ import {
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
-import { StatementImportStep, Transaction } from "@/features/finance/types";
+import {
+  ContentProps,
+  StatementImportStep,
+  Transaction,
+} from "@/features/finance/types";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useStatementParser } from "@/hooks/use-statement-parser";
+import { useStatementParser } from "@/features/finance/hooks/use-statement-parser";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { RootState } from "@/store/index";
@@ -48,51 +52,7 @@ import {
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useSelector } from "react-redux";
-
-// ─── Provider metadata ────────────────────────────────────────────────────────
-
-export const PROVIDERS = [
-  {
-    id: "gpay",
-    label: "Google Pay",
-    description: "Monthly UPI statement PDF from Google Pay app",
-    icon: "G",
-    source: "gpay-pdf" as Transaction["source"],
-  },
-  {
-    id: "canara",
-    label: "Canara Bank",
-    description: "Account statement PDF from Canara Bank net banking",
-    icon: "C",
-    source: "manual" as Transaction["source"],
-  },
-] as const;
-
-// ─── Shared inner content ─────────────────────────────────────────────────────
-
-interface ContentProps {
-  derivedStatementImportStep: StatementImportStep;
-  step: StatementImportStep;
-  parser: ReturnType<typeof useStatementParser>;
-  selectedProvider: (typeof PROVIDERS)[number] | undefined;
-  providerId: string;
-  fileName: string;
-  parseDurationMs: number;
-  includeSelf: boolean;
-  selfRows: ParsedRow[];
-  regularRows: ParsedRow[];
-  visibleRows: ParsedRow[];
-  income: number;
-  expenses: number;
-  importedCount: number;
-  fileRef: React.RefObject<HTMLInputElement | null>;
-  setIncludeSelf: (v: boolean) => void;
-  handleFile: (f: File) => void;
-  onDrop: (e: React.DragEvent) => void;
-  onBack: () => void;
-  onReset: () => void;
-  onSelectProvider: (id: string) => void; // ← new
-}
+import { PROVIDERS } from "../constants";
 
 function StatementImportStepContent({
   derivedStatementImportStep,

@@ -9,6 +9,16 @@ import {
   Target,
   type LucideIcon,
 } from "lucide-react";
+import { ParserState, Transaction } from "../types";
+
+export const COLORS = [
+  "#6366f1", // indigo
+  "#10b981", // emerald
+  "#f59e0b", // amber
+  "#ef4444", // red
+  "#8b5cf6", // violet
+  "#06b6d4", // cyan
+];
 
 export const ICON_MAP: Record<string, LucideIcon> = {
   Target,
@@ -36,3 +46,74 @@ export const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 export const TREND_COLOR = "#6366f1";
 export const INCOME_COLOR = "#10b981";
 export const EXPENSE_COLOR = "#f43f5e";
+
+export const currencies = [
+  { value: "USD", label: "US Dollar ($)" },
+  { value: "EUR", label: "Euro (€)" },
+  { value: "GBP", label: "British Pound (£)" },
+  { value: "JPY", label: "Japanese Yen (¥)" },
+  { value: "CAD", label: "Canadian Dollar (C$)" },
+  { value: "AUD", label: "Australian Dollar (A$)" },
+  { value: "INR", label: "Indian Rupee (₹)" },
+];
+
+export const categories = {
+  income: ["Salary", "Freelance", "Investments", "Gifts", "Other Income"],
+  expense: [
+    "Food & Dining",
+    "Transportation",
+    "Shopping",
+    "Entertainment",
+    "Bills & Utilities",
+    "Healthcare",
+    "Education",
+    "Travel",
+    "Personal Care",
+    "Other",
+  ],
+};
+
+export const categoryIcons: Record<string, string> = {
+  Salary: "Briefcase",
+  Freelance: "Laptop",
+  Investments: "TrendingUp",
+  Gifts: "Gift",
+  "Other Income": "Plus",
+  "Food & Dining": "UtensilsCrossed",
+  Transportation: "Car",
+  Shopping: "ShoppingBag",
+  Entertainment: "Film",
+  "Bills & Utilities": "Zap",
+  Healthcare: "Heart",
+  Education: "GraduationCap",
+  Travel: "Plane",
+  "Personal Care": "Sparkles",
+  Other: "MoreHorizontal",
+};
+
+export const INIT: ParserState = {
+  status: "idle",
+  progress: 0,
+  rows: [],
+  errorMsg: "",
+  detectedProvider: "",
+};
+
+// ─── Provider metadata ────────────────────────────────────────────────────────
+
+export const PROVIDERS = [
+  {
+    id: "gpay",
+    label: "Google Pay",
+    description: "Monthly UPI statement PDF from Google Pay app",
+    icon: "G",
+    source: "gpay-pdf" as Transaction["source"],
+  },
+  {
+    id: "canara",
+    label: "Canara Bank",
+    description: "Account statement PDF from Canara Bank net banking",
+    icon: "C",
+    source: "manual" as Transaction["source"],
+  },
+] as const;

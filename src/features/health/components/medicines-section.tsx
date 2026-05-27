@@ -13,7 +13,7 @@ import {
   shiftDate,
   toDateStr,
 } from "@/features/health/utils";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import {

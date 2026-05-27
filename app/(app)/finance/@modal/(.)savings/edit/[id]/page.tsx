@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { setLoading } from "@/store/slices/app";
-import { useSavingsGoal } from "@/hooks/useGoals";
+import { useSavingsGoal } from "@/features/goals/hooks/useGoals";
 
 export default function EditSavingsGoalModal() {
   const router = useRouter();

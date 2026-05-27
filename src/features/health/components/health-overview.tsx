@@ -8,7 +8,7 @@ import {
   getHealthOverviewMetrics,
 } from "@/features/health/utils";
 import { METRICS } from "@/features/health/constants";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {

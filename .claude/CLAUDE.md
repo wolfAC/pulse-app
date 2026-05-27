@@ -32,6 +32,12 @@ Priorities:
 - functional components
 - colocate feature logic
 - avoid deep prop drilling
+- use `react-hook-form` for all form management and complex input states
+- implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
+
+## Architecture
+
+- feature folder structure: `src/features/[feature-name]/{components,types,constants,hooks}`
 
 ## Workflow
 

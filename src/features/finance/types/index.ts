@@ -1,5 +1,8 @@
 import { TransactionType } from "@/db/entities";
 import type { Budget, SavingsGoal, Transaction } from "@/db/types";
+import { ParsedRow } from "@/workers/statement-parser.worker";
+import { useStatementParser } from "../hooks/use-statement-parser";
+import { PROVIDERS } from "../constants";
 
 export interface BudgetsOverviewProps {
   isMobile: boolean;
@@ -85,48 +88,68 @@ export interface BudgetsState {
   loading: boolean;
 }
 
-export const currencies = [
-  { value: "USD", label: "US Dollar ($)" },
-  { value: "EUR", label: "Euro (€)" },
-  { value: "GBP", label: "British Pound (£)" },
-  { value: "JPY", label: "Japanese Yen (¥)" },
-  { value: "CAD", label: "Canadian Dollar (C$)" },
-  { value: "AUD", label: "Australian Dollar (A$)" },
-  { value: "INR", label: "Indian Rupee (₹)" },
-];
+export interface SavingsSectionProps {
+  viewMode: string;
+  currentEmail: string;
+}
 
-export const categories = {
-  income: ["Salary", "Freelance", "Investments", "Gifts", "Other Income"],
-  expense: [
-    "Food & Dining",
-    "Transportation",
-    "Shopping",
-    "Entertainment",
-    "Bills & Utilities",
-    "Healthcare",
-    "Education",
-    "Travel",
-    "Personal Care",
-    "Other",
-  ],
-};
+export interface TransactionsSectionProps {
+  viewMode: string;
+  currentEmail: string;
+  onImportTransaction: () => void;
+}
 
-export const categoryIcons: Record<string, string> = {
-  Salary: "Briefcase",
-  Freelance: "Laptop",
-  Investments: "TrendingUp",
-  Gifts: "Gift",
-  "Other Income": "Plus",
-  "Food & Dining": "UtensilsCrossed",
-  Transportation: "Car",
-  Shopping: "ShoppingBag",
-  Entertainment: "Film",
-  "Bills & Utilities": "Zap",
-  Healthcare: "Heart",
-  Education: "GraduationCap",
-  Travel: "Plane",
-  "Personal Care": "Sparkles",
-  Other: "MoreHorizontal",
-};
+export interface ContentProps {
+  derivedStatementImportStep: StatementImportStep;
+  step: StatementImportStep;
+  parser: ReturnType<typeof useStatementParser>;
+  selectedProvider: (typeof PROVIDERS)[number] | undefined;
+  providerId: string;
+  fileName: string;
+  parseDurationMs: number;
+  includeSelf: boolean;
+  selfRows: ParsedRow[];
+  regularRows: ParsedRow[];
+  visibleRows: ParsedRow[];
+  income: number;
+  expenses: number;
+  importedCount: number;
+  fileRef: React.RefObject<HTMLInputElement | null>;
+  setIncludeSelf: (v: boolean) => void;
+  handleFile: (f: File) => void;
+  onDrop: (e: React.DragEvent) => void;
+  onBack: () => void;
+  onReset: () => void;
+  onSelectProvider: (id: string) => void; // ← new
+}
+
+export type ParserStatus = "idle" | "parsing" | "done" | "error";
+
+export interface ParserState {
+  status: ParserStatus;
+  progress: number;
+  rows: ParsedRow[];
+  errorMsg: string;
+  detectedProvider: string;
+}
+
+export interface CategoryPieChartProps {
+  data: { category: string; amount: number }[];
+}
+
+export interface BudgetOptions {
+  userEmail?: string;
+  month?: string;
+  walletId?: string;
+}
+
+export interface TransactionOptions {
+  userEmail?: string;
+  walletId?: string;
+  categoryId?: string;
+  limit?: number;
+  offset?: number;
+  all?: boolean;
+}
 
 export type { Budget, SavingsGoal, Transaction, TransactionType };

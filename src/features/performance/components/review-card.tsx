@@ -20,78 +20,30 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { ReviewCardProps } from "@/features/performance/types";
 import { formatReviewDate } from "@/features/performance/utils";
-import {
-  Review,
-  metricLabels,
-  periodLabels,
-} from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import {
   AlertCircle,
-  Award,
-  BookOpen,
   Calendar,
   ChevronDown,
   ChevronUp,
   Lightbulb,
-  MessageSquare,
   Pencil,
   Trash2,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import { useState } from "react";
 import { RadialScore } from "./radial-score";
-
-interface ReviewCardProps {
-  review: Review;
-  onEdit: (review: Review) => void;
-  onDelete: (id: string) => void;
-}
-
-const metricIcons = {
-  productivity: Zap,
-  quality: Award,
-  communication: MessageSquare,
-  learning: BookOpen,
-};
+import {
+  metricIcons,
+  metricLabels,
+  periodLabels,
+  periodStyles,
+} from "../constants";
 
 export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const periodStyles: Record<
-    string,
-    {
-      period: string;
-      score: string;
-      indicator: string;
-      radialColor: string;
-      progressColor: string;
-    }
-  > = {
-    daily: {
-      period: "bg-primary/20 text-primary border-primary/30",
-      score: "bg-primary/10 text-primary/80 border-primary/20",
-      indicator: "from-primary via-primary/70 to-primary/30",
-      radialColor: "text-primary stroke-primary",
-      progressColor: "[&>div]:bg-primary",
-    },
-    weekly: {
-      period: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-      score: "bg-emerald-500/10 text-emerald-300 border-emerald-400/30",
-      indicator: "from-emerald-500 via-emerald-400 to-emerald-500/50",
-      radialColor: "text-emerald-400 stroke-emerald-400",
-      progressColor: "[&>div]:bg-emerald-500",
-    },
-    monthly: {
-      period: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-      score: "bg-purple-500/10 text-purple-300 border-purple-400/30",
-      indicator: "from-purple-500 via-purple-400 to-purple-500/50",
-      radialColor: "text-purple-400 stroke-purple-400",
-      progressColor: "[&>div]:bg-purple-500",
-    },
-  };
 
   const styles = periodStyles[review.period] ?? {
     period: "bg-secondary text-secondary-foreground border-border",

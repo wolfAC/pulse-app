@@ -4,6 +4,16 @@ export type DialogTab = "details" | "progress";
 
 export type TabValue = "active" | "completed" | "all";
 
+export interface GoalOptions {
+  userEmail?: string;
+}
+
+export interface GoalCardProps {
+  goal: Goal;
+  onEdit: (goal: Goal) => void;
+  onDelete: (id: string) => void;
+}
+
 export interface GoalDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;

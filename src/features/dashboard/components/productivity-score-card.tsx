@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { usePerformance } from "@/hooks/usePerformance";
+import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { TrendingUp, Zap } from "lucide-react";
 import { useMemo } from "react";
 import { ProductivityScoreCardProps } from "../types";

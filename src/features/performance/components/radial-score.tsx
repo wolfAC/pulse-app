@@ -1,13 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-
-interface RadialScoreProps {
-  score: number;
-  size?: "sm" | "md" | "lg";
-  showLabel?: boolean;
-  className?: string;
-  color?: string; // e.g. "text-emerald-400 stroke-emerald-400"
-}
+import { RadialScoreProps } from "../types";
 
 export function RadialScore({
   score,

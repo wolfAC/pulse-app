@@ -1,7 +1,7 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { Droplets, Flame, Footprints, Heart, Moon } from "lucide-react";
 import { useMemo } from "react";
 import { HealthSummaryProps } from "../types";

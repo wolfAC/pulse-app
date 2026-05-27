@@ -18,7 +18,6 @@ import {
   ReviewDialogProps,
   ReviewFormData,
   ReviewMetrics,
-  metricLabels,
 } from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import { RootState } from "@/store";
@@ -26,7 +25,7 @@ import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
-import { metricIcons, periodTabs } from "../constants";
+import { metricIcons, metricLabels, periodTabs } from "../constants";
 
 const ItemInput = ({
   label,

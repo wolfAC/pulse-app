@@ -38,7 +38,19 @@
       "Bash(xargs sed -i 's|@/lib/types/entities|@/db/entities|g')",
       "Bash(xargs sed -i 's|@/lib/constants/app.constants|@/lib/constants/app.constants|g')",
       "Bash(pnpm build *)",
-      "Bash(grep *)"
+      "Bash(grep *)",
+      "Bash(sed -i 's|@/hooks/useBudgets|@/features/finance/hooks/useBudgets|g' src/features/**/*.tsx src/features/**/*.ts)",
+      "Bash(sed -i 's|@/hooks/useTransactions|@/features/finance/hooks/useTransactions|g' src/features/**/*.tsx src/features/**/*.ts)",
+      "Bash(sed -i 's|@/hooks/useWallets|@/features/finance/hooks/useWallets|g' src/features/**/*.tsx src/features/**/*.ts)",
+      "Bash(sed -i 's|@/hooks/use-statement-parser|@/features/finance/hooks/use-statement-parser|g' src/features/**/*.tsx src/features/**/*.ts)",
+      "Bash(sed -i 's|@/hooks/useGoals|@/features/goals/hooks/useGoals|g' src/features/**/*.tsx src/features/**/*.ts)",
+      "Bash(xargs sed -i 's|@/hooks/useBudgets|@/features/finance/hooks/useBudgets|g')",
+      "Bash(xargs sed -i 's|@/hooks/useTransactions|@/features/finance/hooks/useTransactions|g')",
+      "Bash(xargs sed -i 's|@/hooks/useWallets|@/features/finance/hooks/useWallets|g')",
+      "Bash(xargs sed -i 's|@/hooks/use-statement-parser|@/features/finance/hooks/use-statement-parser|g')",
+      "Bash(xargs sed -i 's|@/hooks/useGoals|@/features/goals/hooks/useGoals|g')",
+      "Bash(xargs sed -i 's|@/hooks/useHealth|@/features/health/hooks/useHealth|g')",
+      "Bash(xargs sed -i 's|@/hooks/usePerformance|@/features/performance/hooks/usePerformance|g')"
     ]
   }
 }

@@ -1,0 +1,185 @@
+"use client";
+
+import {
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
+import {
+  CARD_BODY_CLASS,
+  ONBOARDING_MESSAGES,
+} from "@/features/onboarding/constants";
+import { cn } from "@/lib/utils";
+import { Controller, useFormContext } from "react-hook-form";
+import { OnboardingFormData } from "../../types";
+import { User } from "lucide-react";
+
+export function ProfileStep() {
+  const {
+    control,
+    setValue,
+    formState: { errors },
+  } = useFormContext<OnboardingFormData>();
+
+  const handlePinChange = (value: string) => {
+    setValue("pin", value.replace(/\D/g, "").slice(0, 6));
+  };
+
+  return (
+    <div className={CARD_BODY_CLASS}>
+      <CardHeader className="text-center space-y-3 pb-2 pt-6">
+        <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+          <User className="h-8 w-8 text-primary" />
+        </div>
+        <div className="space-y-1">
+          <CardTitle className="text-xl">
+            {ONBOARDING_MESSAGES.profileTitle}
+          </CardTitle>
+          <CardDescription>{ONBOARDING_MESSAGES.profileDesc}</CardDescription>
+        </div>
+      </CardHeader>
+
+      <CardContent className="flex-1 flex flex-col justify-center space-y-4 py-4">
+        <div className="space-y-1.5">
+          <label htmlFor="name" className="text-sm font-medium">
+            Your Name
+          </label>
+          <Controller
+            control={control}
+            name="name"
+            rules={{ required: ONBOARDING_MESSAGES.nameRequired }}
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="name"
+                data-cy="onboarding-name-input"
+                placeholder="Enter your name"
+                className={cn(
+                  "h-11",
+                  errors.name &&
+                    "border-destructive focus-visible:ring-destructive",
+                )}
+              />
+            )}
+          />
+          {errors.name && (
+            <p
+              className="text-xs text-destructive"
+              data-cy="onboarding-name-error"
+            >
+              {errors.name.message}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {ONBOARDING_MESSAGES.profileNameHint}
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="email" className="text-sm font-medium">
+            Email Address
+          </label>
+          <Controller
+            control={control}
+            name="email"
+            rules={{
+              required: ONBOARDING_MESSAGES.emailRequired,
+              pattern: {
+                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                message: ONBOARDING_MESSAGES.emailInvalid,
+              },
+            }}
+            render={({ field }) => (
+              <Input
+                {...field}
+                id="email"
+                type="email"
+                inputMode="email"
+                placeholder="you@example.com"
+                className={cn(
+                  "h-11",
+                  errors.email &&
+                    "border-destructive focus-visible:ring-destructive",
+                )}
+              />
+            )}
+          />
+          {errors.email && (
+            <p
+              className="text-xs text-destructive"
+              data-cy="onboarding-email-error"
+            >
+              {errors.email.message}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            {ONBOARDING_MESSAGES.profileEmailHint}
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">6-Digit PIN</label>
+          <Controller
+            control={control}
+            name="pin"
+            rules={{
+              required: ONBOARDING_MESSAGES.pinRequired,
+              minLength: {
+                value: 6,
+                message: ONBOARDING_MESSAGES.pinRequired,
+              },
+              maxLength: {
+                value: 6,
+                message: ONBOARDING_MESSAGES.pinRequired,
+              },
+              pattern: {
+                value: /^\d+$/,
+                message: ONBOARDING_MESSAGES.pinNumericOnly,
+              },
+            }}
+            render={({ field }) => (
+              <InputOTP
+                maxLength={6}
+                value={field.value}
+                onChange={handlePinChange}
+                data-cy="onboarding-pin-input"
+              >
+                <InputOTPGroup>
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <InputOTPSlot
+                      key={i}
+                      index={i}
+                      className={cn(
+                        "h-11 w-11 text-base font-bold",
+                        errors.pin && "border-destructive",
+                      )}
+                    />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+            )}
+          />
+          {errors.pin ? (
+            <p
+              className="text-xs text-destructive"
+              data-cy="onboarding-pin-error"
+            >
+              {errors.pin.message}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {ONBOARDING_MESSAGES.profilePinHint}
+            </p>
+          )}
+        </div>
+      </CardContent>
+    </div>
+  );
+}

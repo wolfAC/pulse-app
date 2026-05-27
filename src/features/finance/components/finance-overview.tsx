@@ -10,8 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useBudgets } from "@/hooks/useBudgets";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { Budget, Transaction } from "@/db/types";
 import { cn } from "@/lib/utils";
 import { budgetsRepo } from "@/repositories/budgetsRepo";

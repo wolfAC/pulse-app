@@ -11,19 +11,8 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-
-const COLORS = [
-  "#6366f1", // indigo
-  "#10b981", // emerald
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#06b6d4", // cyan
-];
-
-interface CategoryPieChartProps {
-  data: { category: string; amount: number }[];
-}
+import { CategoryPieChartProps } from "../../types";
+import { COLORS } from "../../constants";
 
 export function CategoryPieChart({ data }: CategoryPieChartProps) {
   const chartData = useMemo(() => {

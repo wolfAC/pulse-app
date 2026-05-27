@@ -2,16 +2,23 @@ export const CARD_BODY_CLASS =
   "h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col";
 
 import {
-  Zap,
-  Heart,
-  TrendingUp,
-  BookOpen,
-  Dumbbell,
-  Moon,
-  Wallet,
-  Target,
   BarChart3,
+  BookOpen,
+  Car,
+  Dumbbell,
+  Film,
+  GraduationCap,
+  Heart,
+  HeartPulse,
+  Moon,
   PiggyBank,
+  Plane,
+  ShoppingBag,
+  Target,
+  TrendingUp,
+  UtensilsCrossed,
+  Wallet,
+  Zap,
 } from "lucide-react";
 
 export const GOAL_PRESETS = [
@@ -66,14 +73,46 @@ export const GOAL_PRESETS = [
 ];
 
 export const BUDGET_CATEGORIES = [
-  { id: "food", label: "Food & Dining", icon: "🍔" },
-  { id: "transport", label: "Transportation", icon: "🚗" },
-  { id: "shopping", label: "Shopping", icon: "🛍️" },
-  { id: "entertainment", label: "Entertainment", icon: "🎬" },
-  { id: "bills", label: "Bills & Utilities", icon: "⚡" },
-  { id: "healthcare", label: "Healthcare", icon: "❤️" },
-  { id: "education", label: "Education", icon: "🎓" },
-  { id: "travel", label: "Travel", icon: "✈️" },
+  {
+    id: "food",
+    label: "Food & Dining",
+    icon: UtensilsCrossed,
+  },
+  {
+    id: "transport",
+    label: "Transportation",
+    icon: Car,
+  },
+  {
+    id: "shopping",
+    label: "Shopping",
+    icon: ShoppingBag,
+  },
+  {
+    id: "entertainment",
+    label: "Entertainment",
+    icon: Film,
+  },
+  {
+    id: "bills",
+    label: "Bills & Utilities",
+    icon: Zap,
+  },
+  {
+    id: "healthcare",
+    label: "Healthcare",
+    icon: HeartPulse,
+  },
+  {
+    id: "education",
+    label: "Education",
+    icon: GraduationCap,
+  },
+  {
+    id: "travel",
+    label: "Travel",
+    icon: Plane,
+  },
 ];
 
 export const ONBOARDING_STEPS = [

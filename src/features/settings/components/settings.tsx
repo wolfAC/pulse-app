@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { currencies } from "@/features/finance/types";
 import { userRepo } from "@/repositories/userRepo";
 import { RootState, store } from "@/store/index";
 import { AppState } from "@/store/rootReducer";
@@ -57,6 +56,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getInitials } from "@/lib/utils";
+import { currencies } from "@/features/finance/constants";
 
 function SettingsSection({
   icon: Icon,

@@ -20,14 +20,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/app-context";
-import {
-  BudgetDialogProps,
-  BudgetFormData,
-  categories,
-} from "@/features/finance/types";
-import { useBudgets } from "@/hooks/useBudgets";
+import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { Controller, useForm } from "react-hook-form";
+import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)

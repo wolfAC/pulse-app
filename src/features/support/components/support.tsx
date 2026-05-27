@@ -32,30 +32,44 @@ import {
   Send,
 } from "lucide-react";
 import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { CATEGORIES, PLACEHOLDERS, SUBJECTS } from "../constants";
-import { Category } from "../types";
+import { SupportFormData } from "../types";
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export default function SupportPage() {
   const { currentEmail } = useAppContext();
 
   const users = useSelector((s: RootState) => s.auth.users);
   const userName = currentEmail ? (users[currentEmail]?.name ?? "") : "";
 
-  const [category, setCategory] = useState<Category>("feedback");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [replyTo, setReplyTo] = useState(currentEmail ?? "");
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"
   >("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<SupportFormData>({
+    defaultValues: {
+      category: "feedback",
+      subject: "",
+      message: "",
+      replyTo: currentEmail ?? "",
+    },
+    mode: "onChange",
+  });
+
+  const category = watch("category");
   const selectedMeta = CATEGORIES.find((c) => c.id === category)!;
 
-  const handleSubmit = async () => {
-    if (!message.trim()) return;
+  const onSubmit = async (data: SupportFormData) => {
+    if (!data.message.trim()) return;
     setStatus("sending");
     setErrorMsg("");
     try {
@@ -63,13 +77,13 @@ export default function SupportPage() {
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         {
-          name: userName || replyTo || "Pulse User",
-          email: replyTo || "no-reply@pulse.app",
-          category: SUBJECTS[category],
+          name: userName || data.replyTo || "Pulse User",
+          email: data.replyTo || "no-reply@pulse.app",
+          category: SUBJECTS[data.category],
           subject:
-            subject ||
-            `${SUBJECTS[category]} from ${userName || replyTo || "Pulse User"}`,
-          message,
+            data.subject ||
+            `${SUBJECTS[data.category]} from ${userName || data.replyTo || "Pulse User"}`,
+          message: data.message,
           time: new Date().toLocaleString("en-IN", {
             dateStyle: "medium",
             timeStyle: "short",
@@ -79,7 +93,6 @@ export default function SupportPage() {
       );
       setStatus("success");
     } catch {
-      // Error sending email
       setErrorMsg("Failed to send. Please try again or email us directly.");
       setStatus("error");
     }
@@ -87,9 +100,13 @@ export default function SupportPage() {
 
   const handleReset = () => {
     setStatus("idle");
-    setMessage("");
-    setSubject("");
     setErrorMsg("");
+    reset({
+      category: "feedback",
+      subject: "",
+      message: "",
+      replyTo: currentEmail ?? "",
+    });
   };
 
   return (
@@ -101,7 +118,6 @@ export default function SupportPage() {
 
       <div className="flex-1 overflow-y-auto">
         <div className="space-y-6 max-w-2xl pt-4">
-          {/* ── Success state ─────────────────────────────────────────────── */}
           {status === "success" ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
@@ -112,7 +128,8 @@ export default function SupportPage() {
                   <p className="text-base font-semibold">Message sent!</p>
                   <p className="text-sm text-muted-foreground max-w-xs">
                     Thanks for reaching out. We&apos;ll get back to you
-                    {replyTo ? ` at ${replyTo}` : ""} as soon as possible.
+                    {watch("replyTo") ? ` at ${watch("replyTo")}` : ""} as soon
+                    as possible.
                   </p>
                 </div>
                 <div className="flex gap-3 pt-1">
@@ -125,7 +142,6 @@ export default function SupportPage() {
             </Card>
           ) : (
             <>
-              {/* ── Category ──────────────────────────────────────────────── */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">
@@ -144,7 +160,7 @@ export default function SupportPage() {
                       <button
                         key={cat.id}
                         type="button"
-                        onClick={() => setCategory(cat.id)}
+                        onClick={() => setValue("category", cat.id)}
                         className={cn(
                           "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all",
                           category === cat.id
@@ -180,7 +196,6 @@ export default function SupportPage() {
                 </CardContent>
               </Card>
 
-              {/* ── Message form ──────────────────────────────────────────── */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">
@@ -202,26 +217,29 @@ export default function SupportPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Reply-to */}
                   <div className="space-y-2">
                     <Label htmlFor="replyTo">Your email</Label>
                     <div className="relative">
                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="replyTo"
-                        type="email"
-                        inputMode="email"
-                        placeholder="you@example.com"
-                        value={replyTo}
-                        onChange={(e) => setReplyTo(e.target.value)}
-                        className="h-11 pl-9"
+                      <Controller
+                        control={control}
+                        name="replyTo"
+                        render={({ field }) => (
+                          <Input
+                            {...field}
+                            id="replyTo"
+                            type="email"
+                            inputMode="email"
+                            placeholder="you@example.com"
+                            className="h-11 pl-9"
+                          />
+                        )}
                       />
                     </div>
                   </div>
 
                   <Separator />
 
-                  {/* Subject */}
                   <div className="space-y-2">
                     <Label htmlFor="subject">
                       Subject{" "}
@@ -229,32 +247,48 @@ export default function SupportPage() {
                         (optional)
                       </span>
                     </Label>
-                    <Input
-                      id="subject"
-                      placeholder={`${SUBJECTS[category]} — short summary`}
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="h-11"
+                    <Controller
+                      control={control}
+                      name="subject"
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          id="subject"
+                          placeholder={`${SUBJECTS[category]} — short summary`}
+                          className="h-11"
+                        />
+                      )}
                     />
                   </div>
 
-                  {/* Message */}
                   <div className="space-y-2">
                     <Label htmlFor="message">Message</Label>
-                    <Textarea
-                      id="message"
-                      placeholder={PLACEHOLDERS[category]}
-                      value={message}
-                      onChange={(e) => setMessage(e.target.value)}
-                      rows={6}
-                      className="resize-none text-sm leading-relaxed"
+                    <Controller
+                      control={control}
+                      name="message"
+                      rules={{ required: "Message is required" }}
+                      render={({ field }) => (
+                        <Textarea
+                          {...field}
+                          id="message"
+                          placeholder={PLACEHOLDERS[category]}
+                          rows={6}
+                          className="resize-none text-sm leading-relaxed"
+                        />
+                      )}
                     />
-                    <p className="text-[11px] text-muted-foreground text-right">
-                      {message.length} characters
-                    </p>
+                    <div className="flex justify-between items-center">
+                      {errors.message && (
+                        <p className="text-xs text-destructive">
+                          {errors.message.message}
+                        </p>
+                      )}
+                      <p className="text-[11px] text-muted-foreground">
+                        {watch("message").length} characters
+                      </p>
+                    </div>
                   </div>
 
-                  {/* Error */}
                   {status === "error" && (
                     <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -262,11 +296,10 @@ export default function SupportPage() {
                     </div>
                   )}
 
-                  {/* Submit */}
                   <Button
                     className="w-full h-11"
-                    onClick={handleSubmit}
-                    disabled={!message.trim() || status === "sending"}
+                    onClick={handleSubmit(onSubmit)}
+                    disabled={!watch("message").trim() || status === "sending"}
                   >
                     {status === "sending" ? (
                       <span className="flex items-center gap-2">
@@ -283,7 +316,6 @@ export default function SupportPage() {
                 </CardContent>
               </Card>
 
-              {/* ── Direct contact ────────────────────────────────────────── */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">

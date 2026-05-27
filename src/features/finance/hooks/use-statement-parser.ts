@@ -13,24 +13,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import type { ParsedRow } from "@/workers/statement-parser.worker";
-
-export type ParserStatus = "idle" | "parsing" | "done" | "error";
-
-interface ParserState {
-  status: ParserStatus;
-  progress: number;
-  rows: ParsedRow[];
-  errorMsg: string;
-  detectedProvider: string;
-}
-
-const INIT: ParserState = {
-  status: "idle",
-  progress: 0,
-  rows: [],
-  errorMsg: "",
-  detectedProvider: "",
-};
+import { ParserState } from "../types";
+import { INIT } from "../constants";
 
 export function useStatementParser() {
   const workerRef = useRef<Worker | null>(null);

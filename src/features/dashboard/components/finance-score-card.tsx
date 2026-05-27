@@ -1,13 +1,10 @@
 "use client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo } from "react";
-
-interface FinanceScoreCardProps {
-  currentEmail: string;
-}
+import { FinanceScoreCardProps } from "../types";
 
 export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
   const { transactions: allTransactions } = useTransactions({

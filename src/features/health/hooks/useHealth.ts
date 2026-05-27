@@ -1,35 +1,32 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { healthRepo } from '../repositories/healthRepo';
+import { useLiveQuery } from "dexie-react-hooks";
+import { healthRepo } from "@/repositories/healthRepo";
 import {
   HealthEntry,
-  HealthWorkout,
   HealthMedicine,
-  HealthMedicineLog
-} from '../lib/types/db';
-
-interface HealthOptions {
-  userEmail?: string;
-}
+  HealthMedicineLog,
+  HealthWorkout,
+} from "@/db/types";
+import { HealthOptions } from "../types";
 
 export function useHealth({ userEmail }: HealthOptions = {}) {
   const entries = useLiveQuery(
     async () => await healthRepo.getEntries(userEmail),
-    [userEmail]
+    [userEmail],
   );
 
   const workouts = useLiveQuery(
     async () => await healthRepo.getWorkouts(userEmail),
-    [userEmail]
+    [userEmail],
   );
 
   const medicines = useLiveQuery(
     async () => await healthRepo.getMedicines(userEmail),
-    [userEmail]
+    [userEmail],
   );
 
   const logs = useLiveQuery(
     async () => await healthRepo.getLogs(userEmail),
-    [userEmail]
+    [userEmail],
   );
 
   return {
@@ -37,6 +34,10 @@ export function useHealth({ userEmail }: HealthOptions = {}) {
     workouts: (workouts || []) as HealthWorkout[],
     medicines: (medicines || []) as HealthMedicine[],
     medicineLogs: (logs || []) as HealthMedicineLog[],
-    isLoading: entries === undefined || workouts === undefined || medicines === undefined || logs === undefined,
+    isLoading:
+      entries === undefined ||
+      workouts === undefined ||
+      medicines === undefined ||
+      logs === undefined,
   };
 }

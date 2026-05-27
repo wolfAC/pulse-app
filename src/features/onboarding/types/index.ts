@@ -8,3 +8,7 @@ export interface OnboardingFormData {
   monthlySavingsGoal: string;
   selectedGoals: string[];
 }
+
+export interface OnboardingFlowProps {
+  onComplete: () => void;
+}

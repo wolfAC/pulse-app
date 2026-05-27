@@ -1,6 +1,6 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { walletsRepo } from '../repositories/walletsRepo';
-import { Wallet } from '../lib/types/db';
+import { useLiveQuery } from "dexie-react-hooks";
+import { walletsRepo } from "@/repositories/walletsRepo";
+import { Wallet } from "@/db/entities";
 
 export function useWallets() {
   const wallets = useLiveQuery(async () => {

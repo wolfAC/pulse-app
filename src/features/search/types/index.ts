@@ -8,3 +8,8 @@ export interface SearchResult {
   badge?: string;
   badgeColor?: string;
 }
+
+export interface GlobalSearchProps {
+  open: boolean;
+  onClose: () => void;
+}

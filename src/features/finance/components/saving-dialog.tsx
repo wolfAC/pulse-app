@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useAppContext } from "@/contexts/app-context";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
-import { useSavingsGoals } from "@/hooks/useGoals";
+import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import type { RootState } from "@/store/index";
 import { useSelector } from "react-redux";

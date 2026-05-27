@@ -1,10 +1,10 @@
 "use client";
-import { useRouter, useParams } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
-import { setLoading } from "@/store/slices/app";
 import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
-import { useSavingsGoal } from "@/hooks/useGoals";
+import { useSavingsGoal } from "@/features/goals/hooks/useGoals";
+import { setLoading } from "@/store/slices/app";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 
 export default function EditSavingsGoalPage() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function EditSavingsGoalPage() {
     <SavingsGoalDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace('/finance');
+        if (!open) router.replace("/finance");
       }}
       editingGoalId={id}
     />

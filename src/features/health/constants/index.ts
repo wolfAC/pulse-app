@@ -1,5 +1,6 @@
-import type { Medicine } from "@/features/health/types";
+import type { Medicine, WorkoutType } from "@/features/health/types";
 import {
+  Activity,
   Bike,
   Droplets,
   Dumbbell,
@@ -12,6 +13,60 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
+
+export const workoutConfig: Record<
+  WorkoutType,
+  { icon: typeof Dumbbell; color: string; bgColor: string; label: string }
+> = {
+  running: {
+    icon: Footprints,
+    color: "text-emerald-500",
+    bgColor: "bg-emerald-500/10",
+    label: "Running",
+  },
+  cycling: {
+    icon: Bike,
+    color: "text-sky-500",
+    bgColor: "bg-sky-500/10",
+    label: "Cycling",
+  },
+  swimming: {
+    icon: Waves,
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+    label: "Swimming",
+  },
+  strength: {
+    icon: Dumbbell,
+    color: "text-orange-500",
+    bgColor: "bg-orange-500/10",
+    label: "Strength",
+  },
+  yoga: {
+    icon: PersonStanding,
+    color: "text-violet-500",
+    bgColor: "bg-violet-500/10",
+    label: "Yoga",
+  },
+  hiit: {
+    icon: Zap,
+    color: "text-red-500",
+    bgColor: "bg-red-500/10",
+    label: "HIIT",
+  },
+  walking: {
+    icon: Footprints,
+    color: "text-teal-500",
+    bgColor: "bg-teal-500/10",
+    label: "Walking",
+  },
+  other: {
+    icon: Activity,
+    color: "text-gray-500",
+    bgColor: "bg-gray-500/10",
+    label: "Other",
+  },
+};
 
 export const METRICS = [
   {
@@ -45,7 +100,6 @@ export const METRICS = [
 ] as const;
 
 export const FREQUENCY_LABELS: Record<Medicine["frequency"], string> = {
-
   daily: "Once daily",
   twice_daily: "Twice daily",
   weekly: "Weekly",

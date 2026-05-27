@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import {

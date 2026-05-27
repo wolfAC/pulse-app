@@ -44,6 +44,8 @@ function GoalDialogInner({
   onSave,
 }: GoalDialogProps) {
   const [activeTab, setActiveTab] = useState<DialogTab>("details");
+  const [milestoneInput, setMilestoneInput] = useState("");
+  const [taskInput, setTaskInput] = useState("");
   const isEditing = !!goal;
 
   const {
@@ -101,10 +103,7 @@ function GoalDialogInner({
   })();
 
   const addMilestone = () => {
-    const input = document.getElementById(
-      "milestone-input",
-    ) as HTMLInputElement;
-    const val = input?.value.trim();
+    const val = milestoneInput.trim();
     if (!val) return;
 
     const current = watch("milestones") ?? [];
@@ -112,12 +111,11 @@ function GoalDialogInner({
       ...current,
       { id: crypto.randomUUID(), title: val, completed: false },
     ]);
-    input.value = "";
+    setMilestoneInput("");
   };
 
   const addTask = () => {
-    const input = document.getElementById("task-input") as HTMLInputElement;
-    const val = input?.value.trim();
+    const val = taskInput.trim();
     if (!val) return;
 
     const current = watch("tasks") ?? [];
@@ -125,7 +123,7 @@ function GoalDialogInner({
       ...current,
       { id: crypto.randomUUID(), title: val, completed: false },
     ]);
-    input.value = "";
+    setTaskInput("");
   };
 
   const toggleMilestone = (id: string) => {
@@ -384,6 +382,8 @@ function GoalDialogInner({
                     data-cy="goal-milestone-input"
                     placeholder="Add milestone…"
                     className="h-8 text-sm"
+                    value={milestoneInput}
+                    onChange={(e) => setMilestoneInput(e.target.value)}
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.preventDefault(), addMilestone())
                     }
@@ -436,6 +436,8 @@ function GoalDialogInner({
                     data-cy="goal-task-input"
                     placeholder="Add task…"
                     className="h-8 text-sm"
+                    value={taskInput}
+                    onChange={(e) => setTaskInput(e.target.value)}
                     onKeyDown={(e) =>
                       e.key === "Enter" && (e.preventDefault(), addTask())
                     }
@@ -461,7 +463,7 @@ function GoalDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid}
+            disabled={!isValid || !!milestoneInput.trim() || !!taskInput.trim()}
             data-cy="goal-save-button"
           >
             {isEditing ? "Save Changes" : "Create Goal"}

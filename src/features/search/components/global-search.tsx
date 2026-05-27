@@ -2,63 +2,24 @@
 
 import { Badge } from "@/components/ui/badge";
 import { useAppContext } from "@/contexts/app-context";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import {
+  useHabitGoals,
+  useSavingsGoals,
+} from "@/features/goals/hooks/useGoals";
+import { useHealth } from "@/features/health/hooks/useHealth";
+import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useBudgets } from "@/hooks/useBudgets";
-import { useHabitGoals, useSavingsGoals } from "@/hooks/useGoals";
-import { useHealth } from "@/hooks/useHealth";
-import { usePerformance } from "@/hooks/usePerformance";
-import { useTransactions } from "@/hooks/useTransactions";
 import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
 import { Searcher } from "fast-fuzzy";
-import {
-  ArrowRight,
-  DollarSign,
-  Heart,
-  Search,
-  Star,
-  Target,
-  X,
-} from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
-import { Category, SearchResult } from "../types";
-
-const categoryConfig: Record<
-  Category,
-  { icon: React.ElementType; color: string; bg: string; headerBg: string }
-> = {
-  Finance: {
-    icon: DollarSign,
-    color: "text-emerald-500",
-    bg: "bg-emerald-500/15",
-    headerBg: "bg-emerald-500/8",
-  },
-  Goals: {
-    icon: Target,
-    color: "text-violet-500",
-    bg: "bg-violet-500/15",
-    headerBg: "bg-violet-500/8",
-  },
-  Health: {
-    icon: Heart,
-    color: "text-rose-500",
-    bg: "bg-rose-500/15",
-    headerBg: "bg-rose-500/8",
-  },
-  Performance: {
-    icon: Star,
-    color: "text-amber-500",
-    bg: "bg-amber-500/15",
-    headerBg: "bg-amber-500/8",
-  },
-};
-
-interface GlobalSearchProps {
-  open: boolean;
-  onClose: () => void;
-}
+import { categoryConfig } from "../constants";
+import { Category, GlobalSearchProps, SearchResult } from "../types";
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();

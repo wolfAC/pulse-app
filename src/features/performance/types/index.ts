@@ -1,5 +1,23 @@
 export type ReviewPeriod = "daily" | "weekly" | "monthly";
 
+export interface RadialScoreProps {
+  score: number;
+  size?: "sm" | "md" | "lg";
+  showLabel?: boolean;
+  className?: string;
+  color?: string; // e.g. "text-emerald-400 stroke-emerald-400"
+}
+
+export interface PerformanceOptions {
+  userEmail?: string;
+}
+
+export interface ReviewCardProps {
+  review: Review;
+  onEdit: (review: Review) => void;
+  onDelete: (id: string) => void;
+}
+
 export interface ReviewFormData {
   createdAt: string;
   period: ReviewPeriod;
@@ -36,26 +54,6 @@ export interface Review {
   notes?: string;
   createdAt: string;
 }
-
-export const periodLabels: Record<ReviewPeriod, string> = {
-  daily: "Daily",
-  weekly: "Weekly",
-  monthly: "Monthly",
-};
-
-export const metricLabels: Record<keyof ReviewMetrics, string> = {
-  productivity: "Productivity",
-  quality: "Quality",
-  communication: "Communication",
-  learning: "Learning",
-};
-
-export const metricIcons: Record<keyof ReviewMetrics, string> = {
-  productivity: "Zap",
-  quality: "Award",
-  communication: "MessageSquare",
-  learning: "BookOpen",
-};
 
 export interface PerformanceState {
   reviews: Review[];

@@ -1,4 +1,19 @@
+import { HealthEntry } from "@/db/types";
+import type { LucideIcon } from "lucide-react";
+
 export type HealthTab = "metric" | "workout" | "medicine";
+
+export interface HealthLogsProps {
+  userEmail?: string;
+}
+
+export interface WorkoutsSectionProps {
+  userEmail: string;
+}
+
+export interface HealthOptions {
+  userEmail?: string;
+}
 
 export interface MetricConfig {
   icon: React.ElementType;
@@ -6,6 +21,12 @@ export interface MetricConfig {
   unit: string;
   color?: string;
   bgColor?: string;
+}
+
+export interface WorkoutCardProps {
+  workout: Workout;
+  onEdit?: (workout: Workout) => void;
+  onDelete?: (id: string) => void;
 }
 
 export interface HealthOverviewProps {
@@ -17,6 +38,17 @@ export interface AddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   medicineId?: string;
+}
+
+export interface MetricCardProps {
+  title: string;
+  value: string;
+  target: string;
+  progress: number;
+  trend: number;
+  icon: LucideIcon;
+  color: string;
+  bgColor: string;
 }
 
 export interface HealthFormData {
@@ -52,16 +84,6 @@ export type WorkoutType =
   | "hiit"
   | "walking"
   | "other";
-
-export interface HealthEntry {
-  id: string;
-  userEmail: string;
-  type: HealthMetricType;
-  value: number;
-  unit: string;
-  notes?: string;
-  createdAt: string;
-}
 
 export interface HealthMetric {
   type: HealthMetricType;
@@ -114,7 +136,7 @@ export interface MedicineLog {
   id: string;
   userEmail: string;
   medicineId: string;
-  takenAt: number;
+  takenAt: string;
   notes?: string;
   scheduledDate: string;
 }

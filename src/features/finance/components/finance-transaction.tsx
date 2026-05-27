@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/select";
 import { WK_LABELS } from "@/features/finance/constants";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
@@ -37,7 +37,7 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
-import { TransactionType } from "../types";
+import { TransactionsSectionProps, TransactionType } from "../types";
 
 function SummaryStrip({
   income,
@@ -106,14 +106,6 @@ function SummaryStrip({
       </CardContent>
     </Card>
   );
-}
-
-// ─── Props ────────────────────────────────────────────────────────────────────
-
-interface TransactionsSectionProps {
-  viewMode: string;
-  currentEmail: string;
-  onImportTransaction: () => void;
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────

@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { BarChart3, TrendingUp } from "lucide-react";
 import { useMemo } from "react";
 import {

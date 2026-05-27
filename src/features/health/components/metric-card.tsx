@@ -3,19 +3,8 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
-
-interface MetricCardProps {
-  title: string;
-  value: string;
-  target: string;
-  progress: number;
-  trend: number;
-  icon: LucideIcon;
-  color: string;
-  bgColor: string;
-}
+import { MetricCardProps } from "../types";
 
 export function MetricCard({
   title,

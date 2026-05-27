@@ -19,7 +19,7 @@ import { OverviewChart } from "@/features/finance/components/charts/overview-cha
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useTransactions } from "@/hooks/useTransactions";
+import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";

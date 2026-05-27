@@ -9,84 +9,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { Workout, WorkoutType } from "@/features/health/types";
 import { formatDuration, formatWorkoutDate } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
 import {
-  Activity,
-  Bike,
   Clock,
-  Dumbbell,
   Flame,
-  Footprints,
   MoreHorizontal,
   Pencil,
-  PersonStanding,
   Route,
   Trash2,
-  Waves,
-  Zap,
 } from "lucide-react";
-
-const workoutConfig: Record<
-  WorkoutType,
-  { icon: typeof Dumbbell; color: string; bgColor: string; label: string }
-> = {
-  running: {
-    icon: Footprints,
-    color: "text-emerald-500",
-    bgColor: "bg-emerald-500/10",
-    label: "Running",
-  },
-  cycling: {
-    icon: Bike,
-    color: "text-sky-500",
-    bgColor: "bg-sky-500/10",
-    label: "Cycling",
-  },
-  swimming: {
-    icon: Waves,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
-    label: "Swimming",
-  },
-  strength: {
-    icon: Dumbbell,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-    label: "Strength",
-  },
-  yoga: {
-    icon: PersonStanding,
-    color: "text-violet-500",
-    bgColor: "bg-violet-500/10",
-    label: "Yoga",
-  },
-  hiit: {
-    icon: Zap,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
-    label: "HIIT",
-  },
-  walking: {
-    icon: Footprints,
-    color: "text-teal-500",
-    bgColor: "bg-teal-500/10",
-    label: "Walking",
-  },
-  other: {
-    icon: Activity,
-    color: "text-gray-500",
-    bgColor: "bg-gray-500/10",
-    label: "Other",
-  },
-};
-
-interface WorkoutCardProps {
-  workout: Workout;
-  onEdit?: (workout: Workout) => void;
-  onDelete?: (id: string) => void;
-}
+import { workoutConfig } from "../constants";
+import { WorkoutCardProps } from "../types";
 
 export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
   const config = workoutConfig[workout.type];

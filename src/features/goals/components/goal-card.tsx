@@ -14,36 +14,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { formatSimpleDate } from "@/utils/formatters";
-import type { Goal, Priority } from "@/features/goals/types";
 import { RootState } from "@/store/index";
-import {
-  Calendar,
-  CheckCircle2,
-  Flag,
-  Pencil,
-  Target,
-  Trash2,
-} from "lucide-react";
+import { formatSimpleDate } from "@/utils/formatters";
+import { Calendar, Pencil, Trash2 } from "lucide-react";
 import { useSelector } from "react-redux";
-
-interface GoalCardProps {
-  goal: Goal;
-  onEdit: (goal: Goal) => void;
-  onDelete: (id: string) => void;
-}
-
-const priorityConfig: Record<Priority, { label: string; className: string }> = {
-  low: { label: "Low", className: "bg-muted text-muted-foreground" },
-  medium: { label: "Medium", className: "bg-chart-3/20 text-chart-3" },
-  high: { label: "High", className: "bg-destructive/20 text-destructive" },
-};
-
-const statusIcons = {
-  active: Target,
-  completed: CheckCircle2,
-  paused: Flag,
-};
+import { priorityConfig, statusIcons } from "../constants";
+import { GoalCardProps } from "../types";
 
 export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const isLoading = useSelector((state: RootState) => state.app.loading);

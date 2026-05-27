@@ -9,16 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { healthRepo } from "@/repositories/healthRepo";
 import { Clock, Dumbbell, Flame, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WorkoutCard } from "./workout-card";
 import { formatDuration } from "@/features/health/utils";
-
-interface WorkoutsSectionProps {
-  userEmail: string;
-}
+import { WorkoutsSectionProps } from "../types";
 
 export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
   const { workouts: allWorkouts } = useHealth({ userEmail });

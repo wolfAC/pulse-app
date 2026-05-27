@@ -11,21 +11,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { metricTypes, MONTHS } from "@/features/health/constants";
-import type { HealthEntry } from "@/features/health/types";
 import { formatValue } from "@/features/health/utils";
-import { useHealth } from "@/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
 import { ChevronLeft, ChevronRight, ListFilter } from "lucide-react";
 import { useMemo, useState } from "react";
-
-interface HealthLogsProps {
-  userEmail: string | null;
-}
+import { HealthLogsProps } from "../types";
+import { HealthEntry } from "@/db/types";
 
 export function HealthLogs({ userEmail }: HealthLogsProps) {
   const { entries: allEntries } = useHealth({
-    userEmail: userEmail ?? undefined,
+    userEmail: userEmail,
   });
 
   // Scope to current user
