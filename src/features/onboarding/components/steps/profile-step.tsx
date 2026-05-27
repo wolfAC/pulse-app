@@ -105,7 +105,7 @@ export function ProfileStep() {
             render={({ field }) => (
               <Input
                 {...field}
-                id="email"
+                id="email" data-cy="onboarding-email-input"
                 type="email"
                 inputMode="email"
                 placeholder="you@example.com"

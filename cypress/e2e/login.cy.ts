@@ -1,5 +1,3 @@
-/// <reference types="cypress" />
-
 describe("Login Screen", () => {
   const testUser = {
     email: "test@example.com",

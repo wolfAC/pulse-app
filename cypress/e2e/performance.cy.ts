@@ -1,5 +1,3 @@
-/// <reference types="cypress" />
-
 describe("Performance Review Management", () => {
   const testUser = {
     email: "perf-test@example.com",
@@ -43,13 +41,19 @@ describe("Performance Review Management", () => {
     // For simplicity in E2E, we'll verify the save works.
 
     // Add Highlight
-    cy.get('[data-cy="review-highlight-section"]').find('input').type("Completed API design{enter}");
+    cy.get('[data-cy="review-highlight-section"]')
+      .find("input")
+      .type("Completed API design{enter}");
 
     // Add Blocker
-    cy.get('[data-cy="review-blocker-section"]').find('input').type("Waiting for PR review{enter}");
+    cy.get('[data-cy="review-blocker-section"]')
+      .find("input")
+      .type("Waiting for PR review{enter}");
 
     // Add Improvement
-    cy.get('[data-cy="review-improvement-section"]').find('input').type("Improve unit test coverage{enter}");
+    cy.get('[data-cy="review-improvement-section"]')
+      .find("input")
+      .type("Improve unit test coverage{enter}");
 
     // Add Notes
     cy.get('[data-cy="review-notes-input"]').type("Overall a good week.");

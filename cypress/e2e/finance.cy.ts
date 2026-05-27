@@ -1,5 +1,3 @@
-/// <reference types="cypress" />
-
 describe("Finance Management", () => {
   const testUser = {
     email: "finance-test@example.com",
@@ -51,7 +49,7 @@ describe("Finance Management", () => {
 
     // Delete Budget
     cy.get('[data-cy="budget-delete-button"]').first().click();
-    cy.get('button').contains("Delete").click();
+    cy.get("button").contains("Delete").click();
     cy.get('[data-cy="budget-item"]').should("not.exist");
   });
 
@@ -63,20 +61,29 @@ describe("Finance Management", () => {
 
     // Test INR formatting (Default)
     cy.get('[data-cy="currency-amount-input"]').type("123456.78");
-    cy.get('[data-cy="currency-amount-input"]').should("have.value", "1,23,456.78");
+    cy.get('[data-cy="currency-amount-input"]').should(
+      "have.value",
+      "1,23,456.78",
+    );
 
     // Test USD formatting
     cy.get('[data-cy="currency-selector"]').click();
     cy.contains("US Dollar").click();
-    cy.get('[data-cy="currency-amount-input"]').should("have.value", "123,456.78");
+    cy.get('[data-cy="currency-amount-input"]').should(
+      "have.value",
+      "123,456.78",
+    );
 
     // Test EUR formatting
     cy.get('[data-cy="currency-selector"]').click();
     cy.contains("Euro").click();
-    cy.get('[data-cy="currency-amount-input"]').should("have.value", "123.456,78");
+    cy.get('[data-cy="currency-amount-input"]').should(
+      "have.value",
+      "123.456,78",
+    );
 
     // Cleanup
-    cy.get('button').contains("Cancel").click();
+    cy.get("button").contains("Cancel").click();
   });
 
   it("should manage transactions", () => {

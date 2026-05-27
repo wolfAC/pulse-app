@@ -1,5 +1,3 @@
-/// <reference types="cypress" />
-
 describe("Goals Management", () => {
   const testUser = {
     email: "goals-test@example.com",
@@ -144,7 +142,6 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-task-add-button"]').click();
     cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
   });
-
 
   it("should update progress when a milestone is completed", () => {
     createUser(testUser);

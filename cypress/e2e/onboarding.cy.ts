@@ -1,4 +1,4 @@
-import { sampleUser } from "../../lib/constants/samples";
+import { sampleUser } from "@/lib/constants/samples";
 
 describe("Onboarding Flow", () => {
   const user = sampleUser[0];
@@ -22,7 +22,7 @@ describe("Onboarding Flow", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     // Step 4: Goals
-    user.selectedGoals.forEach(goalId => {
+    user.selectedGoals.forEach((goalId) => {
       cy.get(`[data-cy="onboarding-goal-${goalId}"]`).click();
     });
     cy.get('[data-cy="onboarding-next-button"]').click();
@@ -48,12 +48,18 @@ describe("Onboarding Flow", () => {
     // Invalid email
     cy.get('[data-cy="onboarding-email-input"]').type("invalid-email");
     cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-email-error"]').should("contain", "valid email address");
+    cy.get('[data-cy="onboarding-email-error"]').should(
+      "contain",
+      "valid email address",
+    );
 
     // Invalid PIN (non-numeric)
     cy.get('[data-cy="onboarding-pin-input"]').type("abcdef");
     cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-pin-error"]').should("contain", "only numbers");
+    cy.get('[data-cy="onboarding-pin-error"]').should(
+      "contain",
+      "only numbers",
+    );
   });
 
   it("should allow navigating back and forth through the flow", () => {
