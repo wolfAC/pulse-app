@@ -13,6 +13,21 @@ import {
   Wallet,
 } from "./entities";
 
+export interface Notification {
+  id: string;
+  userEmail: string;
+  title: string;
+  message: string;
+  type: "reminder" | "insight" | "warning" | "achievement" | "system";
+  category: "goals" | "finance" | "health" | "productivity" | "events" | "general";
+  read: boolean;
+  priority: "low" | "medium" | "high";
+  createdAt: string;
+  scheduledFor?: string;
+  sourceId?: string;
+  actionUrl?: string;
+}
+
 export interface User {
   id: string;
   email: string;

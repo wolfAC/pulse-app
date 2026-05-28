@@ -3,14 +3,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { RootState } from "@/store";
@@ -21,30 +14,6 @@ import { useSelector } from "react-redux";
 import { getInitials } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
-
-const notifications = [
-  {
-    id: 1,
-    title: "Goal completed!",
-    description: "You reached your daily step goal",
-    time: "2m ago",
-    unread: true,
-  },
-  {
-    id: 2,
-    title: "New achievement",
-    description: "7-day streak unlocked",
-    time: "1h ago",
-    unread: true,
-  },
-  {
-    id: 3,
-    title: "Weekly report ready",
-    description: "Your progress report is available",
-    time: "3h ago",
-    unread: false,
-  },
-];
 
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
@@ -71,7 +40,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
 
   const initials = getInitials(user?.name);
 
-  const unreadCount = notifications.filter((n) => n.unread).length;
+  const { unreadCount } = useNotifications();
 
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 px-4 lg:px-6">
@@ -101,57 +70,20 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="relative overflow-visible"
-            >
-              <Bell className="size-5" />
-              {unreadCount > 0 && (
-                <Badge className="absolute -top-1.5 -right-1.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
-                  {unreadCount}
-                </Badge>
-              )}
-              <span className="sr-only">Notifications</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-80">
-            <DropdownMenuLabel className="flex items-center justify-between">
-              Notifications
-              <Badge variant="secondary" className="text-xs">
-                {unreadCount} new
-              </Badge>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {notifications.map((notification) => (
-              <DropdownMenuItem
-                key={notification.id}
-                className="flex flex-col items-start gap-1 p-3 cursor-pointer"
-              >
-                <div className="flex items-center gap-2 w-full">
-                  <span className="font-medium text-sm">
-                    {notification.title}
-                  </span>
-                  {notification.unread && (
-                    <span className="size-2 rounded-full bg-primary" />
-                  )}
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  {notification.description}
-                </span>
-                <span className="text-xs text-muted-foreground">
-                  {notification.time}
-                </span>
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem className="justify-center text-primary">
-              View all notifications
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative overflow-visible"
+          onClick={() => router.push("/notifications")}
+        >
+          <Bell className="size-5" />
+          {unreadCount > 0 && (
+            <Badge className="absolute -top-1.5 -right-1.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
+              {unreadCount}
+            </Badge>
+          )}
+          <span className="sr-only">Notifications</span>
+        </Button>
 
         {isMobile && (
           <Button

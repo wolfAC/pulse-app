@@ -1,4 +1,5 @@
 "use client";
+
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
 import { TopNavbar } from "@/features/dashboard/components/top-navbar";
 import { BottomNav } from "@/features/navigation/components/bottom-nav";
@@ -11,6 +12,7 @@ import { RootState } from "@/store/index";
 import { useState } from "react";
 import { AppContext } from "@/contexts/app-context";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
@@ -23,7 +25,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     dispatch(setLoading(false));
+    reminderWorkerManager.init();
   }, [dispatch]);
+
+  useEffect(() => {
+    if (currentEmail) {
+      reminderWorkerManager.checkReminders(currentEmail);
+    }
+  }, [currentEmail]);
 
   return (
     <AppContext.Provider

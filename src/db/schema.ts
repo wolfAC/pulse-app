@@ -18,6 +18,7 @@ import {
   AIInsight,
   ImportDataset,
   AuditLog,
+  Notification,
 } from "./types";
 
 /**
@@ -42,6 +43,7 @@ export interface PulseDatabase extends Dexie {
   aiInsightsCache: Table<AIInsight, string>;
   syncQueue: Table<SyncQueueItem, string>;
   imports: Table<ImportDataset, string>;
+  notifications: Table<Notification, string>;
   reports: Table<unknown, string>; // Define a Report type if needed
   recurringTransactions: Table<unknown, string>;
   auditHistory: Table<AuditLog, string>;
@@ -69,6 +71,7 @@ export const dbSchema = {
   aiInsightsCache: "id, insightType, content, createdAt",
   syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
   imports: "id, source, fileName, parsedData, status, createdAt",
+  notifications: "id, userEmail, read, createdAt, category",
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",

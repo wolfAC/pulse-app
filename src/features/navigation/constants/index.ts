@@ -9,6 +9,7 @@ import {
   Settings,
   HelpCircle,
   Calendar,
+  Bell,
   type LucideIcon,
 } from "lucide-react";
 

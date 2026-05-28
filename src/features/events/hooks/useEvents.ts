@@ -22,34 +22,9 @@ export function useEvents({ userEmail }: { userEmail?: string } = {}) {
 
   }, [email]);
 
-  const addEvent = async (data: Partial<EventType>) => {
-    if (!currentEmail) return;
-
-    if (data.id) {
-      await eventsRepo.updateEvent(data.id, data);
-    } else {
-      await eventsRepo.createEvent({
-        title: data.title || "",
-        description: data.description || "",
-        category: data.category || "personal",
-        startDate: data.startDate || new Date().toISOString().split('T')[0],
-        endDate: data.endDate || undefined,
-        tags: data.tags || [],
-        impactLevel: data.impactLevel || 3,
-        userEmail: currentEmail,
-      });
-    }
-  };
-
-  const deleteEvent = async (id: string) => {
-    await eventsRepo.deleteEvent(id);
-  };
-
   return {
     events: (events || []) as EventType[],
     isLoading: events === undefined,
-    addEvent,
-    deleteEvent,
   };
 }
 

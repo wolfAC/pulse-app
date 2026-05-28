@@ -20,6 +20,19 @@ Priorities:
 - TypeScript
 - cypress
 
+## Features
+
+- **Finance**: Transaction, budget, and savings tracking with spending analytics.
+- **Health**: Health logs, workout tracking, and medicine intake.
+- **Goals**: Personal goal setting and monitoring.
+- **Events**: Event timeline and activity tracking.
+- **Performance**: Progress tracking via radial scores and reviews.
+- **Onboarding**: Multi-step profile and preference setup for new users.
+- **Notifications**: Notification center and system alerts.
+- **Dashboard**: Central hub aggregating data and activity charts.
+- **Search**: Global cross-module search.
+- **Auth/Settings/Support**: Core app infrastructure and user management.
+
 ## Principles
 
 - keep changes focused
@@ -34,10 +47,13 @@ Priorities:
 - avoid deep prop drilling
 - use `react-hook-form` for all form management and complex input states
 - implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
+- use exact TypeScript types and avoid `any`
 
 ## Architecture
 
 - feature folder structure: `src/features/[feature-name]/{components,types,constants,hooks}`
+- repository pattern: all DB access MUST be through `src/repositories/[feature]Repo.ts`
+- hook separation: hooks should be split into query hooks (using `useLiveQuery`) and mutation logic (via repositories). Do NOT include `add/update/delete` functions in query hooks.
 
 ## Workflow
 
@@ -51,7 +67,7 @@ After editing:
 
 1. explain changes
 2. explain risks
-3. suggest tests
+3. update/create E2E tests in `cypress/e2e/` to verify changes
 
 ## Forbidden
 
