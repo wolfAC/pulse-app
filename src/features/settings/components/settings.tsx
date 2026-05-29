@@ -116,8 +116,7 @@ export function SettingsPage() {
   const dispatch = useDispatch();
 
   // ── redux state ──────────────────────────────────────────────────────────
-  const theme = useSelector((state: RootState) => state.app.theme);
-  const currency = useSelector((state: RootState) => state.app.currency);
+  const { theme, currency } = useSelector((state: RootState) => state.app);
   const { currentEmail } = useAppContext();
   const user = useSelector((state: RootState) =>
     currentEmail ? state.auth.users[currentEmail] : null,
