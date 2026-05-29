@@ -8,7 +8,7 @@ import { setLoading } from "@/store/slices/app";
 import type { Goal } from "@/features/goals/types";
 import { useAppContext } from "@/contexts/app-context";
 
-export default function AddGoalModal() {
+export default function AddGoalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();

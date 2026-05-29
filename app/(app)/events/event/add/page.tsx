@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
+
 export default function AddEventPage() {
   const router = useRouter();
   const dispatch = useDispatch();

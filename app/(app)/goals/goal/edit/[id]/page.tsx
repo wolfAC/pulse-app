@@ -8,7 +8,7 @@ import { setLoading } from "@/store/slices/app";
 import type { Goal } from "@/features/goals/types";
 import { useHabitGoal } from "@/features/goals/hooks/useGoals";
 
-export default function EditGoalModal() {
+export default function EditGoalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
