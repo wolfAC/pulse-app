@@ -1,21 +1,18 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useDispatch } from "react-redux";
+import { useEffect } from "react";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
-import { useReview } from "@/features/performance/hooks/usePerformance";
-import type { Review } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import type { Review } from "@/features/performance/types";
 import { useAppContext } from "@/contexts/app-context";
 
-export default function EditReviewModal() {
+export default function AddReviewPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
-  const { id } = useParams<{ id: string }>();
-  const { review, isLoading: isFetching } = useReview(id);
 
   useEffect(() => {
     dispatch(setLoading(false));
@@ -24,7 +21,6 @@ export default function EditReviewModal() {
   const handleSave = async (
     reviewData: Omit<Review, "id" | "overallScore">,
   ) => {
-    if (!review) return;
     const overallScore = Math.round(
       (reviewData.metrics.productivity +
         reviewData.metrics.quality +
@@ -32,15 +28,14 @@ export default function EditReviewModal() {
         reviewData.metrics.learning) /
         4,
     );
-
-    await performanceRepo.updateReview(review.id, {
+    if (!currentEmail) return;
+    await performanceRepo.createReview({
       ...reviewData,
+      userEmail: currentEmail,
       overallScore,
     });
     router.replace("/performance");
   };
-
-  if (!review || isFetching) return null;
 
   return (
     <ReviewDialog
@@ -48,7 +43,7 @@ export default function EditReviewModal() {
       onOpenChange={(open) => {
         if (!open) router.replace("/performance");
       }}
-      review={review}
+      review={null}
       onSave={handleSave}
       currentEmail={currentEmail}
     />
