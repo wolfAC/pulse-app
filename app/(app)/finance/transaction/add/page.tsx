@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { setLoading } from "@/store/slices/app";
 import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
 
-export default function AddTransactionModal() {
+export default function AddTransactionPage() {
   const router = useRouter();
   const dispatch = useDispatch();
 

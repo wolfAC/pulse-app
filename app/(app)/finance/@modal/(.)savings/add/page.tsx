@@ -1,24 +1,6 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
-import { setLoading } from "@/store/slices/app";
-import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
+import AddSavingsGoalPage from "app/(app)/finance/savings/add/page";
 
 export default function AddSavingsModal() {
-  const router = useRouter();
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
-
-  return (
-    <SavingsGoalDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.back();
-      }}
-    />
-  );
+  return <AddSavingsGoalPage />;
 }

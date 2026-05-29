@@ -1,25 +1,6 @@
 "use client";
-
-import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
-import { setLoading } from "@/store/slices/app";
-import { BudgetDialog } from "@/features/finance/components/budget-dialog";
+import AddBudgetPage from "app/(app)/finance/budget/add/page";
 
 export default function AddBudgetModal() {
-  const router = useRouter();
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
-
-  return (
-    <BudgetDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.back();
-      }}
-    />
-  );
+  return <AddBudgetPage />;
 }

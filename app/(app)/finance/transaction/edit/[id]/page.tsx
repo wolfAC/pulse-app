@@ -6,7 +6,7 @@ import { TransactionFormData } from "@/features/finance/types";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { useParams, useRouter } from "next/navigation";
 
-export default function EditTransactionModal() {
+export default function EditTransactionPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const { transaction, isLoading: isFetching } = useTransaction(id);

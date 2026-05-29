@@ -1,42 +1,6 @@
 "use client";
-
-import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
-import { useTransaction } from "@/features/finance/hooks/useTransactions";
-import { TransactionFormData } from "@/features/finance/types";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { useParams, useRouter } from "next/navigation";
+import EditTransactionPage from "app/(app)/finance/transaction/edit/[id]/page";
 
 export default function EditTransactionModal() {
-  const router = useRouter();
-  const { id } = useParams<{ id: string }>();
-  const { transaction, isLoading: isFetching } = useTransaction(id);
-
-  const handleSave = async (data: TransactionFormData) => {
-    if (!transaction) return;
-    const transactionId = transaction.id;
-
-    await transactionsRepo.update(transactionId, {
-      ...transaction,
-      type: data.type,
-      amount: data.amount,
-      category: data.category,
-      note: data.note,
-      counterParty: data.counterParty,
-      transactionDate: new Date(data.date).toISOString(),
-    });
-    router.back();
-  };
-
-  if (!transaction || isFetching) return null;
-
-  return (
-    <TransactionDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.back();
-      }}
-      transaction={transaction}
-      onSave={handleSave}
-    />
-  );
+  return <EditTransactionPage />;
 }
