@@ -31,8 +31,14 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { useAppContext } from "@/contexts/app-context";
+import { DriveConnectionCard } from "@/features/drive/components/drive-connection-card";
+import { currencies } from "@/features/finance/constants";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { PREMIUM_FEATURES } from "@/lib/premium";
+import { getInitials } from "@/lib/utils";
 import { userRepo } from "@/repositories/userRepo";
-import { RootState, store } from "@/store/index";
+import { RootState, store } from "@/store";
 import { AppState } from "@/store/rootReducer";
 import {
   setCurrency,
@@ -55,8 +61,6 @@ import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { getInitials } from "@/lib/utils";
-import { currencies } from "@/features/finance/constants";
 
 function SettingsSection({
   icon: Icon,
@@ -114,9 +118,7 @@ export function SettingsPage() {
   // ── redux state ──────────────────────────────────────────────────────────
   const theme = useSelector((state: RootState) => state.app.theme);
   const currency = useSelector((state: RootState) => state.app.currency);
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { currentEmail } = useAppContext();
   const user = useSelector((state: RootState) =>
     currentEmail ? state.auth.users[currentEmail] : null,
   );
@@ -481,46 +483,39 @@ export function SettingsPage() {
             title="Data Management"
             description="Export or import your financial data"
           >
-            {importSuccess && (
-              <Alert className="border-success/50 bg-success/10">
-                <AlertDescription className="text-success">
-                  Data imported successfully!
-                </AlertDescription>
-              </Alert>
-            )}
-            {importError && (
-              <Alert variant="destructive">
-                <AlertDescription>{importError}</AlertDescription>
-              </Alert>
-            )}
+            <div className="space-y-6">
+              <FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC}>
+                <DriveConnectionCard />
+              </FeatureGate>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                variant="outline"
-                onClick={handleExport}
-                className="flex-1 gap-2"
-              >
-                <Download className="h-4 w-4" /> Export Data
-              </Button>
-              <Button
-                variant="outline"
-                className="flex-1 gap-2"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="h-4 w-4" /> Import Data
-              </Button>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                className="hidden"
-                onChange={handleImport}
-              />
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  variant="outline"
+                  onClick={handleExport}
+                  className="flex-1 gap-2"
+                >
+                  <Download className="h-4 w-4" /> Export Data
+                </Button>
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload className="h-4 w-4" /> Import Data
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".json"
+                  className="hidden"
+                  onChange={handleImport}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Export creates a JSON backup of all your data. Import will merge
+                with existing data.
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Export creates a JSON backup of all your data. Import will merge
-              with existing data.
-            </p>
           </SettingsSection>
 
           {/* ── Danger Zone ──────────────────────────────────────────────────── */}

@@ -1,4 +1,6 @@
 allowBuilds:
+  '@firebase/util': true
   cypress: false
+  protobufjs: true
   sharp: false
   unrs-resolver: true

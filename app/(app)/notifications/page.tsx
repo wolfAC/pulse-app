@@ -1,6 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { useAppContext } from "@/contexts/app-context";
 import { NotificationEmptyState } from "@/features/notifications/components/notification-empty-state";
 import { NotificationFilters } from "@/features/notifications/components/notification-filter";
 import { NotificationList } from "@/features/notifications/components/notification-list";
@@ -10,15 +12,13 @@ import {
   NotificationPriority,
 } from "@/features/notifications/types";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
-import { RootState } from "@/store";
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
 
 export default function NotificationsPage() {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const { notifications, unreadCount, isLoading } = useNotifications();
+  const { currentEmail } = useAppContext();
+  const { notifications, unreadCount, isLoading } = useNotifications({
+    userEmail: currentEmail,
+  });
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
@@ -80,7 +80,24 @@ export default function NotificationsPage() {
   ]);
 
   return (
-    <div className="container max-w-6xl mx-auto p-6 space-y-8">
+    <div className="flex flex-col h-full overflow-hidden relative">
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <PageHeader
+            title="Notifications"
+            description="Manage your alerts and system reminders."
+          />
+          <Button
+            variant="ghost"
+            className="text-xs"
+            onClick={markAllAsRead}
+            disabled={unreadCount === 0}
+          >
+            Mark all as read
+          </Button>
+        </div>
+      </div>
+
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
@@ -95,14 +112,6 @@ export default function NotificationsPage() {
             Manage your alerts and system reminders.
           </p>
         </div>
-        <Button
-          variant="ghost"
-          className="text-xs"
-          onClick={markAllAsRead}
-          disabled={unreadCount === 0}
-        >
-          Mark all as read
-        </Button>
       </header>
 
       <NotificationFilters

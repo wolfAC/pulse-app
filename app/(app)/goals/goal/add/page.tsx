@@ -1,19 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Goal } from "@/features/goals/types";
-import type { RootState } from "@/store/index";
+import { useAppContext } from "@/contexts/app-context";
 
 export default function AddGoalModal() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { currentEmail } = useAppContext();
 
   useEffect(() => {
     dispatch(setLoading(false));

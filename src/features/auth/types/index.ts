@@ -1,3 +1,21 @@
+export interface UserModel {
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
+  premium: boolean;
+  premiumPlan?: string;
+  premiumExpiresAt?: string;
+}
+
+export interface AuthState {
+  user: UserModel | null;
+  currentEmail: string | null;
+  users: Record<string, UserProfile>;
+  loading: boolean;
+  isAuthenticated: boolean;
+}
+
 export interface UserProfile {
   email: string;
   name: string;
@@ -5,11 +23,4 @@ export interface UserProfile {
   createdAt: number;
   selectedGoals: string[];
   avatar?: string;
-}
-
-export interface AuthState {
-  currentEmail: string | null;
-  isAuthenticated: boolean;
-  users: Record<string, UserProfile>;
-  loading: boolean;
 }

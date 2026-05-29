@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/providers/auth";
+import { AppContextProvider } from "@/providers/app-context-provider";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -46,7 +47,9 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AppContextProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </AppContextProvider>
         </StoreProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}
       </body>

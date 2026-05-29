@@ -20,6 +20,7 @@ import {
   AuditLog,
   Notification,
 } from "./types";
+import { PricingCache } from "@/features/premium/types";
 
 /**
  * Dexie Database Tables Definition
@@ -44,6 +45,7 @@ export interface PulseDatabase extends Dexie {
   syncQueue: Table<SyncQueueItem, string>;
   imports: Table<ImportDataset, string>;
   notifications: Table<Notification, string>;
+  pricingCache: Table<PricingCache, string>;
   reports: Table<unknown, string>; // Define a Report type if needed
   recurringTransactions: Table<unknown, string>;
   auditHistory: Table<AuditLog, string>;

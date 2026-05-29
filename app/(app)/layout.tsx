@@ -10,17 +10,15 @@ import { useDispatch, useSelector } from "react-redux";
 import { setLoading } from "@/store/slices/app";
 import { RootState } from "@/store/index";
 import { useState } from "react";
-import { AppContext } from "@/contexts/app-context";
+import { useAppContext } from "@/contexts/app-context";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
+import { AuthProvider } from "@/providers/AuthProvider";
+import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
-  const isMobile = useIsMobile();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const isLoading = useSelector((state: RootState) => state.app.loading);
+  const { isMobile, currentEmail, isLoading } = useAppContext();
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -35,13 +33,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [currentEmail]);
 
   return (
-    <AppContext.Provider
-      value={{
-        isMobile: isMobile ?? false,
-        currentEmail: currentEmail ?? "",
-        isLoading: isLoading ?? false,
-      }}
-    >
+    <AuthProvider>
       <>
         <div
           className="h-screen transition-[filter] duration-200"
@@ -52,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <SidebarProvider className="h-full">
             <AppSidebar currentEmail={currentEmail} />
             <SidebarInset className="flex flex-col h-full overflow-hidden">
-              <TopNavbar onSearchOpen={() => setSearchOpen(true)} />
+              <TopNavbar onSearchOpen={() => setSearchOpen(true)} currentEmail={currentEmail} />
               <main className="flex-1 overflow-hidden pb-20 md:pb-0">
                 <div className="h-full container mx-auto p-4 lg:p-6">
                   {children}
@@ -65,6 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       </>
-    </AppContext.Provider>
+      <PremiumPopupManager />
+    </AuthProvider>
   );
 }

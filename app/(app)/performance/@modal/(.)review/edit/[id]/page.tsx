@@ -8,11 +8,13 @@ import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/features/performance/types";
 import { useReview } from "@/features/performance/hooks/usePerformance";
+import { useAppContext } from "@/contexts/app-context";
 
 export default function EditReviewModal() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { id } = useParams<{ id: string }>();
+  const { currentEmail } = useAppContext();
   const { review, isLoading: isFetching } = useReview(id);
 
   useEffect(() => {
@@ -47,6 +49,7 @@ export default function EditReviewModal() {
       }}
       review={review}
       onSave={handleSave}
+      currentEmail={currentEmail}
     />
   );
 }

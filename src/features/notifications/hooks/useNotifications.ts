@@ -1,14 +1,9 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
 import { Notification as EventType } from "../types";
 
 export function useNotifications({ userEmail }: { userEmail?: string } = {}) {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-  const email = userEmail || currentEmail;
+  const email = userEmail;
 
   const notifications = useLiveQuery(async () => {
     if (!email) return [];

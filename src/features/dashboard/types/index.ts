@@ -24,6 +24,7 @@ export interface WeeklyActivityChartProps {
 
 export interface TopNavbarProps {
   onSearchOpen: () => void;
+  currentEmail: string;
 }
 
 export interface FinanceScoreCardProps {

@@ -33,6 +33,7 @@ export interface ReviewDialogProps {
   onOpenChange: (open: boolean) => void;
   review?: Review | null;
   onSave: (review: Omit<Review, "id" | "overallScore">) => void;
+  currentEmail: string;
 }
 
 export interface ReviewMetrics {

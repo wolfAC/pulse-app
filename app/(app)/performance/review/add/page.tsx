@@ -8,10 +8,12 @@ import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
+import { useAppContext } from "@/contexts/app-context";
 
 export default function EditReviewModal() {
   const router = useRouter();
   const dispatch = useDispatch();
+  const { currentEmail } = useAppContext();
   const { id } = useParams<{ id: string }>();
   const { review, isLoading: isFetching } = useReview(id);
 
@@ -48,6 +50,7 @@ export default function EditReviewModal() {
       }}
       review={review}
       onSave={handleSave}
+      currentEmail={currentEmail}
     />
   );
 }

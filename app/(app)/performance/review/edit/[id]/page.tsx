@@ -1,20 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { useEffect } from "react";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/features/performance/types";
-import type { RootState } from "@/store/index";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
+import { useAppContext } from "@/contexts/app-context";
 
 export default function AddReviewModal() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { currentEmail } = useAppContext();
 
   useEffect(() => {
     dispatch(setLoading(false));
@@ -47,6 +45,7 @@ export default function AddReviewModal() {
       }}
       review={null}
       onSave={handleSave}
+      currentEmail={currentEmail}
     />
   );
 }

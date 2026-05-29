@@ -17,6 +17,8 @@ import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { PREMIUM_FEATURES } from "@/lib/premium";
 import { RootState } from "@/store/index";
 import { getLocalMonthKey } from "@/utils/date";
 import { computeWeeklyBars, formatFinanceDate } from "@/utils/finance";
@@ -470,10 +472,12 @@ export function TransactionsSection({
             <div>
               <CardTitle>Transaction History</CardTitle>
             </div>
-            <Button size="sm" variant="outline" onClick={onImportTransaction}>
-              <Download className="mr-1 h-3.5 w-3.5" />
-              Import
-            </Button>
+              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
+                <Button size="sm" variant="outline" onClick={onImportTransaction}>
+                  <Download className="mr-1 h-3.5 w-3.5" />
+                  Import
+                </Button>
+              </FeatureGate>
           </div>
         </CardHeader>
         <CardContent>

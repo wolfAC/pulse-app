@@ -1,12 +1,9 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { Event as EventType } from "../types";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { eventsRepo } from "@/repositories/eventsRepo";
 
 export function useEvents({ userEmail }: { userEmail?: string } = {}) {
-  const currentEmail = useSelector((state: RootState) => state.auth.currentEmail);
-  const email = userEmail || currentEmail;
+  const email = userEmail;
 
   const events = useLiveQuery(async () => {
     if (!email) return [];

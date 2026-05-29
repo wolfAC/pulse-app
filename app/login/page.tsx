@@ -1,7 +1,11 @@
 "use client";
 
-import { Login } from "@/features/auth/components/login";
+import { AuthForm } from "@/features/auth/components/auth-form";
 
 export default function LoginPage() {
-  return <Login />;
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
+      <AuthForm />
+    </div>
+  );
 }

@@ -4,18 +4,17 @@ import { RootState } from "@/store/index";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useSelector } from "react-redux";
+import { useAppContext } from "@/contexts/app-context";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
+  const { currentEmail } = useAppContext();
   const isAuthenticated = useSelector(
     (state: RootState) => state.auth.isAuthenticated,
   );
   const appLocked = useSelector((state: RootState) => state.app.appLocked);
   const onboardingCompleted = useSelector((state: RootState) =>
-    currentEmail ? !!state.auth.users[currentEmail] : false,
+    currentEmail ? !!state.auth.users?.[currentEmail] : false,
   );
 
   useEffect(() => {

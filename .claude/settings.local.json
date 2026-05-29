@@ -50,7 +50,8 @@
       "Bash(xargs sed -i 's|@/hooks/use-statement-parser|@/features/finance/hooks/use-statement-parser|g')",
       "Bash(xargs sed -i 's|@/hooks/useGoals|@/features/goals/hooks/useGoals|g')",
       "Bash(xargs sed -i 's|@/hooks/useHealth|@/features/health/hooks/useHealth|g')",
-      "Bash(xargs sed -i 's|@/hooks/usePerformance|@/features/performance/hooks/usePerformance|g')"
+      "Bash(xargs sed -i 's|@/hooks/usePerformance|@/features/performance/hooks/usePerformance|g')",
+      "Bash(npm list *)"
     ]
   }
 }

@@ -3,18 +3,16 @@
 import { EventFormDialog } from "@/features/events/components/event-form-dialog";
 import type { Event } from "@/features/events/types";
 import { eventsRepo } from "@/repositories/eventsRepo";
-import type { RootState } from "@/store/index";
 import { setLoading } from "@/store/slices/app";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
+import { useAppContext } from "@/contexts/app-context";
 export default function AddEventPage() {
   const router = useRouter();
   const dispatch = useDispatch();
+  const { currentEmail } = useAppContext();
   const [open, setOpen] = useState(true);
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
 
   useEffect(() => {
     dispatch(setLoading(false));

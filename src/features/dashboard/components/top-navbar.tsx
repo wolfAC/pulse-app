@@ -15,7 +15,7 @@ import { getInitials } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
 
-export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
+export function TopNavbar({ onSearchOpen, currentEmail }: TopNavbarProps) {
   const router = useRouter();
   const isMobile = useIsMobile();
 
@@ -29,10 +29,6 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [onSearchOpen]);
-
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
 
   const user = useSelector((state: RootState) =>
     currentEmail ? state.auth.users[currentEmail] : null,

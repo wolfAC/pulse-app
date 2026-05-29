@@ -94,11 +94,8 @@ function ReviewDialogInner({
   onOpenChange,
   review,
   onSave,
+  currentEmail,
 }: ReviewDialogProps) {
-  const currentEmail = useSelector(
-    (state: RootState) => state.auth.currentEmail,
-  );
-
   const isEditing = !!review;
 
   const {

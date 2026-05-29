@@ -336,11 +336,12 @@ function StatementImportStepContent({
 export function StatementImportDialog({
   open,
   onOpenChange,
+  currentEmail,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  currentEmail: string;
 }) {
-  const currentEmail = useSelector((s: RootState) => s.auth.currentEmail);
   const parser = useStatementParser();
   const fileRef = useRef<HTMLInputElement>(null);
   const isMobile = useIsMobile();

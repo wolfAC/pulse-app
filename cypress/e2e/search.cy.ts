@@ -52,7 +52,7 @@ describe("Global Search", () => {
     cy.contains("Learn TypeScript").should("be.visible");
     cy.contains("Goals").should("be.visible");
 
-    cy.get('input[placeholder* la-Search"]').clear();
+    cy.get('input[placeholder*="Search"]').clear();
     cy.get('input[placeholder*="Search"]').type("Books");
     cy.contains("Books Budget").should("be.visible");
     cy.contains("Finance").should("be.visible");

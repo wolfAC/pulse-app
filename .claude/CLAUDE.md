@@ -29,6 +29,7 @@ Priorities:
 - **Performance**: Progress tracking via radial scores and reviews.
 - **Onboarding**: Multi-step profile and preference setup for new users.
 - **Notifications**: Notification center and system alerts.
+- **Premium**: Feature gating, subscription management, and Razorpay integration.
 - **Dashboard**: Central hub aggregating data and activity charts.
 - **Search**: Global cross-module search.
 - **Auth/Settings/Support**: Core app infrastructure and user management.
@@ -47,7 +48,15 @@ Priorities:
 - avoid deep prop drilling
 - use `react-hook-form` for all form management and complex input states
 - implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
+## Code Style
+
+- functional components
+- colocate feature logic
+- avoid deep prop drilling
+- use `react-hook-form` for all form management and complex input states
+- implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
 - use exact TypeScript types and avoid `any`
+- prefer `useAppContext()` over `useSelector` for accessing core app state like `currentEmail` in layouts and main screens
 
 ## Architecture
 

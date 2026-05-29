@@ -9,6 +9,8 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { PREMIUM_FEATURES } from "@/lib/premium";
 import BudgetAnalytics from "./finance-analytics";
 import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
@@ -113,13 +115,16 @@ export function FinanceTracker() {
           <SavingsSection viewMode={viewMode} currentEmail={currentEmail} />
         )}
         {activeTab === "analytics" && (
-          <BudgetAnalytics currentEmail={currentEmail} />
+          <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
+            <BudgetAnalytics currentEmail={currentEmail} />
+          </FeatureGate>
         )}
       </div>
 
       <StatementImportDialog
         open={stDialogOpen}
         onOpenChange={setStDialogOpen}
+        currentEmail={currentEmail}
       />
 
       {/* FAB — mobile only */}
