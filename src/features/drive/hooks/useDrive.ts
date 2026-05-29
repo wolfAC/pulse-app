@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useAuth } from "@/providers/AuthProvider";
+import { useEffect, useState } from "react";
 import { driveService } from "../services/drive.service";
 import { DriveToken } from "../types";
-
 export function useDrive() {
-  const { isAuthenticated, user } = useAuth();
   const [driveToken, setDriveToken] = useState<DriveToken | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
 
@@ -41,7 +38,9 @@ export function useDrive() {
     if (!driveToken.refreshToken) throw new Error("No refresh token available");
 
     try {
-      const newToken = await driveService.refreshAccessToken(driveToken.refreshToken);
+      const newToken = await driveService.refreshAccessToken(
+        driveToken.refreshToken,
+      );
       localStorage.setItem("drive_token", JSON.stringify(newToken));
       setDriveToken(newToken);
       return newToken.accessToken;

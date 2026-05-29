@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 export function AuthForm() {
-  const { signInWithGoogle, setManualSession, user, isAuthenticated } = useAuth();
+  const { signInWithGoogle, setManualSession, user, isAuthenticated } =
+    useAuth();
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const router = useRouter();
@@ -30,12 +31,15 @@ export function AuthForm() {
       }
     } catch (error) {
       toast.error("An error occurred during login");
-      console.error(error);
     }
   };
 
   if (isAuthenticated) {
-    return <div className="text-center">You are already signed in as {user?.email}</div>;
+    return (
+      <div className="text-center">
+        You are already signed in as {user?.email}
+      </div>
+    );
   }
 
   return (
@@ -93,7 +97,11 @@ export function AuthForm() {
         className="w-full gap-2"
         onClick={signInWithGoogle}
       >
-        <img src="https://www.google.com/favicon.ico" className="size-4" alt="Google" />
+        <img
+          src="https://www.google.com/favicon.ico"
+          className="size-4"
+          alt="Google"
+        />
         Sign in with Google
       </Button>
     </div>
