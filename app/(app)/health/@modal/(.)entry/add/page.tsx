@@ -1,15 +1,7 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { HealthDialog } from "@/features/health/components/health-dialog";
+
+import AddEntryPage from "app/(app)/health/entry/add/page";
 
 export default function AddEntryModal() {
-  const router = useRouter();
-  return (
-    <HealthDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.back();
-      }}
-    />
-  );
+  return <AddEntryPage />;
 }
