@@ -118,6 +118,7 @@ export function TransactionsSection({
   viewMode,
   currentEmail,
   onImportTransaction,
+  onAddTransaction,
 }: TransactionsSectionProps) {
   const isLoading = useSelector((state: RootState) => state.app.loading);
   const { transactions } = useTransactions({

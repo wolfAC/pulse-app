@@ -9,14 +9,50 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
+import { Check, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export function PremiumModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { pricing } = usePricing();
+  const { pricing, loading } = usePricing();
   const router = useRouter();
 
-  if (!pricing) return null;
+  if (!open) return null;
+
+  if (loading) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl overflow-hidden rounded-3xl border-none bg-background p-0">
+          <div className="flex h-96 items-center justify-center">
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Loading pricing plans...
+            </span>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (!pricing) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl overflow-hidden rounded-3xl border-none bg-background p-0">
+          <div className="p-6 h-full">
+            <EmptyState
+              icon={WifiOff}
+              title="Unable to load plans"
+              description="We're having trouble fetching the latest premium plans. Please check your internet connection and try again."
+              action={{
+                label: "Try Again",
+                onClick: () => window.location.reload(),
+              }}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const isLifetimeOffer = pricing.lifetime.offerEnabled;
   const lifetimeActual = pricing.lifetime.actualPrice;

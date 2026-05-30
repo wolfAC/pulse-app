@@ -3,10 +3,18 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { PremiumModal } from "./premium-modal";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store/index";
+import { togglePremiumModal } from "@/store/slices/app";
 
 export function PremiumPopupManager() {
+  const dispatch = useDispatch();
   const { isAuthenticated } = useAuth();
-  const [isOpen, setIsOpen] = useState(false);
+  const isPremiumModalOpen = useSelector((state: RootState) => state.app.premiumModalOpen);
+
+  console.log(`[PremiumPopupManager] Render: isAuthenticated=${isAuthenticated}, isPremiumModalOpen=${isPremiumModalOpen}`);
+
+  const [autoOpen, setAutoOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -23,18 +31,24 @@ export function PremiumPopupManager() {
       }
     }
 
-    setIsOpen(true);
+    setAutoOpen(true);
   }, [isAuthenticated]);
 
   const handleClose = () => {
     localStorage.setItem("premiumPopupDismissedAt", new Date().toISOString());
-    setIsOpen(false);
+    dispatch(togglePremiumModal(false));
   };
 
   return (
     <PremiumModal
-      open={isOpen}
-      onOpenChange={(open) => (open ? setIsOpen(true) : handleClose())}
+      open={isPremiumModalOpen || autoOpen}
+      onOpenChange={(open) => {
+        if (!open) {
+          handleClose();
+        } else if (!isPremiumModalOpen) {
+          dispatch(togglePremiumModal(true));
+        }
+      }}
     />
   );
 }

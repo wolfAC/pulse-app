@@ -4,12 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 import { RootState } from "@/store/index";
 import { setCurrency } from "@/store/slices/app";
 import { login, registerUser } from "@/store/slices/auth";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useForm, FormProvider } from "react-hook-form";
 import { OnboardingFlowProps, OnboardingFormData } from "../types";
@@ -22,11 +23,13 @@ import { FinishStep } from "./steps/finish-step";
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
   const router = useRouter();
+  const { user, currentEmail } = useAuth();
 
   const users = useSelector((state: RootState) => state.auth.users);
   const registeredEmails = Object.keys(users);
   const firstUser =
     registeredEmails.length > 0 ? users[registeredEmails[0]] : null;
+
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -43,6 +46,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    if (user && currentEmail) {
+      methods.setValue("email", currentEmail);
+    }
+  }, [user, currentEmail, methods]);
 
   const { handleSubmit, watch, trigger } = methods;
 
@@ -81,7 +90,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       case 1:
         return <WelcomeStep />;
       case 2:
-        return <ProfileStep />;
+        return <ProfileStep isEmailDisabled={!!user} />;
       case 3:
         return <FinanceStep />;
       case 4:

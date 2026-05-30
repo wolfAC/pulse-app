@@ -9,6 +9,7 @@ interface AppState {
   currency: string;
   primaryColor: string;
   loading: boolean;
+  premiumModalOpen: boolean;
 }
 
 const initialState: AppState = {
@@ -18,6 +19,7 @@ const initialState: AppState = {
   currency: "INR",
   primaryColor: "oklch(0.65 0.2 250)", // default violet
   loading: false,
+  premiumModalOpen: false,
 };
 
 const appSlice = createSlice({
@@ -49,6 +51,9 @@ const appSlice = createSlice({
     unlockApp(state) {
       state.appLocked = false;
     },
+    togglePremiumModal(state, action: PayloadAction<boolean>) {
+      state.premiumModalOpen = action.payload;
+    },
   },
 });
 
@@ -61,6 +66,7 @@ export const {
   lockApp,
   unlockApp,
   setLoading,
+  togglePremiumModal,
 } = appSlice.actions;
 
 export default appSlice.reducer;

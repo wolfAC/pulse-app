@@ -1,5 +1,5 @@
 import { Budget, SavingsGoal, Transaction } from "@/db/entities";
-import { UserProfile } from "@/features/auth/types";
+import { UserProfile } from "@/features/login/types";
 
 import type { Goal } from "@/features/goals/types";
 import type {

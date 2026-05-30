@@ -21,7 +21,7 @@ import { Controller, useFormContext } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
 import { User } from "lucide-react";
 
-export function ProfileStep() {
+export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) {
   const {
     control,
     setValue,
@@ -109,6 +109,7 @@ export function ProfileStep() {
                 type="email"
                 inputMode="email"
                 placeholder="you@example.com"
+                disabled={isEmailDisabled}
                 className={cn(
                   "h-11",
                   errors.email &&

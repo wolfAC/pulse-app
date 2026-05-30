@@ -1,13 +1,11 @@
 "use client";
 
-import { useAuth } from "@/providers/AuthProvider";
-import { usePremium } from "../hooks/usePremium";
 import { PremiumFeature } from "@/lib/premium";
-
+import { usePremium } from "../hooks/usePremium";
 
 import { Lock } from "lucide-react";
-import { useState } from "react";
-
+import { useDispatch } from "react-redux";
+import { togglePremiumModal } from "@/store/slices/app";
 interface FeatureGateProps {
   feature: PremiumFeature;
   children: React.ReactNode;
@@ -16,26 +14,31 @@ interface FeatureGateProps {
 
 export function FeatureGate({ children, fallback }: FeatureGateProps) {
   const { premiumStatus, isLoading } = usePremium();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  // Modal triggering is handled by parent or via specific premium upgrade flow.
-  // Current implementation only uses isModalOpen as a placeholder.
-  // If this is truly unused and not intended for a near-term feature, remove it.
+  const dispatch = useDispatch();
 
   const hasAccess = premiumStatus.isPremium;
 
-  if (isLoading) return <div className="animate-pulse bg-muted h-full w-full rounded-lg" />;
+  const triggerUpgrade = () => {
+    dispatch(togglePremiumModal(true));
+  };
+
+  if (isLoading)
+    return <div className="animate-pulse bg-muted h-full w-full rounded-lg" />;
 
   if (!hasAccess) {
-    return (
+    return fallback || (
       <div className="relative group">
-        <div className="absolute inset-0 z-10 cursor-pointer" onClick={() => setIsModalOpen(true)} />
+        <div
+          className="absolute inset-0 z-10 cursor-pointer"
+          onClick={triggerUpgrade}
+        />
         <div className="opacity-50 grayscale pointer-events-none">
           {children}
         </div>
         <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
           <div
             className="bg-background/90 backdrop-blur-sm p-3 rounded-xl border shadow-xl flex flex-col items-center gap-2 cursor-pointer pointer-events-auto transition-transform hover:scale-105"
-            onClick={() => setIsModalOpen(true)}
+            onClick={triggerUpgrade}
           >
             <Lock className="size-5 text-primary" />
             <span className="text-xs font-bold">Upgrade to Premium</span>
@@ -53,12 +56,17 @@ export function PremiumBadge({ className }: { className?: string }) {
   if (!premiumStatus.isPremium) return null;
 
   return (
-    <div className={cn("px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm", className)}>
+    <div
+      className={cn(
+        "px-2 py-0.5 rounded-full bg-linear-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm",
+        className,
+      )}
+    >
       Premium
     </div>
   );
 }
 
-function cn(...classes: string[]) {
+function cn(...classes: (string | undefined | null)[]) {
   return classes.filter(Boolean).join(" ");
 }

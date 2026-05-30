@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
 import { firestoreUtils } from "@/lib/firebase/firestore";
-import { AuthState } from "@/features/auth/types";
+import { AuthState } from "@/features/login/types";
 import { useDispatch } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
 
@@ -118,6 +118,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: true,
       loading: false,
     }));
+    dispatch(login({ email }));
   };
 
   return (

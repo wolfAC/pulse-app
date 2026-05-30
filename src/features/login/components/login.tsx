@@ -1,5 +1,10 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Zap, ArrowRight, ChevronDown, UserPlus } from "lucide-react";
+import { useSelector } from "react-redux";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,23 +20,43 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/providers/AuthProvider";
 import { RootState } from "@/store/index";
-import { setLoading } from "@/store/slices/app";
-import { login } from "@/store/slices/auth";
-import { ArrowRight, ChevronDown, UserPlus, Zap } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/auth/constants";
+import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
+
+const GoogleIcon = () => (
+  <svg
+    viewBox="-3 0 262 262"
+    className="size-4"
+    xmlns="http://www.w3.org/2000/svg"
+    preserveAspectRatio="xMidYMid"
+  >
+    <path
+      d="M255.878 133.451c0-10.734-.871-18.567-2.756-26.69H130.55v48.448h71.947c-1.45 12.04-9.283 30.172-26.69 42.356l-.244 1.622 38.755 30.023 2.685.268c24.659-22.774 38.875-56.282 38.875-96.027"
+      fill="#4285F4"
+    />
+    <path
+      d="M130.55 261.1c35.248 0 64.839-11.605 86.453-31.622l-41.196-31.913c-11.024 7.688-25.82 13.055-45.257 13.055-34.523 0-63.824-22.773-74.269-54.25l-1.531.13-40.298 31.187-.527 1.465C35.393 231.798 79.49 261.1 130.55 261.1"
+      fill="#34A853"
+    />
+    <path
+      d="M56.281 156.37c-2.756-8.123-4.351-16.827-4.351-25.82 0-8.994 1.595-17.697 4.206-25.82l-.073-1.73L15.26 71.312l-1.335.635C5.077 89.644 0 109.517 0 130.55s5.077 40.905 13.925 58.602l42.356-32.782"
+      fill="#FBBC05"
+    />
+    <path
+      d="M130.55 50.479c24.514 0 41.05 10.589 50.479 19.438l36.844-35.974C195.245 12.91 165.798 0 130.55 0 79.49 0 35.393 29.301 13.925 71.947l42.211 32.783c10.59-31.477 39.891-54.251 74.414-54.251"
+      fill="#EB4335"
+    />
+  </svg>
+);
 
 export function Login() {
   const router = useRouter();
-  const dispatch = useDispatch();
-
+  const { signInWithGoogle, setManualSession, isAuthenticated, users } =
+    useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const users = useSelector((state: RootState) => state.auth.users);
-  const registeredEmails = Object.keys(users);
 
+  const registeredEmails = Object.keys(users || {});
   const [email, setEmail] = useState(registeredEmails[0] ?? "");
   const [pin, setPin] = useState("");
   const [errors, setErrors] = useState<{
@@ -40,24 +65,24 @@ export function Login() {
   }>({});
 
   const handlePinChange = (value: string) => {
-    const numericValue = value.replace(/\D/g, "").slice(0, 6);
+    const numericValue = value.replace(/\\D/g, "").slice(0, 6);
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
-  const handleLogin = () => {
+  const handleLocalLogin = () => {
     const normalizedEmail = email.trim().toLowerCase();
     const newErrors: { email?: string; pin?: string } = {};
 
     if (!email.trim()) {
       newErrors.email = AUTH_MESSAGES.emailRequired;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
       newErrors.email = AUTH_MESSAGES.emailInvalid;
     }
 
     if (pin.length !== 6) {
       newErrors.pin = AUTH_MESSAGES.pinRequired;
-    } else if (!/^\d+$/.test(pin)) {
+    } else if (!/^\\d+$/.test(pin)) {
       newErrors.pin = AUTH_MESSAGES.pinNumericOnly;
     }
 
@@ -66,28 +91,37 @@ export function Login() {
       return;
     }
 
-    const user = users[normalizedEmail];
+    const targetUser = users[normalizedEmail];
 
-    if (!user) {
+    if (!targetUser) {
       setErrors({ email: AUTH_MESSAGES.accountNotFound });
       return;
     }
 
-    if (pin !== user.pin) {
+    if (pin !== targetUser.pin) {
       setErrors({ pin: AUTH_MESSAGES.incorrectPin });
       setPin("");
       return;
     }
 
-    dispatch(setLoading(true));
-    dispatch(login({ email: normalizedEmail }));
+    setManualSession(normalizedEmail);
     router.replace("/");
   };
 
+  useEffect(() => {
+    if (isAuthenticated) {
+      router.replace("/");
+    }
+  }, [isAuthenticated, router]);
+
+  if (isAuthenticated) {
+    return <div className="text-center">Redirecting to dashboard...</div>;
+  }
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex flex-col items-center gap-8 w-full max-w-md mx-auto">
       {/* App brand */}
-      <div className="flex items-center gap-2.5 mb-8">
+      <div className="flex items-center gap-2.5">
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Zap className="size-5" />
         </div>
@@ -97,7 +131,7 @@ export function Login() {
         </div>
       </div>
 
-      <Card className="w-full max-w-md">
+      <Card className="w-full">
         <CardHeader className="space-y-2 pb-2 text-center">
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription className="text-base">
@@ -112,7 +146,6 @@ export function Login() {
             {registeredEmails.length > 1 ? (
               <div className="relative">
                 <select
-                  data-cy="login-email-select"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
@@ -131,7 +164,6 @@ export function Login() {
               </div>
             ) : (
               <Input
-                data-cy="login-email-input"
                 type="email"
                 inputMode="email"
                 placeholder="you@example.com"
@@ -165,7 +197,6 @@ export function Login() {
             <div className="w-full">
               <InputOTP
                 id="pin"
-                data-cy="login-pin-input"
                 maxLength={6}
                 value={pin}
                 onChange={handlePinChange}
@@ -188,9 +219,7 @@ export function Login() {
               </InputOTP>
             </div>
             {errors.pin && (
-              <p className="text-sm text-destructive" data-cy="login-pin-error">
-                {errors.pin}
-              </p>
+              <p className="text-sm text-destructive">{errors.pin}</p>
             )}
             <p className="text-xs text-muted-foreground">
               {AUTH_LABELS.pinHint}
@@ -200,9 +229,8 @@ export function Login() {
           <Button
             size="lg"
             className="h-14 w-full text-base"
-            onClick={handleLogin}
+            onClick={handleLocalLogin}
             disabled={pin.length < 6 || isLoading}
-            data-cy="login-submit-button"
           >
             {isLoading ? (
               <span className="flex items-center gap-2">
@@ -212,6 +240,27 @@ export function Login() {
             ) : (
               AUTH_MESSAGES.unlockDashboard
             )}
+          </Button>
+
+          {/* Social Login Divider */}
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">
+                Or continue with
+              </span>
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full gap-2 h-12 text-base"
+            onClick={signInWithGoogle}
+          >
+            <GoogleIcon />
+            Sign in with Google
           </Button>
 
           {/* Create account banner */}

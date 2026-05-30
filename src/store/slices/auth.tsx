@@ -1,5 +1,5 @@
 import { sampleUser } from "@/lib/constants/samples";
-import { AuthState, UserProfile } from "@/features/auth/types";
+import { AuthState, UserProfile } from "@/features/login/types";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 const initialState: AuthState = {
