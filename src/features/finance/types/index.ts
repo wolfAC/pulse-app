@@ -57,6 +57,7 @@ export interface SavingsGoalDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingGoalId?: string | null;
+  onSave?: (data: SavingsGoalFormData) => Promise<void>;
 }
 
 export interface BudgetDialogProps {
@@ -91,12 +92,14 @@ export interface BudgetsState {
 export interface SavingsSectionProps {
   viewMode: string;
   currentEmail: string;
+  onAddSavingsGoal: () => void;
 }
 
 export interface TransactionsSectionProps {
   viewMode: string;
   currentEmail: string;
   onImportTransaction: () => void;
+  onAddTransaction: () => void;
 }
 
 export interface ContentProps {

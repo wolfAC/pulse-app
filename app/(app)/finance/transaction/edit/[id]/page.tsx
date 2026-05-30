@@ -24,7 +24,7 @@ export default function EditTransactionPage() {
       counterParty: data.counterParty,
       transactionDate: new Date(data.date).toISOString(),
     });
-    router.replace("/finance");
+    router.back();
   };
 
   if (!transaction || isFetching) return null;
@@ -33,7 +33,10 @@ export default function EditTransactionPage() {
     <TransactionDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace("/finance");
+        if (!open) {
+          dispatch(setLoading(false));
+          router.back();
+        }
       }}
       transaction={transaction}
       onSave={handleSave}

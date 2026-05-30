@@ -3,7 +3,8 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/providers/auth";
+import { AuthProvider } from "@/providers/AuthProvider";
+import { AuthGuard } from "@/providers/auth-guard";
 import { AppContextProvider } from "@/providers/app-context-provider";
 
 const geist = Geist({
@@ -48,7 +49,9 @@ export default function RootLayout({
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
           <AppContextProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <AuthGuard>{children}</AuthGuard>
+            </AuthProvider>
           </AppContextProvider>
         </StoreProvider>
         {process.env.NODE_ENV === "production" && <Analytics />}

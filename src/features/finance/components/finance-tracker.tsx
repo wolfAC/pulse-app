@@ -109,10 +109,15 @@ export function FinanceTracker() {
             viewMode={viewMode}
             currentEmail={currentEmail}
             onImportTransaction={() => setStDialogOpen(true)}
+            onAddTransaction={handleAdd}
           />
         )}
         {activeTab === "savings" && (
-          <SavingsSection viewMode={viewMode} currentEmail={currentEmail} />
+          <SavingsSection
+            viewMode={viewMode}
+            currentEmail={currentEmail}
+            onAddSavingsGoal={handleAdd}
+          />
         )}
         {activeTab === "analytics" && (
           <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>

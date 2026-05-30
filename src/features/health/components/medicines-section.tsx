@@ -24,9 +24,12 @@ import {
   Pill,
   Trash2,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
+  const router = useRouter();
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
@@ -185,17 +188,15 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
 
         <CardContent className="p-0">
           {medicines.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <div className="size-12 rounded-full bg-muted flex items-center justify-center">
-                <Pill className="size-6 text-muted-foreground" />
-              </div>
-              <div>
-                <p className="text-sm font-medium">No medicines set up yet</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Use the add entry button to set up your medicines
-                </p>
-              </div>
-            </div>
+            <EmptyState
+              icon={Pill}
+              title="No medicines set up yet"
+              description="Use the add entry button to set up your medications and track your intake."
+              action={{
+                label: "Add Medicine",
+                onClick: () => router.push("/health/entry/add"),
+              }}
+            />
           ) : (
             <div className="divide-y divide-border">
               {medicines.map((medicine) => {

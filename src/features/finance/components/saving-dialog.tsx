@@ -22,7 +22,6 @@ import {
 import { useAppContext } from "@/contexts/app-context";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
-import { goalsRepo } from "@/repositories/goalsRepo";
 import type { RootState } from "@/store/index";
 import { useSelector } from "react-redux";
 import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
@@ -36,7 +35,8 @@ function SavingsGoalDialogInner({
   open,
   onOpenChange,
   editingGoalId = null,
-}: SavingsGoalDialogProps) {
+  onSave,
+}: SavingsGoalDialogProps & { onSave?: (data: SavingsGoalFormData) => Promise<void> }) {
   const { currentEmail } = useAppContext();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
@@ -83,38 +83,17 @@ function SavingsGoalDialogInner({
   const onSubmit = async (data: SavingsGoalFormData) => {
     if (!data.title || !data.targetAmount || !currentEmail) return;
 
-    if (isEditing && editingGoal) {
-      await goalsRepo.updateSavingsGoal(editingGoal.id, {
-        title: data.title,
-        targetAmount: data.targetAmount,
-        currentAmount: data.currentAmount,
-        deadline: data.deadline || undefined,
-        currency: data.currency,
-        icon: data.icon,
-      });
+    if (onSave) {
+      await onSave(data);
     } else {
-      await goalsRepo.createSavingsGoal({
-        userEmail: currentEmail,
-        title: data.title,
-        targetAmount: data.targetAmount,
-        currentAmount: data.currentAmount,
-        deadline: data.deadline || undefined,
-        currency: data.currency,
-        icon: data.icon,
-      });
+      throw new Error("onSave handler is required for SavingsGoalDialog");
     }
 
     onReset();
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) onReset();
-        else onOpenChange(true);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>

@@ -65,7 +65,7 @@ export const driveService = {
     };
   },
 
-  async uploadBackup(token: string, filename: string, content: string) {
+  async uploadBackup(token: string, filename: string, _content: string) {
     const response = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadId=...", {
       // This is a simplified placeholder. Proper Google Drive upload requires multi-part or resumable
       method: "POST",

@@ -2,15 +2,9 @@
 
 import { useAuth } from "@/providers/AuthProvider";
 import { usePremium } from "../hooks/usePremium";
-import { PREMIUM_FEATURES, PremiumFeature } from "@/lib/premium";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription
-} from "@/components/ui/dialog";
+import { PremiumFeature } from "@/lib/premium";
+
+
 import { Lock } from "lucide-react";
 import { useState } from "react";
 
@@ -20,10 +14,12 @@ interface FeatureGateProps {
   fallback?: React.ReactNode;
 }
 
-export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
-  const { isAuthenticated } = useAuth();
+export function FeatureGate({ children, fallback }: FeatureGateProps) {
   const { premiumStatus, isLoading } = usePremium();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // Modal triggering is handled by parent or via specific premium upgrade flow.
+  // Current implementation only uses isModalOpen as a placeholder.
+  // If this is truly unused and not intended for a near-term feature, remove it.
 
   const hasAccess = premiumStatus.isPremium;
 

@@ -35,7 +35,6 @@ import type {
 } from "@/features/health/types";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
-import { healthRepo } from "@/repositories/healthRepo";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
@@ -47,7 +46,8 @@ function HealthDialogInner({
   open,
   onOpenChange,
   medicineId,
-}: AddEntryDialogProps) {
+  onSave,
+}: AddEntryDialogProps & { onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void> }) {
   const { currentEmail } = useAppContext();
   const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
 
@@ -100,7 +100,6 @@ function HealthDialogInner({
   });
 
   const selectedMetric = watch("metricType");
-  const selectedWorkout = watch("workoutType");
 
   const onReset = () => {
     onOpenChange(false);
@@ -110,52 +109,10 @@ function HealthDialogInner({
     if (!currentEmail) return;
 
     try {
-      if (tab === "metric") {
-        if (!data.metricValue) return;
-        const config = metricTypes.find((m) => m.type === selectedMetric)!;
-        await healthRepo.createEntry({
-          userEmail: currentEmail,
-          type: selectedMetric,
-          value: parseFloat(data.metricValue),
-          unit: config.unit,
-          notes: data.notes || undefined,
-          createdAt: new Date(data.date).toISOString(),
-        });
-      } else if (tab === "workout") {
-        if (!data.workoutName || !data.workoutDuration || !data.workoutCalories)
-          return;
-        await healthRepo.createWorkout({
-          userEmail: currentEmail,
-          type: selectedWorkout,
-          name: data.workoutName,
-          duration: parseInt(data.workoutDuration),
-          caloriesBurned: parseInt(data.workoutCalories),
-          distance: data.workoutDistance
-            ? parseFloat(data.workoutDistance)
-            : undefined,
-          notes: data.notes || undefined,
-          createdAt: new Date(data.date).toISOString(),
-        });
-      } else if (tab === "medicine") {
-        if (!data.medName.trim() || !data.medDose.trim()) return;
-        if (isEdit && existingMedicine) {
-          await healthRepo.updateMedicine(existingMedicine.id, {
-            name: data.medName.trim(),
-            dose: data.medDose.trim(),
-            unit: data.medUnit,
-            frequency: data.medFrequency,
-            notes: data.notes.trim() || undefined,
-          });
-        } else {
-          await healthRepo.createMedicine({
-            userEmail: currentEmail,
-            name: data.medName.trim(),
-            dose: data.medDose.trim(),
-            unit: data.medUnit,
-            frequency: data.medFrequency,
-            notes: data.medName.trim() || undefined,
-          });
-        }
+      if (onSave) {
+        await onSave(data, tab);
+      } else {
+        throw new Error("onSave handler is required for HealthDialog");
       }
       onReset();
     } finally {

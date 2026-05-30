@@ -19,7 +19,7 @@ export interface PremiumStatus {
  */
 export function hasPremiumFeature(
   status: PremiumStatus,
-  feature: PremiumFeature
+  _feature: PremiumFeature
 ): boolean {
   // For now, any premium user gets all premium features.
   // This can be extended to a per-feature entitlement system.

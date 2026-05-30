@@ -8,7 +8,7 @@ import { useAppContext } from "@/contexts/app-context";
 
 const PUBLIC_PATHS = ["/login", "/onboarding"];
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { currentEmail } = useAppContext();

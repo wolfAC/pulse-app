@@ -25,7 +25,6 @@ import {
   TransactionFormData,
   TransactionType,
 } from "@/features/finance/types";
-import { financeService } from "@/services/financeService";
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -90,33 +89,16 @@ function TransactionDialogInner({
     if (!data.category || !data.amount) return;
 
     if (onSave) {
-      onSave(data);
-      return;
+      await onSave(data);
+    } else {
+      throw new Error("onSave handler is required for TransactionDialog");
     }
-
-    if (!currentEmail) return;
-    await financeService.addTransaction({
-      userEmail: currentEmail,
-      type: data.type,
-      amount: data.amount,
-      category: data.category,
-      note: data.note || undefined,
-      counterParty: data.counterParty || undefined,
-      source: "manual",
-      transactionDate: new Date(data.date).toISOString(),
-    });
 
     onReset();
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) onReset();
-        else onOpenChange(true);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>

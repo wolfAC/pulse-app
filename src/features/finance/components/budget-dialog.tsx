@@ -22,7 +22,6 @@ import {
 import { useAppContext } from "@/contexts/app-context";
 import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
-import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
 
@@ -92,30 +91,16 @@ function BudgetDialogInner({
     if (!data.category || !data.limit || !currentEmail) return;
 
     if (onSave) {
-      onSave(data);
-      return;
-    }
-
-    if (isEditing && editingBudget) {
-      await budgetsRepo.update(editingBudget.id, data);
+      await onSave(data);
     } else {
-      await budgetsRepo.create({
-        ...data,
-        userEmail: currentEmail,
-      });
+      throw new Error("onSave handler is required for BudgetDialog");
     }
 
     onReset();
   };
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) onReset();
-        else onOpenChange(true);
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>

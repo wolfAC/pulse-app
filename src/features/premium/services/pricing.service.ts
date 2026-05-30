@@ -1,7 +1,7 @@
 import { db } from "@/db/dexie";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import { db as firebaseDb } from "@/lib/firebase/firebase"; // Wait, I used 'db' in firebase.ts
-import { PremiumPricing, PricingCache } from "../types";
+import { PremiumPricing } from "../types";
 
 const PRICING_DOC_ID = "premium";
 const PRICING_COLLECTION = "pricing";

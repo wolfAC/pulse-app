@@ -30,6 +30,7 @@ import { useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
 import { BudgetsOverviewProps } from "../types";
+import { EmptyState } from "@/components/ui/empty-state";
 
 // ─── Summary strip ────────────────────────────────────────────────────────────
 
@@ -214,9 +215,18 @@ export function BudgetsOverview({
           </CardHeader>
           <CardContent className="space-y-1 pt-0">
             {enriched.length === 0 ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                No budgets set for this month.
-              </p>
+              <EmptyState
+                icon={Wallet}
+                title="No budgets set for this month"
+                description="Set a monthly spending limit for a category to stay on track."
+                action={{
+                  label: "Add Budget",
+                  onClick: () => {
+                    dispatch(setAppLoading(true));
+                    onAddBudget();
+                  },
+                }}
+              />
             ) : (
               enriched.map((b: Budget & { spent: number }) => {
                 const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
@@ -397,23 +407,18 @@ export function BudgetsOverview({
       )}
 
       {enriched.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground mb-4">
-              No budgets set for {currentMonth}.
-            </p>
-            <Button
-              variant="link"
-              disabled={isLoading}
-              onClick={() => {
-                dispatch(setAppLoading(true));
-                onAddBudget();
-              }}
-            >
-              {isLoading ? "Opening..." : "Add your first Budget"}
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Wallet}
+          title={`No budgets set for ${currentMonth}`}
+          description="Set a monthly spending limit for a category to stay on track."
+          action={{
+            label: "Add Budget",
+            onClick: () => {
+              dispatch(setAppLoading(true));
+              onAddBudget();
+            },
+          }}
+        />
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
           {enriched.map((b: Budget & { spent: number }) => {

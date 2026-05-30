@@ -1,6 +1,6 @@
 "use client";
 
-import { EventFormDialog } from "@/features/events/components/event-form-dialog";
+import { EventDialog } from "@/features/events/components/event-dialog";
 import { useEvent } from "@/features/events/hooks/useEvents";
 import type { Event } from "@/features/events/types";
 import { eventsRepo } from "@/repositories/eventsRepo";
@@ -27,17 +27,20 @@ export default function EditEventPage() {
 
     await eventsRepo.updateEvent(id, eventData);
     setOpen(false);
-    router.replace("/events");
+    router.back();
   };
 
   if (!event || isFetching) return null;
 
   return (
-    <EventFormDialog
+    <EventDialog
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace("/events");
+        if (!isOpen) {
+          dispatch(setLoading(false));
+          router.back();
+        }
       }}
       event={event}
       onSave={handleSave}

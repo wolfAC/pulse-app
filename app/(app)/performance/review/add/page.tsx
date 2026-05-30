@@ -13,6 +13,7 @@ export default function AddReviewPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     dispatch(setLoading(false));
@@ -34,14 +35,16 @@ export default function AddReviewPage() {
       userEmail: currentEmail,
       overallScore,
     });
-    router.replace("/performance");
+    setOpen(false);
+    router.back();
   };
 
   return (
     <ReviewDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.replace("/performance");
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) router.replace("/performance");
       }}
       review={null}
       onSave={handleSave}

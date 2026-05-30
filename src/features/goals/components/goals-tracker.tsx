@@ -14,6 +14,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Target } from "lucide-react";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
@@ -96,21 +98,18 @@ export function GoalsTracker() {
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto pb-24">
         {filteredGoals.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground mb-4">No goals found</p>
-              <Button
-                variant="link"
-                onClick={() => {
-                  dispatch(setLoading(true));
-                  router.push("/goals/goal/add");
-                }}
-                disabled={isLoading}
-              >
-                {isLoading ? "Opening..." : "Create your first goal"}
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Target}
+            title="No goals found"
+            description="Create your first goal to start tracking your progress and achieving your milestones."
+            action={{
+              label: "Create Goal",
+              onClick: () => {
+                dispatch(setLoading(true));
+                router.push("/goals/goal/add");
+              },
+            }}
+          />
         ) : (
           <div
             className={

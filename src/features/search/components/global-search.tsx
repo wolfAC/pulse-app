@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
 import { Searcher } from "fast-fuzzy";
 import { ArrowRight, Search, X } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -271,29 +272,20 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
         {/* Empty corpus */}
         {corpus.length === 0 && (
-          <div className="px-6 py-10 text-center">
-            <Search className="mx-auto mb-3 size-8 text-muted-foreground/25" />
-            <p className="text-sm font-medium text-foreground">No data yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Add transactions, goals, or workouts to search them here.
-            </p>
-          </div>
+          <EmptyState
+            icon={Search}
+            title="No data yet"
+            description="Add transactions, goals, or workouts to search them here."
+          />
         )}
 
         {/* No match */}
         {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
-          <div className="px-6 py-10 text-center">
-            <Search className="mx-auto mb-3 size-8 text-muted-foreground/25" />
-            <p className="text-sm font-medium text-foreground">
-              No results found
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              No results for{" "}
-              <span className="font-semibold text-foreground">
-                &quot;{query}&quot;
-              </span>
-            </p>
-          </div>
+          <EmptyState
+            icon={Search}
+            title="No results found"
+            description={`No results for &quot;${query}&quot;. Try a different search term.`}
+          />
         )}
 
         {/* Results */}

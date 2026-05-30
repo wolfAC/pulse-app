@@ -1,0 +1,47 @@
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { LucideIcon } from "lucide-react";
+
+interface EmptyStateProps {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+    variant?: "outline" | "default" | "secondary" | "ghost" | "link";
+  };
+  className?: string;
+}
+
+export function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+  className,
+}: EmptyStateProps) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col items-center justify-center py-20 text-center space-y-4 border-2 border-dashed rounded-3xl",
+        className,
+      )}
+    >
+      <div className="p-4 rounded-full bg-secondary text-muted-foreground">
+        <Icon className="size-12" />
+      </div>
+      <div className="space-y-1">
+        <h3 className="text-lg font-semibold">{title}</h3>
+        <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+          {description}
+        </p>
+      </div>
+      {action && (
+        <Button variant={action.variant || "outline"} onClick={action.onClick}>
+          {action.label}
+        </Button>
+      )}
+    </div>
+  );
+}

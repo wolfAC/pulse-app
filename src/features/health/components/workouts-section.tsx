@@ -13,11 +13,14 @@ import { useHealth } from "@/features/health/hooks/useHealth";
 import { healthRepo } from "@/repositories/healthRepo";
 import { Clock, Dumbbell, Flame, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { WorkoutCard } from "./workout-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { formatDuration } from "@/features/health/utils";
 import { WorkoutsSectionProps } from "../types";
 
 export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
+  const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
 
   const [selectedYear, setSelectedYear] = useState<string>(
@@ -151,9 +154,15 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
         </CardHeader>
         <CardContent>
           {workouts.length === 0 ? (
-            <p className="text-center text-sm text-muted-foreground py-8">
-              No workouts yet. Add one to get started!
-            </p>
+            <EmptyState
+              icon={Dumbbell}
+              title="No workouts yet"
+              description="Log your first workout to start monitoring your fitness activity."
+              action={{
+                label: "Add Entry",
+                onClick: () => router.push("/health/entry/add"),
+              }}
+            />
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {workouts.map((workout) => (

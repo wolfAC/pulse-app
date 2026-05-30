@@ -2,9 +2,7 @@ import { auth } from "./firebase";
 import {
   GoogleAuthProvider,
   signInWithPopup,
-  signOut as firebaseSignOut,
-  onAuthStateChanged,
-  User as FirebaseUser
+  signOut as firebaseSignOut
 } from "firebase/auth";
 
 export const googleProvider = new GoogleAuthProvider();

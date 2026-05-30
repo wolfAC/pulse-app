@@ -15,11 +15,14 @@ import { useHealth } from "@/features/health/hooks/useHealth";
 import { formatValue } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
-import { ChevronLeft, ChevronRight, ListFilter } from "lucide-react";
+import { ChevronLeft, ChevronRight, ListFilter, Activity } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/ui/empty-state";
 import { HealthLogsProps } from "../types";
 
 export function HealthLogs({ userEmail }: HealthLogsProps) {
+  const router = useRouter();
   const { entries } = useHealth({
     userEmail: userEmail,
   });
@@ -129,9 +132,15 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
 
         <div className="divide-y divide-border">
           {paginatedEntries.length === 0 ? (
-            <p className="px-6 py-8 text-center text-sm text-muted-foreground">
-              No entries found
-            </p>
+            <EmptyState
+              icon={Activity}
+              title="No entries found"
+              description="Adjust your filters or add a new health entry to start tracking."
+              action={{
+                label: "Add Entry",
+                onClick: () => router.push("/health/entry/add"),
+              }}
+            />
           ) : (
             paginatedEntries.map((entry) => {
               const config = metricTypes.find((m) => m.type === entry.type);

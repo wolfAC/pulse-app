@@ -6,6 +6,8 @@ import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
+import { BudgetFormData } from "@/features/finance/types";
+import { budgetsRepo } from "@/repositories/budgetsRepo";
 
 export default function EditBudgetPage() {
   const router = useRouter();
@@ -17,16 +19,26 @@ export default function EditBudgetPage() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
+  const handleSave = async (data: BudgetFormData) => {
+    if (!budget) return;
+    await budgetsRepo.update(budget.id, data);
+    router.back();
+  };
+
   if (!budget || isFetching) return null;
 
   return (
     <BudgetDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace("/finance");
+        if (!open) {
+          dispatch(setLoading(false));
+          router.back();
+        }
       }}
       budget={budget}
       editingBudgetId={id}
+      onSave={handleSave}
     />
   );
 }

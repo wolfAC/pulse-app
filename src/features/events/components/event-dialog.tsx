@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -19,20 +19,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
 import { Event } from "../types";
+import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { FieldError } from "@/components/ui/field";
 
-interface EventFormDialogProps {
+interface EventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   event?: Event;
   onSave: (event: Partial<Event>) => void;
 }
 
-export const EventFormDialog = ({
+// ---------------------------------------------------------------------------
+// Inner component (remounts on key change)
+// ---------------------------------------------------------------------------
+
+function EventDialogInner({
   open,
   onOpenChange,
   event,
   onSave,
-}: EventFormDialogProps) => {
+}: EventDialogProps) {
   const methods = useForm({
     defaultValues: event || {
       title: "",
@@ -43,9 +49,10 @@ export const EventFormDialog = ({
       impactLevel: 3,
       tags: [],
     },
+    mode: "onChange",
   });
 
-  const { handleSubmit, control } = methods;
+  const { handleSubmit, control, formState: { errors, isValid } } = methods;
 
   const onSubmit = (data: Partial<Event>) => {
     onSave(data);
@@ -54,12 +61,20 @@ export const EventFormDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{event ? "Edit Event" : "Create Event"}</DialogTitle>
+          <DialogDescription>
+            {event
+              ? "Update the details of this life event."
+              : "Track a key milestone or contextual life event."}
+          </DialogDescription>
         </DialogHeader>
         <FormProvider {...methods}>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 py-4">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
+          >
             <div className="space-y-2">
               <Label htmlFor="title">Event Title</Label>
               <Controller
@@ -67,9 +82,14 @@ export const EventFormDialog = ({
                 name="title"
                 rules={{ required: "Title is required" }}
                 render={({ field }) => (
-                  <Input {...field} placeholder="e.g. Product Launch" />
+                  <Input
+                    {...field}
+                    placeholder="e.g. Product Launch"
+                    data-cy="event-title-input"
+                  />
                 )}
               />
+              <FieldError errors={errors.title ? [errors.title] : undefined} />
             </div>
 
             <div className="space-y-2">
@@ -78,7 +98,11 @@ export const EventFormDialog = ({
                 control={control}
                 name="description"
                 render={({ field }) => (
-                  <Textarea {...field} placeholder="Add more details..." />
+                  <Textarea
+                    {...field}
+                    placeholder="Add more details..."
+                    data-cy="event-description-input"
+                  />
                 )}
               />
             </div>
@@ -90,7 +114,11 @@ export const EventFormDialog = ({
                   control={control}
                   name="category"
                   render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value}
+                      data-cy="event-category-select"
+                    >
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
@@ -115,6 +143,7 @@ export const EventFormDialog = ({
                     <Select
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
+                      data-cy="event-impact-select"
                     >
                       <SelectTrigger>
                         <SelectValue />
@@ -142,8 +171,15 @@ export const EventFormDialog = ({
                   control={control}
                   name="startDate"
                   rules={{ required: "Start date is required" }}
-                  render={({ field }) => <Input {...field} type="date" />}
+                  render={({ field }) => (
+                    <Input
+                      {...field}
+                      type="date"
+                      data-cy="event-start-date-input"
+                    />
+                  )}
                 />
+                <FieldError errors={errors.startDate ? [errors.startDate] : undefined} />
               </div>
 
               <div className="space-y-2">
@@ -151,8 +187,24 @@ export const EventFormDialog = ({
                 <Controller
                   control={control}
                   name="endDate"
-                  render={({ field }) => <Input {...field} type="date" />}
+                  rules={{
+                    validate: (value, values) => {
+                      if (!value) return true;
+                      if (values.startDate && value < values.startDate) {
+                        return "End date cannot be before start date";
+                      }
+                      return true;
+                    }
+                  }}
+                  render={({ field }) => (
+                    <Input
+                      {...field}
+                      type="date"
+                      data-cy="event-end-date-input"
+                    />
+                  )}
                 />
+                <FieldError errors={errors.endDate ? [errors.endDate] : undefined} />
               </div>
             </div>
 
@@ -164,6 +216,7 @@ export const EventFormDialog = ({
                 render={({ field }) => (
                   <Input
                     {...field}
+                    data-cy="event-tags-input"
                     value={
                       Array.isArray(field.value) ? field.value.join(", ") : ""
                     }
@@ -177,23 +230,35 @@ export const EventFormDialog = ({
                 )}
               />
             </div>
-
-            <DialogFooter className="pt-4 flex gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" className="w-full">
-                Save Event
-              </Button>
-            </DialogFooter>
           </form>
         </FormProvider>
-      </DialogContent>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            onClick={() => onOpenChange(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="w-full"
+            onClick={() => methods.handleSubmit(onSubmit)()}
+            disabled={!isValid}
+            data-cy="event-save-button"
+          >
+            Save Event
+          </Button>
+        </DialogFooter>
+      </ResponsiveDialogContent>
     </Dialog>
   );
-};
+}
+
+// ---------------------------------------------------------------------------
+// Exported wrapper — key forces full remount per event / new
+// ---------------------------------------------------------------------------
+
+export function EventDialog(props: EventDialogProps) {
+  return <EventDialogInner key={props.event?.id ?? "new"} {...props} />;
+}

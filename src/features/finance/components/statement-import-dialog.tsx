@@ -30,7 +30,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useStatementParser } from "@/features/finance/hooks/use-statement-parser";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { RootState } from "@/store/index";
 import { toTimestamp } from "@/utils/date";
 import {
   formatINR as formatCurrency,
@@ -51,7 +50,6 @@ import {
   Upload,
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
-import { useSelector } from "react-redux";
 import { PROVIDERS } from "../constants";
 
 function StatementImportStepContent({

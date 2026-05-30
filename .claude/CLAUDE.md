@@ -63,6 +63,8 @@ Priorities:
 - feature folder structure: `src/features/[feature-name]/{components,types,constants,hooks}`
 - repository pattern: all DB access MUST be through `src/repositories/[feature]Repo.ts`
 - hook separation: hooks should be split into query hooks (using `useLiveQuery`) and mutation logic (via repositories). Do NOT include `add/update/delete` functions in query hooks.
+- component decoupling: Dialogs and Modals must be presentational ('dumb') components. They MUST NOT call repositories or services directly. All data persistence logic (save/update/delete) must be handled in the page/screen component and passed to the dialog via an `onSave` prop.
+- modal navigation: Use `router.back()` instead of `router.replace()` when closing a modal or after a successful action within a modal to ensure consistent browser history and navigation behavior.
 
 ## Workflow
 

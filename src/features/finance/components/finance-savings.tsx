@@ -24,6 +24,7 @@ import { goalsRepo } from "@/repositories/goalsRepo";
 import { RootState } from "@/store/index";
 import { setLoading } from "@/store/slices/app";
 import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -112,6 +113,7 @@ function SummaryStrip({
 export function SavingsSection({
   viewMode,
   currentEmail,
+  onAddSavingsGoal,
 }: SavingsSectionProps) {
   const dispatch = useDispatch();
   const router = useRouter();
@@ -335,23 +337,15 @@ export function SavingsSection({
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
       {goals.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground mb-4">
-              No savings goals yet. Create one to start saving.
-            </p>
-            <Button
-              onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/finance/savings/add");
-              }}
-              disabled={isLoading}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {isLoading ? "Opening..." : "Create Goal"}
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={PiggyBank}
+          title="No savings goals yet"
+          description="Create a savings goal to start saving for your future and track your progress."
+          action={{
+            label: "Create Goal",
+            onClick: onAddSavingsGoal,
+          }}
+        />
       ) : (
         <div
           className={cn(

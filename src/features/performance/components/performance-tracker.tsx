@@ -15,6 +15,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { ReviewCard } from "./review-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Award } from "lucide-react";
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
@@ -112,21 +114,18 @@ export function PerformanceTracker() {
       {/* Scrollable cards */}
       <div className="flex-1 overflow-y-auto pb-24">
         {filteredReviews.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground mb-4">No reviews found</p>
-              <Button
-                variant="link"
-                onClick={() => {
-                  dispatch(setLoading(true));
-                  router.push("/performance/review/add");
-                }}
-                disabled={isLoading}
-              >
-                {isLoading ? "Opening..." : "Create your first review"}
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Award}
+            title="No reviews found"
+            description="Create your first review to start tracking your performance and growth."
+            action={{
+              label: "Add Review",
+              onClick: () => {
+                dispatch(setLoading(true));
+                router.push("/performance/review/add");
+              },
+            }}
+          />
         ) : (
           <div
             className={

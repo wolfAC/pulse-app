@@ -16,6 +16,7 @@ export default function EditReviewPage() {
   const { currentEmail } = useAppContext();
   const { id } = useParams<{ id: string }>();
   const { review, isLoading: isFetching } = useReview(id);
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     dispatch(setLoading(false));
@@ -37,16 +38,18 @@ export default function EditReviewPage() {
       ...reviewData,
       overallScore,
     });
-    router.replace("/performance");
+    setOpen(false);
+    router.back();
   };
 
   if (!review || isFetching) return null;
 
   return (
     <ReviewDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.replace("/performance");
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) router.replace("/performance");
       }}
       review={review}
       onSave={handleSave}

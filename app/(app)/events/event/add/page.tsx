@@ -1,6 +1,6 @@
 "use client";
 
-import { EventFormDialog } from "@/features/events/components/event-form-dialog";
+import { EventDialog } from "@/features/events/components/event-dialog";
 import type { Event } from "@/features/events/types";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
@@ -33,15 +33,18 @@ export default function AddEventPage() {
       userEmail: currentEmail,
     });
     setOpen(false);
-    router.replace("/events");
+    router.back();
   };
 
   return (
-    <EventFormDialog
+    <EventDialog
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace("/events");
+        if (!isOpen) {
+          dispatch(setLoading(false));
+          router.back();
+        }
       }}
       event={undefined}
       onSave={handleSave}

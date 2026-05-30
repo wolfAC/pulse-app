@@ -35,7 +35,9 @@ import {
   TrendingDown,
   TrendingUp,
   Wallet,
+  CreditCard,
 } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
@@ -482,10 +484,15 @@ export function TransactionsSection({
         </CardHeader>
         <CardContent>
           {filtered.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              No transactions found for {filterLabel}. Adjust filters or add a
-              new transaction.
-            </p>
+            <EmptyState
+              icon={CreditCard}
+              title="No transactions found"
+              description={`No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`}
+              action={{
+                label: "Add Transaction",
+                onClick: onAddTransaction,
+              }}
+            />
           ) : (
             <div
               className={cn(

@@ -1,8 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { usePricing } from "../hooks/usePricing";
-import { PremiumPricing } from "../types";
 import {
   Dialog,
   DialogContent,
@@ -11,12 +9,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export function PremiumModal({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { pricing, loading } = usePricing();
+  const { pricing } = usePricing();
   const router = useRouter();
 
   if (!pricing) return null;
@@ -126,8 +123,4 @@ function FeatureItem({ text }: { text: string }) {
       {text}
     </li>
   );
-}
-
-function cn(...classes: string[]) {
-  return classes.filter(Boolean).join(" ");
 }

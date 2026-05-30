@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useHabitGoals } from "@/features/goals/hooks/useGoals";
 import { CheckCircle2, Target } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";
 
 const statusColors = {
@@ -34,19 +35,12 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
       </CardHeader>
       <CardContent className="space-y-6">
         {goals.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-48 gap-3 text-center">
-            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-              <Target className="size-6 text-muted-foreground" />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                No goals yet
-              </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Create a goal to start tracking your progress
-              </p>
-            </div>
-          </div>
+          <EmptyState
+            icon={Target}
+            title="No goals yet"
+            description="Create a goal to start tracking your progress and achieving milestones."
+            className="py-10 h-48"
+          />
         ) : (
           goals.map((goal) => (
             <div key={goal.id} className="space-y-2">

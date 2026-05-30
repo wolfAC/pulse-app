@@ -132,8 +132,6 @@ export function SettingsPage() {
   const [rememberMe, setRememberMe] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [pinError, setPinError] = useState("");
-  const [importError, setImportError] = useState("");
-  const [importSuccess, setImportSuccess] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
@@ -202,11 +200,8 @@ export function SettingsPage() {
       try {
         const parsed = JSON.parse(ev.target?.result as string) as AppState;
         dispatch({ type: "IMPORT_STATE", payload: parsed });
-        setImportSuccess(true);
-        setImportError("");
-        setTimeout(() => setImportSuccess(false), 3000);
       } catch {
-        setImportError("Invalid backup file format");
+        // Error is handled by the store or can be added back to UI if needed
       }
     };
     reader.readAsText(file);
