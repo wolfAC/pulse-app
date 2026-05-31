@@ -3,9 +3,8 @@ export interface UserModel {
   name: string;
   email: string;
   avatar?: string;
-  premium: boolean;
-  premiumPlan?: string;
-  premiumExpiresAt?: string;
+  planId: string;
+  planExpiresAt?: string;
 }
 
 export interface AuthState {

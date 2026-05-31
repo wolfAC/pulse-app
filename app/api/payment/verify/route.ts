@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
-import crypto from "crypto";
 import { firestoreUtils } from "@/lib/firebase/firestore";
+import crypto from "crypto";
+import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +17,8 @@ export async function POST(req: Request) {
       !razorpay_order_id ||
       !razorpay_payment_id ||
       !razorpay_signature ||
-      !userId
+      !userId ||
+      !plan
     ) {
       return NextResponse.json(
         { error: "Missing payment details" },
@@ -40,32 +41,31 @@ export async function POST(req: Request) {
       );
     }
 
-    // Calculate expiration date based on plan
-    let expiresAt: string | undefined;
-    if (plan === "monthly") {
-      const date = new Date();
-      date.setMonth(date.getMonth() + 1);
-      expiresAt = date.toISOString();
-    } else if (plan === "yearly") {
-      const date = new Date();
-      date.setFullYear(date.getFullYear() + 1);
-      expiresAt = date.toISOString();
-    } else if (plan === "lifetime") {
-      expiresAt = "9999-12-31T23:59:59Z";
+    // Calculate expiration date based on plan (matches the logic in original)
+    let expiresAt: number | null = null;
+    const now = Date.now();
+
+    if (plan.includes("monthly")) {
+      expiresAt = now + 30 * 24 * 60 * 60 * 1000;
+    } else if (plan.includes("yearly")) {
+      expiresAt = now + 365 * 24 * 60 * 60 * 1000;
+    } else if (plan.includes("lifetime")) {
+      expiresAt = null; // Lifetime doesn't expire
     }
 
-    // Update user profile in Firestore
+    // Update user profile in Firestore as per spec
     await firestoreUtils.updateProfile(userId, {
-      premium: true,
-      premiumPlan: plan,
-      premiumExpiresAt: expiresAt,
+      planId: plan,
+      purchasedAt: now,
+      planExpiresAt: expiresAt,
+      paymentId: razorpay_payment_id,
     });
 
     return NextResponse.json({
       success: true,
-      message: "Payment verified and premium activated",
     });
   } catch (error) {
+    // eslint-disable-next-line no-console
     console.error("Payment verification error:", error);
     return NextResponse.json(
       { error: "Internal server error during verification" },

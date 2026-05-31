@@ -51,7 +51,10 @@
       "Bash(xargs sed -i 's|@/hooks/useGoals|@/features/goals/hooks/useGoals|g')",
       "Bash(xargs sed -i 's|@/hooks/useHealth|@/features/health/hooks/useHealth|g')",
       "Bash(xargs sed -i 's|@/hooks/usePerformance|@/features/performance/hooks/usePerformance|g')",
-      "Bash(npm list *)"
+      "Bash(npm list *)",
+      "Bash(npx tsc *)",
+      "Bash(pnpm uninstall *)",
+      "Bash(git log *)"
     ]
   }
 }

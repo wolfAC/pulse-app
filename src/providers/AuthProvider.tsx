@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
 import { firestoreUtils } from "@/lib/firebase/firestore";
-import { AuthState } from "@/features/login/types";
+import { AuthState, UserModel } from "@/features/login/types";
 import { useDispatch } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
 
@@ -12,6 +12,7 @@ interface AuthContextType extends AuthState {
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   setManualSession: (email: string) => void;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -40,10 +41,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 name: profile.displayName || firebaseUser.displayName || "User",
                 email: firebaseUser.email || "",
                 avatar: profile.avatar || firebaseUser.photoURL,
-                premium: profile.premium ?? false,
-                premiumPlan: profile.premiumPlan,
-                premiumExpiresAt: profile.premiumExpiresAt,
-              },
+                planId: profile.planId || "free",
+                planExpiresAt: profile.planExpiresAt,
+              } as UserModel,
               currentEmail: firebaseUser.email || "",
               loading: false,
               isAuthenticated: true,
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               displayName: firebaseUser.displayName,
               email: firebaseUser.email,
               avatar: firebaseUser.photoURL,
-              premium: false,
+              planId: "free",
               createdAt: new Date().toISOString(),
               updatedAt: new Date().toISOString(),
             };
@@ -70,8 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 name: newUser.displayName || "User",
                 email: newUser.email || "",
                 avatar: newUser.avatar || undefined,
-                premium: false,
-              },
+                planId: "free",
+              } as UserModel,
               currentEmail: firebaseUser.email || "",
               loading: false,
               isAuthenticated: true,
@@ -81,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         } catch (error) {
+          // eslint-disable-next-line no-console
           console.error("Error fetching user profile:", error);
           setState((prev) => ({ ...prev, loading: false }));
         }
@@ -121,6 +122,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     dispatch(login({ email }));
   };
 
+  const refreshProfile = async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    try {
+      const profile = await firestoreUtils.getUserProfile(user.uid);
+      if (profile) {
+        setState((prev) => ({
+          ...prev,
+          user: {
+            id: user.uid,
+            name: profile.displayName || user.displayName || "User",
+            email: user.email || "",
+            avatar: profile.avatar || user.photoURL,
+            planId: profile.planId || "free",
+            premiumExpiresAt: profile.premiumExpiresAt,
+          } as UserModel,
+        }));
+      }
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("Error refreshing user profile:", error);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -128,6 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         signOut,
         setManualSession,
+        refreshProfile,
       }}
     >
       {children}

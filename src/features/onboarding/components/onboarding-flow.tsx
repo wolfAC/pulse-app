@@ -50,6 +50,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   useEffect(() => {
     if (user && currentEmail) {
       methods.setValue("email", currentEmail);
+      if (user.name) {
+        methods.setValue("name", user.name);
+      }
     }
   }, [user, currentEmail, methods]);
 

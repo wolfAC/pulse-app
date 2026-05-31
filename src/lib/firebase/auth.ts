@@ -5,6 +5,7 @@ import {
   signOut as firebaseSignOut
 } from "firebase/auth";
 
+export { auth };
 export const googleProvider = new GoogleAuthProvider();
 
 export const signInWithGoogle = async () => {

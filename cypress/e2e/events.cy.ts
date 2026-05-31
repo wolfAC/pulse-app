@@ -35,7 +35,9 @@ describe("Events Management", () => {
     cy.contains("Add Event").click();
 
     cy.get('[data-cy="event-title-input"]').type("New Year Celebration");
-    cy.get('[data-cy="event-description-input"]').type("Celebrating the start of the year");
+    cy.get('[data-cy="event-description-input"]').type(
+      "Celebrating the start of the year",
+    );
     cy.get('[data-cy="event-category-select"]').click();
     cy.contains("Personal").click();
     cy.get('[data-cy="event-start-date-input"]').type("2026-01-01");

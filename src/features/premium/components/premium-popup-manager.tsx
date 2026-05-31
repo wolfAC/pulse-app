@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/providers/AuthProvider";
-import { PremiumModal } from "./premium-modal";
+import { PremiumDialog } from "./premium-dialog";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/index";
 import { togglePremiumModal } from "@/store/slices/app";
@@ -10,9 +10,9 @@ import { togglePremiumModal } from "@/store/slices/app";
 export function PremiumPopupManager() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useAuth();
-  const isPremiumModalOpen = useSelector((state: RootState) => state.app.premiumModalOpen);
-
-  console.log(`[PremiumPopupManager] Render: isAuthenticated=${isAuthenticated}, isPremiumModalOpen=${isPremiumModalOpen}`);
+  const isPremiumModalOpen = useSelector(
+    (state: RootState) => state.app.premiumModalOpen,
+  );
 
   const [autoOpen, setAutoOpen] = useState(false);
 
@@ -40,7 +40,7 @@ export function PremiumPopupManager() {
   };
 
   return (
-    <PremiumModal
+    <PremiumDialog
       open={isPremiumModalOpen || autoOpen}
       onOpenChange={(open) => {
         if (!open) {
@@ -49,6 +49,7 @@ export function PremiumPopupManager() {
           dispatch(togglePremiumModal(true));
         }
       }}
+      variant="plans"
     />
   );
 }

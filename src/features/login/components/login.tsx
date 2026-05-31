@@ -114,8 +114,15 @@ export function Login() {
     }
   }, [isAuthenticated, router]);
 
-  if (isAuthenticated) {
-    return <div className="text-center">Redirecting to dashboard...</div>;
+  if (!isAuthenticated) {
+    return (
+      <div className="flex items-center flex-col gap-2.5">
+        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <Zap className="size-5" />
+        </div>
+        <div className="text-center">Redirecting to dashboard...</div>
+      </div>
+    );
   }
 
   return (

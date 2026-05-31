@@ -74,6 +74,8 @@ export const dbSchema = {
   syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
   imports: "id, source, fileName, parsedData, status, createdAt",
   notifications: "id, userEmail, read, createdAt, category",
+  pricingCache: "id",
+  premiumCache: "id",
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",

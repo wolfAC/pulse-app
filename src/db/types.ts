@@ -162,3 +162,10 @@ export interface AuditLog {
   changeData: unknown;
   createdAt: string;
 }
+
+export interface PremiumCache {
+  id: string;
+  planId: string | null;
+  purchasedAt: number | null;
+  lastCheckedAt: number;
+}

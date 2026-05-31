@@ -7,6 +7,14 @@ export const PREMIUM_FEATURES = {
 
 export type PremiumFeature = typeof PREMIUM_FEATURES[keyof typeof PREMIUM_FEATURES];
 
+// Mapping from internal feature IDs to Firestore feature list strings
+export const FEATURE_MAP: Record<PremiumFeature, string> = {
+  [PREMIUM_FEATURES.DRIVE_SYNC]: "Drive Sync",
+  [PREMIUM_FEATURES.AI_INSIGHTS]: "AI Insights",
+  [PREMIUM_FEATURES.PDF_IMPORT]: "PDF Import",
+  [PREMIUM_FEATURES.ADVANCED_ANALYTICS]: "Advanced Analytics",
+};
+
 export interface PremiumStatus {
   isPremium: boolean;
   plan?: string;
@@ -15,13 +23,16 @@ export interface PremiumStatus {
 
 /**
  * Check if a user has access to a specific premium feature.
- * This helper should be used in components and hooks to gate features.
+ * Now checks the specific plan's feature list.
  */
 export function hasPremiumFeature(
   status: PremiumStatus,
-  _feature: PremiumFeature
+  planFeatures: string[] | undefined,
+  feature: PremiumFeature
 ): boolean {
-  // For now, any premium user gets all premium features.
-  // This can be extended to a per-feature entitlement system.
-  return status.isPremium;
+  if (!status.isPremium) return false;
+  if (!planFeatures) return status.isPremium; // Fallback to global premium if plan details not available
+
+  const featureName = FEATURE_MAP[feature];
+  return planFeatures.includes(featureName);
 }

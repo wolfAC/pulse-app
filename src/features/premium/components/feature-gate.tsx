@@ -12,11 +12,9 @@ interface FeatureGateProps {
   fallback?: React.ReactNode;
 }
 
-export function FeatureGate({ children, fallback }: FeatureGateProps) {
-  const { premiumStatus, isLoading } = usePremium();
+export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
+  const { hasFeature, isLoading } = usePremium();
   const dispatch = useDispatch();
-
-  const hasAccess = premiumStatus.isPremium;
 
   const triggerUpgrade = () => {
     dispatch(togglePremiumModal(true));
@@ -25,26 +23,26 @@ export function FeatureGate({ children, fallback }: FeatureGateProps) {
   if (isLoading)
     return <div className="animate-pulse bg-muted h-full w-full rounded-lg" />;
 
-  if (!hasAccess) {
-    return fallback || (
-      <div className="relative group">
-        <div
-          className="absolute inset-0 z-10 cursor-pointer"
-          onClick={triggerUpgrade}
-        />
-        <div className="opacity-50 grayscale pointer-events-none">
-          {children}
-        </div>
-        <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
+  if (!hasFeature(feature)) {
+    return (
+      fallback || (
+        <div className="relative group">
+          <div className="opacity-40 grayscale pointer-events-none">
+            {children}
+          </div>
           <div
-            className="bg-background/90 backdrop-blur-sm p-3 rounded-xl border shadow-xl flex flex-col items-center gap-2 cursor-pointer pointer-events-auto transition-transform hover:scale-105"
+            className="absolute inset-0 z-10 cursor-pointer flex items-center justify-center bg-background/40 backdrop-blur-[2px] rounded-inherit transition-all group-hover:bg-background/60"
             onClick={triggerUpgrade}
           >
-            <Lock className="size-5 text-primary" />
-            <span className="text-xs font-bold">Upgrade to Premium</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background border shadow-sm">
+              <Lock className="size-3" />
+              <span className="text-[10px] font-bold uppercase tracking-tight">
+                Upgrade
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      )
     );
   }
 
