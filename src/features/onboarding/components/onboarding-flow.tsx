@@ -2,34 +2,42 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { typedDb } from "@/db/dexie";
+import { User } from "@/db/types";
 import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { RootState } from "@/store/index";
+import { userRepo } from "@/repositories/userRepo";
 import { setCurrency } from "@/store/slices/app";
-import { login, registerUser } from "@/store/slices/auth";
+import { login } from "@/store/slices/auth";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useForm, FormProvider } from "react-hook-form";
+import { FormProvider, useForm } from "react-hook-form";
+import { useDispatch } from "react-redux";
 import { OnboardingFlowProps, OnboardingFormData } from "../types";
-import { WelcomeStep } from "./steps/welcome-step";
-import { ProfileStep } from "./steps/profile-step";
 import { FinanceStep } from "./steps/finance-step";
-import { GoalsStep } from "./steps/goals-step";
 import { FinishStep } from "./steps/finish-step";
+import { GoalsStep } from "./steps/goals-step";
+import { ProfileStep } from "./steps/profile-step";
+import { WelcomeStep } from "./steps/welcome-step";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
   const router = useRouter();
   const { user, currentEmail } = useAuth();
 
-  const users = useSelector((state: RootState) => state.auth.users);
-  const registeredEmails = Object.keys(users);
-  const firstUser =
-    registeredEmails.length > 0 ? users[registeredEmails[0]] : null;
+  const [firstUser, setFirstUser] = useState<User | null>(null);
 
+  useEffect(() => {
+    async function checkFirstUser() {
+      const users = await typedDb.users.toArray();
+      if (users.length > 0) {
+        setFirstUser(users[0]);
+      }
+    }
+    checkFirstUser();
+  }, []);
 
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -69,17 +77,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       return;
     }
 
-    handleSubmit((data) => {
+    await handleSubmit(async (data) => {
       dispatch(setCurrency(data.selectedCurrency));
-      dispatch(
-        registerUser({
-          email: data.email.trim().toLowerCase(),
-          name: data.name.trim(),
-          pin: data.pin,
-          selectedGoals: data.selectedGoals,
-        }),
-      );
-      dispatch(login({ email: data.email.trim().toLowerCase() }));
+
+      const email = data.email.trim().toLowerCase();
+      await userRepo.updateProfile(email, {
+        name: data.name.trim(),
+        pin: data.pin,
+        selectedGoals: data.selectedGoals,
+      });
+
+      dispatch(login({ email }));
       onComplete();
     })();
   };

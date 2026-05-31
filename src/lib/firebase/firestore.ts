@@ -15,41 +15,15 @@ export const firestoreUtils = {
   async setUserProfile(
     uid: string,
     data: Record<string, unknown>,
-    retries = 3,
   ) {
     const userRef = doc(db, "users", uid);
-    for (let i = 0; i < retries; i++) {
-      try {
-        return await setDoc(userRef, data as DocumentData, { merge: true });
-      } catch (error: unknown) {
-        if (i === retries - 1) throw error;
-        const err = error as { message?: string; code?: string };
-        if (err.message?.includes("offline") || err.code === "unavailable") {
-          await new Promise((resolve) => setTimeout(resolve, 1000 * (i + 1)));
-          continue;
-        }
-        throw error;
-      }
-    }
+    return await setDoc(userRef, data as DocumentData, { merge: true });
   },
 
-  async getUserProfile(uid: string, retries = 3) {
+  async getUserProfile(uid: string) {
     const userRef = doc(db, "users", uid);
-    for (let i = 0; i < retries; i++) {
-      try {
-        const docSnap = await getDoc(userRef);
-        return docSnap.exists() ? docSnap.data() : null;
-      } catch (error: unknown) {
-        if (i === retries - 1) throw error;
-        const err = error as { message?: string; code?: string };
-        if (err.message?.includes("offline") || err.code === "unavailable") {
-          await new Promise((resolve) => setTimeout(resolve, 1000 * (i + 1)));
-          continue;
-        }
-        throw error;
-      }
-    }
-    return null;
+    const docSnap = await getDoc(userRef);
+    return docSnap.exists() ? docSnap.data() : null;
   },
 
   async updateProfile(uid: string, updates: Record<string, unknown>) {

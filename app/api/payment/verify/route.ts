@@ -1,15 +1,19 @@
-import { firestoreUtils } from "@/lib/firebase/firestore";
+import { adminFirestoreUtils } from "@/lib/firebase/admin-utils";
 import crypto from "crypto";
 import { NextResponse } from "next/server";
+import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-server";
 
 export async function POST(req: Request) {
   try {
+    const userId = await getAuthenticatedUser(req).catch(() => {
+      throw new Error("unauthorized");
+    });
+
     const body = await req.json();
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      userId,
       plan,
     } = body;
 
@@ -17,7 +21,6 @@ export async function POST(req: Request) {
       !razorpay_order_id ||
       !razorpay_payment_id ||
       !razorpay_signature ||
-      !userId ||
       !plan
     ) {
       return NextResponse.json(
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Calculate expiration date based on plan (matches the logic in original)
+    // Calculate expiration date based on plan
     let expiresAt: number | null = null;
     const now = Date.now();
 
@@ -53,8 +56,8 @@ export async function POST(req: Request) {
       expiresAt = null; // Lifetime doesn't expire
     }
 
-    // Update user profile in Firestore as per spec
-    await firestoreUtils.updateProfile(userId, {
+    // Update user profile in Firestore using Admin SDK
+    await adminFirestoreUtils.updateUserProfile(userId, {
       planId: plan,
       purchasedAt: now,
       planExpiresAt: expiresAt,
@@ -65,6 +68,9 @@ export async function POST(req: Request) {
       success: true,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "unauthorized") {
+      return unauthorizedResponse();
+    }
     // eslint-disable-next-line no-console
     console.error("Payment verification error:", error);
     return NextResponse.json(

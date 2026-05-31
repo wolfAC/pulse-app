@@ -20,30 +20,38 @@ import {
   YAxis,
 } from "recharts";
 import { WeeklyActivityChartProps } from "../types";
+import { useMemo } from "react";
 
 export function WeeklyActivityChart({
   currentEmail,
 }: WeeklyActivityChartProps) {
   const { workouts } = useHealth({ userEmail: currentEmail });
-  const sorted = [...workouts].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
-  const last7 = sorted.slice(0, 7).reverse();
-  const prev7 = sorted.slice(7, 14);
 
-  const totalHours = last7.reduce((sum, w) => sum + w.duration, 0) / 60;
-  const prevHours = prev7.reduce((sum, w) => sum + w.duration, 0) / 60;
+  const { last7, prev7 } = useMemo(() => {
+    const sorted = [...workouts].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    );
+    return {
+      last7: sorted.slice(0, 7).reverse(),
+      prev7: sorted.slice(7, 14),
+    };
+  }, [workouts]);
+
+  const totalHours = useMemo(() => (last7.reduce((sum, w) => sum + w.duration, 0) / 60), [last7]);
+  const prevHours = useMemo(() => (prev7.reduce((sum, w) => sum + w.duration, 0) / 60), [prev7]);
+
   const percentChange =
     prevHours > 0 ? ((totalHours - prevHours) / prevHours) * 100 : 0;
   const isPositive = percentChange >= 0;
 
-  const data = last7.map((w) => ({
-    name: new Date(w.createdAt).toLocaleDateString("en-US", {
-      weekday: "short",
-    }),
-    productivity: w.caloriesBurned ?? 0,
-    focus: w.duration ?? 0,
-  }));
+  const data = useMemo(() =>
+    last7.map((w) => ({
+      name: new Date(w.createdAt).toLocaleDateString("en-US", {
+        weekday: "short",
+      }),
+      productivity: w.caloriesBurned ?? 0,
+      focus: w.duration ?? 0,
+    })), [last7]);
 
   return (
     <Card className="col-span-full lg:col-span-2">

@@ -10,9 +10,7 @@ export interface UserModel {
 export interface AuthState {
   user: UserModel | null;
   currentEmail: string | null;
-  users: Record<string, UserProfile>;
   loading: boolean;
-  isAuthenticated: boolean;
 }
 
 export interface UserProfile {

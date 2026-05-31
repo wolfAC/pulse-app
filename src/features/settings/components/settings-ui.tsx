@@ -1,0 +1,55 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+
+interface SettingsSectionProps {
+  icon: React.ElementType;
+  title: string;
+  description: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+export function SettingsSection({
+  icon: Icon,
+  title,
+  description,
+  children,
+  className,
+}: SettingsSectionProps) {
+  return (
+    <Card className={className}>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <Icon className="h-5 w-5 text-muted-foreground" />
+          <div>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+interface SettingsRowProps {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}
+
+export function SettingsRow({
+  label,
+  hint,
+  children,
+}: SettingsRowProps) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <Label>{label}</Label>
+        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}

@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
+import { userRepo } from "@/repositories/userRepo";
+import { User } from "@/db/types";
 
 const GoogleIcon = () => (
   <svg
@@ -52,17 +54,32 @@ const GoogleIcon = () => (
 
 export function Login() {
   const router = useRouter();
-  const { signInWithGoogle, setManualSession, isAuthenticated, users } =
-    useAuth();
+  const { signInWithGoogle, setManualSession, isAuthenticated } = useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
 
-  const registeredEmails = Object.keys(users || {});
-  const [email, setEmail] = useState(registeredEmails[0] ?? "");
+  const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
+  const registeredEmails = registeredUsers.map((u) => u.email);
+
+  useEffect(() => {
+    async function fetchUsers() {
+      const users = await userRepo.getAllUsers();
+      setRegisteredUsers(users);
+    }
+    fetchUsers();
+  }, []);
+
+  const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
   const [errors, setErrors] = useState<{
     email?: string;
     pin?: string;
   }>({});
+
+  useEffect(() => {
+    if (registeredEmails.length > 0 && !email) {
+      setEmail(registeredEmails[0]);
+    }
+  }, [registeredEmails, email]);
 
   const handlePinChange = (value: string) => {
     const numericValue = value.replace(/\\D/g, "").slice(0, 6);
@@ -70,7 +87,7 @@ export function Login() {
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
-  const handleLocalLogin = () => {
+  const handleLocalLogin = async () => {
     const normalizedEmail = email.trim().toLowerCase();
     const newErrors: { email?: string; pin?: string } = {};
 
@@ -91,7 +108,7 @@ export function Login() {
       return;
     }
 
-    const targetUser = users[normalizedEmail];
+    const targetUser = await userRepo.getUser(normalizedEmail);
 
     if (!targetUser) {
       setErrors({ email: AUTH_MESSAGES.accountNotFound });
@@ -161,11 +178,14 @@ export function Login() {
                   }}
                   className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  {registeredEmails.map((e) => (
-                    <option key={e} value={e}>
-                      {users[e].name} ({e})
-                    </option>
-                  ))}
+                  {registeredEmails.map((e) => {
+                    const user = registeredUsers.find((u) => u.email === e);
+                    return (
+                      <option key={e} value={e}>
+                        {user?.name} ({e})
+                      </option>
+                    );
+                  })}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
               </div>
@@ -183,14 +203,21 @@ export function Login() {
                 className="h-12 text-base"
               />
             )}
-            {email && users[email.trim().toLowerCase()] && (
-              <p className="text-xs text-muted-foreground">
-                Signed in as{" "}
-                <span className="font-medium text-foreground">
-                  {users[email.trim().toLowerCase()].name}
-                </span>
-              </p>
-            )}
+            {email &&
+              registeredUsers.find(
+                (u) => u.email === email.trim().toLowerCase(),
+              ) && (
+                <p className="text-xs text-muted-foreground">
+                  Signed in as{" "}
+                  <span className="font-medium text-foreground">
+                    {
+                      registeredUsers.find(
+                        (u) => u.email === email.trim().toLowerCase(),
+                      )?.name
+                    }
+                  </span>
+                </p>
+              )}
           </div>
 
           {/* PIN */}

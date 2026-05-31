@@ -4,7 +4,7 @@ const nextConfig: import("next").NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    unoptimized: true,
+    unoptimized: false,
   },
   turbopack: {},
 };

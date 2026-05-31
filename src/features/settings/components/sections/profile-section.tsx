@@ -1,0 +1,72 @@
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { User } from "lucide-react";
+import { getInitials } from "@/lib/utils";
+import { SettingsSection } from "../settings-ui";
+
+interface ProfileSectionProps {
+  name: string;
+  email: string;
+  onNameChange: (name: string) => void;
+  onEmailChange: (email: string) => void;
+  onSave: () => Promise<void>;
+  canSave: boolean;
+}
+
+export function ProfileSection({
+  name,
+  email,
+  onNameChange,
+  onEmailChange,
+  onSave,
+  canSave,
+}: ProfileSectionProps) {
+  return (
+    <SettingsSection
+      icon={User}
+      title="Profile"
+      description="Update your personal information"
+    >
+      <div className="flex items-center gap-4">
+        <Avatar className="h-16 w-16">
+          <AvatarImage alt="User" />
+          <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
+            {name ? getInitials(name) : "U"}
+          </AvatarFallback>
+        </Avatar>
+        <div>
+          <p className="font-medium text-foreground">{name || "User"}</p>
+          <p className="text-sm text-muted-foreground">{email}</p>
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="name">Full Name</Label>
+          <Input
+            id="name"
+            value={name}
+            onChange={(e) => onNameChange(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+          />
+        </div>
+        <Button onClick={onSave} disabled={!canSave}>
+          Save Changes
+        </Button>
+      </div>
+    </SettingsSection>
+  );
+}

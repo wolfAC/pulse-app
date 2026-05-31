@@ -10,6 +10,10 @@ export const userRepo = {
     return await typedDb.users.where("email").equals(email).first();
   },
 
+  async getAllUsers(): Promise<User[]> {
+    return await typedDb.users.toArray();
+  },
+
   async updateProfile(email: string, updates: Partial<User>): Promise<boolean> {
     const user = await this.getUser(email);
     if (user) {

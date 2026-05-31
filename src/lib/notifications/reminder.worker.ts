@@ -1,10 +1,12 @@
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { Notification } from "@/db/types";
 
 /**
  * Worker for the Reminder Engine.
  * Handles database scanning and creates in-app notifications.
+ * Use a separate file for the worker logic to ensure it's not bundled with the main app.
  */
 self.onmessage = async (e: MessageEvent) => {
   const { type, payload } = e.data;
@@ -73,9 +75,9 @@ async function triggerNotification({
 }: {
   title: string;
   message: string;
-  category: string;
-  type: string;
-  priority: string;
+  category: Notification["category"];
+  type: Notification["type"];
+  priority: Notification["priority"];
   sourceId?: string;
   userEmail: string;
 }) {
@@ -83,9 +85,9 @@ async function triggerNotification({
   await notificationsRepo.createNotification({
     title,
     message,
-    type: type as any,
-    category: category as any,
-    priority: priority as any,
+    type,
+    category,
+    priority,
     sourceId,
     userEmail,
     read: false,

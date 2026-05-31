@@ -67,7 +67,13 @@ export default [
 
       // Cleanup
       "unused-imports/no-unused-imports": "warn",
-      "no-console": "warn",
+
+      "no-console": [
+        "warn",
+        {
+          allow: ["warn", "error"],
+        },
+      ],
 
       "@typescript-eslint/no-unused-vars": [
         "warn",

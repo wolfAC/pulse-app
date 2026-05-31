@@ -35,6 +35,7 @@ export interface User {
   pin: string;
   createdAt: string;
   updatedAt: string;
+  selectedGoals?: string[];
 }
 
 export interface Event {

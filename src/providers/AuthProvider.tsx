@@ -9,6 +9,7 @@ import { useDispatch } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
 
 interface AuthContextType extends AuthState {
+  isAuthenticated: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   setManualSession: (email: string) => void;
@@ -23,8 +24,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: null,
     currentEmail: null,
     loading: true,
-    isAuthenticated: false,
-    users: {},
   });
 
   useEffect(() => {
@@ -46,7 +45,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               } as UserModel,
               currentEmail: firebaseUser.email || "",
               loading: false,
-              isAuthenticated: true,
             }));
             if (firebaseUser.email) {
               dispatch(login({ email: firebaseUser.email }));
@@ -91,8 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           user: null,
           currentEmail: null,
           loading: false,
-          isAuthenticated: false,
-          users: {},
         }));
         dispatch(logout());
       }
@@ -116,7 +112,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({
       ...prev,
       currentEmail: email,
-      isAuthenticated: true,
       loading: false,
     }));
     dispatch(login({ email }));
@@ -150,6 +145,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider
       value={{
         ...state,
+        isAuthenticated: !!state.currentEmail,
         signInWithGoogle,
         signOut,
         setManualSession,
