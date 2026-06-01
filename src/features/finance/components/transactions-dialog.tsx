@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppContext } from "@/contexts/app-context";
 import {
   TransactionDialogProps,
   TransactionFormData,
@@ -41,7 +40,6 @@ function TransactionDialogInner({
   transaction,
   onSave,
 }: TransactionDialogProps) {
-  const { currentEmail } = useAppContext();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;

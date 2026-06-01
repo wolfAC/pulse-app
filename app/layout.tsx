@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   title: "Pulse",
   description: "Track your productivity, health, and goals in one place",
   metadataBase: new URL("https://pulse-app-bice.vercel.app/"),
+  manifest: "/manifest.json",
   openGraph: {
     title: "Pulse",
     description: "Track your productivity, health, and goals in one place",

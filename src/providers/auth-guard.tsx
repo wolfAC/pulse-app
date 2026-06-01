@@ -1,36 +1,48 @@
 "use client";
 
-import { useEffect } from "react";
-import { useSelector } from "react-redux";
+import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { RootState } from "@/store/index";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { userRepo } from "@/repositories/userRepo";
 
 const PUBLIC_PATHS = ["/login", "/onboarding"];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { currentEmail } = useAppContext();
-  const isAuthenticated = useSelector((s: RootState) => s.auth.isAuthenticated);
-  const users = useSelector((s: RootState) => s.auth.users);
+  const currentEmail = useCurrentEmail();
+  const [hasUsers, setHasUsers] = useState(true);
+  const [checkingUsers, setCheckingUsers] = useState(true);
 
-  const hasAnyUsers = Object.keys(users).length > 0;
+  useEffect(() => {
+    const checkUsers = async () => {
+      try {
+        const users = await userRepo.getAllUsers();
+        setHasUsers(users.length > 0);
+      } catch (error) {
+        console.error("Error checking for users:", error);
+      } finally {
+        setCheckingUsers(false);
+      }
+    };
+    checkUsers();
+  }, []);
+
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   useEffect(() => {
-    if (isPublic) return;
-    if (!hasAnyUsers) {
+    if (isPublic || checkingUsers) return;
+    if (!hasUsers) {
       router.replace("/onboarding");
       return;
     }
-    if (!isAuthenticated || !currentEmail) {
+    if (!currentEmail) {
       router.replace("/login");
       return;
     }
-  }, [isAuthenticated, currentEmail, hasAnyUsers, isPublic, router, pathname]);
+  }, [currentEmail, hasUsers, isPublic, router, pathname, checkingUsers]);
 
-  if (!isPublic && (!hasAnyUsers || !isAuthenticated || !currentEmail)) {
+  if (!isPublic && (checkingUsers || !hasUsers || !currentEmail)) {
     return null;
   }
 

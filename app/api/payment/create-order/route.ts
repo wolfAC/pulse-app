@@ -8,6 +8,10 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET!,
 });
 
+// Simple in-memory cache for pricing plans
+const pricingCache = new Map<string, { data: Record<string, unknown>; expiry: number }>();
+const CACHE_TTL = 3600 * 1000; // 1 hour
+
 export async function POST(req: Request) {
   try {
     const userId = await getAuthenticatedUser(req).catch(() => {
@@ -24,8 +28,22 @@ export async function POST(req: Request) {
       );
     }
 
-    // Fetch plan details from Firestore using Admin SDK
-    const planData = await adminFirestoreUtils.getPricingPlan(planId);
+    // Check cache first
+    let planData;
+    const cached = pricingCache.get(planId);
+    if (cached && Date.now() < cached.expiry) {
+      planData = cached.data;
+    } else {
+      // Fetch from Firestore using Admin SDK
+      planData = await adminFirestoreUtils.getPricingPlan(planId);
+      if (planData) {
+        pricingCache.set(planId, {
+          data: planData,
+          expiry: Date.now() + CACHE_TTL,
+        });
+      }
+    }
+
     if (!planData) {
       return NextResponse.json({ error: "Plan not found" }, { status: 404 });
     }
@@ -51,7 +69,6 @@ export async function POST(req: Request) {
     if (error instanceof Error && error.message === "unauthorized") {
       return unauthorizedResponse();
     }
-    // eslint-disable-next-line no-console
     console.error("Razorpay order creation error:", error);
     return NextResponse.json(
       { error: "Internal server error during order creation" },

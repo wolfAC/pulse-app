@@ -1,11 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useAppContext } from "@/contexts/app-context";
+import { useMobileContext } from "@/contexts/mobile-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useAppLoading } from "@/hooks/use-app-loading";
 import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { Review, ReviewPeriod } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
@@ -22,7 +23,9 @@ type FilterType = "all" | ReviewPeriod;
 export function PerformanceTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { isMobile, currentEmail, isLoading } = useAppContext();
+  const { isMobile } = useMobileContext();
+  const currentEmail = useCurrentEmail();
+  const isLoading = useAppLoading();
   const { reviews } = usePerformance({ userEmail: currentEmail });
 
   const [filter, setFilter] = useState<FilterType>("all");

@@ -18,7 +18,6 @@ export const initializeAdmin = async () => {
         credential: admin.credential.cert(serviceAccountKey),
       });
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error(
         "Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable:",
         error,
@@ -32,7 +31,6 @@ export const initializeAdmin = async () => {
       credential: admin.credential.applicationDefault(),
     });
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error(
       "Failed to initialize Admin SDK with Application Default Credentials:",
       error,

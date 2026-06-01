@@ -23,7 +23,7 @@ export async function getAuthenticatedUser(req: Request): Promise<string> {
     return decodedToken.uid;
   } catch (error) {
     console.error("Token verification failed:", error);
-    throw new Error("Authentication failed");
+    throw new Error("Authentication failed", { cause: error });
   }
 }
 

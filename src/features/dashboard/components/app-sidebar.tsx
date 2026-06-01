@@ -22,30 +22,27 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { RootState } from "@/store";
 import { logout } from "@/store/slices/auth";
 import { LogOut, Zap } from "lucide-react";
 import { getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
+import { useAuth } from "@/providers/AuthProvider";
 import { AppSidebarProps } from "../types";
 import {
   primaryNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
 
-export function AppSidebar({ currentEmail }: AppSidebarProps) {
+export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
   const dispatch = useDispatch();
   const router = useRouter();
+  const { user } = useAuth();
 
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
-
-  const user = useSelector((state: RootState) =>
-    currentEmail ? state.auth.users[currentEmail] : null,
-  );
 
   const handleSignOut = () => {
     dispatch(logout());

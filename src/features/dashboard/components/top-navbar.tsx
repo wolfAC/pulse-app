@@ -6,18 +6,18 @@ import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { RootState } from "@/store";
 import { Bell, Command, Search, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
 import { getInitials } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
+import { useAuth } from "@/providers/AuthProvider";
 
-export function TopNavbar({ onSearchOpen, currentEmail }: TopNavbarProps) {
+export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -29,10 +29,6 @@ export function TopNavbar({ onSearchOpen, currentEmail }: TopNavbarProps) {
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [onSearchOpen]);
-
-  const user = useSelector((state: RootState) =>
-    currentEmail ? state.auth.users[currentEmail] : null,
-  );
 
   const initials = getInitials(user?.name);
 

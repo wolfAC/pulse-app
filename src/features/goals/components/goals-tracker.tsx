@@ -1,10 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useAppContext } from "@/contexts/app-context";
+import { useMobileContext } from "@/contexts/mobile-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useAppLoading } from "@/hooks/use-app-loading";
 import { useHabitGoals } from "@/features/goals/hooks/useGoals";
 import { Goal, TabValue } from "@/features/goals/types";
 import { goalsRepo } from "@/repositories/goalsRepo";
@@ -20,7 +21,9 @@ import { Target } from "lucide-react";
 export function GoalsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { isMobile, currentEmail, isLoading } = useAppContext();
+  const { isMobile } = useMobileContext();
+  const currentEmail = useCurrentEmail();
+  const isLoading = useAppLoading();
   const { goals } = useHabitGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");

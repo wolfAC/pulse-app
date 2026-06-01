@@ -55,6 +55,7 @@ Priorities:
 - avoid deep prop drilling
 - use `react-hook-form` for all form management and complex input states
 - implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
+- use granular selectors in `useSelector` (e.g., `useSelector(state => state.app.theme)`) instead of destructuring objects from state
 - use exact TypeScript types and avoid `any`
 - prefer `useAppContext()` over `useSelector` for accessing core app state like `currentEmail` in layouts and main screens
 

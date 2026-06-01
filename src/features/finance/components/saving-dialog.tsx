@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import type { RootState } from "@/store/index";
@@ -37,7 +37,7 @@ function SavingsGoalDialogInner({
   editingGoalId = null,
   onSave,
 }: SavingsGoalDialogProps & { onSave?: (data: SavingsGoalFormData) => Promise<void> }) {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
 

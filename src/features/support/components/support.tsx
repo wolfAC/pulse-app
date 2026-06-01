@@ -14,14 +14,13 @@ import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppContext } from "@/contexts/app-context";
 import {
   EMAILJS_PUBLIC_KEY,
   EMAILJS_SERVICE_ID,
   EMAILJS_TEMPLATE_ID,
 } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
-import { RootState } from "@/store/index";
+import { useAuth } from "@/providers/AuthProvider";
 import emailjs from "@emailjs/browser";
 import {
   AlertCircle,
@@ -33,15 +32,12 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useSelector } from "react-redux";
 import { CATEGORIES, PLACEHOLDERS, SUBJECTS } from "../constants";
 import { SupportFormData } from "../types";
 
 export default function SupportPage() {
-  const { currentEmail } = useAppContext();
-
-  const users = useSelector((s: RootState) => s.auth.users);
-  const userName = currentEmail ? (users[currentEmail]?.name ?? "") : "";
+  const { currentEmail, user } = useAuth();
+  const userName = user?.name ?? "";
 
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"

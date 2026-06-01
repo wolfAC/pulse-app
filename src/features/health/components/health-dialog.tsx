@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import {
   FREQUENCIES,
   metricTypes,
@@ -48,7 +48,7 @@ function HealthDialogInner({
   medicineId,
   onSave,
 }: AddEntryDialogProps & { onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void> }) {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
   const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
 
   const existingMedicine = medicineId

@@ -2,7 +2,7 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { userRepo } from "@/repositories/userRepo";
 import { RootState, store } from "@/store";
 import { AppState } from "@/store/rootReducer";
@@ -29,8 +29,9 @@ export function SettingsPage() {
   const dispatch = useDispatch();
 
   // ── redux state ──────────────────────────────────────────────────────────
-  const { theme, currency } = useSelector((state: RootState) => state.app);
-  const { currentEmail } = useAppContext();
+  const theme = useSelector((state: RootState) => state.app.theme);
+  const currency = useSelector((state: RootState) => state.app.currency);
+  const currentEmail = useCurrentEmail();
   const user = useSelector((state: RootState) =>
     state.auth.user,
   );

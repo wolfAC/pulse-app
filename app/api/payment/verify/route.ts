@@ -71,7 +71,6 @@ export async function POST(req: Request) {
     if (error instanceof Error && error.message === "unauthorized") {
       return unauthorizedResponse();
     }
-    // eslint-disable-next-line no-console
     console.error("Payment verification error:", error);
     return NextResponse.json(
       { error: "Internal server error during verification" },

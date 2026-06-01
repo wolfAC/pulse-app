@@ -2,7 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
-import { useAppContext } from "@/contexts/app-context";
+import { useMobileContext } from "@/contexts/mobile-context";
+import { useAppLoading } from "@/hooks/use-app-loading";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,8 @@ import { eventsRepo } from "@/repositories/eventsRepo";
 export default function EventTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { isMobile, isLoading } = useAppContext();
+  const { isMobile } = useMobileContext();
+  const isLoading = useAppLoading();
   const { events } = useEvents();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<

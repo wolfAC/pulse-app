@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { Controller, useForm } from "react-hook-form";
@@ -36,7 +36,7 @@ function BudgetDialogInner({
   editingBudgetId = null,
   onSave,
 }: BudgetDialogProps) {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
   const { budgets } = useBudgets();
 
   const editingBudget =

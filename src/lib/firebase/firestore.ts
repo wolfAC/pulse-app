@@ -8,6 +8,9 @@ import {
   query,
   where,
   getDocs,
+  orderBy,
+  limit,
+  startAfter,
   DocumentData,
 } from "firebase/firestore";
 
@@ -68,10 +71,26 @@ export const firestoreUtils = {
     } as DocumentData);
   },
 
-  async getBackups(userId: string) {
+  async getBackups(userId: string, limitCount = 10, lastDocId?: string) {
     const backupsRef = collection(db, "backups");
-    const q = query(backupsRef, where("userId", "==", userId));
+    let q = query(
+      backupsRef,
+      where("userId", "==", userId),
+      orderBy("createdAt", "desc"),
+      limit(limitCount)
+    );
+
+    if (lastDocId) {
+      const lastDocSnap = await getDoc(doc(db, "backups", lastDocId));
+      if (lastDocSnap.exists()) {
+        q = query(q, startAfter(lastDocSnap));
+      }
+    }
+
     const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    return {
+      backups: querySnapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+      lastDocId: querySnapshot.docs[querySnapshot.docs.length - 1]?.id || null,
+    };
   },
 };

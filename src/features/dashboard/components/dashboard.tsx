@@ -1,14 +1,31 @@
+import dynamic from "next/dynamic";
 import { GoalsProgress } from "@/features/dashboard/components/goals-progress";
 import { HealthSummary } from "@/features/dashboard/components/health-summary";
 import { ProductivityScoreCard } from "@/features/dashboard/components/productivity-score-card";
-import { WeeklyActivityChart } from "@/features/dashboard/components/weekly-activity-chart";
 import { PageHeader } from "@/components/ui/page-header";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { FinanceScoreCard } from "./finance-score-card";
-import { SpendingTrendChart } from "./spending-trend-chart";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const WeeklyActivityChart = dynamic(
+  () =>
+    import("./weekly-activity-chart").then((mod) => mod.WeeklyActivityChart),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-75 w-full rounded-xl" />,
+  },
+);
+
+const SpendingTrendChart = dynamic(
+  () => import("./spending-trend-chart").then((mod) => mod.SpendingTrendChart),
+  {
+    ssr: false,
+    loading: () => <Skeleton className="h-75 w-full rounded-xl" />,
+  },
+);
 
 export function Dashboard() {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
 
   return (
     <div className="flex flex-col h-full overflow-hidden">

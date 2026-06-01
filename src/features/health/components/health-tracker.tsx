@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewToggle } from "@/components/ui/view-toggle";
-import { useAppContext } from "@/contexts/app-context";
+import { useMobileContext } from "@/contexts/mobile-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useAppLoading } from "@/hooks/use-app-loading";
 import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -19,7 +21,9 @@ export function HealthTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isMobile, currentEmail, isLoading } = useAppContext();
+  const { isMobile } = useMobileContext();
+  const currentEmail = useCurrentEmail();
+  const isLoading = useAppLoading();
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 

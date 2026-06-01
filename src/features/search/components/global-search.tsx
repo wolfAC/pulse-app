@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import {
@@ -31,7 +31,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   // ── selectors ─────────────────────────────────────────────────────────────
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
   const { transactions } = useTransactions({ walletId: undefined }); // Simplified for global search
   const { budgets } = useBudgets();
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
