@@ -37,6 +37,11 @@ import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { healthFormSchema, type HealthFormValues } from "@/lib/validation/schemas/health.schema";
+import { isDuplicateHealthEntry, generateHealthKey } from "@/lib/validation/duplicate-checks/health.validator";
+import { isDuplicateWorkout, generateWorkoutKey } from "@/lib/validation/duplicate-checks/workout.validator";
+import { useToast } from "@/hooks/use-toast";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -56,17 +61,17 @@ function HealthDialogInner({
     : undefined;
   const isEdit = !!medicineId && !!existingMedicine;
 
-  const [tab, setTab] = useState<HealthTab>("metric");
-
   const {
     control,
     handleSubmit,
     setValue,
     watch,
-    formState: { isValid, isSubmitting },
-  } = useForm<HealthFormData>({
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<HealthFormValues>({
+    resolver: zodResolver(healthFormSchema),
     defaultValues: existingMedicine
       ? {
+          tab: "medicine",
           date: new Date().toISOString().split("T")[0],
           metricType: "steps",
           metricValue: "",
@@ -82,6 +87,7 @@ function HealthDialogInner({
           notes: existingMedicine.notes ?? "",
         }
       : {
+          tab: "metric",
           date: new Date().toISOString().split("T")[0],
           metricType: "steps",
           metricValue: "",
@@ -99,18 +105,43 @@ function HealthDialogInner({
     mode: "onChange",
   });
 
+  const currentTab = watch("tab");
   const selectedMetric = watch("metricType");
 
   const onReset = () => {
     onOpenChange(false);
   };
 
-  const onSubmit = async (data: HealthFormData) => {
+  const onSubmit = async (data: HealthFormValues) => {
     if (!currentEmail) return;
 
     try {
+      if (!isEdit) {
+        if (data.tab === "metric") {
+          const key = generateHealthKey(data.date, data.metricType);
+          if (await isDuplicateHealthEntry(key)) {
+            toast({
+              variant: "destructive",
+              title: "Duplicate Record",
+              description: "This health entry already exists for this date.",
+            });
+            return;
+          }
+        } else if (data.tab === "workout") {
+          const key = generateWorkoutKey(data.date, data.workoutType, data.workoutName);
+          if (await isDuplicateWorkout(key)) {
+            toast({
+              variant: "destructive",
+              title: "Duplicate Record",
+              description: "This workout already exists for this date.",
+            });
+            return;
+          }
+        }
+      }
+
       if (onSave) {
-        await onSave(data, tab);
+        await onSave(data as any, data.tab);
       } else {
         throw new Error("onSave handler is required for HealthDialog");
       }
@@ -139,13 +170,13 @@ function HealthDialogInner({
         </DialogHeader>
         <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
           <NavTabs
-            value={tab}
-            onValueChange={setTab}
+            value={currentTab}
+            onValueChange={(val) => setValue("tab", val)}
             tabs={tabs}
             fullWidthOnMobile
           />
 
-          {tab === "metric" && (
+          {currentTab === "metric" && (
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
                 <Field>
@@ -153,8 +184,14 @@ function HealthDialogInner({
                   <Controller
                     control={control}
                     name="date"
-                    rules={{ required: true }}
-                    render={({ field }) => <Input type="date" {...field} />}
+                    render={({ field }) => (
+                      <div className="space-y-1">
+                        <Input type="date" {...field} />
+                        {errors.date && (
+                          <p className="text-xs text-destructive">{errors.date.message}</p>
+                        )}
+                      </div>
+                    )}
                   />
                 </Field>
                 <Field>
@@ -183,20 +220,27 @@ function HealthDialogInner({
                         </Button>
                       );
                     })}
-                  </div>
+                  </div}
+                  {errors.metricType && (
+                    <p className="text-xs text-destructive mt-1">{errors.metricType.message}</p>
+                  )}
                 </Field>
                 <Field>
                   <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
                   <Controller
                     control={control}
                     name="metricValue"
-                    rules={{ required: true }}
                     render={({ field }) => (
-                      <Input
-                        type="number"
-                        placeholder={selectedMetricConfig?.placeholder}
-                        {...field}
-                      />
+                      <div className="space-y-1">
+                        <Input
+                          type="number"
+                          placeholder={selectedMetricConfig?.placeholder}
+                          {...field}
+                        />
+                        {errors.metricValue && (
+                          <p className="text-xs text-destructive">{errors.metricValue.message}</p>
+                        )}
+                      </div>
                     )}
                   />
                 </Field>
@@ -218,7 +262,7 @@ function HealthDialogInner({
             </div>
           )}
 
-          {tab === "workout" && (
+          {currentTab === "workout" && (
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
                 <div className="grid grid-cols-2 gap-4">
@@ -227,8 +271,14 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="date"
-                      rules={{ required: true }}
-                      render={({ field }) => <Input type="date" {...field} />}
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input type="date" {...field} />
+                          {errors.date && (
+                            <p className="text-xs text-destructive">{errors.date.message}</p>
+                          )}
+                        </div>
+                      )}
                     />
                   </Field>
                   <Field>
@@ -236,26 +286,30 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="workoutType"
-                      rules={{ required: true }}
                       render={({ field }) => (
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {workoutTypes.map((type) => (
-                              <SelectItem key={type.type} value={type.type}>
-                                <div className="flex items-center gap-2">
-                                  <type.icon className="size-4" />
-                                  {type.label}
-                                </div>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="space-y-1">
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {workoutTypes.map((type) => (
+                                <SelectItem key={type.type} value={type.type}>
+                                  <div className="flex items-center gap-2">
+                                    <type.icon className="size-4" />
+                                    {type.label}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.workoutType && (
+                            <p className="text-xs text-destructive">{errors.workoutType.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -265,9 +319,13 @@ function HealthDialogInner({
                   <Controller
                     control={control}
                     name="workoutName"
-                    rules={{ required: true }}
                     render={({ field }) => (
-                      <Input placeholder="e.g. Morning Run" {...field} />
+                      <div className="space-y-1">
+                        <Input placeholder="e.g. Morning Run" {...field} />
+                        {errors.workoutName && (
+                          <p className="text-xs text-destructive">{errors.workoutName.message}</p>
+                        )}
+                      </div>
                     )}
                   />
                 </Field>
@@ -277,9 +335,13 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="workoutDuration"
-                      rules={{ required: true }}
                       render={({ field }) => (
-                        <Input type="number" placeholder="45" {...field} />
+                        <div className="space-y-1">
+                          <Input type="number" placeholder="45" {...field} />
+                          {errors.workoutDuration && (
+                            <p className="text-xs text-destructive">{errors.workoutDuration.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -288,9 +350,13 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="workoutCalories"
-                      rules={{ required: true }}
                       render={({ field }) => (
-                        <Input type="number" placeholder="300" {...field} />
+                        <div className="space-y-1">
+                          <Input type="number" placeholder="300" {...field} />
+                          {errors.workoutCalories && (
+                            <p className="text-xs text-destructive">{errors.workoutCalories.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -300,7 +366,12 @@ function HealthDialogInner({
                       control={control}
                       name="workoutDistance"
                       render={({ field }) => (
-                        <Input type="number" placeholder="5.0" {...field} />
+                        <div className="space-y-1">
+                          <Input type="number" placeholder="5.0" {...field} />
+                          {errors.workoutDistance && (
+                            <p className="text-xs text-destructive">{errors.workoutDistance.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -323,7 +394,7 @@ function HealthDialogInner({
             </div>
           )}
 
-          {tab === "medicine" && (
+          {currentTab === "medicine" && (
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
                 <Field>
@@ -331,9 +402,13 @@ function HealthDialogInner({
                   <Controller
                     control={control}
                     name="medName"
-                    rules={{ required: true }}
                     render={({ field }) => (
-                      <Input placeholder="e.g. Vitamin D" {...field} />
+                      <div className="space-y-1">
+                        <Input placeholder="e.g. Vitamin D" {...field} />
+                        {errors.medName && (
+                          <p className="text-xs text-destructive">{errors.medName.message}</p>
+                        )}
+                      </div>
                     )}
                   />
                 </Field>
@@ -343,9 +418,13 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="medDose"
-                      rules={{ required: true }}
                       render={({ field }) => (
-                        <Input placeholder="e.g. 500" {...field} />
+                        <div className="space-y-1">
+                          <Input placeholder="e.g. 500" {...field} />
+                          {errors.medDose && (
+                            <p className="text-xs text-destructive">{errors.medDose.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -354,23 +433,27 @@ function HealthDialogInner({
                     <Controller
                       control={control}
                       name="medUnit"
-                      rules={{ required: true }}
                       render={({ field }) => (
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {UNITS.map((u) => (
-                              <SelectItem key={u} value={u}>
-                                {u}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="space-y-1">
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {UNITS.map((u) => (
+                                <SelectItem key={u} value={u}>
+                                  {u}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.medUnit && (
+                            <p className="text-xs text-destructive">{errors.medUnit.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </Field>
@@ -380,23 +463,27 @@ function HealthDialogInner({
                   <Controller
                     control={control}
                     name="medFrequency"
-                    rules={{ required: true }}
                     render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {FREQUENCIES.map((f) => (
-                            <SelectItem key={f.value} value={f.value}>
-                              {f.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <div className="space-y-1">
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FREQUENCIES.map((f) => (
+                              <SelectItem key={f.value} value={f.value}>
+                                {f.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.medFrequency && (
+                          <p className="text-xs text-destructive">{errors.medFrequency.message}</p>
+                        )}
+                      </div>
                     )}
                   />
                 </Field>
@@ -432,7 +519,7 @@ function HealthDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={isSubmitting && !isValid}
+            disabled={!isValid || isSubmitting}
           >
             {isSubmitting && "Saving..."}
             {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}

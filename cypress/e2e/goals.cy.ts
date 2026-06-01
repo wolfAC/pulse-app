@@ -26,6 +26,44 @@ describe("Goals Management", () => {
     cy.get('[data-cy="login-submit-button"]').click();
   }
 
+  it("should show validation errors when required fields are missing", () => {
+    createUser(testUser);
+    cy.visit("/goals");
+
+    cy.get('[data-cy="goals-create-button"]').click();
+
+    // Try to save with empty title
+    cy.get('[data-cy="goal-title-input"]').type(" ").clear();
+    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
+    cy.contains("Title is required").should("be.visible");
+
+    cy.contains("Cancel").click();
+  });
+
+  it("should prevent creating duplicate goals (case-insensitive)", () => {
+    createUser(testUser);
+    cy.visit("/goals");
+
+    // Create first goal
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
+    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    // Try to create duplicate goal with different casing
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("LEARN TYPESCRIPT");
+    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    // Verify duplicate toast appears
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("This entry already exists.").should("be.visible");
+
+    // Verify it wasn't created (should still only have 1)
+    cy.get('[data-cy="goal-card"]').should("have.length", 1);
+  });
+
   it("should create a new goal with details, milestones, and tasks", () => {
     createUser(testUser);
     cy.visit("/goals");

@@ -26,6 +26,27 @@ describe("Events Management", () => {
     cy.get('[data-cy="login-submit-button"]').click();
   }
 
+  it("should prevent creating duplicate events", () => {
+    createUser(testUser);
+    cy.visit("/events");
+
+    // Create first event
+    cy.contains("Add Event").click();
+    cy.get('[data-cy="event-title-input"]').type("Conference 2026");
+    cy.get('[data-cy="event-start-date-input"]').type("2026-06-15");
+    cy.get('[data-cy="event-save-button"]').click();
+
+    // Try to create duplicate event
+    cy.contains("Add Event").click();
+    cy.get('[data-cy="event-title-input"]').type("CONFERENCE 2026");
+    cy.get('[data-cy="event-start-date-input"]').type("2026-06-15");
+    cy.get('[data-cy="event-save-button"]').click();
+
+    // Verify duplicate toast
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("This event already exists.").should("be.visible");
+  });
+
   it("should create a new event with valid details", () => {
     createUser(testUser);
     cy.visit("/events");

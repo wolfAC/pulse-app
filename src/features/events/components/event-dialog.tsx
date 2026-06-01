@@ -17,6 +17,11 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Controller, FormProvider, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { eventSchema, type Event as EventSchemaType } from "@/lib/validation/schemas/event.schema";
+import { isDuplicateEvent } from "@/lib/validation/duplicate-checks/event.validator";
+import { useToast } from "@/hooks/use-toast";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
 import { Event } from "../types";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
@@ -39,23 +44,51 @@ function EventDialogInner({
   event,
   onSave,
 }: EventDialogProps) {
-  const methods = useForm({
-    defaultValues: event || {
-      title: "",
-      description: "",
-      category: "personal",
-      startDate: new Date().toISOString().split("T")[0],
-      endDate: "",
-      impactLevel: 3,
-      tags: [],
-    },
+  const { toast } = useToast();
+  const currentEmail = useCurrentEmail();
+
+  const methods = useForm<EventSchemaType>({
+    resolver: zodResolver(eventSchema),
+    defaultValues: event
+      ? {
+          title: event.title,
+          description: event.description,
+          category: event.category,
+          startDate: event.startDate,
+          endDate: event.endDate ?? "",
+          impactLevel: event.impactLevel,
+          tags: event.tags,
+        }
+      : {
+          title: "",
+          description: "",
+          category: "personal",
+          startDate: new Date().toISOString().split("T")[0],
+          endDate: "",
+          impactLevel: 3,
+          tags: [],
+        },
     mode: "onChange",
   });
 
-  const { handleSubmit, control, formState: { errors, isValid } } = methods;
+  const { handleSubmit, control, formState: { errors, isValid, isSubmitting } } = methods;
 
-  const onSubmit = (data: Partial<Event>) => {
-    onSave(data);
+  const onSubmit = async (data: EventSchemaType) => {
+    if (!currentEmail) return;
+
+    if (!event) {
+      const isDup = await isDuplicateEvent(data.title, currentEmail);
+      if (isDup) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Record",
+          description: "This event already exists.",
+        });
+        return;
+      }
+    }
+
+    onSave(data as any);
     onOpenChange(false);
   };
 
@@ -80,16 +113,19 @@ function EventDialogInner({
               <Controller
                 control={control}
                 name="title"
-                rules={{ required: "Title is required" }}
                 render={({ field }) => (
-                  <Input
-                    {...field}
-                    placeholder="e.g. Product Launch"
-                    data-cy="event-title-input"
-                  />
+                  <div className="space-y-1">
+                    <Input
+                      {...field}
+                      placeholder="e.g. Product Launch"
+                      data-cy="event-title-input"
+                    />
+                    {errors.title && (
+                      <p className="text-xs text-destructive">{errors.title.message}</p>
+                    )}
+                  </div>
                 )}
               />
-              <FieldError errors={errors.title ? [errors.title] : undefined} />
             </div>
 
             <div className="space-y-2">
@@ -170,16 +206,19 @@ function EventDialogInner({
                 <Controller
                   control={control}
                   name="startDate"
-                  rules={{ required: "Start date is required" }}
                   render={({ field }) => (
-                    <Input
-                      {...field}
-                      type="date"
-                      data-cy="event-start-date-input"
-                    />
+                    <div className="space-y-1">
+                      <Input
+                        {...field}
+                        type="date"
+                        data-cy="event-start-date-input"
+                      />
+                      {errors.startDate && (
+                        <p className="text-xs text-destructive">{errors.startDate.message}</p>
+                      )}
+                    </div>
                   )}
                 />
-                <FieldError errors={errors.startDate ? [errors.startDate] : undefined} />
               </div>
 
               <div className="space-y-2">
@@ -187,24 +226,19 @@ function EventDialogInner({
                 <Controller
                   control={control}
                   name="endDate"
-                  rules={{
-                    validate: (value, values) => {
-                      if (!value) return true;
-                      if (values.startDate && value < values.startDate) {
-                        return "End date cannot be before start date";
-                      }
-                      return true;
-                    }
-                  }}
                   render={({ field }) => (
-                    <Input
-                      {...field}
-                      type="date"
-                      data-cy="event-end-date-input"
-                    />
+                    <div className="space-y-1">
+                      <Input
+                        {...field}
+                        type="date"
+                        data-cy="event-end-date-input"
+                      />
+                      {errors.endDate && (
+                        <p className="text-xs text-destructive">{errors.endDate.message}</p>
+                      )}
+                    </div>
                   )}
                 />
-                <FieldError errors={errors.endDate ? [errors.endDate] : undefined} />
               </div>
             </div>
 

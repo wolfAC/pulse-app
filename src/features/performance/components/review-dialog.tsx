@@ -23,7 +23,10 @@ import { cn } from "@/lib/utils";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { metricIcons, metricLabels, periodTabs } from "../constants";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { reviewSchema, type Review } from "@/lib/validation/schemas/review.schema";
+import { isDuplicateReview, generateReviewKey } from "@/lib/validation/duplicate-checks/review.validator";
+import { useToast } from "@/hooks/use-toast";
 
 const ItemInput = ({
   label,
@@ -94,6 +97,7 @@ function ReviewDialogInner({
   onSave,
   currentEmail,
 }: ReviewDialogProps) {
+  const { toast } = useToast();
   const isEditing = !!review;
 
   const {
@@ -101,8 +105,13 @@ function ReviewDialogInner({
     handleSubmit,
     setValue,
     watch,
-    formState: { isValid },
-  } = useForm<ReviewFormData>({
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<Review & {
+    highlights: string[];
+    blockers: string[];
+    improvements: string[];
+  }>({
+    resolver: zodResolver(reviewSchema),
     defaultValues: review
       ? {
           createdAt: review.createdAt,
@@ -172,8 +181,26 @@ function ReviewDialogInner({
     );
   };
 
-  const onSubmit = (data: ReviewFormData) => {
+  const onSubmit = async (data: Review & {
+    highlights: string[];
+    blockers: string[];
+    improvements: string[];
+  }) => {
     if (!currentEmail) return;
+
+    if (!isEditing) {
+      const key = generateReviewKey(data.period, data.createdAt.split("T")[0]);
+      const isDup = await isDuplicateReview(key);
+      if (isDup) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Record",
+          description: "A review for this period and date already exists.",
+        });
+        return;
+      }
+    }
+
     onSave({
       ...data,
       userEmail: currentEmail,
@@ -203,18 +230,22 @@ function ReviewDialogInner({
               <Controller
                 control={control}
                 name="createdAt"
-                rules={{ required: true }}
                 render={({ field }) => (
-                  <Input
-                    {...field}
-                    data-cy="review-date-input"
-                    className="h-11.25"
-                    type="date"
-                    value={field.value.split("T")[0]}
-                    onChange={(e) =>
-                      field.onChange(new Date(e.target.value).toISOString())
-                    }
-                  />
+                  <div className="space-y-1">
+                    <Input
+                      {...field}
+                      data-cy="review-date-input"
+                      className="h-11.25"
+                      type="date"
+                      value={field.value.split("T")[0]}
+                      onChange={(e) =>
+                        field.onChange(new Date(e.target.value).toISOString())
+                      }
+                    />
+                    {errors.createdAt && (
+                      <p className="text-xs text-destructive">{errors.createdAt.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -223,15 +254,19 @@ function ReviewDialogInner({
               <Controller
                 control={control}
                 name="period"
-                rules={{ required: true }}
                 render={({ field }) => (
-                  <NavTabs
-                    data-cy="review-period-tabs"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    tabs={periodTabs}
-                    fullWidthOnMobile
-                  />
+                  <div className="space-y-1">
+                    <NavTabs
+                      data-cy="review-period-tabs"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      tabs={periodTabs}
+                      fullWidthOnMobile
+                    />
+                    {errors.period && (
+                      <p className="text-xs text-destructive">{errors.period.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -321,11 +356,16 @@ function ReviewDialogInner({
               control={control}
               name="notes"
               render={({ field }) => (
-                <Textarea
-                  {...field}
-                  placeholder="Any additional notes..."
-                  rows={3}
-                />
+                <div className="space-y-1">
+                  <Textarea
+                    {...field}
+                    placeholder="Any additional notes..."
+                    rows={3}
+                  />
+                  {errors.notes && (
+                    <p className="text-xs text-destructive">{errors.notes.message}</p>
+                  )}
+                </div>
               )}
             />
           </div>
@@ -337,7 +377,7 @@ function ReviewDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid}
+            disabled={!isValid || isSubmitting}
             data-cy="review-save-button"
           >
             {isEditing ? "Save Changes" : "Add Review"}

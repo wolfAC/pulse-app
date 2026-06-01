@@ -1,5 +1,8 @@
 import { Transaction } from "@/db/entities";
 import { typedDb } from "../db/dexie";
+import { generateTransactionDuplicateKey } from "@/lib/validation/duplicate-checks/transaction.validator";
+
+interface PaginationOptions {
 
 interface PaginationOptions {
   userEmail?: string;
@@ -79,10 +82,18 @@ export const transactionsRepo = {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
+    const duplicateKey = generateTransactionDuplicateKey(
+      transaction.amount,
+      transaction.transactionDate,
+      transaction.counterParty || "unknown",
+      transaction.note || ""
+    );
+
     await typedDb.transaction("rw", typedDb.transactions, async () => {
       await typedDb.transactions.add({
         ...transaction,
         id,
+        duplicateKey,
         createdAt: now,
         updatedAt: now,
         syncStatus: "pending",
@@ -122,6 +133,12 @@ export const transactionsRepo = {
     const entries: Transaction[] = transactions.map((t) => ({
       ...t,
       id: crypto.randomUUID(),
+      duplicateKey: generateTransactionDuplicateKey(
+        t.amount,
+        t.transactionDate,
+        t.counterParty || "unknown",
+        t.note || ""
+      ),
       updatedAt: now,
       syncStatus: "pending",
     }));

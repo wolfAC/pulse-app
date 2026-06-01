@@ -26,6 +26,61 @@ describe("Health Tracker", () => {
     cy.get('[data-cy="login-submit-button"]').click();
   }
 
+  it("should show validation errors for health entries", () => {
+    createUser(testUser);
+    cy.visit("/health");
+    cy.contains("Add Entry").click();
+
+    // Try to save with empty value
+    cy.get('input[name="metricValue"]').clear();
+    cy.get('button').contains("Add Entry").should("be.disabled");
+    cy.contains("Value is required").should("be.visible");
+
+    cy.contains("Cancel").click();
+  });
+
+  it("should prevent duplicate health entries and workouts", () => {
+    createUser(testUser);
+    cy.visit("/health");
+    cy.contains("Add Entry").click();
+
+    // Metric: Weight
+    cy.get('input[name="metricType"]').type("Weight"); // This is actually a button group
+    // Correct interaction for Metric Type buttons
+    cy.contains("Weight").click();
+    cy.get('input[name="metricValue"]').type("75");
+    cy.get('button').contains("Add Entry").click();
+
+    // Try duplicate Weight for same date
+    cy.contains("Add Entry").click();
+    cy.contains("Weight").click();
+    cy.get('input[name="metricValue"]').type("80");
+    cy.get('button').contains("Add Entry").click();
+
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("This health entry already exists for this date.").should("be.visible");
+
+    // Workout test
+    cy.contains("Workouts").click(); // Tab
+    cy.contains("Add Entry").click();
+    cy.get('select[name="workoutType"]').select("running");
+    cy.get('input[name="workoutName"]').type("Morning Run");
+    cy.get('input[name="workoutDuration"]').type("30");
+    cy.get('input[name="workoutCalories"]').type("300");
+    cy.get('button').contains("Add Entry").click();
+
+    // Try duplicate workout
+    cy.contains("Add Entry").click();
+    cy.get('select[name="workoutType"]').select("running");
+    cy.get('input[name="workoutName"]').type("Morning Run");
+    cy.get('input[name="workoutDuration"]').type("45");
+    cy.get('input[name="workoutCalories"]').type("400");
+    cy.get('button').contains("Add Entry").click();
+
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("This workout already exists for this date.").should("be.visible");
+  });
+
   it("should manage health entries", () => {
     createUser(testUser);
     cy.visit("/health");

@@ -27,6 +27,11 @@ import {
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { transactionSchema, type Transaction as TransactionSchemaType } from "@/lib/validation/schemas/finance.schema";
+import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
+import { useToast } from "@/hooks/use-toast";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useSelector } from "react-redux";
 import { categories } from "../constants";
 
@@ -51,8 +56,9 @@ function TransactionDialogInner({
     setValue,
     register,
     watch,
-    formState: { isValid },
-  } = useForm<TransactionFormData>({
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<TransactionSchemaType>({
+    resolver: zodResolver(transactionSchema),
     defaultValues: transaction
       ? {
           type: transaction.type,
@@ -83,11 +89,28 @@ function TransactionDialogInner({
   };
 
   const onReset = () => onOpenChange(false);
-  const onSubmit = async (data: TransactionFormData) => {
-    if (!data.category || !data.amount) return;
+  const onSubmit = async (data: TransactionSchemaType) => {
+    if (!currentEmail) return;
+
+    if (!isEditing) {
+      const isDup = await isDuplicateTransaction(
+        data.amount,
+        data.date,
+        data.counterParty || "unknown",
+        data.note || ""
+      );
+      if (isDup) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Record",
+          description: "This transaction already exists.",
+        });
+        return;
+      }
+    }
 
     if (onSave) {
-      await onSave(data);
+      await onSave(data as any);
     } else {
       throw new Error("onSave handler is required for TransactionDialog");
     }
@@ -140,7 +163,6 @@ function TransactionDialogInner({
             <Controller
               control={control}
               name="category"
-              rules={{ required: true }}
               render={({ field }) => (
                 <Select
                   value={field.value}
@@ -158,6 +180,9 @@ function TransactionDialogInner({
                     ))}
                   </SelectContent>
                 </Select>
+                {errors.category && (
+                  <p className="text-xs text-destructive">{errors.category.message}</p>
+                )}
               )}
             />
           </div>
@@ -168,7 +193,6 @@ function TransactionDialogInner({
             <Controller
               control={control}
               name="amount"
-              rules={{ required: true, min: 0.01 }}
               render={({ field }) => (
                 <CurrencyInput
                   id="amount"
@@ -177,6 +201,9 @@ function TransactionDialogInner({
                   onValueChange={field.onChange}
                   disabled={isEditing}
                 />
+                {errors.amount && (
+                  <p className="text-xs text-destructive">{errors.amount.message}</p>
+                )}
               )}
             />
           </div>

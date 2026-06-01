@@ -32,6 +32,11 @@ import type {
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
+import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
+import { useToast } from "@/hooks/use-toast";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -43,6 +48,8 @@ function GoalDialogInner({
   goal,
   onSave,
 }: GoalDialogProps) {
+  const { toast } = useToast();
+  const userEmail = useCurrentEmail();
   const [activeTab, setActiveTab] = useState<DialogTab>("details");
   const [milestoneInput, setMilestoneInput] = useState("");
   const [taskInput, setTaskInput] = useState("");
@@ -53,16 +60,12 @@ function GoalDialogInner({
     handleSubmit,
     watch,
     setValue,
-    formState: { isValid },
-  } = useForm<{
-    type: "goal" | "habit";
-    title: string;
-    description: string;
-    priority: Priority;
-    dueDate?: string;
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<Goal & {
     milestones: { id: string; title: string; completed: boolean }[];
     tasks: { id: string; title: string; completed: boolean }[];
   }>({
+    resolver: zodResolver(goalSchema),
     defaultValues: goal
       ? {
           type: goal.type ?? "goal",
@@ -158,15 +161,22 @@ function GoalDialogInner({
     );
   };
 
-  const onSubmit = (data: {
-    type: "goal" | "habit";
-    title: string;
-    description: string;
-    priority: Priority;
-    dueDate?: string;
+  const onSubmit = async (data: Goal & {
     milestones: { id: string; title: string; completed: boolean }[];
     tasks: { id: string; title: string; completed: boolean }[];
   }) => {
+    if (!isEditing) {
+      const isDup = await isDuplicateGoal(data.title, userEmail);
+      if (isDup) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Record",
+          description: "This entry already exists.",
+        });
+        return;
+      }
+    }
+
     const status =
       data.type === "goal"
         ? progress === 100
@@ -244,7 +254,7 @@ function GoalDialogInner({
                   <span className="text-xs text-muted-foreground">
                     Track streaks and monthly completion instead of a due date
                   </span>
-                </div>
+                </div}
               </div>
 
               <div className="space-y-2">
@@ -252,19 +262,23 @@ function GoalDialogInner({
                 <Controller
                   control={control}
                   name="title"
-                  rules={{ required: true }}
                   render={({ field }) => (
-                    <Input
-                      {...field}
-                      id="title"
-                      data-cy="goal-title-input"
-                      placeholder={
-                        currentType === "habit"
-                          ? "Practice keyboard daily"
-                          : "Learn a new language"
-                      }
-                      maxLength={100}
-                    />
+                    <div className="space-y-1">
+                      <Input
+                        {...field}
+                        id="title"
+                        data-cy="goal-title-input"
+                        placeholder={
+                          currentType === "habit"
+                            ? "Practice keyboard daily"
+                            : "Learn a new language"
+                        }
+                        maxLength={100}
+                      />
+                      {errors.title && (
+                        <p className="text-xs text-destructive">{errors.title.message}</p>
+                      )}
+                    </div>
                   )}
                 />
               </div>
@@ -275,14 +289,19 @@ function GoalDialogInner({
                   control={control}
                   name="description"
                   render={({ field }) => (
-                    <Textarea
-                      {...field}
-                      id="description"
-                      data-cy="goal-description-input"
-                      placeholder="Describe your goal..."
-                      rows={10}
-                      maxLength={500}
-                    />
+                    <div className="space-y-1">
+                      <Textarea
+                        {...field}
+                        id="description"
+                        data-cy="goal-description-input"
+                        placeholder="Describe your goal..."
+                        rows={10}
+                        maxLength={500}
+                      />
+                      {errors.description && (
+                        <p className="text-xs text-destructive">{errors.description.message}</p>
+                      )}
+                    </div>
                   )}
                 />
               </div>
@@ -295,21 +314,25 @@ function GoalDialogInner({
                   <Controller
                     control={control}
                     name="priority"
-                    rules={{ required: true }}
                     render={({ field }) => (
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="low">Low</SelectItem>
-                          <SelectItem value="medium">Medium</SelectItem>
-                          <SelectItem value="high">High</SelectItem>
-                        </SelectContent>
-                      </Select>
+                      <div className="space-y-1">
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="low">Low</SelectItem>
+                            <SelectItem value="medium">Medium</SelectItem>
+                            <SelectItem value="high">High</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {errors.priority && (
+                          <p className="text-xs text-destructive">{errors.priority.message}</p>
+                        )}
+                      </div>
                     )}
                   />
                 </div>
@@ -320,21 +343,18 @@ function GoalDialogInner({
                     <Controller
                       control={control}
                       name="dueDate"
-                      rules={{
-                        required: "Due date is required",
-                        validate: (value) => {
-                          if (!value) return true;
-                          const today = new Date().toISOString().split('T')[0];
-                          return value >= today || "Due date cannot be in the past";
-                        }
-                      }}
                       render={({ field }) => (
-                        <Input
-                          {...field}
-                          id="dueDate"
-                          data-cy="goal-due-date-input"
-                          type="date"
-                        />
+                        <div className="space-y-1">
+                          <Input
+                            {...field}
+                            id="dueDate"
+                            data-cy="goal-due-date-input"
+                            type="date"
+                          />
+                          {errors.dueDate && (
+                            <p className="text-xs text-destructive">{errors.dueDate.message}</p>
+                          )}
+                        </div>
                       )}
                     />
                   </div>
@@ -474,7 +494,7 @@ function GoalDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || !!milestoneInput.trim() || !!taskInput.trim()}
+            disabled={!isValid || isSubmitting || !!milestoneInput.trim() || !!taskInput.trim()}
             data-cy="goal-save-button"
           >
             {isEditing ? "Save Changes" : "Create Goal"}
@@ -484,10 +504,6 @@ function GoalDialogInner({
     </Dialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Exported wrapper — key forces full remount per goal / new
-//---------------------------------------------------------------------------
 
 export function GoalDialog(props: GoalDialogProps) {
   return <GoalDialogInner key={props.goal?.id ?? "new"} {...props} />;

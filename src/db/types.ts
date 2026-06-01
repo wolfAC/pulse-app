@@ -17,6 +17,7 @@ export interface Notification {
   id: string;
   userEmail: string;
   title: string;
+  normalizedTitle?: string;
   message: string;
   type: "reminder" | "insight" | "warning" | "achievement" | "system";
   category: "goals" | "finance" | "health" | "productivity" | "events" | "general";
@@ -42,6 +43,7 @@ export interface Event {
   id: string;
   userEmail: string;
   title: string;
+  normalizedTitle?: string;
   description: string;
   category: string;
   startDate: string;
@@ -58,6 +60,7 @@ export interface Review {
   id: string;
   userEmail: string;
   period: "daily" | "weekly" | "monthly";
+  reviewKey?: string;
   overallScore: number;
   metrics: {
     productivity: number;
@@ -76,6 +79,7 @@ export interface HealthEntry {
   id: string;
   userEmail: string;
   type: HealthMetricType;
+  healthKey?: string;
   value: number;
   unit: string;
   notes?: string;
@@ -87,6 +91,7 @@ export interface HealthWorkout {
   userEmail: string;
   type: WorkoutType;
   name: string;
+  workoutKey?: string;
   duration: number;
   caloriesBurned: number;
   distance?: number;

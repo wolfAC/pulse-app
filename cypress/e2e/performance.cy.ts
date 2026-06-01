@@ -26,6 +26,27 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="login-submit-button"]').click();
   }
 
+  it("should prevent creating duplicate reviews for the same period and date", () => {
+    createUser(testUser);
+    cy.visit("/performance");
+
+    // Create first review
+    cy.get('[data-cy="performance-add-button"]').click();
+    cy.get('[data-cy="review-date-input"]').type("2026-05-20");
+    cy.get('[data-cy="review-period-tabs"]').contains("Daily").click();
+    cy.get('[data-cy="review-save-button"]').click();
+
+    // Try to create duplicate review
+    cy.get('[data-cy="performance-add-button"]').click();
+    cy.get('[data-cy="review-date-input"]').type("2026-05-20");
+    cy.get('[data-cy="review-period-tabs"]').contains("Daily").click();
+    cy.get('[data-cy="review-save-button"]').click();
+
+    // Verify duplicate toast
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("A review for this period and date already exists.").should("be.visible");
+  });
+
   it("should create a new performance review", () => {
     createUser(testUser);
     cy.visit("/performance");

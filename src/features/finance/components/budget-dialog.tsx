@@ -23,6 +23,8 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { budgetSchema, type Budget as BudgetSchemaType } from "@/lib/validation/schemas/finance.schema";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
@@ -54,8 +56,9 @@ function BudgetDialogInner({
     control,
     handleSubmit,
     watch,
-    formState: { isValid },
-  } = useForm<BudgetFormData>({
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<BudgetSchemaType>({
+    resolver: zodResolver(budgetSchema),
     defaultValues: editingBudget
       ? {
           category: editingBudget.category,
@@ -87,11 +90,11 @@ function BudgetDialogInner({
     (c) => !usedCategories.includes(c),
   );
 
-  const onSubmit = async (data: BudgetFormData) => {
-    if (!data.category || !data.limit || !currentEmail) return;
+  const onSubmit = async (data: BudgetSchemaType) => {
+    if (!currentEmail) return;
 
     if (onSave) {
-      await onSave(data);
+      await onSave(data as any);
     } else {
       throw new Error("onSave handler is required for BudgetDialog");
     }
@@ -118,9 +121,13 @@ function BudgetDialogInner({
               <Controller
                 control={control}
                 name="month"
-                rules={{ required: true }}
                 render={({ field }) => (
-                  <Input {...field} id="month" type="month" />
+                  <div className="space-y-1">
+                    <Input {...field} id="month" type="month" />
+                    {errors.month && (
+                      <p className="text-xs text-destructive">{errors.month.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -131,29 +138,33 @@ function BudgetDialogInner({
               <Controller
                 control={control}
                 name="category"
-                rules={{ required: true }}
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {isEditing &&
-                        editingBudget &&
-                        !availableCategories.includes(
-                          editingBudget.category,
-                        ) && (
-                          <SelectItem value={editingBudget.category}>
-                            {editingBudget.category}
+                  <div className="space-y-1">
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {isEditing &&
+                          editingBudget &&
+                          !availableCategories.includes(
+                            editingBudget.category,
+                          ) && (
+                            <SelectItem value={editingBudget.category}>
+                              {editingBudget.category}
+                            </SelectItem>
+                          )}
+                        {availableCategories.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
                           </SelectItem>
-                        )}
-                      {availableCategories.map((cat) => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.category && (
+                      <p className="text-xs text-destructive">{errors.category.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -164,15 +175,19 @@ function BudgetDialogInner({
               <Controller
                 control={control}
                 name="limit"
-                rules={{ required: true, min: 0.01 }}
                 render={({ field }) => (
-                  <CurrencyInput
-                    id="limit"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    placeholder="0.00"
-                    currency="INR"
-                  />
+                  <div className="space-y-1">
+                    <CurrencyInput
+                      id="limit"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      placeholder="0.00"
+                      currency="INR"
+                    />
+                    {errors.limit && (
+                      <p className="text-xs text-destructive">{errors.limit.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>

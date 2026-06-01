@@ -26,6 +26,10 @@ import type { RootState } from "@/store/index";
 import { useSelector } from "react-redux";
 import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
 import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { savingsGoalSchema, type SavingsGoal } from "@/lib/validation/schemas/goal.schema";
+import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
+import { useToast } from "@/hooks/use-toast";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -37,6 +41,7 @@ function SavingsGoalDialogInner({
   editingGoalId = null,
   onSave,
 }: SavingsGoalDialogProps & { onSave?: (data: SavingsGoalFormData) => Promise<void> }) {
+  const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
@@ -54,8 +59,12 @@ function SavingsGoalDialogInner({
     control,
     handleSubmit,
     watch,
-    formState: { isValid },
-  } = useForm<SavingsGoalFormData>({
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<SavingsGoal & {
+    currency: string;
+    icon: string;
+  }>({
+    resolver: zodResolver(savingsGoalSchema),
     defaultValues: editingGoal
       ? {
           title: editingGoal.title,
@@ -80,8 +89,23 @@ function SavingsGoalDialogInner({
 
   const onReset = () => onOpenChange(false);
 
-  const onSubmit = async (data: SavingsGoalFormData) => {
-    if (!data.title || !data.targetAmount || !currentEmail) return;
+  const onSubmit = async (data: SavingsGoal & {
+    currency: string;
+    icon: string;
+  }) => {
+    if (!currentEmail) return;
+
+    if (!isEditing) {
+      const isDup = await isDuplicateSavingsGoal(data.title, currentEmail);
+      if (isDup) {
+        toast({
+          variant: "destructive",
+          title: "Duplicate Record",
+          description: "This savings goal already exists.",
+        });
+        return;
+      }
+    }
 
     if (onSave) {
       await onSave(data);
@@ -111,13 +135,17 @@ function SavingsGoalDialogInner({
             <Controller
               control={control}
               name="title"
-              rules={{ required: true }}
               render={({ field }) => (
-                <Input
-                  {...field}
-                  id="title"
-                  placeholder="e.g. Emergency Fund"
-                />
+                <div className="space-y-1">
+                  <Input
+                    {...field}
+                    id="title"
+                    placeholder="e.g. Emergency Fund"
+                  />
+                  {errors.title && (
+                    <p className="text-xs text-destructive">{errors.title.message}</p>
+                  )}
+                </div>
               )}
             />
           </div>
@@ -128,26 +156,30 @@ function SavingsGoalDialogInner({
             <Controller
               control={control}
               name="icon"
-              rules={{ required: true }}
               render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ICON_OPTIONS.map((opt) => {
-                      const Icon = ICON_MAP[opt.value];
-                      return (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          <div className="flex items-center gap-2">
-                            <Icon className="h-4 w-4" />
-                            {opt.label}
-                          </div>
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
+                <div className="space-y-1">
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ICON_OPTIONS.map((opt) => {
+                        const Icon = ICON_MAP[opt.value];
+                        return (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            <div className="flex items-center gap-2">
+                              <Icon className="h-4 w-4" />
+                              {opt.label}
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {errors.icon && (
+                    <p className="text-xs text-destructive">{errors.icon.message}</p>
+                  )}
+                </div>
               )}
             />
           </div>
@@ -159,14 +191,18 @@ function SavingsGoalDialogInner({
               <Controller
                 control={control}
                 name="targetAmount"
-                rules={{ required: true, min: 0.01 }}
                 render={({ field }) => (
-                  <CurrencyInput
-                    id="target"
-                    value={field.value}
-                    currency={selectedCurrency || defaultCurrency}
-                    onValueChange={field.onChange}
-                  />
+                  <div className="space-y-1">
+                    <CurrencyInput
+                      id="target"
+                      value={field.value}
+                      currency={selectedCurrency || defaultCurrency}
+                      onValueChange={field.onChange}
+                    />
+                    {errors.targetAmount && (
+                      <p className="text-xs text-destructive">{errors.targetAmount.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -175,14 +211,18 @@ function SavingsGoalDialogInner({
               <Controller
                 control={control}
                 name="currentAmount"
-                rules={{ required: true, min: 0 }}
                 render={({ field }) => (
-                  <CurrencyInput
-                    id="current"
-                    value={field.value}
-                    currency={selectedCurrency || defaultCurrency}
-                    onValueChange={field.onChange}
-                  />
+                  <div className="space-y-1">
+                    <CurrencyInput
+                      id="current"
+                      value={field.value}
+                      currency={selectedCurrency || defaultCurrency}
+                      onValueChange={field.onChange}
+                    />
+                    {errors.currentAmount && (
+                      <p className="text-xs text-destructive">{errors.currentAmount.message}</p>
+                    )}
+                  </div>
                 )}
               />
             </div>
@@ -195,11 +235,16 @@ function SavingsGoalDialogInner({
               control={control}
               name="deadline"
               render={({ field }) => (
-                <Input
-                  {...field}
-                  id="deadline"
-                  type="date"
-                />
+                <div className="space-y-1">
+                  <Input
+                    {...field}
+                    id="deadline"
+                    type="date"
+                  />
+                  {errors.deadline && (
+                    <p className="text-xs text-destructive">{errors.deadline.message}</p>
+                  )}
+                </div>
               )}
             />
           </div>
@@ -211,7 +256,7 @@ function SavingsGoalDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid}
+            disabled={!isValid || isSubmitting}
           >
             {isEditing ? "Update Goal" : "Create Goal"}
           </Button>
@@ -220,10 +265,6 @@ function SavingsGoalDialogInner({
     </Dialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Exported wrapper — key forces full remount per goal / new
-// ---------------------------------------------------------------------------
 
 export function SavingsGoalDialog(props: SavingsGoalDialogProps) {
   return (

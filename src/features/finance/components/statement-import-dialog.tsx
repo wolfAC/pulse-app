@@ -51,6 +51,10 @@ import {
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { PROVIDERS } from "../constants";
+import {
+  isDuplicateTransaction,
+  generateTransactionDuplicateKey,
+} from "@/lib/validation/duplicate-checks/transaction.validator";
 
 function StatementImportStepContent({
   derivedStatementImportStep,
@@ -427,23 +431,33 @@ export function StatementImportDialog({
     const label = selectedProvider?.label ?? "Import";
     const source = selectedProvider?.source ?? "manual";
 
-    const transactions: Omit<Transaction, "id" | "updatedAt" | "syncStatus">[] =
+    const transactionsToImport = await Promise.all(
       visibleRows
         .filter((r: ParsedRow) => r.type !== "self" || includeSelf)
-        .map((row: ParsedRow) => {
+        .map(async (row: ParsedRow) => {
           const txType = (row.type === "self" ? "expense" : row.type) as
             | "income"
             | "expense";
+
+          const amount = row.amount;
+          const date = new Date(toTimestamp(row.date, row.time)).toISOString();
+          const counterParty = row.counterParty || "unknown";
+          const note = `${label} – Ref: ${row.refId}`;
+
+          // Check for duplicates before adding
+          const isDup = await isDuplicateTransaction(amount, date, counterParty, note);
+          if (isDup) return null;
+
           return {
             userEmail: currentEmail as Transaction["userEmail"],
             type: txType,
-            amount: row.amount,
+            amount,
             category:
               row.type === "self"
                 ? "Other"
                 : mapCategory(txType, row.counterParty, row.details),
-            note: `${label} – Ref: ${row.refId}`,
-            counterParty: row.counterParty,
+            note,
+            counterParty,
             bankName: row.bank || selectedProvider?.label,
             account: row.bank,
             tags: [
@@ -452,16 +466,17 @@ export function StatementImportDialog({
               ...(row.type === "self" ? ["self-transfer"] : []),
             ],
             source: source as Transaction["source"],
-            transactionDate: new Date(
-              toTimestamp(row.date, row.time),
-            ).toISOString(),
-            createdAt: new Date(toTimestamp(row.date, row.time)).toISOString(),
+            transactionDate: date,
+            createdAt: date,
             updatedAt: new Date().toISOString(),
           };
-        });
+        })
+    );
 
-    await transactionsRepo.createMany(transactions);
-    setImportedCount(transactions.length);
+    const filteredTransactions = transactionsToImport.filter((t): t is any => t !== null);
+
+    await transactionsRepo.createMany(filteredTransactions);
+    setImportedCount(filteredTransactions.length);
     setStatementImportStep("done");
   };
 

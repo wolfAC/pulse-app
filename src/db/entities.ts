@@ -25,6 +25,7 @@ export interface Transaction {
   tags?: string[];
   source?: "manual" | "import";
   syncStatus: "pending" | "synced" | "failed";
+  duplicateKey?: string;
   createdAt: string; // ISO Date
   updatedAt: string; // ISO Date
 }
@@ -43,6 +44,7 @@ export interface Category {
   id: string;
   userEmail: string;
   name: string;
+  normalizedName?: string;
   type: TransactionType;
   icon: string;
   color: string;
@@ -65,6 +67,7 @@ export interface SavingsGoal {
   id: string;
   userEmail: string;
   title: string;
+  normalizedTitle?: string;
   targetAmount: number;
   currentAmount: number;
   deadline?: string;
@@ -78,6 +81,7 @@ export interface HabitGoal {
   id: string;
   userEmail: string;
   title: string;
+  normalizedTitle?: string;
   description: string;
   priority: "low" | "medium" | "high";
   status: "active" | "completed";

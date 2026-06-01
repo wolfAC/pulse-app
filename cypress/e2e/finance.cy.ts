@@ -26,6 +26,56 @@ describe("Finance Management", () => {
     cy.get('[data-cy="login-submit-button"]').click();
   }
 
+  it("should show validation errors and prevent saving invalid transactions", () => {
+    createUser(testUser);
+    cy.visit("/finance");
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+
+    // Initial state: save button should be disabled
+    cy.get('button').contains("Add Transaction").should("be.disabled");
+
+    // Type invalid amount
+    cy.get('[data-cy="currency-amount-input"]').type("-100");
+    cy.contains("Amount must be greater than zero").should("be.visible");
+    cy.get('button').contains("Add Transaction").should("be.disabled");
+
+    // Clear amount
+    cy.get('[data-cy="currency-amount-input"]').clear();
+    cy.contains("Amount must be greater than zero").should("be.visible");
+    cy.get('button').contains("Add Transaction").should("be.disabled");
+
+    cy.contains("Cancel").click();
+  });
+
+  it("should prevent creating duplicate transactions", () => {
+    createUser(testUser);
+    cy.visit("/finance");
+    cy a.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+
+    // Create first transaction
+    cy.get('[data-cy="currency-amount-input"]').type("100");
+    cy.get('input[name="category"]').type("Shopping"); // Note: this may need a Select click
+    // The category is a Select, let's use the correct interaction
+    cy.get('[data-cy="transaction-category-select"]').click();
+    cy.contains("Shopping").click();
+    cy.get('input[name="counterParty"]').type("Amazon");
+    cy.get('button').contains("Add Transaction").click();
+
+    // Try to create duplicate
+    cy.get('[data-cy="finance-add-button"]').click();
+    cy.get('[data-cy="currency-amount-input"]').type("100");
+    cy.get('[data-cy="transaction-category-select"]').click();
+    cy.contains("Shopping").click();
+    cy.get('input[name="counterParty"]').type("Amazon");
+    cy.get('button').contains("Add Transaction").click();
+
+    // Verify duplicate toast
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("This transaction already exists.").should("be.visible");
+  });
+
   it("should manage budgets", () => {
     createUser(testUser);
     cy.visit("/finance");
