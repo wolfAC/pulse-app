@@ -2,10 +2,10 @@ import { z } from "zod";
 
 export const medicineSchema = z.object({
   name: z.string().trim().min(1, "Medicine name is required").max(100, "Name too long"),
-  dosage: z.string().trim().min(1, "Dosage is required"),
-  frequency: z.string().trim().min(1, "Frequency is required"),
-  startTime: z.string().optional(),
-  endTime: z.string().optional(),
+  dose: z.string().trim().min(1, "Dosage is required"),
+  unit: z.string().trim().min(1, "Unit is required"),
+  frequency: z.enum(["daily", "twice_daily", "weekly"]),
+  notes: z.string().trim().max(1000, "Notes too long").optional(),
   createdAt: z.string().datetime().optional(),
 });
 
