@@ -1,20 +1,30 @@
 # Conventions
 
+## Package Management
+
+- **Always use `pnpm`** for installing dependencies and running scripts. Avoid `npm` or `yarn` to maintain lockfile consistency.
+
 ## Components
 
-- one responsibility per component
-- avoid giant files
-- extract hooks when logic grows
+- One responsibility per component
+- Avoid giant files
+- Extract hooks when logic grows
+- **Dumb Dialog Pattern**: Dialogs and Modals must be presentational components. They must not call repositories or services directly; all persistence logic is handled in the parent page/screen and passed via an `onSave` prop.
+- **Modal Navigation**: Use `router.back()` instead of `router.replace()` when closing a modal to maintain consistent browser history.
+
+## Client Components
+
+- **Providers**: All provider components (e.g., `StoreProvider`, `AuthProvider`) MUST start with the `"use client";` directive. This prevents `TypeError: Super expression must either be null or a function` errors during Next.js static generation, especially when using libraries like `redux-persist`.
 
 ## Styling
 
 - Tailwind only
-- avoid inline styles
+- Avoid inline styles
 
 ## Imports
 
-- use alias imports
-- group imports by type
+- Use alias imports (`@/...`)
+- Group imports by type
 
 ## Naming
 
@@ -28,5 +38,7 @@
 
 ## Forms
 
-- controlled inputs
-- shared validation utilities
+- Controlled inputs
+- Shared validation utilities
+- Use `react-hook-form` for all complex input states and form management.
+- **Validation**: Always use **Zod** for schema definition and runtime validation. Use `@hookform/resolvers/zod` to link Zod schemas to forms.

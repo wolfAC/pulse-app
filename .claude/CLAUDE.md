@@ -19,6 +19,7 @@ Priorities:
 - TailwindCSS
 - TypeScript
 - cypress
+- pnpm (package manager)
 
 ## Features
 
@@ -30,6 +31,7 @@ Priorities:
 - **Onboarding**: Multi-step profile and preference setup for new users.
 - **Notifications**: Notification center and system alerts.
 - **Premium**: Feature gating, subscription management, and Razorpay integration.
+- **Drive Sync**: Google Drive backup and restore system for multi-device data synchronization.
 - **Dashboard**: Central hub aggregating data and activity charts.
 - **Search**: Global cross-module search.
 - **Auth/Settings/Support**: Core app infrastructure and user management.
@@ -48,20 +50,14 @@ Priorities:
 - avoid deep prop drilling
 - use `react-hook-form` for all form management and complex input states
 - implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
-## Code Style
-
-- functional components
-- colocate feature logic
-- avoid deep prop drilling
-- use `react-hook-form` for all form management and complex input states
-- implement the Inner/Wrapper pattern for forms/dialogs to ensure state reset on entity change
 - use granular selectors in `useSelector` (e.g., `useSelector(state => state.app.theme)`) instead of destructuring objects from state
 - use exact TypeScript types and avoid `any`
 - prefer `useAppContext()` over `useSelector` for accessing core app state like `currentEmail` in layouts and main screens
 
 ## Architecture
 
-- feature folder structure: `src/features/[feature-name]/{components,types,constants,hooks}`
+- feature folder structure: `src/features/[feature-name]/{components,types,constants,hooks,workers}`
+- API routes: `app/api/[route]/route.ts` for server-side logic and integration
 - repository pattern: all DB access MUST be through `src/repositories/[feature]Repo.ts`
 - hook separation: hooks should be split into query hooks (using `useLiveQuery`) and mutation logic (via repositories). Do NOT include `add/update/delete` functions in query hooks.
 - component decoupling: Dialogs and Modals must be presentational ('dumb') components. They MUST NOT call repositories or services directly. All data persistence logic (save/update/delete) must be handled in the page/screen component and passed to the dialog via an `onSave` prop.

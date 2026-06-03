@@ -1,37 +1,40 @@
-# Database Implementation (Dexie.js)
+# Database Implementation (Hybrid Local-First & Cloud)
 
 ## Overview
-The application uses **Dexie.js**, a minimalist wrapper for **IndexedDB**, to provide persistent, client-side storage. This allows the app to function offline, load data instantly, and handle larger datasets more efficiently than Redux state alone.
+The application employs a hybrid storage strategy to balance privacy, offline availability, and cloud synchronization. It combines **Dexie.js (IndexedDB)** for the bulk of application data and **Firebase (Firestore & Auth)** for identity and critical global state.
 
-## Database Configuration
-- **Instance**: The database is initialized in `/home/wolf/Documents/workspace/pulse-app/db/dexie.ts`.
+## 1. Local Storage: Dexie.js (IndexedDB)
+Dexie provides persistent, client-side storage for the core application features. This ensures the app remains functional offline and provides instant data access.
+
+- **Instance**: Initialized in `src/db/dexie.ts`.
 - **Database Name**: `PulseFinanceDB`
-- **Typing**: The `db` instance is cast to `PulseDatabase` as `typedDb` to provide full TypeScript type safety across the repository layer.
-- **Versioning**: The schema is managed via `db.version(1).stores(dbSchema)`, ensuring consistent structure across user sessions.
+- **Typing**: The `db` instance is cast to `PulseDatabase` as `typedDb` for full TypeScript type safety.
+- **Repository Pattern**: All local data access is decoupled through repositories (e.g., `transactionsRepo.ts`, `eventsRepo.ts`).
+- **Reactivity**: Uses `useLiveQuery` from `dexie-react-hooks` to automatically update the UI when the database changes.
 
-## Data Access Pattern: The Repository Pattern
-The app employs a **Repository Pattern** to decouple the database logic from the React components. Repositories provide a clean API for CRUD operations and encapsulate Dexie-specific queries.
+### Core Entities
+Entities are defined in `src/db/types.ts` and `src/db/entities.ts`. Most extend `SyncableEntity` to facilitate Drive synchronization.
+- **Feature Data**: Transactions, Budgets, SavingsGoals, Reviews, HealthEntries, etc.
+- **Local Config**: User settings and app preferences.
 
-**Example Repository**: `/home/wolf/Documents/workspace/pulse-app/repositories/transactionsRepo.ts`
-- Encapsulates logic for `getById`, `getPaginated`, `create`, `update`, and `delete`.
-- Handles complex queries (e.g., date filtering, pagination).
+## 2. Cloud Storage: Firebase Firestore
+Firebase is used for data that must be globally consistent across devices and accessible regardless of local state.
 
-## State Synchronization
-To keep the UI in sync with the database, the app uses `useLiveQuery` from `dexie-react-hooks`.
-- **Reactive Updates**: Components automatically rerender when the underlying IndexedDB data changes.
-- **Custom Hooks**: Specialized hooks (e.g., `useTransactions`, `useTransaction`) wrap `useLiveQuery` to provide a clean interface for components.
+- **User Profiles**: Stores `displayName`, `avatar`, and basic account info in the `users` collection.
+- **Subscriptions**: Manages premium status and plan details in the `subscriptions` collection.
+- **Backup Metadata**: Stores metadata about Google Drive backups in the `backups` collection to coordinate restores.
+- **Access Pattern**: Managed via `firestoreUtils` and specialized repositories like `firebaseUserRepo.ts`.
 
-## Core Entities (Schema)
-Entities are defined in `/home/wolf/Documents/workspace/pulse-app/lib/types/db.ts` and include:
-- **User**: Profile information and authentication.
-- **Transaction**: Financial movements (income/expense), linked to users and categories.
-- **Budget**: Monthly spending limits per category.
-- **SavingsGoal**: Targets and progress for financial goals.
-- **Review**: Performance reflections and metrics.
-- **Health Data**: Metrics, workouts, and medicine logs.
-- **Infrastructure**: Sync queues, analytics caches, and audit logs.
+## 3. Identity Management: Firebase Auth
+Authentication is handled entirely by Firebase Auth, providing secure sign-in (Google) and session management.
+- **Integration**: The `AuthProvider` orchestrates the bridge between Firebase Auth and the local app state.
+- **Session Link**: The Firebase `uid` is used as the primary key to link cloud profiles and backup metadata to the local user.
 
-## Key Performance Design Decisions
-- **Indexing**: The schema utilizes IndexedDB indices for common query patterns (e.g., `userEmail`, `walletId`, `categoryId`) to ensure $O(\log n)$ lookup performance.
-- **UUIDs**: All entities use UUID strings as primary keys to avoid collisions and simplify synchronization with potential backend services.
-- **Transactions**: Critical multi-table updates are wrapped in `typedDb.transaction()` to ensure atomicity.
+## Data Synchronization Strategy
+While Firebase handles identity and profiles, the bulk of user data is synchronized via **Google Drive** (not Firebase), using the Drive `appDataFolder`. This ensures the user maintains ownership of their detailed personal logs while leveraging Firebase for the account infrastructure.
+
+## Key Design Decisions
+- **Local-First**: Feature data is always written to Dexie first to ensure zero-latency UI updates.
+- **UUIDs**: All entities use UUID strings to prevent collisions during cloud synchronization.
+- **Atomic Updates**: Critical multi-table updates are wrapped in `typedDb.transaction()` to ensure consistency.
+- **Validation**: Data being imported from cloud backups is strictly validated using Zod schemas before being committed to the local database.
