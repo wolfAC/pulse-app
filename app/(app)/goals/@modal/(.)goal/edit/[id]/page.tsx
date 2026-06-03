@@ -1,4 +1,6 @@
-import EditGoalPage from "app/(app)/goals/goal/edit/[id]/page";
+"use client";
+
+import EditGoalPage from "../../../../goal/edit/[id]/page";
 
 export default function EditGoalModal() {
   return <EditGoalPage />;

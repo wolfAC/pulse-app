@@ -49,7 +49,7 @@ export default function EditEntryPage() {
       medicineId={id}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace('/health');
+        if (!isOpen) router.back();
       }}
       onSave={handleSave}
     />

@@ -131,7 +131,7 @@ export function Login() {
     }
   }, [isAuthenticated, router]);
 
-  if (!isAuthenticated) {
+  if (isAuthenticated) {
     return (
       <div className="flex items-center flex-col gap-2.5">
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
@@ -141,6 +141,7 @@ export function Login() {
       </div>
     );
   }
+
 
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-md mx-auto">

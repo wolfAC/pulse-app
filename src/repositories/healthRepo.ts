@@ -5,6 +5,7 @@ import {
   HealthWorkout,
 } from "@/db/types";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * Health Repository
@@ -24,13 +25,20 @@ export const healthRepo = {
     return await typedDb.healthEntries.toArray();
   },
 
-  async createEntry(entry: Omit<HealthEntry, "id">): Promise<string> {
-    const id = crypto.randomUUID();
+  async createEntry(
+    entry: Omit<HealthEntry, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
+  ): Promise<string> {
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.healthEntries.add({
       ...entry,
       id,
-      createdAt: entry.createdAt || new Date().toISOString(),
-    });
+      createdAt: (entry.createdAt as string) || now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as HealthEntry);
     return id;
   },
 
@@ -47,13 +55,20 @@ export const healthRepo = {
     return await typedDb.healthWorkouts.toArray();
   },
 
-  async createWorkout(workout: Omit<HealthWorkout, "id">): Promise<string> {
-    const id = crypto.randomUUID();
+  async createWorkout(
+    workout: Omit<HealthWorkout, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
+  ): Promise<string> {
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.healthWorkouts.add({
       ...workout,
       id,
-      createdAt: workout.createdAt || new Date().toISOString(),
-    });
+      createdAt: (workout.createdAt as string) || now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as HealthWorkout);
     return id;
   },
 
@@ -77,7 +92,7 @@ export const healthRepo = {
   async createMedicine(
     medicine: Omit<HealthMedicine, "id" | "createdAt">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
     await typedDb.healthMedicines.add({
       ...medicine,
       id,
@@ -112,12 +127,20 @@ export const healthRepo = {
     return await typedDb.healthMedicineLogs.toArray();
   },
 
-  async logMedicine(log: Omit<HealthMedicineLog, "id">): Promise<string> {
-    const id = crypto.randomUUID();
+  async logMedicine(
+    log: Omit<HealthMedicineLog, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
+  ): Promise<string> {
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.healthMedicineLogs.add({
       ...log,
       id,
-    });
+      takenAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as HealthMedicineLog);
     return id;
   },
 

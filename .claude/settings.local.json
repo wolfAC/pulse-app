@@ -1,7 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(findstr /r /s /i \"web.otp\\\\|OTPCredential\\\\|navigator.*credentials\\\\|autocomplete.*one.time\" D:\\\\WorkSpace\\\\Byepo\\\\ninto\\\\front-end\\\\doctors\\\\src)",
       "Bash(findstr *)",
       "Bash(pnpm run *)",
       "Bash(pnpm exec *)",
@@ -54,7 +53,8 @@
       "Bash(npm list *)",
       "Bash(npx tsc *)",
       "Bash(pnpm uninstall *)",
-      "Bash(git log *)"
+      "Bash(git log *)",
+      "Bash(npx madge *)"
     ]
   }
 }

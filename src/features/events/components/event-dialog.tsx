@@ -18,14 +18,16 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { eventSchema, type Event as EventSchemaType } from "@/lib/validation/schemas/event.schema";
+import {
+  eventSchema,
+  type Event as EventSchemaType,
+} from "@/lib/validation/schemas/event.schema";
 import { isDuplicateEvent } from "@/lib/validation/duplicate-checks/event.validator";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
 import { Event } from "../types";
 import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { FieldError } from "@/components/ui/field";
 
 interface EventDialogProps {
   open: boolean;
@@ -71,13 +73,21 @@ function EventDialogInner({
     mode: "onChange",
   });
 
-  const { handleSubmit, control, formState: { errors, isValid, isSubmitting } } = methods;
+  const {
+    handleSubmit,
+    control,
+    formState: { errors, isValid, isSubmitting },
+  } = methods;
 
   const onSubmit = async (data: EventSchemaType) => {
     if (!currentEmail) return;
 
     if (!event) {
-      const isDup = await isDuplicateEvent(data.title, currentEmail);
+      const isDup = await isDuplicateEvent(
+        data.title,
+        data.startDate,
+        currentEmail,
+      );
       if (isDup) {
         toast({
           variant: "destructive",
@@ -88,7 +98,7 @@ function EventDialogInner({
       }
     }
 
-    onSave(data as any);
+    onSave(data);
     onOpenChange(false);
   };
 
@@ -121,7 +131,9 @@ function EventDialogInner({
                       data-cy="event-title-input"
                     />
                     {errors.title && (
-                      <p className="text-xs text-destructive">{errors.title.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.title.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -214,7 +226,9 @@ function EventDialogInner({
                         data-cy="event-start-date-input"
                       />
                       {errors.startDate && (
-                        <p className="text-xs text-destructive">{errors.startDate.message}</p>
+                        <p className="text-xs text-destructive">
+                          {errors.startDate.message}
+                        </p>
                       )}
                     </div>
                   )}
@@ -234,7 +248,9 @@ function EventDialogInner({
                         data-cy="event-end-date-input"
                       />
                       {errors.endDate && (
-                        <p className="text-xs text-destructive">{errors.endDate.message}</p>
+                        <p className="text-xs text-destructive">
+                          {errors.endDate.message}
+                        </p>
                       )}
                     </div>
                   )}
@@ -278,7 +294,7 @@ function EventDialogInner({
           <Button
             className="w-full"
             onClick={() => methods.handleSubmit(onSubmit)()}
-            disabled={!isValid}
+            disabled={!isValid || isSubmitting}
             data-cy="event-save-button"
           >
             Save Event

@@ -1,5 +1,6 @@
 import { Review } from "@/db/types";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * Performance Repository
@@ -17,14 +18,19 @@ export const performanceRepo = {
   },
 
   async createReview(
-    review: Omit<Review, "id" | "createdAt">,
+    review: Omit<Review, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.reviews.add({
       ...review,
       id,
-      createdAt: new Date().toISOString(),
-    });
+      createdAt: (review.createdAt as string) || now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as Review);
     return id;
   },
 

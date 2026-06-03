@@ -33,17 +33,17 @@ describe("Finance Management", () => {
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Initial state: save button should be disabled
-    cy.get('button').contains("Add Transaction").should("be.disabled");
+    cy.get("button").contains("Add Transaction").should("be.disabled");
 
     // Type invalid amount
     cy.get('[data-cy="currency-amount-input"]').type("-100");
     cy.contains("Amount must be greater than zero").should("be.visible");
-    cy.get('button').contains("Add Transaction").should("be.disabled");
+    cy.get("button").contains("Add Transaction").should("be.disabled");
 
     // Clear amount
     cy.get('[data-cy="currency-amount-input"]').clear();
     cy.contains("Amount must be greater than zero").should("be.visible");
-    cy.get('button').contains("Add Transaction").should("be.disabled");
+    cy.get("button").contains("Add Transaction").should("be.disabled");
 
     cy.contains("Cancel").click();
   });
@@ -51,7 +51,7 @@ describe("Finance Management", () => {
   it("should prevent creating duplicate transactions", () => {
     createUser(testUser);
     cy.visit("/finance");
-    cy a.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Create first transaction
@@ -61,7 +61,7 @@ describe("Finance Management", () => {
     cy.get('[data-cy="transaction-category-select"]').click();
     cy.contains("Shopping").click();
     cy.get('input[name="counterParty"]').type("Amazon");
-    cy.get('button').contains("Add Transaction").click();
+    cy.get("button").contains("Add Transaction").click();
 
     // Try to create duplicate
     cy.get('[data-cy="finance-add-button"]').click();
@@ -69,7 +69,7 @@ describe("Finance Management", () => {
     cy.get('[data-cy="transaction-category-select"]').click();
     cy.contains("Shopping").click();
     cy.get('input[name="counterParty"]').type("Amazon");
-    cy.get('button').contains("Add Transaction").click();
+    cy.get("button").contains("Add Transaction").click();
 
     // Verify duplicate toast
     cy.contains("Duplicate Record").should("be.visible");

@@ -19,6 +19,7 @@ import {
   ImportDataset,
   AuditLog,
   Notification,
+  PremiumCache,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 
@@ -46,6 +47,7 @@ export interface PulseDatabase extends Dexie {
   imports: Table<ImportDataset, string>;
   notifications: Table<Notification, string>;
   pricingCache: Table<PricingCache, string>;
+  premiumCache: Table<PremiumCache, string>;
   reports: Table<unknown, string>; // Define a Report type if needed
   recurringTransactions: Table<unknown, string>;
   auditHistory: Table<AuditLog, string>;

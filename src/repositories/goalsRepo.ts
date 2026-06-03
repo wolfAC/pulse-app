@@ -1,5 +1,7 @@
 import { HabitGoal, SavingsGoal } from "@/db/entities";
+import { Goal } from "@/features/goals/types";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * Goals Repository
@@ -17,26 +19,30 @@ export const goalsRepo = {
   },
 
   async createHabitGoal(
-    goal: Omit<HabitGoal, "id" | "createdAt" | "updatedAt">,
+    goal: Omit<HabitGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.goals.add({
       ...goal,
       id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
     } as HabitGoal);
     return id;
   },
 
   async updateHabitGoal(
     id: string,
-    updates: Partial<HabitGoal>,
+    updates: Partial<HabitGoal> | Partial<Goal>,
   ): Promise<boolean> {
     const updated = await typedDb.goals.update(id, {
       ...updates,
       updatedAt: new Date().toISOString(),
-    });
+    } as Partial<HabitGoal>);
     return updated > 0;
   },
 
@@ -76,14 +82,18 @@ export const goalsRepo = {
   },
 
   async createSavingsGoal(
-    goal: Omit<SavingsGoal, "id" | "createdAt" | "updatedAt">,
+    goal: Omit<SavingsGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.savingsGoals.add({
       ...goal,
       id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
     } as SavingsGoal);
     return id;
   },

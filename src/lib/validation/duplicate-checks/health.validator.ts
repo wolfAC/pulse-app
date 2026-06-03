@@ -7,7 +7,7 @@ export function generateHealthKey(date: string, type: string): string {
 export async function isDuplicateHealthEntry(key: string): Promise<boolean> {
   const existing = await typedDb.healthEntries
     .where("healthKey")
-    .eq(key)
+    .equals(key)
     .first();
 
   return !!existing;

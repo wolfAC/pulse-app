@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
@@ -44,7 +44,7 @@ export default function AddReviewPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace("/performance");
+        if (!isOpen) router.back();
       }}
       review={null}
       onSave={handleSave}

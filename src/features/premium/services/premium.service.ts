@@ -40,7 +40,7 @@ export const premiumService = {
       const cached = await typedDb.premiumCache.get("current");
       if (cached) {
         return {
-          isPremium: cached.premium,
+          isPremium: cached.isPremium,
           planId: cached.planId,
           purchasedAt: cached.purchasedAt,
         };
@@ -54,7 +54,7 @@ export const premiumService = {
    * Get premium status from local cache (fast)
    */
   async getCachedStatus(): Promise<PremiumCache | null> {
-    return await typedDb.premiumCache.get("current");
+    return (await typedDb.premiumCache.get("current")) ?? null;
   },
 
   /**

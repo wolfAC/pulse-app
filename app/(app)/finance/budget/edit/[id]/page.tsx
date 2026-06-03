@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { BudgetFormData } from "@/features/finance/types";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
+import { Budget } from "@/lib/validation/schemas";
 
 export default function EditBudgetPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function EditBudgetPage() {
 
   const handleSave = async (data: BudgetFormData) => {
     if (!budget) return;
-    await budgetsRepo.update(budget.id, data);
+    await budgetsRepo.update(budget.id, data as Partial<Budget>);
     router.back();
   };
 

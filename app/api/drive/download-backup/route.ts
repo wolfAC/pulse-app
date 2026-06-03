@@ -1,0 +1,34 @@
+import { NextResponse } from "next/server";
+import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-server";
+import { DriveServer } from "@/lib/drive/server";
+
+export async function GET(req: Request) {
+  try {
+    const uid = await getAuthenticatedUser(req);
+    const integration = await DriveServer.getIntegration(uid);
+
+    if (!integration || !integration.connected) {
+      return NextResponse.json({ error: "Drive not connected" }, { status: 400 });
+    }
+
+    let token = integration.accessToken;
+    if (integration.expiry < Date.now()) {
+      const newTokens = await DriveServer.refreshAccessToken(integration.refreshToken);
+      token = newTokens.accessToken;
+      await DriveServer.updateIntegration(uid, {
+        accessToken: newTokens.accessToken,
+        expiry: newTokens.expiry,
+      });
+    }
+
+    const content = await DriveServer.downloadBackup(token);
+    return NextResponse.json({ content });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : undefined;
+    if (message === "Missing or invalid authorization header" || message === "Authentication failed") {
+      return unauthorizedResponse();
+    }
+    console.error("[DRIVE_DOWNLOAD_BACKUP]", error);
+    return NextResponse.json({ error: message || "Internal server error" }, { status: 500 });
+  }
+}

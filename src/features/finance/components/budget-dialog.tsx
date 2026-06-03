@@ -19,12 +19,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
-import { Controller, useForm } from "react-hook-form";
+import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import {
+  budgetSchema,
+  type Budget as BudgetSchemaType,
+} from "@/lib/validation/schemas/finance.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { budgetSchema, type Budget as BudgetSchemaType } from "@/lib/validation/schemas/finance.schema";
+import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
@@ -94,7 +97,7 @@ function BudgetDialogInner({
     if (!currentEmail) return;
 
     if (onSave) {
-      await onSave(data as any);
+      onSave(data as BudgetFormData);
     } else {
       throw new Error("onSave handler is required for BudgetDialog");
     }
@@ -125,7 +128,9 @@ function BudgetDialogInner({
                   <div className="space-y-1">
                     <Input {...field} id="month" type="month" />
                     {errors.month && (
-                      <p className="text-xs text-destructive">{errors.month.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.month.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -162,7 +167,9 @@ function BudgetDialogInner({
                       </SelectContent>
                     </Select>
                     {errors.category && (
-                      <p className="text-xs text-destructive">{errors.category.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.category.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -185,7 +192,9 @@ function BudgetDialogInner({
                       currency="INR"
                     />
                     {errors.limit && (
-                      <p className="text-xs text-destructive">{errors.limit.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.limit.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -198,7 +207,10 @@ function BudgetDialogInner({
           <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit(onSubmit)} disabled={!isValid}>
+          <Button
+            onClick={handleSubmit(onSubmit)}
+            disabled={!isValid || isSubmitting}
+          >
             {isEditing ? "Update Budget" : "Create Budget"}
           </Button>
         </DialogFooter>

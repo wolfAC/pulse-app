@@ -11,6 +11,6 @@ export const db = new Dexie("PulseFinanceDB");
 export const typedDb = db as PulseDatabase;
 
 // Version 1: Initial schema setup
-db.version(1).stores(dbSchema);
+db.version(2).stores(dbSchema);
 
 export default db;

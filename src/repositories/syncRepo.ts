@@ -1,12 +1,45 @@
 import { SyncQueueItem } from "@/db/types";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
+import { db } from "@/lib/firebase/firebase";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+
+export interface SyncState {
+  lastSyncAt: number;
+  deviceId: string;
+  appVersion: string;
+}
 
 /**
  * Sync Repository
  */
 export const syncRepo = {
+  async getSyncState(uid: string): Promise<SyncState | null> {
+    const docRef = doc(db, "users", uid, "settings", "sync");
+    const docSnap = await getDoc(docRef);
+    if (!docSnap.exists()) return null;
+    return docSnap.data() as SyncState;
+  },
+
+  async updateSyncState(uid: string, state: Partial<SyncState>) {
+    const docRef = doc(db, "users", uid, "settings", "sync");
+    await setDoc(docRef, {
+      ...state,
+      updatedAt: Date.now(),
+    }, { merge: true });
+  },
+
+  async getDeviceId(): Promise<string> {
+    let deviceId = localStorage.getItem("pulse_device_id");
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      localStorage.setItem("pulse_device_id", deviceId);
+    }
+    return deviceId;
+  },
+
   async queueAction(type: string, payload: unknown): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
     return await typedDb.syncQueue.add({
       id,
       type,

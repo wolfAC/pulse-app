@@ -32,6 +32,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isPublic || checkingUsers) return;
+    if (currentEmail) return;
     if (!hasUsers) {
       router.replace("/onboarding");
       return;
@@ -42,7 +43,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
   }, [currentEmail, hasUsers, isPublic, router, pathname, checkingUsers]);
 
-  if (!isPublic && (checkingUsers || !hasUsers || !currentEmail)) {
+  if (!isPublic && (checkingUsers || !currentEmail)) {
     return null;
   }
 

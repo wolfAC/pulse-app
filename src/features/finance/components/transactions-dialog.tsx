@@ -28,7 +28,10 @@ import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { transactionSchema, type Transaction as TransactionSchemaType } from "@/lib/validation/schemas/finance.schema";
+import {
+  transactionSchema,
+  type Transaction as TransactionSchemaType,
+} from "@/lib/validation/schemas/finance.schema";
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -45,6 +48,8 @@ function TransactionDialogInner({
   transaction,
   onSave,
 }: TransactionDialogProps) {
+  const { toast } = useToast();
+  const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;
@@ -97,7 +102,7 @@ function TransactionDialogInner({
         data.amount,
         data.date,
         data.counterParty || "unknown",
-        data.note || ""
+        data.note || "",
       );
       if (isDup) {
         toast({
@@ -110,7 +115,7 @@ function TransactionDialogInner({
     }
 
     if (onSave) {
-      await onSave(data as any);
+      onSave(data as TransactionFormData);
     } else {
       throw new Error("onSave handler is required for TransactionDialog");
     }
@@ -164,25 +169,29 @@ function TransactionDialogInner({
               control={control}
               name="category"
               render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={isEditing}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories[currentType].map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.category && (
-                  <p className="text-xs text-destructive">{errors.category.message}</p>
-                )}
+                <>
+                  <Select
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    disabled={isEditing}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories[currentType].map((cat) => (
+                        <SelectItem key={cat} value={cat}>
+                          {cat}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.category && (
+                    <p className="text-xs text-destructive">
+                      {errors.category.message}
+                    </p>
+                  )}
+                </>
               )}
             />
           </div>
@@ -194,16 +203,20 @@ function TransactionDialogInner({
               control={control}
               name="amount"
               render={({ field }) => (
-                <CurrencyInput
-                  id="amount"
-                  value={field.value}
-                  currency={defaultCurrency}
-                  onValueChange={field.onChange}
-                  disabled={isEditing}
-                />
-                {errors.amount && (
-                  <p className="text-xs text-destructive">{errors.amount.message}</p>
-                )}
+                <>
+                  <CurrencyInput
+                    id="amount"
+                    value={field.value}
+                    currency={defaultCurrency}
+                    onValueChange={field.onChange}
+                    disabled={isEditing}
+                  />
+                  {errors.amount && (
+                    <p className="text-xs text-destructive">
+                      {errors.amount.message}
+                    </p>
+                  )}
+                </>
               )}
             />
           </div>
@@ -249,7 +262,10 @@ function TransactionDialogInner({
           <Button variant="outline" onClick={onReset}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit(onSubmit)} disabled={!isValid}>
+          <Button
+            onClick={handleSubmit(onSubmit)}
+            disabled={!isValid || isSubmitting}
+          >
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>
         </DialogFooter>

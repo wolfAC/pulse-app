@@ -14,7 +14,7 @@ export const financeService = {
   async addTransaction(
     transaction: Omit<
       Transaction,
-      "id" | "createdAt" | "updatedAt" | "syncStatus"
+      "id" | "createdAt" | "updatedAt" | "syncStatus" | "deleted" | "sourceDevice" | "syncVersion"
     >,
   ) {
     // 1. Save transaction to Dexie
@@ -22,13 +22,13 @@ export const financeService = {
 
     // 2. Update wallet balance
     if (transaction.walletId) {
-      const wallet = await walletsRepo.getById(transaction.walletId);
+      const wallet = await walletsRepo.getById(transaction.walletId as string);
       if (wallet) {
         const newBalance =
           transaction.type === "income"
-            ? wallet.balance + transaction.amount
-            : wallet.balance - transaction.amount;
-        await walletsRepo.updateBalance(transaction.walletId, newBalance);
+            ? wallet.balance + (transaction.amount as number)
+            : wallet.balance - (transaction.amount as number);
+        await walletsRepo.updateBalance(transaction.walletId as string, newBalance);
       }
     }
 

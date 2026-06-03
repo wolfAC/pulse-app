@@ -1,5 +1,6 @@
 import { User } from "@/db/types";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * User Repository
@@ -24,7 +25,7 @@ export const userRepo = {
       return updated > 0;
     } else {
       // Create user if not exists
-      const id = crypto.randomUUID();
+      const id = generateId();
       await typedDb.users.add({
         id,
         email,

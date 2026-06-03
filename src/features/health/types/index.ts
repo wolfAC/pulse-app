@@ -68,23 +68,25 @@ export interface HealthFormData {
   notes: string;
 }
 
-export type HealthMetricType =
-  | "sleep"
-  | "steps"
-  | "calories"
-  | "water"
-  | "heart_rate"
-  | "weight";
+export enum HealthMetricType {
+  Sleep = "sleep",
+  Steps = "steps",
+  Calories = "calories",
+  Water = "water",
+  HeartRate = "heart_rate",
+  Weight = "weight",
+}
 
-export type WorkoutType =
-  | "running"
-  | "cycling"
-  | "swimming"
-  | "strength"
-  | "yoga"
-  | "hiit"
-  | "walking"
-  | "other";
+export enum WorkoutType {
+  Running = "running",
+  Cycling = "cycling",
+  Swimming = "swimming",
+  Strength = "strength",
+  Yoga = "yoga",
+  HiiT = "hiit",
+  Walking = "walking",
+  Other = "other",
+}
 
 export interface HealthMetric {
   type: HealthMetricType;

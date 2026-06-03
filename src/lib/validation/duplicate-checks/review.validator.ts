@@ -5,10 +5,7 @@ export function generateReviewKey(period: string, date: string): string {
 }
 
 export async function isDuplicateReview(key: string): Promise<boolean> {
-  const existing = await typedDb.reviews
-    .where("reviewKey")
-    .eq(key)
-    .first();
+  const existing = await typedDb.reviews.where("reviewKey").equals(key).first();
 
   return !!existing;
 }

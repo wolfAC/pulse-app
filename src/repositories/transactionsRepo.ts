@@ -1,8 +1,7 @@
 import { Transaction } from "@/db/entities";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 import { generateTransactionDuplicateKey } from "@/lib/validation/duplicate-checks/transaction.validator";
-
-interface PaginationOptions {
 
 interface PaginationOptions {
   userEmail?: string;
@@ -74,19 +73,16 @@ export const transactionsRepo = {
    * Create a single transaction
    */
   async create(
-    transaction: Omit<
-      Transaction,
-      "id" | "createdAt" | "updatedAt" | "syncStatus"
-    >,
+    transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion" | "syncStatus">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
     const now = new Date().toISOString();
 
     const duplicateKey = generateTransactionDuplicateKey(
-      transaction.amount,
-      transaction.transactionDate,
-      transaction.counterParty || "unknown",
-      transaction.note || ""
+      transaction.amount as number,
+      transaction.transactionDate as string,
+      (transaction.counterParty as string) || "unknown",
+      (transaction.note as string) || "",
     );
 
     await typedDb.transaction("rw", typedDb.transactions, async () => {
@@ -97,7 +93,10 @@ export const transactionsRepo = {
         createdAt: now,
         updatedAt: now,
         syncStatus: "pending",
-      });
+        deleted: false,
+        sourceDevice: "web",
+        syncVersion: 1,
+      } as Transaction);
     });
 
     return id;
@@ -130,18 +129,21 @@ export const transactionsRepo = {
   ): Promise<string[]> {
     const now = new Date().toISOString();
 
-    const entries: Transaction[] = transactions.map((t) => ({
+    const entries = transactions.map((t) => ({
       ...t,
-      id: crypto.randomUUID(),
+      id: generateId(),
       duplicateKey: generateTransactionDuplicateKey(
-        t.amount,
-        t.transactionDate,
-        t.counterParty || "unknown",
-        t.note || ""
+        t.amount as number,
+        t.transactionDate as string,
+        (t.counterParty as string) || "unknown",
+        (t.note as string) || "",
       ),
       updatedAt: now,
       syncStatus: "pending",
-    }));
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    })) as Transaction[];
 
     await typedDb.transaction("rw", typedDb.transactions, async () => {
       await typedDb.transactions.bulkAdd(entries);

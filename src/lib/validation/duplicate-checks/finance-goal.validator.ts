@@ -5,7 +5,7 @@ export async function isDuplicateGoal(title: string, userEmail: string): Promise
   const normalizedTitle = normalizeText(title);
   const existing = await typedDb.goals
     .where("normalizedTitle")
-    .eq(normalizedTitle)
+    .equals(normalizedTitle)
     .and(entry => entry.userEmail === userEmail && entry.status === "active")
     .first();
 
@@ -16,7 +16,7 @@ export async function isDuplicateSavingsGoal(title: string, userEmail: string): 
   const normalizedTitle = normalizeText(title);
   const existing = await typedDb.savingsGoals
     .where("normalizedTitle")
-    .eq(normalizedTitle)
+    .equals(normalizedTitle)
     .and(entry => entry.userEmail === userEmail)
     .first();
 
@@ -27,7 +27,7 @@ export async function isDuplicateCategory(name: string): Promise<boolean> {
   const normalizedName = normalizeText(name);
   const existing = await typedDb.categories
     .where("normalizedName")
-    .eq(normalizedName)
+    .equals(normalizedName)
     .first();
 
   return !!existing;

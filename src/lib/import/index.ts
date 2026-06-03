@@ -1,3 +1,5 @@
+import { Table } from "dexie";
+import { z } from "zod";
 import { typedDb } from "@/db/dexie";
 import { BackupPayload } from "../export";
 import {
@@ -11,6 +13,7 @@ import {
   medicineSchema,
   medicineLogSchema,
   reviewSchema,
+  categorySchema,
 } from "../validation/schemas";
 
 interface ImportSummary {
@@ -19,33 +22,29 @@ interface ImportSummary {
   failed: number;
 }
 
-async function validateAndAdd<T>(
-  table: any,
-  data: any[],
-  schema: any,
-  entityName: string
+async function validateAndAdd<T, S>(
+  table: Table<T, string>,
+  data: unknown[],
+  schema: z.ZodSchema<S>,
+  entityName: string,
 ): Promise<ImportSummary> {
   let imported = 0;
-  let skipped = 0;
+  const skipped = 0;
   let failed = 0;
 
   for (const item of data) {
     const result = schema.safeParse(item);
     if (!result.success) {
-      console.error(`[Import] Validation failed for ${entityName}:`, result.error);
+      console.error(
+        `[Import] Validation failed for ${entityName}:`,
+        result.error,
+      );
       failed++;
       continue;
     }
 
     try {
-      // For full backup restore, we might just be adding.
-      // But if we wanted to avoid duplicates during a merge, we'd check here.
-      // Since the current implementation clears the table, we just bulk add.
-      // However, the prompt asks for duplicate checks.
-      // To satisfy both "Backup Restore" (clear) and "Duplicate Prevention",
-      // we should decide if this function is used for both.
-
-      await table.put(result.data);
+      await table.put(result.data as unknown as T);
       imported++;
     } catch (e) {
       console.error(`[Import] Error adding ${entityName}:`, e);
@@ -84,46 +83,105 @@ export async function importAppData(payload: BackupPayload) {
         // Given the original code had .clear(), we keep it for now.
 
         await typedDb.goals.clear();
-        summary.goals = await validateAndAdd(typedDb.goals, data.goals, goalSchema, "Goal");
+        summary.goals = await validateAndAdd(
+          typedDb.goals,
+          data.goals,
+          goalSchema,
+          "Goal",
+        );
 
         await typedDb.savingsGoals.clear();
-        summary.savingsGoals = await validateAndAdd(typedDb.savingsGoals, data.savingsGoals, savingsGoalSchema, "SavingsGoal");
+        summary.savingsGoals = await validateAndAdd(
+          typedDb.savingsGoals,
+          data.savingsGoals,
+          savingsGoalSchema,
+          "SavingsGoal",
+        );
 
         await typedDb.transactions.clear();
-        summary.transactions = await validateAndAdd(typedDb.transactions, data.transactions, transactionSchema, "Transaction");
+        summary.transactions = await validateAndAdd(
+          typedDb.transactions,
+          data.transactions,
+          transactionSchema,
+          "Transaction",
+        );
 
         await typedDb.budgets.clear();
-        summary.budgets = await validateAndAdd(typedDb.budgets, data.budgets, budgetSchema, "Budget");
+        summary.budgets = await validateAndAdd(
+          typedDb.budgets,
+          data.budgets,
+          budgetSchema,
+          "Budget",
+        );
 
         await typedDb.wallets.clear();
         // Wallet doesn't have a schema yet, we'll just add
         await typedDb.wallets.bulkAdd(data.wallets);
-        summary.wallets = { imported: data.wallets.length, skipped: 0, failed: 0 };
+        summary.wallets = {
+          imported: data.wallets.length,
+          skipped: 0,
+          failed: 0,
+        };
 
         await typedDb.events.clear();
-        summary.events = await validateAndAdd(typedDb.events, data.events, eventSchema, "Event");
+        summary.events = await validateAndAdd(
+          typedDb.events,
+          data.events,
+          eventSchema,
+          "Event",
+        );
 
         await typedDb.healthEntries.clear();
-        summary.healthEntries = await validateAndAdd(typedDb.healthEntries, data.healthEntries, healthEntrySchema, "HealthEntry");
+        summary.healthEntries = await validateAndAdd(
+          typedDb.healthEntries,
+          data.healthEntries,
+          healthEntrySchema,
+          "HealthEntry",
+        );
 
         await typedDb.healthWorkouts.clear();
-        summary.healthWorkouts = await validateAndAdd(typedDb.healthWorkouts, data.healthWorkouts, workoutSchema, "Workout");
+        summary.healthWorkouts = await validateAndAdd(
+          typedDb.healthWorkouts,
+          data.healthWorkouts,
+          workoutSchema,
+          "Workout",
+        );
 
         await typedDb.healthMedicines.clear();
-        summary.healthMedicines = await validateAndAdd(typedDb.healthMedicines, data.healthMedicines, medicineSchema, "Medicine");
+        summary.healthMedicines = await validateAndAdd(
+          typedDb.healthMedicines,
+          data.healthMedicines,
+          medicineSchema,
+          "Medicine",
+        );
 
         await typedDb.healthMedicineLogs.clear();
-        summary.healthMedicineLogs = await validateAndAdd(typedDb.healthMedicineLogs, data.healthMedicineLogs, medicineLogSchema, "MedicineLog");
+        summary.healthMedicineLogs = await validateAndAdd(
+          typedDb.healthMedicineLogs,
+          data.healthMedicineLogs,
+          medicineLogSchema,
+          "MedicineLog",
+        );
 
         await typedDb.reviews.clear();
-        summary.reviews = await validateAndAdd(typedDb.reviews, data.performance, reviewSchema, "Review");
+        summary.reviews = await validateAndAdd(
+          typedDb.reviews,
+          data.performance,
+          reviewSchema,
+          "Review",
+        );
 
         await typedDb.users.clear();
         await typedDb.users.bulkAdd(data.users);
         summary.users = { imported: data.users.length, skipped: 0, failed: 0 };
 
         await typedDb.categories.clear();
-        summary.categories = await validateAndAdd(typedDb.categories, data.categories, categorySchema, "Category");
+        summary.categories = await validateAndAdd(
+          typedDb.categories,
+          data.categories,
+          categorySchema,
+          "Category",
+        );
       },
     );
 

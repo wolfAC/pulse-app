@@ -1,11 +1,10 @@
+import { AuthProvider } from "@/providers/AuthProvider";
+import { AppContextProvider } from "@/providers/app-context-provider";
+import { AuthGuard } from "@/providers/auth-guard";
 import { StoreProvider } from "@/providers/store";
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { AuthProvider } from "@/providers/AuthProvider";
-import { AuthGuard } from "@/providers/auth-guard";
-import { AppContextProvider } from "@/providers/app-context-provider";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -55,7 +54,6 @@ export default function RootLayout({
             </AuthProvider>
           </AppContextProvider>
         </StoreProvider>
-        {process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );

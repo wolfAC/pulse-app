@@ -5,11 +5,11 @@
  */
 
 import { Milestone, Task } from "@/features/goals/types";
+import { SyncableEntity } from "./base/syncable";
 
 export type TransactionType = "income" | "expense";
 
-export interface Transaction {
-  id: string;
+export interface Transaction extends SyncableEntity {
   userEmail: string;
   walletId?: string;
   categoryId?: string;
@@ -26,8 +26,6 @@ export interface Transaction {
   source?: "manual" | "import";
   syncStatus: "pending" | "synced" | "failed";
   duplicateKey?: string;
-  createdAt: string; // ISO Date
-  updatedAt: string; // ISO Date
 }
 
 export interface Wallet {
@@ -51,20 +49,16 @@ export interface Category {
   parentId?: string;
 }
 
-export interface Budget {
-  id: string;
+export interface Budget extends SyncableEntity {
   userEmail: string;
   categoryId?: string;
   category: string;
   limit: number;
   month: string; // YYYY-MM
   walletId?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
-export interface SavingsGoal {
-  id: string;
+export interface SavingsGoal extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
@@ -73,24 +67,19 @@ export interface SavingsGoal {
   deadline?: string;
   icon?: string;
   currency?: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
-export interface HabitGoal {
-  id: string;
+export interface HabitGoal extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
   description: string;
   priority: "low" | "medium" | "high";
-  status: "active" | "completed";
+  status: "active" | "completed" | "abandoned";
   progress: number;
   dueDate?: string;
   milestones?: Milestone[];
   tasks?: Task[];
-  type?: "goal" | "habit";
+  type: "goal" | "habit";
   completedDates?: string[];
-  createdAt: string;
-  updatedAt: string;
 }

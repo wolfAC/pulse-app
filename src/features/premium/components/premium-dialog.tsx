@@ -29,8 +29,6 @@ export function PremiumDialog({
   const { pricing, loading } = usePricing();
   const router = useRouter();
 
-  if (!open) return null;
-
   if (variant === "success") {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>

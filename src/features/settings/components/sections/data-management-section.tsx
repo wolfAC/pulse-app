@@ -29,14 +29,16 @@ export function DataManagementSection({
 
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button variant="outline" onClick={onExport} className="flex-1 gap-2">
-            <Download className="h-4 w-4" /> Export Data
+            <Upload className="h-4 w-4" />
+            Export Data
           </Button>
           <Button
             variant="outline"
             className="flex-1 gap-2"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Upload className="h-4 w-4" /> Import Data
+            <Download className="h-4 w-4" />
+            Import Data
           </Button>
           <input
             ref={fileInputRef}

@@ -21,7 +21,7 @@ export default function EditGoalPage() {
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
     await goalsRepo.updateHabitGoal(goal.id, goalData);
-    router.replace("/goals");
+    router.back();
   };
 
   if (!goal || isFetching) return null;
@@ -30,9 +30,9 @@ export default function EditGoalPage() {
     <GoalDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace("/goals");
+        if (!open) router.back();
       }}
-      goal={goal}
+      goal={goal as Goal}
       onSave={handleSave}
     />
   );

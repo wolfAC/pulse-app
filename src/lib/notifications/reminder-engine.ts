@@ -2,7 +2,11 @@ import { goalsRepo } from "@/repositories/goalsRepo";
 import { BrowserNotifications } from "./browser-notifications";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
-import { NotificationCategory, NotificationPriority, NotificationType } from "@/features/notifications/types";
+import {
+  NotificationCategory,
+  NotificationPriority,
+  NotificationType,
+} from "@/features/notifications/types";
 
 export const ReminderEngine = {
   /**
@@ -10,7 +14,7 @@ export const ReminderEngine = {
    * Should be called on app load and periodically.
    */
   async checkReminders(userEmail: string) {
-    console.log("[ReminderEngine] Checking for reminders...");
+    console.warn("[ReminderEngine] Checking for reminders...");
 
     const now = new Date();
     const tomorrow = new Date();

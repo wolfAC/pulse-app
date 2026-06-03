@@ -1,5 +1,5 @@
-import { CheckCircle2, Flag, Target } from "lucide-react";
-import { Priority } from "../types";
+import { CheckCircle2, Flag, Target, type LucideIcon } from "lucide-react";
+import { Goal, Priority } from "../types";
 
 export const priorityConfig: Record<
   Priority,
@@ -10,8 +10,8 @@ export const priorityConfig: Record<
   high: { label: "High", className: "bg-destructive/20 text-destructive" },
 };
 
-export const statusIcons = {
+export const statusIcons: Record<Goal["status"], LucideIcon> = {
   active: Target,
   completed: CheckCircle2,
-  paused: Flag,
+  abandoned: Flag,
 };

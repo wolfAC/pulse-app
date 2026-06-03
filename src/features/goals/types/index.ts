@@ -1,3 +1,5 @@
+import { Goal as GoalSchemaType } from "@/lib/validation/schemas/goal.schema";
+
 export type Priority = "low" | "medium" | "high";
 
 export type DialogTab = "details" | "progress";
@@ -33,20 +35,16 @@ export interface Task {
   completed: boolean;
 }
 
-export type Goal = {
+export type Goal = GoalSchemaType & {
   id: string;
   userEmail: string;
-  title: string;
-  description: string;
-  priority: Priority;
-  status: "active" | "completed";
+  status: "active" | "completed" | "abandoned";
   progress: number;
-  dueDate?: string;
   milestones?: Milestone[];
   tasks?: Task[];
-  type?: "goal" | "habit";
   completedDates?: string[];
   createdAt: string;
+  updatedAt: string;
 };
 
 export interface GoalsState {

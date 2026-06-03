@@ -19,14 +19,18 @@ import {
   ReviewFormData,
   ReviewMetrics,
 } from "@/features/performance/types";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import {
+  generateReviewKey,
+  isDuplicateReview,
+} from "@/lib/validation/duplicate-checks/review.validator";
+import { reviewSchema } from "@/lib/validation/schemas/review.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { reviewSchema, type Review } from "@/lib/validation/schemas/review.schema";
-import { isDuplicateReview, generateReviewKey } from "@/lib/validation/duplicate-checks/review.validator";
-import { useToast } from "@/hooks/use-toast";
+import { Controller, SubmitHandler, useForm } from "react-hook-form";
+import { metricIcons, metricLabels, periodTabs } from "../constants";
 
 const ItemInput = ({
   label,
@@ -106,11 +110,7 @@ function ReviewDialogInner({
     setValue,
     watch,
     formState: { isValid, isSubmitting, errors },
-  } = useForm<Review & {
-    highlights: string[];
-    blockers: string[];
-    improvements: string[];
-  }>({
+  } = useForm<ReviewFormData>({
     resolver: zodResolver(reviewSchema),
     defaultValues: review
       ? {
@@ -181,11 +181,7 @@ function ReviewDialogInner({
     );
   };
 
-  const onSubmit = async (data: Review & {
-    highlights: string[];
-    blockers: string[];
-    improvements: string[];
-  }) => {
+  const onSubmit: SubmitHandler<ReviewFormData> = async (data) => {
     if (!currentEmail) return;
 
     if (!isEditing) {
@@ -201,11 +197,15 @@ function ReviewDialogInner({
       }
     }
 
-    onSave({
-      ...data,
-      userEmail: currentEmail,
-      notes: data.notes || undefined,
-    });
+    if (onSave) {
+      await onSave({
+        ...data,
+        userEmail: currentEmail,
+        notes: data.notes || undefined,
+      });
+    } else {
+      throw new Error("onSave handler is required for ReviewDialog");
+    }
     onOpenChange(false);
   };
 
@@ -243,7 +243,9 @@ function ReviewDialogInner({
                       }
                     />
                     {errors.createdAt && (
-                      <p className="text-xs text-destructive">{errors.createdAt.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.createdAt.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -264,7 +266,9 @@ function ReviewDialogInner({
                       fullWidthOnMobile
                     />
                     {errors.period && (
-                      <p className="text-xs text-destructive">{errors.period.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.period.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -363,7 +367,9 @@ function ReviewDialogInner({
                     rows={3}
                   />
                   {errors.notes && (
-                    <p className="text-xs text-destructive">{errors.notes.message}</p>
+                    <p className="text-xs text-destructive">
+                      {errors.notes.message}
+                    </p>
                   )}
                 </div>
               )}

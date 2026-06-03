@@ -8,6 +8,7 @@ import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
+import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { setCurrency } from "@/store/slices/app";
 import { login } from "@/store/slices/auth";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
@@ -86,6 +87,18 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         pin: data.pin,
         selectedGoals: data.selectedGoals,
       });
+
+      if (user) {
+        await firebaseUserRepo.syncProfile(user.id, {
+          name: data.name.trim(),
+          email: email,
+          selectedGoals: data.selectedGoals,
+          selectedCurrency: data.selectedCurrency,
+          monthlyIncome: data.monthlyIncome,
+          selectedBudgetCats: data.selectedBudgetCats,
+          monthlySavingsGoal: data.monthlySavingsGoal,
+        });
+      }
 
       dispatch(login({ email }));
       onComplete();

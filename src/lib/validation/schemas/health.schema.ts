@@ -20,8 +20,25 @@ export const workoutSchema = z.object({
   createdAt: z.string().datetime().optional(),
 });
 
-// Combined form schema for the dialog
-export const healthFormSchema = z.discriminatedUnion("tab", [
+// Combined form schema for the dialog - flat object for react-hook-form compatibility
+export const healthFormSchema = z.object({
+  tab: z.enum(["metric", "workout", "medicine"]),
+  date: z.string().optional(),
+  metricType: z.nativeEnum(HealthMetricType).optional(),
+  metricValue: z.string().optional(),
+  workoutType: z.nativeEnum(WorkoutType).optional(),
+  workoutName: z.string().optional(),
+  workoutDuration: z.string().optional(),
+  workoutCalories: z.string().optional(),
+  workoutDistance: z.string().optional(),
+  medName: z.string().optional(),
+  medDose: z.string().optional(),
+  medUnit: z.string().optional(),
+  medFrequency: z.enum(["daily", "twice_daily", "weekly"]).optional(),
+  notes: z.string().optional(),
+});
+
+export const healthUnionSchema = z.discriminatedUnion("tab", [
   z.object({
     tab: z.literal("metric"),
     date: z.string().min(1, "Date is required"),
@@ -52,3 +69,4 @@ export const healthFormSchema = z.discriminatedUnion("tab", [
 export type HealthEntry = z.infer<typeof healthEntrySchema>;
 export type Workout = z.infer<typeof workoutSchema>;
 export type HealthFormValues = z.infer<typeof healthFormSchema>;
+export type HealthFormUnionValues = z.infer<typeof healthUnionSchema>;

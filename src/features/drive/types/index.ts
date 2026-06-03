@@ -1,7 +1,7 @@
 export interface DriveToken {
   accessToken: string;
-  refreshToken: string;
   expiry: number;
+  refreshToken?: string;
 }
 
 export interface DriveBackupMetadata {

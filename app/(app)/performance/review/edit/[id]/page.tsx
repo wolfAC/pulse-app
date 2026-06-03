@@ -6,7 +6,7 @@ import type { Review } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
 
@@ -49,7 +49,7 @@ export default function EditReviewPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace("/performance");
+        if (!isOpen) router.back();
       }}
       review={review}
       onSave={handleSave}

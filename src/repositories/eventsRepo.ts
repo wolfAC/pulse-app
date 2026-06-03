@@ -1,5 +1,6 @@
 import { typedDb } from "../db/dexie";
 import { Event as DbEvent } from "../db/types";
+import { generateId } from "../lib/utils";
 
 /**
  * Events Repository
@@ -18,15 +19,19 @@ export const eventsRepo = {
   },
 
   async createEvent(
-    event: Omit<DbEvent, "id" | "createdAt" | "updatedAt">,
+    event: Omit<DbEvent, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.events.add({
       ...event,
       id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as DbEvent);
     return id;
   },
 

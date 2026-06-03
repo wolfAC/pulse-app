@@ -40,11 +40,12 @@ export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
   const dispatch = useDispatch();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
 
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    await signOut();
     dispatch(logout());
     router.replace("/login");
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import AddEntryPage from "app/(app)/health/entry/add/page";
+import AddEntryPage from "../../../entry/add/page";
 
 export default function AddEntryModal() {
   return <AddEntryPage />;

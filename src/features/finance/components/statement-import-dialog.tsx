@@ -21,14 +21,15 @@ import {
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
+import { useStatementParser } from "@/features/finance/hooks/use-statement-parser";
 import {
   ContentProps,
   StatementImportStep,
   Transaction,
 } from "@/features/finance/types";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useStatementParser } from "@/features/finance/hooks/use-statement-parser";
 import { mapCategory } from "@/lib/finance/category-mapper";
+import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { toTimestamp } from "@/utils/date";
 import {
@@ -51,10 +52,6 @@ import {
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { PROVIDERS } from "../constants";
-import {
-  isDuplicateTransaction,
-  generateTransactionDuplicateKey,
-} from "@/lib/validation/duplicate-checks/transaction.validator";
 
 function StatementImportStepContent({
   derivedStatementImportStep,
@@ -434,7 +431,7 @@ export function StatementImportDialog({
     const transactionsToImport = await Promise.all(
       visibleRows
         .filter((r: ParsedRow) => r.type !== "self" || includeSelf)
-        .map(async (row: ParsedRow) => {
+        .map(async (row: ParsedRow): Promise<Omit<Transaction, "id" | "updatedAt" | "syncStatus"> | null> => {
           const txType = (row.type === "self" ? "expense" : row.type) as
             | "income"
             | "expense";
@@ -445,7 +442,12 @@ export function StatementImportDialog({
           const note = `${label} – Ref: ${row.refId}`;
 
           // Check for duplicates before adding
-          const isDup = await isDuplicateTransaction(amount, date, counterParty, note);
+          const isDup = await isDuplicateTransaction(
+            amount,
+            date,
+            counterParty,
+            note,
+          );
           if (isDup) return null;
 
           return {
@@ -468,12 +470,16 @@ export function StatementImportDialog({
             source: source as Transaction["source"],
             transactionDate: date,
             createdAt: date,
-            updatedAt: new Date().toISOString(),
+            deleted: false,
+            sourceDevice: "web",
+            syncVersion: 0,
           };
-        })
+        }),
     );
 
-    const filteredTransactions = transactionsToImport.filter((t): t is any => t !== null);
+    const filteredTransactions = transactionsToImport.filter(
+      (t): t is Transaction => t !== null,
+    );
 
     await transactionsRepo.createMany(filteredTransactions);
     setImportedCount(filteredTransactions.length);

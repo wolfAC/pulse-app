@@ -36,6 +36,7 @@ export function PremiumPopupManager() {
 
   const handleClose = () => {
     localStorage.setItem("premiumPopupDismissedAt", new Date().toISOString());
+    setAutoOpen(false);
     dispatch(togglePremiumModal(false));
   };
 

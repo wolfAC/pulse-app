@@ -9,7 +9,7 @@ import { healthRepo } from "@/repositories/healthRepo";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 
-export default function AddEntryModal() {
+export default function AddEntryPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
@@ -67,7 +67,7 @@ export default function AddEntryModal() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.replace('/health');
+        if (!isOpen) router.back();
       }}
       onSave={handleSave}
     />

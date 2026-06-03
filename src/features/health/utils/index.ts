@@ -1,6 +1,7 @@
-import type { HealthEntry, MedicineLog } from "@/features/health/types";
-import { Droplets, Flame, Footprints, Moon } from "lucide-react";
+import { HealthEntry } from "@/db/types";
+import type { MedicineLog } from "@/features/health/types";
 import { formatDate } from "@/utils/formatters";
+import { Droplets, Flame, Footprints, Moon } from "lucide-react";
 
 export function getHealthOverviewMetrics(latest: {
   sleep: HealthEntry | undefined;

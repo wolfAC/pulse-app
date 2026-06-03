@@ -13,7 +13,7 @@ self.onmessage = async (e: MessageEvent) => {
 
   if (type === "CHECK_REMINDERS") {
     const { userEmail } = payload;
-    console.log("[ReminderWorker] Checking for reminders...");
+    console.warn("[ReminderWorker] Checking for reminders...");
 
     const now = new Date();
     const tomorrow = new Date();
@@ -59,7 +59,10 @@ self.onmessage = async (e: MessageEvent) => {
       self.postMessage({ type: "CHECK_COMPLETE", payload: { success: true } });
     } catch (error) {
       console.error("[ReminderWorker] Error checking reminders:", error);
-      self.postMessage({ type: "CHECK_ERROR", payload: { error: String(error) } });
+      self.postMessage({
+        type: "CHECK_ERROR",
+        payload: { error: String(error) },
+      });
     }
   }
 };

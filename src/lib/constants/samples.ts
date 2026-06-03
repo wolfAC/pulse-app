@@ -1,14 +1,20 @@
 import { Budget, SavingsGoal, Transaction } from "@/db/entities";
 import { UserProfile } from "@/features/login/types";
-
-import type { Goal } from "@/features/goals/types";
-import type {
+import {
+  Review,
   HealthEntry,
-  Medicine,
-  MedicineLog,
-  Workout,
-} from "@/features/health/types";
-import type { Review } from "@/features/performance/types";
+  HealthWorkout,
+  HealthMedicine,
+  HealthMedicineLog
+} from "@/db/types";
+import { HealthMetricType, WorkoutType } from "@/features/health/types";
+import type { Goal } from "@/features/goals/types";
+
+const DEFAULT_SYNC = {
+  deleted: false,
+  sourceDevice: "web",
+  syncVersion: 1,
+};
 
 export const sampleUser: Record<string, UserProfile> = {
   "tester.pulse@gmail.com": {
@@ -23,12 +29,11 @@ export const sampleUser: Record<string, UserProfile> = {
       "fitness",
       "sleep",
     ],
-    createdAt: 1779011476058,
-    avatar: "/avatars/tester.png",
+    createdAt: Date.now(),
   },
 };
 
-export const sampleGoals: Goal[] = [
+export const sampleGoals = [
   {
     id: "1",
     userEmail: "tester.pulse@gmail.com",
@@ -50,7 +55,9 @@ export const sampleGoals: Goal[] = [
       { id: "t2", title: "Practice generics", completed: true },
       { id: "t3", title: "Build type-safe API", completed: false },
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "2",
@@ -72,7 +79,9 @@ export const sampleGoals: Goal[] = [
       { id: "t5", title: "Buy running gear", completed: true },
       { id: "t6", title: "Join running club", completed: false },
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "3",
@@ -94,7 +103,9 @@ export const sampleGoals: Goal[] = [
       { id: "t8", title: "Set daily reading time", completed: true },
       { id: "t9", title: "Join book club", completed: false },
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "4",
@@ -117,7 +128,9 @@ export const sampleGoals: Goal[] = [
       { id: "t11", title: "Complete exercises", completed: true },
       { id: "t12", title: "Submit final project", completed: true },
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "5",
@@ -143,7 +156,9 @@ export const sampleGoals: Goal[] = [
       "2026-05-19",
       "2026-05-15",
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "6",
@@ -165,7 +180,9 @@ export const sampleGoals: Goal[] = [
       "2026-05-13",
       "2026-05-12",
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "7",
@@ -186,9 +203,11 @@ export const sampleGoals: Goal[] = [
       "2026-05-14",
       "2026-05-12",
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
-];
+] as Goal[];
 
 export const sampleReviews: Review[] = [
   {
@@ -209,7 +228,9 @@ export const sampleReviews: Review[] = [
     blockers: ["Waiting on API documentation from backend team"],
     improvements: ["Could improve code review turnaround time"],
     notes: "Overall productive day with good focus time.",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "2",
@@ -231,7 +252,9 @@ export const sampleReviews: Review[] = [
       "Better time blocking for deep work",
       "Ask for clarification earlier",
     ],
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "3",
@@ -252,7 +275,9 @@ export const sampleReviews: Review[] = [
     blockers: [],
     improvements: ["Documentation could be more thorough"],
     notes: "Excellent week with strong delivery and team collaboration.",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "4",
@@ -273,7 +298,9 @@ export const sampleReviews: Review[] = [
     blockers: ["Resource constraints mid-month"],
     improvements: ["Cross-team communication", "Better estimation accuracy"],
     notes: "Strong month overall with room for improvement in planning.",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];
 
@@ -281,163 +308,199 @@ export const sampleHealthEntries: HealthEntry[] = [
   {
     id: "1",
     userEmail: "tester.pulse@gmail.com",
-    type: "sleep",
+    type: HealthMetricType.Sleep,
     value: 7.5,
     unit: "hours",
     notes: "Slept well",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "2",
     userEmail: "tester.pulse@gmail.com",
-    type: "steps",
+    type: HealthMetricType.Steps,
     value: 8432,
     unit: "steps",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "3",
     userEmail: "tester.pulse@gmail.com",
-    type: "calories",
+    type: HealthMetricType.Calories,
     value: 1845,
     unit: "kcal",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "4",
     userEmail: "tester.pulse@gmail.com",
-    type: "water",
+    type: HealthMetricType.Water,
     value: 2.5,
     unit: "L",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "5",
     userEmail: "tester.pulse@gmail.com",
-    type: "sleep",
+    type: HealthMetricType.Sleep,
     value: 8.0,
     unit: "hours",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "6",
     userEmail: "tester.pulse@gmail.com",
-    type: "steps",
+    type: HealthMetricType.Steps,
     value: 10200,
     unit: "steps",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "7",
     userEmail: "tester.pulse@gmail.com",
-    type: "calories",
+    type: HealthMetricType.Calories,
     value: 2050,
     unit: "kcal",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "8",
     userEmail: "tester.pulse@gmail.com",
-    type: "water",
+    type: HealthMetricType.Water,
     value: 3.0,
     unit: "L",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "9",
     userEmail: "tester.pulse@gmail.com",
-    type: "sleep",
+    type: HealthMetricType.Sleep,
     value: 6.8,
     unit: "hours",
     notes: "Late night",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "10",
     userEmail: "tester.pulse@gmail.com",
-    type: "steps",
+    type: HealthMetricType.Steps,
     value: 7800,
     unit: "steps",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "11",
     userEmail: "tester.pulse@gmail.com",
-    type: "heart_rate",
+    type: HealthMetricType.HeartRate,
     value: 72,
     unit: "bpm",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "12",
     userEmail: "tester.pulse@gmail.com",
-    type: "weight",
+    type: HealthMetricType.Weight,
     value: 75.5,
     unit: "kg",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];
 
-export const sampleWorkouts: Workout[] = [
+export const sampleWorkouts: HealthWorkout[] = [
   {
     id: "1",
     userEmail: "tester.pulse@gmail.com",
-    type: "running",
+    type: WorkoutType.Running,
     name: "Morning Run",
     duration: 45,
     caloriesBurned: 420,
     distance: 5.2,
     notes: "Felt great, personal best pace!",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "2",
     userEmail: "tester.pulse@gmail.com",
-    type: "strength",
+    type: WorkoutType.Strength,
     name: "Upper Body",
     duration: 60,
     caloriesBurned: 320,
     notes: "Focused on chest and back",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "3",
     userEmail: "tester.pulse@gmail.com",
-    type: "yoga",
+    type: WorkoutType.Yoga,
     name: "Evening Yoga",
     duration: 30,
     caloriesBurned: 150,
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "4",
     userEmail: "tester.pulse@gmail.com",
-    type: "cycling",
+    type: WorkoutType.Cycling,
     name: "Bike Commute",
     duration: 35,
     caloriesBurned: 500,
     notes: "Fired to run",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "5",
     userEmail: "tester.pulse@gmail.com",
-    type: "hiit",
+    type: WorkoutType.HiiT,
     name: "HIIT Session",
     duration: 25,
     caloriesBurned: 350,
     notes: "High intensity intervals",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "6",
     userEmail: "tester.pulse@gmail.com",
-    type: "swimming",
+    type: WorkoutType.Swimming,
     name: "Pool Laps",
     duration: 40,
     caloriesBurned: 380,
     distance: 1.5,
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];
 
@@ -452,7 +515,11 @@ export const sampleTransactions: Transaction[] = [
     counterParty: "Swiggy",
     tags: ["food"],
     source: "manual",
-    createdAt: +new Date(),
+    transactionDate: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    syncStatus: "synced",
+    ...DEFAULT_SYNC,
   },
   {
     id: "tx2",
@@ -462,7 +529,11 @@ export const sampleTransactions: Transaction[] = [
     category: "Salary",
     note: "Monthly salary",
     source: "manual",
-    createdAt: +new Date(),
+    transactionDate: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    syncStatus: "synced",
+    ...DEFAULT_SYNC,
   },
 ];
 
@@ -473,6 +544,9 @@ export const sampleBudgets: Budget[] = [
     category: "Food",
     limit: 5000,
     month: "2026-05",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
   {
     id: "budget2",
@@ -480,6 +554,9 @@ export const sampleBudgets: Budget[] = [
     category: "Transport",
     limit: 3000,
     month: "2026-05",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];
 
@@ -491,11 +568,13 @@ export const sampleSavingsGoals: SavingsGoal[] = [
     targetAmount: 100000,
     currentAmount: 25000,
     deadline: "2026-12-31",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];
 
-export const sampleMedicines: Medicine[] = [
+export const sampleMedicines: HealthMedicine[] = [
   {
     id: "med-1",
     userEmail: "tester.pulse@gmail.com",
@@ -504,7 +583,7 @@ export const sampleMedicines: Medicine[] = [
     unit: "mg",
     frequency: "daily",
     notes: "Take after breakfast",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
   },
   {
     id: "med-2",
@@ -514,7 +593,7 @@ export const sampleMedicines: Medicine[] = [
     unit: "mg",
     frequency: "twice_daily",
     notes: "Take with meals",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
   },
   {
     id: "med-3",
@@ -524,7 +603,7 @@ export const sampleMedicines: Medicine[] = [
     unit: "mg",
     frequency: "daily",
     notes: "Take before bed",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
   },
   {
     id: "med-4",
@@ -533,16 +612,19 @@ export const sampleMedicines: Medicine[] = [
     dose: "500",
     unit: "mg",
     frequency: "daily",
-    createdAt: +new Date(),
+    createdAt: new Date().toISOString(),
   },
 ];
 
-export const sampleMedicineLogs: MedicineLog[] = [
+export const sampleMedicineLogs: HealthMedicineLog[] = [
   {
     id: "log-med1-0",
     userEmail: "tester.pulse@gmail.com",
     medicineId: "med-1",
-    takenAt: +new Date(),
+    takenAt: new Date().toISOString(),
     scheduledDate: "2026-05-22",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    ...DEFAULT_SYNC,
   },
 ];

@@ -1,5 +1,6 @@
 import { Budget } from "@/db/entities";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * Budgets Repository
@@ -17,15 +18,19 @@ export const budgetsRepo = {
   },
 
   async create(
-    budget: Omit<Budget, "id" | "createdAt" | "updatedAt">,
+    budget: Omit<Budget, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.budgets.add({
       ...budget,
       id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    });
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as Budget);
     return id;
   },
 

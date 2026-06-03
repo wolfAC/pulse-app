@@ -1,4 +1,6 @@
-import EditEventPage from "app/(app)/events/event/edit/[id]/page";
+"use client";
+
+import EditEventPage from "../../../../event/edit/[id]/page";
 
 export default function EditEventModal() {
   return <EditEventPage />;

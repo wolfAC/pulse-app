@@ -12,9 +12,9 @@ import {
   Transaction,
   Wallet,
 } from "./entities";
+import { SyncableEntity } from "./base/syncable";
 
-export interface Notification {
-  id: string;
+export interface Notification extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
@@ -23,7 +23,6 @@ export interface Notification {
   category: "goals" | "finance" | "health" | "productivity" | "events" | "general";
   read: boolean;
   priority: "low" | "medium" | "high";
-  createdAt: string;
   scheduledFor?: string;
   sourceId?: string;
   actionUrl?: string;
@@ -37,10 +36,13 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   selectedGoals?: string[];
+  selectedCurrency?: string;
+  monthlyIncome?: string;
+  selectedBudgetCats?: string[];
+  monthlySavingsGoal?: string;
 }
 
-export interface Event {
-  id: string;
+export interface Event extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
@@ -50,14 +52,11 @@ export interface Event {
   endDate?: string;
   tags: string[];
   impactLevel: number;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export type { Budget, Category, HabitGoal, SavingsGoal, Transaction, Wallet };
 
-export interface Review {
-  id: string;
+export interface Review extends SyncableEntity {
   userEmail: string;
   period: "daily" | "weekly" | "monthly";
   reviewKey?: string;
@@ -72,22 +71,18 @@ export interface Review {
   blockers: string[];
   improvements: string[];
   notes?: string;
-  createdAt: string;
 }
 
-export interface HealthEntry {
-  id: string;
+export interface HealthEntry extends SyncableEntity {
   userEmail: string;
   type: HealthMetricType;
   healthKey?: string;
   value: number;
   unit: string;
   notes?: string;
-  createdAt: string;
 }
 
-export interface HealthWorkout {
-  id: string;
+export interface HealthWorkout extends SyncableEntity {
   userEmail: string;
   type: WorkoutType;
   name: string;
@@ -96,7 +91,6 @@ export interface HealthWorkout {
   caloriesBurned: number;
   distance?: number;
   notes?: string;
-  createdAt: string;
 }
 
 export interface HealthMedicine {
@@ -110,7 +104,7 @@ export interface HealthMedicine {
   createdAt: string;
 }
 
-export interface HealthMedicineLog {
+export interface HealthMedicineLog extends SyncableEntity {
   id: string;
   userEmail: string;
   medicineId: string;
@@ -171,6 +165,7 @@ export interface AuditLog {
 
 export interface PremiumCache {
   id: string;
+  isPremium: boolean;
   planId: string | null;
   purchasedAt: number | null;
   lastCheckedAt: number;

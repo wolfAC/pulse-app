@@ -79,7 +79,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         } catch (error) {
-          // eslint-disable-next-line no-console
           console.error("Error fetching user profile:", error);
           setState((prev) => ({ ...prev, loading: false }));
         }
@@ -106,6 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const { logout: firebaseLogout } = await import("@/lib/firebase/auth");
     await firebaseLogout();
+    localStorage.removeItem("drive_token");
   };
 
   const setManualSession = (email: string) => {
@@ -136,7 +136,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }));
       }
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error("Error refreshing user profile:", error);
     }
   };

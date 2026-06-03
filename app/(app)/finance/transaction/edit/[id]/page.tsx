@@ -4,12 +4,21 @@ import { TransactionDialog } from "@/features/finance/components/transactions-di
 import { useTransaction } from "@/features/finance/hooks/useTransactions";
 import { TransactionFormData } from "@/features/finance/types";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
+import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 
 export default function EditTransactionPage() {
   const router = useRouter();
+  const dispatch = useDispatch();
+
   const { id } = useParams<{ id: string }>();
   const { transaction, isLoading: isFetching } = useTransaction(id);
+
+  useEffect(() => {
+    dispatch(setLoading(false));
+  }, [dispatch]);
 
   const handleSave = async (data: TransactionFormData) => {
     if (!transaction) return;

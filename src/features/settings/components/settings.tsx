@@ -17,6 +17,7 @@ import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useAuth } from "@/providers/AuthProvider";
 import { ProfileSection } from "./sections/profile-section";
 import { AppearanceSection } from "./sections/appearance-section";
 import { NotificationsSection } from "./sections/notifications-section";
@@ -58,6 +59,7 @@ export function SettingsPage() {
   };
 
   // ── handlers ──────────────────────────────────────────────────────────────
+  const { signOut } = useAuth();
   const handleThemeChange = (value: Theme) => {
     dispatch(setTheme(value));
     setNextTheme(value);
@@ -121,15 +123,18 @@ export function SettingsPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleDeleteAccount = () => {
+  const handleDeleteAccount = async () => {
+    await signOut();
     dispatch(logout());
     router.push("/login");
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await signOut();
     dispatch(logout());
     router.push("/login");
   };
+
 
   const colorPresets = [
     { label: "Blue", value: "oklch(0.60 0.2 220)", ring: "#3b82f6" },

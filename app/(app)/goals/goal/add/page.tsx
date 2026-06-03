@@ -30,14 +30,14 @@ export default function AddGoalPage() {
       milestones: [],
       tasks: [],
     });
-    router.replace("/goals");
+    router.back();
   };
 
   return (
     <GoalDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.replace("/goals");
+        if (!open) router.back();
       }}
       goal={null}
       onSave={handleSave}

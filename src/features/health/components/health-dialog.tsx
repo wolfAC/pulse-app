@@ -20,7 +20,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
 import {
   FREQUENCIES,
   metricTypes,
@@ -28,20 +27,30 @@ import {
   UNITS,
   workoutTypes,
 } from "@/features/health/constants";
+import { useHealth } from "@/features/health/hooks/useHealth";
 import type {
   AddEntryDialogProps,
   HealthFormData,
-  HealthTab,
 } from "@/features/health/types";
-import { useHealth } from "@/features/health/hooks/useHealth";
-import { cn } from "@/lib/utils";
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { healthFormSchema, type HealthFormValues } from "@/lib/validation/schemas/health.schema";
-import { isDuplicateHealthEntry, generateHealthKey } from "@/lib/validation/duplicate-checks/health.validator";
-import { isDuplicateWorkout, generateWorkoutKey } from "@/lib/validation/duplicate-checks/workout.validator";
+import { HealthMetricType, WorkoutType } from "@/features/health/types";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import {
+  generateHealthKey,
+  isDuplicateHealthEntry,
+} from "@/lib/validation/duplicate-checks/health.validator";
+import {
+  generateWorkoutKey,
+  isDuplicateWorkout,
+} from "@/lib/validation/duplicate-checks/workout.validator";
+import {
+  healthFormSchema,
+  healthUnionSchema,
+  type HealthFormValues,
+} from "@/lib/validation/schemas/health.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, SubmitHandler, useForm } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -52,7 +61,8 @@ function HealthDialogInner({
   onOpenChange,
   medicineId,
   onSave,
-}: AddEntryDialogProps & { onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void> }) {
+}: AddEntryDialogProps) {
+  const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
 
@@ -73,9 +83,9 @@ function HealthDialogInner({
       ? {
           tab: "medicine",
           date: new Date().toISOString().split("T")[0],
-          metricType: "steps",
+          metricType: HealthMetricType.Steps,
           metricValue: "",
-          workoutType: "running",
+          workoutType: WorkoutType.Running,
           workoutName: "",
           workoutDuration: "",
           workoutCalories: "",
@@ -89,9 +99,9 @@ function HealthDialogInner({
       : {
           tab: "metric",
           date: new Date().toISOString().split("T")[0],
-          metricType: "steps",
+          metricType: HealthMetricType.Steps,
           metricValue: "",
-          workoutType: "running",
+          workoutType: WorkoutType.Running,
           workoutName: "",
           workoutDuration: "",
           workoutCalories: "",
@@ -112,13 +122,27 @@ function HealthDialogInner({
     onOpenChange(false);
   };
 
-  const onSubmit = async (data: HealthFormValues) => {
+  const onSubmit: SubmitHandler<HealthFormValues> = async (data) => {
     if (!currentEmail) return;
 
     try {
+      // Validate tab-specific requirements
+      const validation = healthUnionSchema.safeParse(data);
+      if (!validation.success) {
+        toast({
+          variant: "destructive",
+          title: "Validation Error",
+          description:
+            "Please fill in all required fields for the selected tab.",
+        });
+        return;
+      }
+
+      const validData = validation.data;
+
       if (!isEdit) {
-        if (data.tab === "metric") {
-          const key = generateHealthKey(data.date, data.metricType);
+        if (validData.tab === "metric") {
+          const key = generateHealthKey(validData.date, validData.metricType);
           if (await isDuplicateHealthEntry(key)) {
             toast({
               variant: "destructive",
@@ -127,8 +151,12 @@ function HealthDialogInner({
             });
             return;
           }
-        } else if (data.tab === "workout") {
-          const key = generateWorkoutKey(data.date, data.workoutType, data.workoutName);
+        } else if (validData.tab === "workout") {
+          const key = generateWorkoutKey(
+            validData.date,
+            validData.workoutType,
+            validData.workoutName,
+          );
           if (await isDuplicateWorkout(key)) {
             toast({
               variant: "destructive",
@@ -141,7 +169,7 @@ function HealthDialogInner({
       }
 
       if (onSave) {
-        await onSave(data as any, data.tab);
+        await onSave(data as HealthFormData, data.tab);
       } else {
         throw new Error("onSave handler is required for HealthDialog");
       }
@@ -188,7 +216,9 @@ function HealthDialogInner({
                       <div className="space-y-1">
                         <Input type="date" {...field} />
                         {errors.date && (
-                          <p className="text-xs text-destructive">{errors.date.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.date.message}
+                          </p>
                         )}
                       </div>
                     )}
@@ -213,16 +243,23 @@ function HealthDialogInner({
                             selectedMetric === metric.type &&
                               "ring-2 ring-primary",
                           )}
-                          onClick={() => setValue("metricType", metric.type)}
+                          onClick={() =>
+                            setValue(
+                              "metricType",
+                              metric.type as HealthMetricType,
+                            )
+                          }
                         >
                           <Icon className="size-5" />
                           <span className="text-xs">{metric.label}</span>
                         </Button>
                       );
                     })}
-                  </div}
+                  </div>
                   {errors.metricType && (
-                    <p className="text-xs text-destructive mt-1">{errors.metricType.message}</p>
+                    <p className="text-xs text-destructive mt-1">
+                      {errors.metricType.message}
+                    </p>
                   )}
                 </Field>
                 <Field>
@@ -238,7 +275,9 @@ function HealthDialogInner({
                           {...field}
                         />
                         {errors.metricValue && (
-                          <p className="text-xs text-destructive">{errors.metricValue.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.metricValue.message}
+                          </p>
                         )}
                       </div>
                     )}
@@ -275,7 +314,9 @@ function HealthDialogInner({
                         <div className="space-y-1">
                           <Input type="date" {...field} />
                           {errors.date && (
-                            <p className="text-xs text-destructive">{errors.date.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.date.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -307,7 +348,9 @@ function HealthDialogInner({
                             </SelectContent>
                           </Select>
                           {errors.workoutType && (
-                            <p className="text-xs text-destructive">{errors.workoutType.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.workoutType.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -323,7 +366,9 @@ function HealthDialogInner({
                       <div className="space-y-1">
                         <Input placeholder="e.g. Morning Run" {...field} />
                         {errors.workoutName && (
-                          <p className="text-xs text-destructive">{errors.workoutName.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.workoutName.message}
+                          </p>
                         )}
                       </div>
                     )}
@@ -339,7 +384,9 @@ function HealthDialogInner({
                         <div className="space-y-1">
                           <Input type="number" placeholder="45" {...field} />
                           {errors.workoutDuration && (
-                            <p className="text-xs text-destructive">{errors.workoutDuration.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.workoutDuration.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -354,7 +401,9 @@ function HealthDialogInner({
                         <div className="space-y-1">
                           <Input type="number" placeholder="300" {...field} />
                           {errors.workoutCalories && (
-                            <p className="text-xs text-destructive">{errors.workoutCalories.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.workoutCalories.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -369,7 +418,9 @@ function HealthDialogInner({
                         <div className="space-y-1">
                           <Input type="number" placeholder="5.0" {...field} />
                           {errors.workoutDistance && (
-                            <p className="text-xs text-destructive">{errors.workoutDistance.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.workoutDistance.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -406,7 +457,9 @@ function HealthDialogInner({
                       <div className="space-y-1">
                         <Input placeholder="e.g. Vitamin D" {...field} />
                         {errors.medName && (
-                          <p className="text-xs text-destructive">{errors.medName.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.medName.message}
+                          </p>
                         )}
                       </div>
                     )}
@@ -422,7 +475,9 @@ function HealthDialogInner({
                         <div className="space-y-1">
                           <Input placeholder="e.g. 500" {...field} />
                           {errors.medDose && (
-                            <p className="text-xs text-destructive">{errors.medDose.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.medDose.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -451,7 +506,9 @@ function HealthDialogInner({
                             </SelectContent>
                           </Select>
                           {errors.medUnit && (
-                            <p className="text-xs text-destructive">{errors.medUnit.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.medUnit.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -481,7 +538,9 @@ function HealthDialogInner({
                           </SelectContent>
                         </Select>
                         {errors.medFrequency && (
-                          <p className="text-xs text-destructive">{errors.medFrequency.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.medFrequency.message}
+                          </p>
                         )}
                       </div>
                     )}

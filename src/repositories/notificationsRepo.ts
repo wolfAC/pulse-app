@@ -1,5 +1,6 @@
 import { typedDb } from "../db/dexie";
 import { Notification as DbNotification } from "../db/types";
+import { generateId } from "../lib/utils";
 
 /**
  * Notifications Repository
@@ -26,14 +27,19 @@ export const notificationsRepo = {
   },
 
   async createNotification(
-    notification: Omit<DbNotification, "id" | "createdAt">,
+    notification: Omit<DbNotification, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
+    const now = new Date().toISOString();
     await typedDb.notifications.add({
       ...notification,
       id,
-      createdAt: new Date().toISOString(),
-    });
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      sourceDevice: "web",
+      syncVersion: 1,
+    } as DbNotification);
     return id;
   },
 

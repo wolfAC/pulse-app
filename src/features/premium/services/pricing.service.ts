@@ -47,7 +47,6 @@ export const pricingService = {
       if (cached?.data) return cached.data;
       throw new Error("Pricing not found in Firestore or cache");
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.error("Error fetching pricing:", error);
       if (cached?.data) return cached.data;
       throw error;

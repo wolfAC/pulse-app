@@ -24,11 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import type {
-  DialogTab,
-  GoalDialogProps,
-  Priority,
-} from "@/features/goals/types";
+import type { DialogTab, GoalDialogProps } from "@/features/goals/types";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -37,6 +33,7 @@ import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
 import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { generateId } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -61,10 +58,12 @@ function GoalDialogInner({
     watch,
     setValue,
     formState: { isValid, isSubmitting, errors },
-  } = useForm<Goal & {
-    milestones: { id: string; title: string; completed: boolean }[];
-    tasks: { id: string; title: string; completed: boolean }[];
-  }>({
+  } = useForm<
+    Goal & {
+      milestones: { id: string; title: string; completed: boolean }[];
+      tasks: { id: string; title: string; completed: boolean }[];
+    }
+  >({
     resolver: zodResolver(goalSchema),
     defaultValues: goal
       ? {
@@ -112,7 +111,7 @@ function GoalDialogInner({
     const current = watch("milestones") ?? [];
     setValue("milestones", [
       ...current,
-      { id: crypto.randomUUID(), title: val, completed: false },
+      { id: generateId(), title: val, completed: false },
     ]);
     setMilestoneInput("");
   };
@@ -124,7 +123,7 @@ function GoalDialogInner({
     const current = watch("tasks") ?? [];
     setValue("tasks", [
       ...current,
-      { id: crypto.randomUUID(), title: val, completed: false },
+      { id: generateId(), title: val, completed: false },
     ]);
     setTaskInput("");
   };
@@ -161,10 +160,12 @@ function GoalDialogInner({
     );
   };
 
-  const onSubmit = async (data: Goal & {
-    milestones: { id: string; title: string; completed: boolean }[];
-    tasks: { id: string; title: string; completed: boolean }[];
-  }) => {
+  const onSubmit = async (
+    data: Goal & {
+      milestones: { id: string; title: string; completed: boolean }[];
+      tasks: { id: string; title: string; completed: boolean }[];
+    },
+  ) => {
     if (!isEditing) {
       const isDup = await isDuplicateGoal(data.title, userEmail);
       if (isDup) {
@@ -217,7 +218,7 @@ function GoalDialogInner({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0" showCloseButton={true}>
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
@@ -254,7 +255,7 @@ function GoalDialogInner({
                   <span className="text-xs text-muted-foreground">
                     Track streaks and monthly completion instead of a due date
                   </span>
-                </div}
+                </div>
               </div>
 
               <div className="space-y-2">
@@ -276,7 +277,9 @@ function GoalDialogInner({
                         maxLength={100}
                       />
                       {errors.title && (
-                        <p className="text-xs text-destructive">{errors.title.message}</p>
+                        <p className="text-xs text-destructive">
+                          {errors.title.message}
+                        </p>
                       )}
                     </div>
                   )}
@@ -299,7 +302,9 @@ function GoalDialogInner({
                         maxLength={500}
                       />
                       {errors.description && (
-                        <p className="text-xs text-destructive">{errors.description.message}</p>
+                        <p className="text-xs text-destructive">
+                          {errors.description.message}
+                        </p>
                       )}
                     </div>
                   )}
@@ -330,7 +335,9 @@ function GoalDialogInner({
                           </SelectContent>
                         </Select>
                         {errors.priority && (
-                          <p className="text-xs text-destructive">{errors.priority.message}</p>
+                          <p className="text-xs text-destructive">
+                            {errors.priority.message}
+                          </p>
                         )}
                       </div>
                     )}
@@ -352,7 +359,9 @@ function GoalDialogInner({
                             type="date"
                           />
                           {errors.dueDate && (
-                            <p className="text-xs text-destructive">{errors.dueDate.message}</p>
+                            <p className="text-xs text-destructive">
+                              {errors.dueDate.message}
+                            </p>
                           )}
                         </div>
                       )}
@@ -494,7 +503,12 @@ function GoalDialogInner({
           </Button>
           <Button
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting || !!milestoneInput.trim() || !!taskInput.trim()}
+            disabled={
+              !isValid ||
+              isSubmitting ||
+              !!milestoneInput.trim() ||
+              !!taskInput.trim()
+            }
             data-cy="goal-save-button"
           >
             {isEditing ? "Save Changes" : "Create Goal"}

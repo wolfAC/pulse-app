@@ -3,15 +3,38 @@
 import { useEffect, useState } from "react";
 import { driveService } from "../services/drive.service";
 import { DriveToken } from "../types";
+import { syncRepo, SyncState } from "@/repositories/syncRepo";
+import { backupWorker, BackupFile, BackupData } from "../workers/backup.worker";
+import { importWorker } from "../workers/import.worker";
+import { syncWorker, SyncConflict, SyncResult } from "../workers/sync.worker";
+import { toast } from "sonner";
+import { typedDb } from "@/db/dexie";
+import { SyncableEntity } from "@/db/types";
+
+declare global {
+  interface Window {
+    pendingSyncResult?: SyncResult;
+  }
+}
+
 export function useDrive() {
   const [driveToken, setDriveToken] = useState<DriveToken | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [activeConflict, setActiveConflict] = useState<SyncConflict | null>(null);
+  const [syncSummary, setSyncSummary] = useState<SyncResult["summary"] | null>(null);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem("drive_token");
-    if (savedToken) {
-      setDriveToken(JSON.parse(savedToken));
+    async function init() {
+      try {
+        const connected = await driveService.checkConnection();
+        setIsConnected(connected);
+      } catch (error) {
+        console.error("Failed to initialize drive connection:", error);
+      }
     }
+    init();
   }, []);
 
   const connectDrive = async () => {
@@ -21,41 +44,201 @@ export function useDrive() {
       window.location.href = url;
     } catch (error) {
       console.error("Drive connection failed:", error);
+      throw error;
     } finally {
       setIsConnecting(false);
     }
   };
 
   const disconnectDrive = async () => {
-    localStorage.removeItem("drive_token");
-    setDriveToken(null);
+    try {
+      await driveService.revokeToken();
+      setDriveToken(null);
+      setIsConnected(false);
+    } catch (error) {
+      console.error("Drive disconnection failed:", error);
+      throw error;
+    }
   };
 
   const ensureValidToken = async () => {
-    if (!driveToken) return null;
-    if (Date.now() < driveToken.expiry - 60000) return driveToken.accessToken;
-
-    if (!driveToken.refreshToken) throw new Error("No refresh token available");
-
     try {
-      const newToken = await driveService.refreshAccessToken(
-        driveToken.refreshToken,
-      );
-      localStorage.setItem("drive_token", JSON.stringify(newToken));
-      setDriveToken(newToken);
-      return newToken.accessToken;
+      const tokens = await driveService.getAccessToken();
+      setDriveToken(tokens);
+      return tokens.accessToken;
     } catch (error) {
-      disconnectDrive();
+      setIsConnected(false);
+      setDriveToken(null);
       throw error;
     }
+  };
+
+  const backupNow = async (uid: string) => {
+    try {
+      setIsSyncing(true);
+      const deviceId = await syncRepo.getDeviceId();
+      const state = await syncRepo.getSyncState(uid);
+      const lastSyncAt = state?.lastSyncAt || 0;
+
+      const backup = await backupWorker.createBackup(deviceId, lastSyncAt);
+      const content = JSON.stringify(backup);
+
+      const token = await ensureValidToken();
+      const response = await fetch("/api/drive/upload-backup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+
+      if (!response.ok) throw new Error("Failed to upload backup to Drive");
+
+      await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
+      toast.success("Backup uploaded successfully to Google Drive!");
+    } catch (error) {
+      console.error("Backup failed:", error);
+      toast.error(error instanceof Error ? error.message : "Backup failed");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const restoreNow = async (uid: string) => {
+    try {
+      setIsSyncing(true);
+      const token = await ensureValidToken();
+      const response = await fetch("/api/drive/download-backup");
+
+      if (!response.ok) throw new Error("Failed to download backup");
+      const { content } = await response.json();
+      const backup: BackupFile = JSON.parse(content);
+
+      const result = await importWorker.restoreBackup(backup);
+      await syncRepo.updateSyncState(uid, { lastSyncAt: backup.metadata.lastSyncAt });
+
+      toast.success(`Restored ${result.count} records from Drive backup!`);
+    } catch (error) {
+      console.error("Restore failed:", error);
+      toast.error(error instanceof Error ? error.message : "Restore failed");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const syncNow = async (uid: string) => {
+    try {
+      setIsSyncing(true);
+      const state = await syncRepo.getSyncState(uid);
+      const lastSyncAt = state?.lastSyncAt || 0;
+      const deviceId = await syncRepo.getDeviceId();
+
+      // 1. Get remote data
+      const response = await fetch("/api/drive/download-backup");
+      if (!response.ok) throw new Error("Failed to download remote backup");
+      const { content } = await response.json();
+      const remoteBackup: BackupFile = JSON.parse(content);
+      const remoteData = remoteBackup.data;
+
+      // 2. Get local data
+      const localBackup = await backupWorker.createBackup(deviceId, lastSyncAt);
+      const localData = localBackup.data;
+
+      // 3. Run merge algorithm
+      const result = await syncWorker.mergeSync(localData, remoteData, lastSyncAt);
+
+      if (result.conflicts.length > 0) {
+        setActiveConflict(result.conflicts[0]);
+        window.pendingSyncResult = result;
+        return;
+      }
+
+      await applySyncResult(result, uid);
+      toast.success("Sync completed successfully!");
+    } catch (error) {
+      console.error("Sync failed:", error);
+      toast.error(error instanceof Error ? error.message : "Sync failed");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const resolveConflict = async (resolution: "local" | "remote" | "merge", uid: string) => {
+    const result = window.pendingSyncResult;
+    if (!result) return;
+
+    const conflict = activeConflict;
+    if (!conflict) return;
+
+    const entity = result.mergedData[conflict.entityType as keyof BackupData] as SyncableEntity[];
+    const record = entity.find(r => r.id === conflict.entityId);
+
+    if (record) {
+      if (resolution === "local") Object.assign(record, conflict.local);
+      else if (resolution === "remote") Object.assign(record, conflict.remote);
+      else {
+        Object.assign(record, { ...conflict.local, ...conflict.remote });
+      }
+    }
+
+    setActiveConflict(null);
+    const nextConflict = result.conflicts.find(c => c !== conflict);
+
+    if (nextConflict) {
+      setActiveConflict(nextConflict);
+    } else {
+      await applySyncResult(result, uid);
+      toast.success("All conflicts resolved. Sync completed!");
+    }
+  };
+
+  const applySyncResult = async (result: SyncResult, uid: string) => {
+    const { mergedData } = result;
+
+    await typedDb.transaction("rw", [
+      typedDb.goals, typedDb.reviews, typedDb.healthEntries,
+      typedDb.healthWorkouts, typedDb.transactions, typedDb.budgets,
+      typedDb.savingsGoals, typedDb.events, typedDb.notifications
+    ], async () => {
+      await typedDb.goals.bulkPut(mergedData.goals);
+      await typedDb.reviews.bulkPut(mergedData.reviews);
+      await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
+      await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
+      await typedDb.transactions.bulkPut(mergedData.transactions);
+      await typedDb.budgets.bulkPut(mergedData.budgets);
+      await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
+      await typedDb.events.bulkPut(mergedData.events);
+      await typedDb.notifications.bulkPut(mergedData.notifications);
+    });
+
+    const deviceId = await syncRepo.getDeviceId();
+    const state = await syncRepo.getSyncState(uid);
+    const finalBackup = await backupWorker.createBackup(deviceId, state?.lastSyncAt || 0);
+
+    const token = await ensureValidToken();
+    await fetch("/api/drive/upload-backup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content: JSON.stringify(finalBackup) }),
+    });
+
+    await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
+    setSyncSummary(result.summary);
   };
 
   return {
     driveToken,
     isConnecting,
+    isConnected,
+    isSyncing,
+    activeConflict,
+    setActiveConflict,
+    syncSummary,
+    setSyncSummary,
     connectDrive,
     disconnectDrive,
     ensureValidToken,
-    isConnected: !!driveToken,
+    backupNow,
+    restoreNow,
+    syncNow,
+    resolveConflict,
   };
 }

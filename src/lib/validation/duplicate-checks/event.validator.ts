@@ -5,7 +5,7 @@ export async function isDuplicateEvent(title: string, date: string, userEmail: s
   const normalizedTitle = normalizeText(title);
   const existing = await typedDb.events
     .where("normalizedTitle")
-    .eq(normalizedTitle)
+    .equals(normalizedTitle)
     .and(entry => entry.userEmail === userEmail && entry.startDate === date)
     .first();
 

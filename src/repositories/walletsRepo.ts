@@ -1,5 +1,6 @@
 import { Wallet } from "@/db/entities";
 import { typedDb } from "../db/dexie";
+import { generateId } from "../lib/utils";
 
 /**
  * Wallets Repository
@@ -16,7 +17,7 @@ export const walletsRepo = {
   async create(
     wallet: Omit<Wallet, "id" | "createdAt" | "updatedAt">,
   ): Promise<string> {
-    const id = crypto.randomUUID();
+    const id = generateId();
     await typedDb.wallets.add({
       ...wallet,
       id,
