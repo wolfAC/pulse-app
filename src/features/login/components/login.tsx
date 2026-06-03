@@ -82,7 +82,7 @@ export function Login() {
   }, [registeredEmails, email]);
 
   const handlePinChange = (value: string) => {
-    const numericValue = value.replace(/\\D/g, "").slice(0, 6);
+    const numericValue = value.replace(/\D/g, "").slice(0, 6);
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
@@ -99,7 +99,7 @@ export function Login() {
 
     if (pin.length !== 6) {
       newErrors.pin = AUTH_MESSAGES.pinRequired;
-    } else if (!/^\\d+$/.test(pin)) {
+    } else if (!/^\d{6}$/.test(pin)) {
       newErrors.pin = AUTH_MESSAGES.pinNumericOnly;
     }
 
