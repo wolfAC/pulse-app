@@ -2,7 +2,10 @@ import { AuthProvider } from "@/providers/AuthProvider";
 import { AppContextProvider } from "@/providers/app-context-provider";
 import { AuthGuard } from "@/providers/auth-guard";
 import { StoreProvider } from "@/providers/store";
-import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
+import { MobileProvider } from "@/contexts/mobile-context";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -37,6 +40,12 @@ export const metadata: Metadata = {
   // remove the manual icons block — Next.js picks up icon.tsx automatically
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -48,11 +57,15 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground font-sans antialiased">
         <StoreProvider>
-          <AppContextProvider>
-            <AuthProvider>
-              <AuthGuard>{children}</AuthGuard>
-            </AuthProvider>
-          </AppContextProvider>
+          <MobileProvider>
+            <AppContextProvider>
+              <AuthProvider>
+                <AuthGuard>{children}</AuthGuard>
+                {process.env.NODE_ENV === "production" && <SpeedInsights />}
+                {process.env.NODE_ENV === "production" && <Analytics />}
+              </AuthProvider>
+            </AppContextProvider>
+          </MobileProvider>
         </StoreProvider>
       </body>
     </html>

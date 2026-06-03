@@ -12,6 +12,8 @@ import {
   NotificationPriority,
 } from "@/features/notifications/types";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { useMobileContext } from "@/src/contexts/mobile-context";
+import { CheckCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 
 export default function NotificationsPage() {
@@ -19,6 +21,7 @@ export default function NotificationsPage() {
   const { notifications, unreadCount, isLoading } = useNotifications({
     userEmail: currentEmail,
   });
+  const { isMobile } = useMobileContext();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
@@ -82,37 +85,35 @@ export default function NotificationsPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start justify-between gap-2">
+          {/* Title + description + badge */}
           <PageHeader
-            title="Notifications"
+            title={
+              <div className="flex items-center gap-2 flex-wrap">
+                <div>Notifications</div>
+                {unreadCount > 0 && (
+                  <div className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                    {unreadCount} unread
+                  </div>
+                )}
+              </div>
+            }
             description="Manage your alerts and system reminders."
           />
+
+          {/* Icon on mobile, text on desktop */}
           <Button
             variant="ghost"
-            className="text-xs"
+            size={isMobile ? "icon" : "default"}
+            className={isMobile ? "shrink-0" : "text-xs"}
             onClick={markAllAsRead}
             disabled={unreadCount === 0}
+            title="Mark all as read"
           >
-            Mark all as read
+            {isMobile ? <CheckCheck className="w-4 h-4" /> : "Mark all as read"}
           </Button>
         </div>
       </div>
-
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
-            {unreadCount > 0 && (
-              <div className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                {unreadCount} unread
-              </div>
-            )}
-          </div>
-          <p className="text-muted-foreground">
-            Manage your alerts and system reminders.
-          </p>
-        </div>
-      </header>
 
       <NotificationFilters
         searchQuery={searchQuery}

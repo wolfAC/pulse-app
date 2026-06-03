@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -14,7 +13,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { Progress } from "@/components/ui/progress";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -25,15 +27,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import type { DialogTab, GoalDialogProps } from "@/features/goals/types";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { generateId } from "@/lib/utils";
+import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
+import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
-import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
-import { useToast } from "@/hooks/use-toast";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { generateId } from "@/lib/utils";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -217,8 +219,11 @@ function GoalDialogInner({
   ] satisfies { value: DialogTab; label: React.ReactNode }[];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0" showCloseButton={true}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent
+        className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
+        showCloseButton={true}
+      >
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
@@ -515,7 +520,7 @@ function GoalDialogInner({
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
-    </Dialog>
+    </ResponsiveDialog>
   );
 }
 

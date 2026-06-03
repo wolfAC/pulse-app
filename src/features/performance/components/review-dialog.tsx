@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -210,7 +210,7 @@ function ReviewDialogInner({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
@@ -390,7 +390,7 @@ function ReviewDialogInner({
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
-    </Dialog>
+    </ResponsiveDialog>
   );
 }
 

@@ -38,10 +38,10 @@ export const NotificationList = ({
   if (notifications.length === 0) return null;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 overflow-y-auto h-full overscroll-contain">
       {grouped.map(([date, items]) => (
         <div key={date} className="space-y-4">
-          <div className="sticky top-0 z-10 py-2">
+          <div className="sticky top-0 z-10 py-2 bg-background/95 backdrop-blur-sm">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               {date}
             </h3>

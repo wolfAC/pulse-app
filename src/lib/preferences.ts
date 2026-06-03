@@ -1,11 +1,11 @@
 /**
  * Preferences Service
- * Handles lightweight, instant-load user preferences using localStorage.
+ * Handles lightweight, instant-load user preferences using Redux Persist.
  */
 
 import { UserPreference } from "@/db/types";
-
-const PREF_KEY = "pulse_user_prefs";
+import { store } from "@/store";
+import { setPreferences } from "@/store/slices/app";
 
 const DEFAULT_PREFS: UserPreference = {
   theme: "system",
@@ -18,17 +18,11 @@ const DEFAULT_PREFS: UserPreference = {
 
 export const preferences = {
   /**
-   * Get all preferences
+S   * Get all preferences
    */
   get(): UserPreference {
-    try {
-      const stored = localStorage.getItem(PREF_KEY);
-      if (!stored) return { ...DEFAULT_PREFS };
-      return { ...DEFAULT_PREFS, ...JSON.parse(stored) };
-    } catch {
-      // Error reading preferences from localStorage
-      return { ...DEFAULT_PREFS };
-    }
+    const stored = store.getState().app.preferences;
+    return { ...DEFAULT_PREFS, ...stored };
   },
 
   /**
@@ -38,22 +32,17 @@ export const preferences = {
     key: K,
     value: UserPreference[K],
   ): UserPreference {
-    try {
-      const current = this.get();
-      const updated = { ...current, [key]: value };
-      localStorage.setItem(PREF_KEY, JSON.stringify(updated));
-      return updated;
-    } catch {
-      // Error saving preference to localStorage
-      return this.get();
-    }
+    const current = this.get();
+    const updated = { ...current, [key]: value };
+    store.dispatch(setPreferences(updated));
+    return updated;
   },
 
   /**
    * Reset preferences to default
    */
   reset(): UserPreference {
-    localStorage.removeItem(PREF_KEY);
+    store.dispatch(setPreferences({}));
     return { ...DEFAULT_PREFS };
   },
 };

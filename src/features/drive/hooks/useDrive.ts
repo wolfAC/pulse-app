@@ -38,7 +38,12 @@ export function useDrive() {
         const connected = await driveService.checkConnection();
         setIsConnected(connected);
       } catch (error) {
-        console.error("Failed to initialize drive connection:", error);
+        // Only log errors if we are actually attempting a connection.
+        // Avoid logging "User must be signed in" during the brief window
+        // where auth is still hydrating.
+        if ((error as Error).message !== "User must be signed in") {
+          console.error("Failed to initialize drive connection:", error);
+        }
       }
     }
     init();

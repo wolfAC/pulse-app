@@ -8,5 +8,8 @@ const nextConfig: import("next").NextConfig = {
   },
   turbopack: {},
 };
+module.exports = {
+  allowedDevOrigins: ["192.168.0.238"],
+};
 
 export default nextConfig;

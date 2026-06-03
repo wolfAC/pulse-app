@@ -2,12 +2,11 @@
 
 import { usePricing } from "../hooks/usePricing";
 import {
-  Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Check, WifiOff, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -31,8 +30,8 @@ export function PremiumDialog({
 
   if (variant === "success") {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-md overflow-hidden rounded-3xl border-none bg-background p-0">
+      <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+        <ResponsiveDialogContent className="sm:max-w-md overflow-hidden rounded-3xl border-none bg-background p-0">
           <div className="flex flex-col items-center justify-center p-8 text-center space-y-6">
             <div className="relative">
               <div className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
@@ -55,15 +54,15 @@ export function PremiumDialog({
               Continue
             </Button>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     );
   }
 
   if (loading) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
+      <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Loading Pricing Plans</DialogTitle>
           </DialogHeader>
@@ -73,8 +72,8 @@ export function PremiumDialog({
               Loading pricing plans...
             </span>
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     );
   }
 
@@ -84,8 +83,8 @@ export function PremiumDialog({
 
   if (!monthly || !yearly || !lifetime) {
     return (
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3 border-none bg-background p-0">
+      <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3 border-none bg-background p-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Unable to Load Plans</DialogTitle>
           </DialogHeader>
@@ -100,8 +99,8 @@ export function PremiumDialog({
               }}
             />
           </div>
-        </DialogContent>
-      </Dialog>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     );
   }
 
@@ -110,8 +109,8 @@ export function PremiumDialog({
   const lifetimeOffer = lifetime.offerPrice;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
         <DialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
           <DialogTitle className="text-2xl sm:text-3xl font-bold tracking-tight">
             Unlock Pulse Premium
@@ -227,8 +226,8 @@ export function PremiumDialog({
             </p>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }
 

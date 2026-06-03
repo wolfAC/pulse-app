@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -106,7 +106,7 @@ function BudgetDialogInner({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
@@ -215,7 +215,7 @@ function BudgetDialogInner({
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
-    </Dialog>
+    </ResponsiveDialog>
   );
 }
 

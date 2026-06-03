@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -9,6 +8,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -16,18 +19,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Controller, FormProvider, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { isDuplicateEvent } from "@/lib/validation/duplicate-checks/event.validator";
 import {
   eventSchema,
   type Event as EventSchemaType,
 } from "@/lib/validation/schemas/event.schema";
-import { isDuplicateEvent } from "@/lib/validation/duplicate-checks/event.validator";
-import { useToast } from "@/hooks/use-toast";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
 import { Event } from "../types";
-import { ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 
 interface EventDialogProps {
   open: boolean;
@@ -103,7 +105,7 @@ function EventDialogInner({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{event ? "Edit Event" : "Create Event"}</DialogTitle>
@@ -301,7 +303,7 @@ function EventDialogInner({
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
-    </Dialog>
+    </ResponsiveDialog>
   );
 }
 

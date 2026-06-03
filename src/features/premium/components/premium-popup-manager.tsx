@@ -5,7 +5,10 @@ import { useAuth } from "@/providers/AuthProvider";
 import { PremiumDialog } from "./premium-dialog";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/index";
-import { togglePremiumModal } from "@/store/slices/app";
+import {
+  setPremiumPopupDismissedAt,
+  togglePremiumModal,
+} from "@/store/slices/app";
 
 export function PremiumPopupManager() {
   const dispatch = useDispatch();
@@ -13,15 +16,17 @@ export function PremiumPopupManager() {
   const isPremiumModalOpen = useSelector(
     (state: RootState) => state.app.premiumModalOpen,
   );
+  const premiumPopupDismissedAt = useSelector(
+    (state: RootState) => state.app.premiumPopupDismissedAt,
+  );
 
   const [autoOpen, setAutoOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const dismissedAt = localStorage.getItem("premiumPopupDismissedAt");
-    if (dismissedAt) {
-      const lastDismissed = new Date(dismissedAt).getTime();
+    if (premiumPopupDismissedAt) {
+      const lastDismissed = new Date(premiumPopupDismissedAt).getTime();
       const now = new Date().getTime();
       const diff = now - lastDismissed;
       const twentyFourHours = 24 * 60 * 60 * 1000;
@@ -32,10 +37,10 @@ export function PremiumPopupManager() {
     }
 
     setAutoOpen(true);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, premiumPopupDismissedAt]);
 
   const handleClose = () => {
-    localStorage.setItem("premiumPopupDismissedAt", new Date().toISOString());
+    dispatch(setPremiumPopupDismissedAt(new Date().toISOString()));
     setAutoOpen(false);
     dispatch(togglePremiumModal(false));
   };

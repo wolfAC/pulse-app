@@ -1,4 +1,4 @@
-export type Category = "Finance" | "Goals" | "Health" | "Performance";
+export type Category = "Finance" | "Goals" | "Health" | "Performance" | "Notifications";
 
 export interface SearchResult {
   id: string;

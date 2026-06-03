@@ -9,7 +9,7 @@ import {
   useSavingsGoals,
 } from "@/features/goals/hooks/useGoals";
 import { useHealth } from "@/features/health/hooks/useHealth";
-import { usePerformance } from "@/features/performance/hooks/usePerformance";
+import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
+import { usePerformance } from "../../performance/hooks/usePerformance";
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();
@@ -38,6 +39,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const { goals: habitGoals } = useHabitGoals({ userEmail: currentEmail });
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
+  const { notifications } = useNotifications({ userEmail: currentEmail });
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
@@ -117,6 +119,17 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
+    notifications.forEach((n) =>
+      items.push({
+        id: `ntf-${n.id}`,
+        title: n.title,
+        subtitle: `${n.message} · ${new Date(n.createdAt).toLocaleDateString()}`,
+        category: "Notifications",
+        badge: n.read ? "Read" : "New",
+        badgeColor: n.read ? "text-muted-foreground" : "text-primary",
+      }),
+    );
+
     return items;
   }, [
     transactions,
@@ -126,6 +139,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     workouts,
     reviews,
     medicines,
+    notifications,
   ]);
 
   // ── fuzzy ─────────────────────────────────────────────────────────────────
@@ -177,6 +191,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       } else if (category === "Performance") {
         if (id.startsWith("rev-"))
           targetPath = `/performance/review/edit/${recordId}`;
+      } else if (category === "Notifications") {
+        targetPath = `/notifications`;
       }
 
       if (targetPath) {
@@ -187,6 +203,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           Goals: "/goals",
           Health: "/health",
           Performance: "/performance",
+          Notifications: "/notifications",
         };
         router.replace(roots[category]);
       }

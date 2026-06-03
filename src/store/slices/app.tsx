@@ -10,6 +10,9 @@ interface AppState {
   primaryColor: string;
   loading: boolean;
   premiumModalOpen: boolean;
+  deviceId: string | null;
+  premiumPopupDismissedAt: string | null;
+  preferences: Record<string, any>;
 }
 
 const initialState: AppState = {
@@ -20,6 +23,9 @@ const initialState: AppState = {
   primaryColor: "oklch(0.65 0.2 250)", // default violet
   loading: false,
   premiumModalOpen: false,
+  deviceId: null,
+  premiumPopupDismissedAt: null,
+  preferences: {},
 };
 
 const appSlice = createSlice({
@@ -54,6 +60,15 @@ const appSlice = createSlice({
     togglePremiumModal(state, action: PayloadAction<boolean>) {
       state.premiumModalOpen = action.payload;
     },
+    setDeviceId(state, action: PayloadAction<string>) {
+      state.deviceId = action.payload;
+    },
+    setPremiumPopupDismissedAt(state, action: PayloadAction<string | null>) {
+      state.premiumPopupDismissedAt = action.payload;
+    },
+    setPreferences(state, action: PayloadAction<Record<string, any>>) {
+      state.preferences = { ...state.preferences, ...action.payload };
+    },
   },
 });
 
@@ -67,6 +82,9 @@ export const {
   unlockApp,
   setLoading,
   togglePremiumModal,
+  setDeviceId,
+  setPremiumPopupDismissedAt,
+  setPreferences,
 } = appSlice.actions;
 
 export default appSlice.reducer;

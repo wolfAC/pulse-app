@@ -2,24 +2,14 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import { Switch } from "@/components/ui/switch";
 import { useStatementParser } from "@/features/finance/hooks/use-statement-parser";
 import {
@@ -27,10 +17,10 @@ import {
   StatementImportStep,
   Transaction,
 } from "@/features/finance/types";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
+import { DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
 import { toTimestamp } from "@/utils/date";
 import {
   formatINR as formatCurrency,
@@ -343,8 +333,6 @@ export function StatementImportDialog({
 }) {
   const parser = useStatementParser();
   const fileRef = useRef<HTMLInputElement>(null);
-  const isMobile = useIsMobile();
-
   const [step, setStatementImportStep] =
     useState<StatementImportStep>("select-provider");
   const [providerId, setProviderId] = useState("");
@@ -431,50 +419,59 @@ export function StatementImportDialog({
     const transactionsToImport = await Promise.all(
       visibleRows
         .filter((r: ParsedRow) => r.type !== "self" || includeSelf)
-        .map(async (row: ParsedRow): Promise<Omit<Transaction, "id" | "updatedAt" | "syncStatus"> | null> => {
-          const txType = (row.type === "self" ? "expense" : row.type) as
-            | "income"
-            | "expense";
+        .map(
+          async (
+            row: ParsedRow,
+          ): Promise<Omit<
+            Transaction,
+            "id" | "updatedAt" | "syncStatus"
+          > | null> => {
+            const txType = (row.type === "self" ? "expense" : row.type) as
+              | "income"
+              | "expense";
 
-          const amount = row.amount;
-          const date = new Date(toTimestamp(row.date, row.time)).toISOString();
-          const counterParty = row.counterParty || "unknown";
-          const note = `${label} – Ref: ${row.refId}`;
+            const amount = row.amount;
+            const date = new Date(
+              toTimestamp(row.date, row.time),
+            ).toISOString();
+            const counterParty = row.counterParty || "unknown";
+            const note = `${label} – Ref: ${row.refId}`;
 
-          // Check for duplicates before adding
-          const isDup = await isDuplicateTransaction(
-            amount,
-            date,
-            counterParty,
-            note,
-          );
-          if (isDup) return null;
+            // Check for duplicates before adding
+            const isDup = await isDuplicateTransaction(
+              amount,
+              date,
+              counterParty,
+              note,
+            );
+            if (isDup) return null;
 
-          return {
-            userEmail: currentEmail as Transaction["userEmail"],
-            type: txType,
-            amount,
-            category:
-              row.type === "self"
-                ? "Other"
-                : mapCategory(txType, row.counterParty, row.details),
-            note,
-            counterParty,
-            bankName: row.bank || selectedProvider?.label,
-            account: row.bank,
-            tags: [
-              "imported",
-              providerId || parser.detectedProvider,
-              ...(row.type === "self" ? ["self-transfer"] : []),
-            ],
-            source: source as Transaction["source"],
-            transactionDate: date,
-            createdAt: date,
-            deleted: false,
-            sourceDevice: "web",
-            syncVersion: 0,
-          };
-        }),
+            return {
+              userEmail: currentEmail as Transaction["userEmail"],
+              type: txType,
+              amount,
+              category:
+                row.type === "self"
+                  ? "Other"
+                  : mapCategory(txType, row.counterParty, row.details),
+              note,
+              counterParty,
+              bankName: row.bank || selectedProvider?.label,
+              account: row.bank,
+              tags: [
+                "imported",
+                providerId || parser.detectedProvider,
+                ...(row.type === "self" ? ["self-transfer"] : []),
+              ],
+              source: source as Transaction["source"],
+              transactionDate: date,
+              createdAt: date,
+              deleted: false,
+              sourceDevice: "web",
+              syncVersion: 0,
+            };
+          },
+        ),
     );
 
     const filteredTransactions = transactionsToImport.filter(
@@ -572,55 +569,29 @@ export function StatementImportDialog({
     />
   );
 
-  if (!isMobile) {
-    return (
-      <Dialog
-        open={open}
-        onOpenChange={(o) => {
-          if (!o) close();
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{titles[derivedStatementImportStep]}</DialogTitle>
-            {descriptions[derivedStatementImportStep] && (
-              <DialogDescription>
-                {descriptions[derivedStatementImportStep]}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          <div className="mt-2">{stepContent}</div>
-          <DialogFooter className="mt-4 flex-col-reverse sm:flex-row gap-2">
-            {footerButtons}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   return (
-    <Drawer
+    <ResponsiveDialog
       open={open}
       onOpenChange={(o) => {
         if (!o) close();
       }}
     >
-      <DrawerContent className="max-h-[92dvh] flex flex-col">
-        <DrawerHeader className="text-left px-4 pt-2 pb-0">
-          <DrawerTitle>{titles[derivedStatementImportStep]}</DrawerTitle>
+      <ResponsiveDialogContent className="max-h-[92dvh] flex flex-col">
+        <ResponsiveDialogHeader className="text-left px-4 pt-2 pb-0">
+          <DialogTitle>{titles[derivedStatementImportStep]}</DialogTitle>
           {descriptions[derivedStatementImportStep] && (
-            <DrawerDescription>
+            <DialogDescription>
               {descriptions[derivedStatementImportStep]}
-            </DrawerDescription>
+            </DialogDescription>
           )}
-        </DrawerHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-4 py-3 overscroll-contain">
           {stepContent}
         </div>
-        <DrawerFooter className="px-4 pb-6 pt-2 flex flex-col gap-2 border-t border-border">
+        <ResponsiveDialogFooter className="px-4 pb-6 pt-2 flex flex-col gap-2 border-t border-border">
           {footerButtons}
-        </DrawerFooter>
-      </DrawerContent>
-    </Drawer>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

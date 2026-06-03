@@ -13,6 +13,7 @@
 
 - Dexie.js (IndexedDB) for persistent application data (Transactions, Budgets, Goals, Performance Reviews)
 - Redux Toolkit for ephemeral UI state and global settings
+- **Redux-Persist**: All persistent UI state and user preferences are stored via `redux-persist` to ensure consistency across page refreshes.
 - Local component state for UI
 
 ## UI

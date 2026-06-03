@@ -3,6 +3,8 @@ import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
 import { db } from "@/lib/firebase/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { store } from "@/store";
+import { setDeviceId } from "@/store/slices/app";
 
 export interface SyncState {
   lastSyncAt: number;
@@ -30,10 +32,10 @@ export const syncRepo = {
   },
 
   async getDeviceId(): Promise<string> {
-    let deviceId = localStorage.getItem("pulse_device_id");
+    let deviceId = store.getState().app.deviceId;
     if (!deviceId) {
       deviceId = crypto.randomUUID();
-      localStorage.setItem("pulse_device_id", deviceId);
+      store.dispatch(setDeviceId(deviceId));
     }
     return deviceId;
   },

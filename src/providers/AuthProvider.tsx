@@ -5,8 +5,9 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
 import { firestoreUtils } from "@/lib/firebase/firestore";
 import { AuthState, UserModel } from "@/features/login/types";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
+import { RootState } from "../store";
 
 interface AuthContextType extends AuthState {
   isAuthenticated: boolean;
@@ -20,9 +21,13 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
+  const persistedEmail = useSelector(
+    (state: RootState) => state.auth.currentEmail,
+  );
+
   const [state, setState] = useState<AuthState>({
     user: null,
-    currentEmail: null,
+    currentEmail: persistedEmail,
     loading: true,
   });
 
@@ -86,15 +91,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setState((prev) => ({
           ...prev,
           user: null,
-          currentEmail: null,
+          currentEmail: prev.currentEmail, // Preserve manual session if not explicitly signing out
           loading: false,
         }));
-        dispatch(logout());
+        // Only logout from Redux if there is no current session email at all
+        if (!state.currentEmail) {
+          dispatch(logout());
+        }
       }
     });
 
     return () => unsubscribe();
-  }, [dispatch]);
+  }, [dispatch, state.currentEmail]);
 
   const signInWithGoogle = async () => {
     const { signInWithGoogle: firebaseSignIn } =
@@ -105,7 +113,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const { logout: firebaseLogout } = await import("@/lib/firebase/auth");
     await firebaseLogout();
-    localStorage.removeItem("drive_token");
   };
 
   const setManualSession = (email: string) => {

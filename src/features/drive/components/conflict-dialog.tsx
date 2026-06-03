@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  Dialog,
-  DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
 import { ArrowRightLeft, CheckCircle2, RotateCcw } from "lucide-react";
 import { SyncConflict } from "../workers/sync.worker";
 interface ConflictField {
@@ -46,8 +46,8 @@ export function ConflictDialog({
   });
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+    <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
+        <ResponsiveDialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRightLeft className="size-5 text-primary" />
@@ -110,7 +110,7 @@ export function ConflictDialog({
             Merge Fields Manually
           </Button>
         </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

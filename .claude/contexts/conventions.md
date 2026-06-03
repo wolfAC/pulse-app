@@ -4,6 +4,12 @@
 
 - **Always use `pnpm`** for installing dependencies and running scripts. Avoid `npm` or `yarn` to maintain lockfile consistency.
 
+## State Persistence
+
+- **Forbidden**: Direct use of `localStorage` or `sessionStorage`.
+- **Requirement**: All persistent UI state, user preferences, and session metadata must be stored in Redux and persisted via `redux-persist`.
+- This ensures a single source of truth and consistent state hydration across page refreshes.
+
 ## Components
 
 - One responsibility per component
