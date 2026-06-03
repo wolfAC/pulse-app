@@ -8,7 +8,7 @@ import { generateId } from "../lib/utils";
  */
 export const userRepo = {
   async getUser(email: string): Promise<User | undefined> {
-    return await typedDb.users.where("email").equals(email).first();
+    return await typedDb.users.where("email").equals(email.toLowerCase()).first();
   },
 
   async getAllUsers(): Promise<User[]> {
@@ -16,10 +16,12 @@ export const userRepo = {
   },
 
   async updateProfile(email: string, updates: Partial<User>): Promise<boolean> {
-    const user = await this.getUser(email);
+    const normalizedEmail = email.toLowerCase();
+    const user = await this.getUser(normalizedEmail);
     if (user) {
       const updated = await typedDb.users.update(user.id, {
         ...updates,
+        email: normalizedEmail,
         updatedAt: new Date().toISOString(),
       });
       return updated > 0;
@@ -28,7 +30,7 @@ export const userRepo = {
       const id = generateId();
       await typedDb.users.add({
         id,
-        email,
+        email: normalizedEmail,
         name: updates.name || "",
         pin: updates.pin || "",
         createdAt: new Date().toISOString(),

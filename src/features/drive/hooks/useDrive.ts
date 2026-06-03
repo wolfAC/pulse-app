@@ -1,15 +1,16 @@
 "use client";
 
+import { typedDb } from "@/db/dexie";
+import { syncRepo } from "@/repositories/syncRepo";
+import { SyncableEntity } from "@/src/db/base/syncable";
+import { useAuth } from "@/src/providers/AuthProvider";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { driveService } from "../services/drive.service";
 import { DriveToken } from "../types";
-import { syncRepo, SyncState } from "@/repositories/syncRepo";
-import { backupWorker, BackupFile, BackupData } from "../workers/backup.worker";
+import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
-import { syncWorker, SyncConflict, SyncResult } from "../workers/sync.worker";
-import { toast } from "sonner";
-import { typedDb } from "@/db/dexie";
-import { SyncableEntity } from "@/db/types";
+import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
 
 declare global {
   interface Window {
@@ -18,15 +19,21 @@ declare global {
 }
 
 export function useDrive() {
+  const { currentEmail } = useAuth();
   const [driveToken, setDriveToken] = useState<DriveToken | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [activeConflict, setActiveConflict] = useState<SyncConflict | null>(null);
-  const [syncSummary, setSyncSummary] = useState<SyncResult["summary"] | null>(null);
+  const [activeConflict, setActiveConflict] = useState<SyncConflict | null>(
+    null,
+  );
+  const [syncSummary, setSyncSummary] = useState<SyncResult["summary"] | null>(
+    null,
+  );
 
   useEffect(() => {
     async function init() {
+      if (!currentEmail) return;
       try {
         const connected = await driveService.checkConnection();
         setIsConnected(connected);
@@ -35,7 +42,7 @@ export function useDrive() {
       }
     }
     init();
-  }, []);
+  }, [currentEmail]);
 
   const connectDrive = async () => {
     setIsConnecting(true);
@@ -83,7 +90,6 @@ export function useDrive() {
       const backup = await backupWorker.createBackup(deviceId, lastSyncAt);
       const content = JSON.stringify(backup);
 
-      const token = await ensureValidToken();
       const response = await fetch("/api/drive/upload-backup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -105,7 +111,6 @@ export function useDrive() {
   const restoreNow = async (uid: string) => {
     try {
       setIsSyncing(true);
-      const token = await ensureValidToken();
       const response = await fetch("/api/drive/download-backup");
 
       if (!response.ok) throw new Error("Failed to download backup");
@@ -113,7 +118,9 @@ export function useDrive() {
       const backup: BackupFile = JSON.parse(content);
 
       const result = await importWorker.restoreBackup(backup);
-      await syncRepo.updateSyncState(uid, { lastSyncAt: backup.metadata.lastSyncAt });
+      await syncRepo.updateSyncState(uid, {
+        lastSyncAt: backup.metadata.lastSyncAt,
+      });
 
       toast.success(`Restored ${result.count} records from Drive backup!`);
     } catch (error) {
@@ -143,7 +150,11 @@ export function useDrive() {
       const localData = localBackup.data;
 
       // 3. Run merge algorithm
-      const result = await syncWorker.mergeSync(localData, remoteData, lastSyncAt);
+      const result = await syncWorker.mergeSync(
+        localData,
+        remoteData,
+        lastSyncAt,
+      );
 
       if (result.conflicts.length > 0) {
         setActiveConflict(result.conflicts[0]);
@@ -161,15 +172,20 @@ export function useDrive() {
     }
   };
 
-  const resolveConflict = async (resolution: "local" | "remote" | "merge", uid: string) => {
+  const resolveConflict = async (
+    resolution: "local" | "remote" | "merge",
+    uid: string,
+  ) => {
     const result = window.pendingSyncResult;
     if (!result) return;
 
     const conflict = activeConflict;
     if (!conflict) return;
 
-    const entity = result.mergedData[conflict.entityType as keyof BackupData] as SyncableEntity[];
-    const record = entity.find(r => r.id === conflict.entityId);
+    const entity = result.mergedData[
+      conflict.entityType as keyof BackupData
+    ] as SyncableEntity[];
+    const record = entity.find((r) => r.id === conflict.entityId);
 
     if (record) {
       if (resolution === "local") Object.assign(record, conflict.local);
@@ -180,7 +196,7 @@ export function useDrive() {
     }
 
     setActiveConflict(null);
-    const nextConflict = result.conflicts.find(c => c !== conflict);
+    const nextConflict = result.conflicts.find((c) => c !== conflict);
 
     if (nextConflict) {
       setActiveConflict(nextConflict);
@@ -193,27 +209,39 @@ export function useDrive() {
   const applySyncResult = async (result: SyncResult, uid: string) => {
     const { mergedData } = result;
 
-    await typedDb.transaction("rw", [
-      typedDb.goals, typedDb.reviews, typedDb.healthEntries,
-      typedDb.healthWorkouts, typedDb.transactions, typedDb.budgets,
-      typedDb.savingsGoals, typedDb.events, typedDb.notifications
-    ], async () => {
-      await typedDb.goals.bulkPut(mergedData.goals);
-      await typedDb.reviews.bulkPut(mergedData.reviews);
-      await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
-      await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
-      await typedDb.transactions.bulkPut(mergedData.transactions);
-      await typedDb.budgets.bulkPut(mergedData.budgets);
-      await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
-      await typedDb.events.bulkPut(mergedData.events);
-      await typedDb.notifications.bulkPut(mergedData.notifications);
-    });
+    await typedDb.transaction(
+      "rw",
+      [
+        typedDb.goals,
+        typedDb.reviews,
+        typedDb.healthEntries,
+        typedDb.healthWorkouts,
+        typedDb.transactions,
+        typedDb.budgets,
+        typedDb.savingsGoals,
+        typedDb.events,
+        typedDb.notifications,
+      ],
+      async () => {
+        await typedDb.goals.bulkPut(mergedData.goals);
+        await typedDb.reviews.bulkPut(mergedData.reviews);
+        await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
+        await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
+        await typedDb.transactions.bulkPut(mergedData.transactions);
+        await typedDb.budgets.bulkPut(mergedData.budgets);
+        await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
+        await typedDb.events.bulkPut(mergedData.events);
+        await typedDb.notifications.bulkPut(mergedData.notifications);
+      },
+    );
 
     const deviceId = await syncRepo.getDeviceId();
     const state = await syncRepo.getSyncState(uid);
-    const finalBackup = await backupWorker.createBackup(deviceId, state?.lastSyncAt || 0);
+    const finalBackup = await backupWorker.createBackup(
+      deviceId,
+      state?.lastSyncAt || 0,
+    );
 
-    const token = await ensureValidToken();
     await fetch("/api/drive/upload-backup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -88,41 +88,46 @@ export function Login() {
   };
 
   const handleLocalLogin = async () => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const newErrors: { email?: string; pin?: string } = {};
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      const newErrors: { email?: string; pin?: string } = {};
 
-    if (!email.trim()) {
-      newErrors.email = AUTH_MESSAGES.emailRequired;
-    } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
-      newErrors.email = AUTH_MESSAGES.emailInvalid;
+      if (!email.trim()) {
+        newErrors.email = AUTH_MESSAGES.emailRequired;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        newErrors.email = AUTH_MESSAGES.emailInvalid;
+      }
+
+      if (pin.length !== 6) {
+        newErrors.pin = AUTH_MESSAGES.pinRequired;
+      } else if (!/^\d{6}$/.test(pin)) {
+        newErrors.pin = AUTH_MESSAGES.pinNumericOnly;
+      }
+
+      if (Object.keys(newErrors).length > 0) {
+        setErrors(newErrors);
+        return;
+      }
+
+      const targetUser = await userRepo.getUser(normalizedEmail);
+
+      if (!targetUser) {
+        setErrors({ email: AUTH_MESSAGES.accountNotFound });
+        return;
+      }
+
+      if (pin !== targetUser.pin) {
+        setErrors({ pin: AUTH_MESSAGES.incorrectPin });
+        setPin("");
+        return;
+      }
+
+      setManualSession(normalizedEmail);
+      router.replace("/");
+    } catch (error) {
+      console.error(error);
+      setErrors({ email: "An unexpected error occurred. Please try again." });
     }
-
-    if (pin.length !== 6) {
-      newErrors.pin = AUTH_MESSAGES.pinRequired;
-    } else if (!/^\d{6}$/.test(pin)) {
-      newErrors.pin = AUTH_MESSAGES.pinNumericOnly;
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
-
-    const targetUser = await userRepo.getUser(normalizedEmail);
-
-    if (!targetUser) {
-      setErrors({ email: AUTH_MESSAGES.accountNotFound });
-      return;
-    }
-
-    if (pin !== targetUser.pin) {
-      setErrors({ pin: AUTH_MESSAGES.incorrectPin });
-      setPin("");
-      return;
-    }
-
-    setManualSession(normalizedEmail);
-    router.replace("/");
   };
 
   useEffect(() => {
@@ -141,7 +146,6 @@ export function Login() {
       </div>
     );
   }
-
 
   return (
     <div className="flex flex-col items-center gap-8 w-full max-w-md mx-auto">
