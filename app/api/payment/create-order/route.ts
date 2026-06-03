@@ -3,17 +3,20 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-server";
 import Razorpay from "razorpay";
 
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID!,
-  key_secret: process.env.RAZORPAY_KEY_SECRET!,
-});
-
 // Simple in-memory cache for pricing plans
-const pricingCache = new Map<string, { data: Record<string, unknown>; expiry: number }>();
+const pricingCache = new Map<
+  string,
+  { data: Record<string, unknown>; expiry: number }
+>();
 const CACHE_TTL = 3600 * 1000; // 1 hour
 
 export async function POST(req: Request) {
   try {
+    const razorpay = new Razorpay({
+      key_id: process.env.RAZORPAY_KEY_ID!,
+      key_secret: process.env.RAZORPAY_KEY_SECRET!,
+    });
+
     const userId = await getAuthenticatedUser(req).catch(() => {
       throw new Error("unauthorized");
     });
@@ -22,10 +25,7 @@ export async function POST(req: Request) {
     const { planId } = body;
 
     if (!planId) {
-      return NextResponse.json(
-        { error: "Missing planId" },
-        { status: 400 },
-      );
+      return NextResponse.json({ error: "Missing planId" }, { status: 400 });
     }
 
     // Check cache first
