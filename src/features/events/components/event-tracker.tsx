@@ -71,7 +71,7 @@ export default function EventTracker() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
-            title="Life Events"
+            title="Events Tracker"
             description="Track key milestones and contextual life events."
           />
           {isMobile === false && (
@@ -100,7 +100,7 @@ export default function EventTracker() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-8 pb-10">
+      <div className="flex-1 overflow-y-auto space-y-8 pb-24">
         <EventFilters
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}

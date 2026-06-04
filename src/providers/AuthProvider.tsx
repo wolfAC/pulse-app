@@ -8,6 +8,7 @@ import { AuthState, UserModel } from "@/features/login/types";
 import { useDispatch, useSelector } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
 import { RootState } from "../store";
+import { userRepo } from "@/repositories/userRepo";
 
 interface AuthContextType extends AuthState {
   isAuthenticated: boolean;
@@ -88,15 +89,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setState((prev) => ({ ...prev, loading: false }));
         }
       } else {
-        setState((prev) => ({
-          ...prev,
-          user: null,
-          currentEmail: prev.currentEmail, // Preserve manual session if not explicitly signing out
-          loading: false,
-        }));
-        // Only logout from Redux if there is no current session email at all
-        if (!state.currentEmail) {
-          dispatch(logout());
+        // Handle local session restoration
+        const email = persistedEmail || state.currentEmail;
+        if (email) {
+          try {
+            const userProfile = await userRepo.getUser(email);
+            setState((prev) => ({
+              ...prev,
+              user: userProfile ? {
+                id: userProfile.id,
+                name: userProfile.name || "User",
+                email: userProfile.email,
+                avatar: userProfile.avatar,
+                planId: "free",
+              } : {
+                id: "local",
+                name: "User",
+                email: email,
+                planId: "free",
+              },
+              currentEmail: email,
+              loading: false,
+            }));
+          } catch (error) {
+            console.error("Error restoring local session profile:", error);
+            setState((prev) => ({ ...prev, loading: false }));
+          }
+        } else {
+          setState((prev) => ({
+            ...prev,
+            user: null,
+            currentEmail: prev.currentEmail,
+            loading: false,
+          }));
+          if (!state.currentEmail) {
+            dispatch(logout());
+          }
         }
       }
     });
@@ -115,12 +143,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await firebaseLogout();
   };
 
-  const setManualSession = (email: string) => {
-    setState((prev) => ({
-      ...prev,
-      currentEmail: email,
-      loading: false,
-    }));
+  const setManualSession = async (email: string) => {
+    try {
+      const userProfile = await userRepo.getUser(email);
+
+      setState((prev) => ({
+        ...prev,
+        user: userProfile ? {
+          id: userProfile.id,
+          name: userProfile.name || "User",
+          email: userProfile.email,
+          avatar: userProfile.avatar,
+          planId: "free", // Local accounts default to free
+        } : {
+          id: "local",
+          name: "User",
+          email: email,
+          planId: "free",
+        },
+        currentEmail: email,
+        loading: false,
+      }));
+    } catch (error) {
+      console.error("Error setting manual session:", error);
+      setState((prev) => ({
+        ...prev,
+        currentEmail: email,
+        loading: false,
+      }));
+    }
     dispatch(login({ email }));
   };
 

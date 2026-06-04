@@ -117,6 +117,7 @@ export interface ContentProps {
   income: number;
   expenses: number;
   importedCount: number;
+  duplicateCount: number;
   fileRef: React.RefObject<HTMLInputElement | null>;
   setIncludeSelf: (v: boolean) => void;
   handleFile: (f: File) => void;

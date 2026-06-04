@@ -9,6 +9,7 @@ import { TopNavbar } from "@/features/dashboard/components/top-navbar";
 import { BottomNav } from "@/features/navigation/components/bottom-nav";
 import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";
 import { GlobalSearch } from "@/features/search/components/global-search";
+import { Toaster } from "@/components/ui/toaster";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
 import { setLoading } from "@/store/slices/app";
 
@@ -21,7 +22,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
     dispatch(setLoading(false));
     reminderWorkerManager.init();
 
-    if ("serviceWorker" in navigator) {
+    if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
       window.addEventListener("load", () => {
         navigator.serviceWorker
           .register("/sw.js")
@@ -52,7 +53,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               onSearchOpen={() => setSearchOpen(true)}
               currentEmail={currentEmail}
             />
-            <main className="flex-1 overflow-hidden pb-20 md:pb-0">
+            <main className="flex-1 overflow-hidden pb-0 md:pb-0">
               <div className="h-full container mx-auto p-4 lg:p-6">
                 {children}
               </div>
@@ -64,6 +65,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
 
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PremiumPopupManager />
+      <Toaster />
     </>
   );
 }

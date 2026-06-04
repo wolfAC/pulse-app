@@ -36,7 +36,6 @@ export default function AddReviewPage() {
       overallScore,
     });
     setOpen(false);
-    router.back();
   };
 
   return (

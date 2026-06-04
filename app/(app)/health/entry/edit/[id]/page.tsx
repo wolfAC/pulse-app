@@ -40,7 +40,6 @@ export default function EditEntryPage() {
       console.warn("Editing metrics/workouts is not yet fully supported in the dialog.");
       return;
     }
-    router.back();
   };
 
   return (

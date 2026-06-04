@@ -21,7 +21,6 @@ export default function EditGoalPage() {
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
     await goalsRepo.updateHabitGoal(goal.id, goalData);
-    router.back();
   };
 
   if (!goal || isFetching) return null;

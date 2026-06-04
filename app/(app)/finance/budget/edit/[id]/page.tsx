@@ -23,7 +23,6 @@ export default function EditBudgetPage() {
   const handleSave = async (data: BudgetFormData) => {
     if (!budget) return;
     await budgetsRepo.update(budget.id, data as Partial<Budget>);
-    router.back();
   };
 
   if (!budget || isFetching) return null;

@@ -2,6 +2,7 @@ import { HabitGoal, SavingsGoal } from "@/db/entities";
 import { Goal } from "@/features/goals/types";
 import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
+import { normalizeText } from "../lib/validation/text";
 
 /**
  * Goals Repository
@@ -25,6 +26,7 @@ export const goalsRepo = {
     const now = new Date().toISOString();
     await typedDb.goals.add({
       ...goal,
+      normalizedTitle: normalizeText(goal.title),
       id,
       createdAt: now,
       updatedAt: now,
@@ -39,8 +41,13 @@ export const goalsRepo = {
     id: string,
     updates: Partial<HabitGoal> | Partial<Goal>,
   ): Promise<boolean> {
+    const finalUpdates: Partial<HabitGoal> = { ...updates };
+    if ("title" in updates && updates.title) {
+      finalUpdates.normalizedTitle = normalizeText(updates.title);
+    }
+
     const updated = await typedDb.goals.update(id, {
-      ...updates,
+      ...finalUpdates,
       updatedAt: new Date().toISOString(),
     } as Partial<HabitGoal>);
     return updated > 0;
@@ -88,6 +95,7 @@ export const goalsRepo = {
     const now = new Date().toISOString();
     await typedDb.savingsGoals.add({
       ...goal,
+      normalizedTitle: normalizeText(goal.title),
       id,
       createdAt: now,
       updatedAt: now,
@@ -102,8 +110,13 @@ export const goalsRepo = {
     id: string,
     updates: Partial<SavingsGoal>,
   ): Promise<boolean> {
+    const finalUpdates: Partial<SavingsGoal> = { ...updates };
+    if ("title" in updates && updates.title) {
+      finalUpdates.normalizedTitle = normalizeText(updates.title);
+    }
+
     const updated = await typedDb.savingsGoals.update(id, {
-      ...updates,
+      ...finalUpdates,
       updatedAt: new Date().toISOString(),
     });
     return updated > 0;

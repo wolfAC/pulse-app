@@ -33,7 +33,6 @@ export default function EditTransactionPage() {
       counterParty: data.counterParty,
       transactionDate: new Date(data.date).toISOString(),
     });
-    router.back();
   };
 
   if (!transaction || isFetching) return null;

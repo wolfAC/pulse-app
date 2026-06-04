@@ -58,7 +58,7 @@ export function PerformanceTracker() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
-            title="Performance Reviews"
+            title="Performance Tracker"
             description="Track and reflect on your work performance"
           />
           {isMobile === false && (
@@ -115,7 +115,7 @@ export function PerformanceTracker() {
       </div>
 
       {/* Scrollable cards */}
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
         {filteredReviews.length === 0 ? (
           <EmptyState
             icon={Award}

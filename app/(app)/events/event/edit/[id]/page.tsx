@@ -27,7 +27,6 @@ export default function EditEventPage() {
 
     await eventsRepo.updateEvent(id, eventData);
     setOpen(false);
-    router.back();
   };
 
   if (!event || isFetching) return null;

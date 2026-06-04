@@ -71,7 +71,7 @@ export function HealthTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
         {activeTab === "overview" && (
           <HealthOverview viewMode={viewMode} userEmail={currentEmail} />
         )}

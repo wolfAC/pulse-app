@@ -102,9 +102,15 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
 
       <Card>
         <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4">
-          <CardTitle className="text-base font-medium flex items-center gap-2">
-            <TrendingUp className="size-4 text-muted-foreground" />
-            Recent Workouts
+          <CardTitle className="text-base font-medium flex justify-between gap-2">
+            <>
+              <TrendingUp className="size-4 text-muted-foreground" />
+              Recent Workouts
+            </>
+
+            <Badge variant="secondary" className="text-xs">
+              {workouts.length} workout{workouts.length !== 1 ? "s" : ""}
+            </Badge>
           </CardTitle>
           <div className="flex items-center gap-2">
             <Select value={selectedYear} onValueChange={setSelectedYear}>
@@ -147,9 +153,6 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
                 ))}
               </SelectContent>
             </Select>
-            <Badge variant="secondary" className="text-xs">
-              {workouts.length} workout{workouts.length !== 1 ? "s" : ""}
-            </Badge>
           </div>
         </CardHeader>
         <CardContent>

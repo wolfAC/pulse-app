@@ -99,7 +99,7 @@ export function GoalsTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
         {filteredGoals.length === 0 ? (
           <EmptyState
             icon={Target}

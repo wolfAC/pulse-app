@@ -36,7 +36,7 @@ export function Dashboard() {
       />
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-4">
           {/* Productivity Score - Takes 1 column */}
           <ProductivityScoreCard currentEmail={currentEmail} />

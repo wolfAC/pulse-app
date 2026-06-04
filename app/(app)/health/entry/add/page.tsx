@@ -59,7 +59,6 @@ export default function AddEntryPage() {
         notes: data.notes.trim() || undefined,
       });
     }
-    router.back();
   };
 
   return (

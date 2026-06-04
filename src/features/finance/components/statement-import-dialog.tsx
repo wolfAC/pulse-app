@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { PROVIDERS } from "../constants";
+import { useToast } from "@/src/hooks/use-toast";
 
 function StatementImportStepContent({
   derivedStatementImportStep,
@@ -54,6 +55,8 @@ function StatementImportStepContent({
   visibleRows,
   income,
   expenses,
+  importedCount,
+  duplicateCount,
   fileRef,
   setIncludeSelf,
   handleFile,
@@ -304,7 +307,13 @@ function StatementImportStepContent({
         <div>
           <p className="text-base font-semibold">Import successful!</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Transactions added to your account.
+            {importedCount > 0
+              ? `${importedCount} transaction${importedCount === 1 ? "" : "s"} added${
+                  duplicateCount > 0 ? `, and ${duplicateCount} duplicates were skipped` : ""
+                }.`
+              : duplicateCount > 0
+                ? `No new transactions added. ${duplicateCount} duplicates were skipped.`
+                : "No transactions were imported."}
           </p>
           {parseDurationMs > 0 && (
             <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
@@ -331,6 +340,7 @@ export function StatementImportDialog({
   onOpenChange: (open: boolean) => void;
   currentEmail: string;
 }) {
+  const { toast } = useToast();
   const parser = useStatementParser();
   const fileRef = useRef<HTMLInputElement>(null);
   const [step, setStatementImportStep] =
@@ -338,6 +348,7 @@ export function StatementImportDialog({
   const [providerId, setProviderId] = useState("");
   const [fileName, setFileName] = useState("");
   const [importedCount, setImportedCount] = useState(0);
+  const [duplicateCount, setDuplicateCount] = useState(0);
   const [includeSelf, setIncludeSelf] = useState(false);
   const [parseStartMs, setParseStartMs] = useState(0);
   const [parseDurationMs, setParseDurationMs] = useState(0);
@@ -478,6 +489,17 @@ export function StatementImportDialog({
       (t): t is Transaction => t !== null,
     );
 
+    const dupes = transactionsToImport.length - filteredTransactions.length;
+    setDuplicateCount(dupes);
+
+    if (dupes > 0) {
+      toast({
+        variant: "destructive",
+        title: "Duplicates Skipped",
+        description: `${dupes} transactions were skipped as they already exist in your records.`,
+      });
+    }
+
     await transactionsRepo.createMany(filteredTransactions);
     setImportedCount(filteredTransactions.length);
     setStatementImportStep("done");
@@ -556,6 +578,7 @@ export function StatementImportDialog({
       income={income}
       expenses={expenses}
       importedCount={importedCount}
+      duplicateCount={duplicateCount}
       fileRef={fileRef}
       setIncludeSelf={setIncludeSelf}
       handleFile={handleFile}

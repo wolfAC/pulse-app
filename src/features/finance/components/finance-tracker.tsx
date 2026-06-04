@@ -53,7 +53,7 @@ export function FinanceTracker() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
-            title="Finance"
+            title="Finance Tracker"
             description="Manage your budgets, transactions and savings"
           />
           {isMobile === false && (
@@ -99,7 +99,7 @@ export function FinanceTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
         {activeTab === "overview" && (
           <BudgetsOverview
             isMobile={isMobile}

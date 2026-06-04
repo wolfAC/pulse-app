@@ -30,7 +30,6 @@ export default function EditSavingsGoalPage() {
       currency: data.currency,
       icon: data.icon,
     });
-    router.back();
   };
 
   if (!goal || isFetching) return null;

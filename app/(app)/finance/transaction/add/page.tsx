@@ -29,7 +29,6 @@ export default function AddTransactionPage() {
       source: "manual",
       transactionDate: new Date(data.date).toISOString(),
     });
-    router.back();
   };
 
   return (

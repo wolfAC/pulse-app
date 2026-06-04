@@ -61,7 +61,7 @@ Priorities:
 - repository pattern: all DB access MUST be through `src/repositories/[feature]Repo.ts`
 - hook separation: hooks should be split into query hooks (using `useLiveQuery`) and mutation logic (via repositories). Do NOT include `add/update/delete` functions in query hooks.
 - component decoupling: Dialogs and Modals must be presentational ('dumb') components. They MUST NOT call repositories or services directly. All data persistence logic (save/update/delete) must be handled in the page/screen component and passed to the dialog via an `onSave` prop.
-- modal navigation: Use `router.back()` instead of `router.replace()` when closing a modal or after a successful action within a modal to ensure consistent browser history and navigation behavior.
+- modal navigation: Use `router.back()` instead of `router.replace()` when closing a modal or after a successful action within a modal to ensure consistent browser history and navigation behavior. IMPORTANT: Do NOT call `router.back()` in both the `onSave` handler AND the `onOpenChange` handler of a dialog, as this causes double-navigation (jumping back two pages). Let the dialog's `onOpenChange` handle the navigation.
 
 ## Workflow
 

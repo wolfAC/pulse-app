@@ -30,7 +30,6 @@ export default function AddGoalPage() {
       milestones: [],
       tasks: [],
     });
-    router.back();
   };
 
   return (

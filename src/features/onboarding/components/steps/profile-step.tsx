@@ -47,7 +47,7 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col justify-center space-y-4 py-4">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor="name" className="text-sm font-medium">
             Your Name
           </label>
@@ -88,7 +88,7 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor="email" className="text-sm font-medium">
             Email Address
           </label>
@@ -131,7 +131,7 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
           </p>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label className="text-sm font-medium">6-Digit PIN</label>
           <Controller
             control={control}

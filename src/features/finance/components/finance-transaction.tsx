@@ -388,6 +388,67 @@ export function TransactionsSection({
               />
             </div>
 
+            {/* Filter Group: Category, Month, Year */}
+            <div className="flex flex-nowrap items-center gap-2 w-full">
+              <Select
+                data-cy="finance-category-filter"
+                value={categoryFilter}
+                onValueChange={setCategoryFilter}
+              >
+                <SelectTrigger className="flex-1 h-8 text-sm">
+                  <SelectValue placeholder="All Categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Categories</SelectItem>
+                  {allCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {/* Divider — desktop only */}
+              <div className="hidden lg:block h-5 w-px bg-border shrink-0" />
+
+              <div className="flex items-center gap-2">
+                <Select
+                  value={String(selectedYear)}
+                  onValueChange={(val) => setSelectedYear(Number(val))}
+                >
+                  <SelectTrigger className="w-24 h-9 text-sm">
+                    <SelectValue placeholder="Year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from({ length: 5 }, (_, i) => {
+                      const year = new Date().getFullYear() - i;
+                      return (
+                        <SelectItem key={year} value={String(year)}>
+                          {year}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+
+                <Select
+                  value={String(selectedMonth)}
+                  onValueChange={(val) => setSelectedMonth(Number(val))}
+                >
+                  <SelectTrigger className="w-24 h-9 text-sm">
+                    <SelectValue placeholder="Month" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {MONTH_NAMES.map((month, i) => (
+                      <SelectItem key={month} value={String(i)}>
+                        {month}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             {/* Type filter */}
             <Select
               data-cy="finance-type-filter"
@@ -404,66 +465,6 @@ export function TransactionsSection({
                 <SelectItem value="expense">Expense</SelectItem>
               </SelectContent>
             </Select>
-
-            {/* Category filter */}
-            <Select
-              data-cy="finance-category-filter"
-              value={categoryFilter}
-              onValueChange={setCategoryFilter}
-            >
-              <SelectTrigger className="w-full lg:w-44">
-                <SelectValue placeholder="All Categories" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Categories</SelectItem>
-                {allCategories.map((cat) => (
-                  <SelectItem key={cat} value={cat}>
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {/* Divider — desktop only */}
-            <div className="hidden lg:block h-5 w-px bg-border shrink-0" />
-
-            {/* Month / Year */}
-            <div className="flex items-center gap-2">
-              <Select
-                value={String(selectedYear)}
-                onValueChange={(val) => setSelectedYear(Number(val))}
-              >
-                <SelectTrigger className="w-24 h-9 text-sm">
-                  <SelectValue placeholder="Year" />
-                </SelectTrigger>
-                <SelectContent>
-                  {Array.from({ length: 5 }, (_, i) => {
-                    const year = new Date().getFullYear() - i;
-                    return (
-                      <SelectItem key={year} value={String(year)}>
-                        {year}
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-
-              <Select
-                value={String(selectedMonth)}
-                onValueChange={(val) => setSelectedMonth(Number(val))}
-              >
-                <SelectTrigger className="w-32 h-9 text-sm">
-                  <SelectValue placeholder="Month" />
-                </SelectTrigger>
-                <SelectContent>
-                  {MONTH_NAMES.map((month, i) => (
-                    <SelectItem key={month} value={String(i)}>
-                      {month}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         </CardContent>
       </Card>

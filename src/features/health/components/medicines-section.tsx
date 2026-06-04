@@ -188,15 +188,17 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
 
         <CardContent className="p-0">
           {medicines.length === 0 ? (
-            <EmptyState
-              icon={Pill}
-              title="No medicines set up yet"
-              description="Use the add entry button to set up your medications and track your intake."
-              action={{
-                label: "Add Medicine",
-                onClick: () => router.push("/health/entry/add"),
-              }}
-            />
+            <div className="px-6">
+              <EmptyState
+                icon={Pill}
+                title="No medicines set up yet"
+                description="Use the add entry button to set up your medications and track your intake."
+                action={{
+                  label: "Add Medicine",
+                  onClick: () => router.push("/health/entry/add"),
+                }}
+              />
+            </div>
           ) : (
             <div className="divide-y divide-border">
               {medicines.map((medicine) => {

@@ -33,9 +33,7 @@ export function SettingsPage() {
   const theme = useSelector((state: RootState) => state.app.theme);
   const currency = useSelector((state: RootState) => state.app.currency);
   const currentEmail = useCurrentEmail();
-  const user = useSelector((state: RootState) =>
-    state.auth.user,
-  );
+  const { user } = useAuth();
 
   const { setTheme: setNextTheme } = useTheme();
 
@@ -135,7 +133,6 @@ export function SettingsPage() {
     router.push("/login");
   };
 
-
   const colorPresets = [
     { label: "Blue", value: "oklch(0.60 0.2 220)", ring: "#3b82f6" },
     { label: "Violet", value: "oklch(0.65 0.22 300)", ring: "#8b5cf6" },
@@ -169,8 +166,8 @@ export function SettingsPage() {
         description="Manage your account and preferences"
       />
 
-      <div className="flex-1 overflow-y-auto">
-        <div className="space-y-6 max-w-2xl pt-4">
+      <div className="flex-1 overflow-y-auto no-scrollbar">
+        <div className="space-y-6 max-w-2xl pt-4 pb-21">
           {isSaved && (
             <Alert className="border-success/50 bg-success/10">
               <AlertTitle className="text-success">Saved</AlertTitle>

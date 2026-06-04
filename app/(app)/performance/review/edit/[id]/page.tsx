@@ -39,7 +39,6 @@ export default function EditReviewPage() {
       overallScore,
     });
     setOpen(false);
-    router.back();
   };
 
   if (!review || isFetching) return null;

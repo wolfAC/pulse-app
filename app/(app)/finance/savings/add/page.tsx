@@ -28,7 +28,6 @@ export default function AddSavingsGoalPage() {
       currency: data.currency,
       icon: data.icon,
     });
-    router.back();
   };
 
   return (

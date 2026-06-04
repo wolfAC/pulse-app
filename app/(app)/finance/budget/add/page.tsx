@@ -25,7 +25,6 @@ export default function AddBudgetPage() {
       ...data,
       userEmail: currentEmail,
     });
-    router.back();
   };
 
   return (

@@ -5,7 +5,6 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/store/index";
 import { AppContext } from "@/contexts/app-context";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { migrateValidationKeys } from "@/lib/migration/validation-migration";
 
 export function AppContextProvider({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile();
@@ -15,7 +14,11 @@ export function AppContextProvider({ children }: { children: React.ReactNode }) 
   const isLoading = useSelector((state: RootState) => state.app.loading);
 
   useEffect(() => {
-    migrateValidationKeys();
+    const handleContextMenu = (e: Event) => {
+      e.preventDefault();
+    };
+    document.addEventListener("contextmenu", handleContextMenu);
+    return () => document.removeEventListener("contextmenu", handleContextMenu);
   }, []);
 
   return (

@@ -66,7 +66,7 @@ export function ResponsiveDialogContent({
     return (
       <DrawerContent
         className={cn(
-          "max-h-[85dvh] overflow-y-auto p-0",
+          "max-h-[85dvh] overflow-hidden p-0",
           className
         )}
         {...props}

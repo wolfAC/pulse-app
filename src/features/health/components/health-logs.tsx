@@ -60,7 +60,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
           <ListFilter className="size-4 text-muted-foreground" />
           Health Logs
         </CardTitle>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-2">
           <Select
             value={selectedYear}
             onValueChange={(value) => {
@@ -68,7 +68,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
               setCurrentPage(1);
             }}
           >
-            <SelectTrigger className="w-24 h-8 text-xs">
+            <SelectTrigger className="flex-1 h-8 text-xs">
               <SelectValue placeholder="Year" />
             </SelectTrigger>
             <SelectContent>
@@ -89,7 +89,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
               setCurrentPage(1);
             }}
           >
-            <SelectTrigger className="w-32 h-8 text-xs">
+            <SelectTrigger className="flex-1 h-8 text-xs">
               <SelectValue placeholder="Month" />
             </SelectTrigger>
             <SelectContent>
@@ -107,7 +107,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
               setCurrentPage(1);
             }}
           >
-            <SelectTrigger className="w-35 h-8 text-xs">
+            <SelectTrigger className="flex-1 h-8 text-xs">
               <SelectValue placeholder="Filter by type" />
             </SelectTrigger>
             <SelectContent>
@@ -132,15 +132,17 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
 
         <div className="divide-y divide-border">
           {paginatedEntries.length === 0 ? (
-            <EmptyState
-              icon={Activity}
-              title="No entries found"
-              description="Adjust your filters or add a new health entry to start tracking."
-              action={{
-                label: "Add Entry",
-                onClick: () => router.push("/health/entry/add"),
-              }}
-            />
+            <div className="px-7 pt-7">
+              <EmptyState
+                icon={Activity}
+                title="No entries found"
+                description="Adjust your filters or add a new health entry to start tracking."
+                action={{
+                  label: "Add Entry",
+                  onClick: () => router.push("/health/entry/add"),
+                }}
+              />
+            </div>
           ) : (
             paginatedEntries.map((entry) => {
               const config = metricTypes.find((m) => m.type === entry.type);

@@ -25,7 +25,7 @@ export function NavTabs<T extends string>({
   return (
     <Tabs value={value} onValueChange={(v) => onValueChange(v as T)}>
       <TabsList
-        className={`h-auto bg-transparent border p-1 ${
+        className={`h-auto bg-transparent p-1 ${
           fullWidthOnMobile && isMobile ? "w-full" : ""
         }`}
       >
@@ -33,7 +33,7 @@ export function NavTabs<T extends string>({
           <TabsTrigger
             key={tab.value}
             value={tab.value}
-            className="px-3 py-1.5"
+            className="px-3 py-1.5 data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-none transition-all"
           >
             {tab.label}
           </TabsTrigger>

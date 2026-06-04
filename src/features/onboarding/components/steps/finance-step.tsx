@@ -65,7 +65,7 @@ export function FinanceStep() {
         </div>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col justify-start space-y-4 py-4 overflow-y-auto">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label className="text-sm font-medium">Currency</label>
           <Controller
             control={control}
@@ -91,7 +91,7 @@ export function FinanceStep() {
           />
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label className="text-sm font-medium">
             Monthly Income{" "}
             <span className="text-muted-foreground font-normal">
@@ -120,7 +120,7 @@ export function FinanceStep() {
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label className="text-sm font-medium">
             Monthly Savings Goal{" "}
             <span className="text-muted-foreground font-normal">

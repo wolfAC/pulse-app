@@ -33,7 +33,6 @@ export default function AddEventPage() {
       userEmail: currentEmail,
     });
     setOpen(false);
-    router.back();
   };
 
   return (
