@@ -2,19 +2,35 @@ import { auth } from "./firebase";
 import {
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut
 } from "firebase/auth";
 
 export { auth };
 export const googleProvider = new GoogleAuthProvider();
 
-export const signInWithGoogle = async () => {
+export const signInWithGoogle = async (isMobile = false) => {
   try {
+    if (isMobile) {
+      await signInWithRedirect(auth, googleProvider);
+      return null; // Redirect will handle the rest
+    }
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (error) {
     console.error("Error signing in with Google:", error);
     throw error;
+  }
+};
+
+export const handleGoogleRedirect = async () => {
+  try {
+    const result = await getRedirectResult(auth);
+    return result?.user;
+  } catch (error) {
+    console.error("Error handling Google redirect:", error);
+    return null;
   }
 };
 

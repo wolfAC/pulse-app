@@ -36,6 +36,7 @@ creds.json
 
 # vercel
 .vercel
+plans
 
 # typescript
 *.tsbuildinfo
