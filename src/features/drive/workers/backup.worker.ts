@@ -1,6 +1,5 @@
 import { typedDb } from "@/db/dexie";
 import {
-  SyncableEntity,
   HabitGoal,
   Review,
   HealthEntry,
@@ -9,7 +8,7 @@ import {
   Budget,
   SavingsGoal,
   Event,
-  Notification
+  Notification,
 } from "@/db/types";
 
 export interface BackupData {
@@ -36,7 +35,10 @@ export interface BackupFile {
 }
 
 export const backupWorker = {
-  async createBackup(deviceId: string, lastSyncAt: number): Promise<BackupFile> {
+  async createBackup(
+    deviceId: string,
+    lastSyncAt: number,
+  ): Promise<BackupFile> {
     const appVersion = "1.0.0"; // Should be pulled from package.json or env
 
     const data: BackupData = {
@@ -61,5 +63,5 @@ export const backupWorker = {
       },
       data,
     };
-  }
+  },
 };

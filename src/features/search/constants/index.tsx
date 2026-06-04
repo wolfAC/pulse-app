@@ -1,4 +1,4 @@
-import { DollarSign, Heart, Star, Target } from "lucide-react";
+import { Bell, DollarSign, Heart, Star, Target } from "lucide-react";
 import { Category } from "../types";
 
 export const categoryConfig: Record<
@@ -28,5 +28,11 @@ export const categoryConfig: Record<
     color: "text-amber-500",
     bg: "bg-amber-500/15",
     headerBg: "bg-amber-500/8",
+  },
+  Notifications: {
+    icon: Bell,
+    color: "text-blue-500",
+    bg: "bg-blue-500/15",
+    headerBg: "bg-blue-500/8",
   },
 };

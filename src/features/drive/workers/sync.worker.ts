@@ -1,4 +1,4 @@
-import { SyncableEntity } from "@/db/types";
+import { SyncableEntity } from "@/src/db/base/syncable";
 import { BackupData } from "./backup.worker";
 
 export interface SyncConflict {
@@ -66,7 +66,6 @@ export const syncWorker = {
 
       const localMap = new Map(localItems.map((i) => [i.id, i]));
       const finalMap = new Map<string, SyncableEntity>();
-
 
       const bKey = businessKeys[entityType];
 
