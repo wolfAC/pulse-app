@@ -73,8 +73,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               email: firebaseUser.email,
               avatar: firebaseUser.photoURL,
               planId: "free",
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
             };
             await firestoreUtils.setUserProfile(firebaseUser.uid, newUser);
 

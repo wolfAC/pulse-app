@@ -22,7 +22,7 @@ export const userRepo = {
       const updated = await typedDb.users.update(user.id, {
         ...updates,
         email: normalizedEmail,
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       });
       return updated > 0;
     } else {
@@ -33,8 +33,8 @@ export const userRepo = {
         email: normalizedEmail,
         name: updates.name || "",
         pin: updates.pin || "",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
         ...updates,
       });
       return true;
@@ -46,7 +46,7 @@ export const userRepo = {
     if (user) {
       const updated = await typedDb.users.update(user.id!, {
         pin,
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       });
       return updated > 0;
     }

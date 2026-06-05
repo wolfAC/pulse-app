@@ -34,8 +34,8 @@ export interface User {
   name: string;
   pin: string;
   avatar?: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
   selectedGoals?: string[];
   selectedCurrency?: string;
   monthlyIncome?: string;
@@ -102,14 +102,14 @@ export interface HealthMedicine {
   unit: string;
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface HealthMedicineLog extends SyncableEntity {
   id: string;
   userEmail: string;
   medicineId: string;
-  takenAt: string;
+  takenAt: number;
   notes?: string;
   scheduledDate: string;
 }
@@ -119,7 +119,7 @@ export interface SyncQueueItem {
   type: string;
   payload: unknown; // Use a more specific type if possible, but sync payloads vary
   retryCount: number;
-  createdAt: string;
+  createdAt: number;
   syncStatus: "pending" | "synced" | "failed";
 }
 
@@ -127,14 +127,14 @@ export interface AnalyticsCache {
   id: string;
   period: string;
   data: unknown;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface AIInsight {
   id: string;
   insightType: string;
   content: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface UserPreference {
@@ -152,7 +152,7 @@ export interface ImportDataset {
   fileName: string;
   parsedData: unknown;
   status: "pending" | "completed" | "failed";
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface AuditLog {
@@ -161,7 +161,7 @@ export interface AuditLog {
   entityId: string;
   action: string;
   changeData: unknown;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface PremiumCache {

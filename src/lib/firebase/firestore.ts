@@ -41,7 +41,7 @@ export const firestoreUtils = {
       {
         ...subData,
         userId: uid,
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       } as DocumentData,
       { merge: true },
     );
@@ -67,7 +67,7 @@ export const firestoreUtils = {
     return await setDoc(doc(backupsRef), {
       ...metadata,
       userId,
-      createdAt: new Date().toISOString(),
+      createdAt: Date.now(),
     } as DocumentData);
   },
 

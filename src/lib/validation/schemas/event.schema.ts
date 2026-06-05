@@ -10,8 +10,8 @@ export const eventSchema = z.object({
   endDate: z.string().optional(),
   tags: z.array(z.string()).default([]),
   impactLevel: z.coerce.number().pipe(z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)).or(z.literal(5))),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export type Event = z.infer<typeof eventSchema>;

@@ -14,13 +14,13 @@ export interface PricingPlan {
 
 export interface PremiumPricing {
   plans: Record<string, PricingPlan>;
-  updatedAt: string;
+  updatedAt: number;
 }
 
 export interface PricingCache {
   id: string;
   data: PremiumPricing;
-  updatedAt: string;
+  updatedAt: number;
 }
 
 export interface RazorpayResponse {

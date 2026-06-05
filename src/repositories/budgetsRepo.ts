@@ -21,7 +21,7 @@ export const budgetsRepo = {
     budget: Omit<Budget, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.budgets.add({
       ...budget,
       id,
@@ -37,7 +37,7 @@ export const budgetsRepo = {
   async update(id: string, updates: Partial<Budget>): Promise<boolean> {
     const updated = await typedDb.budgets.update(id, {
       ...updates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
 
     return updated > 0;

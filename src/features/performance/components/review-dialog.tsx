@@ -123,7 +123,7 @@ function ReviewDialogInner({
           notes: review.notes || "",
         }
       : {
-          createdAt: new Date().toISOString(),
+          createdAt: Date.now(),
           period: "daily",
           metrics: {
             productivity: 75,
@@ -185,7 +185,7 @@ function ReviewDialogInner({
     if (!currentEmail) return;
 
     if (!isEditing) {
-      const key = generateReviewKey(data.period, data.createdAt.split("T")[0]);
+      const key = generateReviewKey(data.period, new Date(data.createdAt).toISOString().split("T")[0]);
       const isDup = await isDuplicateReview(key);
       if (isDup) {
         toast({
@@ -237,9 +237,9 @@ function ReviewDialogInner({
                       data-cy="review-date-input"
                       className="h-11.25"
                       type="date"
-                      value={field.value.split("T")[0]}
+                      value={new Date(field.value).toISOString().split("T")[0]}
                       onChange={(e) =>
-                        field.onChange(new Date(e.target.value).toISOString())
+                        field.onChange(new Date(e.target.value).getTime())
                       }
                     />
                     {errors.createdAt && (

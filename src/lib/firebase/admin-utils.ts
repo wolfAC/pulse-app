@@ -28,7 +28,7 @@ export const adminFirestoreUtils = {
     await db.collection("subscriptions").doc(uid).set({
       ...subData,
       userId: uid,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     }, { merge: true });
   },
 };

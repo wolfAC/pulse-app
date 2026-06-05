@@ -22,7 +22,7 @@ export const eventsRepo = {
     event: Omit<DbEvent, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.events.add({
       ...event,
       id,
@@ -41,7 +41,7 @@ export const eventsRepo = {
   ): Promise<boolean> {
     const updated = await typedDb.events.update(id, {
       ...updates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },

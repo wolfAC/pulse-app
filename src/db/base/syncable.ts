@@ -1,9 +1,9 @@
 export interface SyncableEntity {
   id: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
   deleted: boolean;
-  deletedAt?: string;
+  deletedAt?: number;
   sourceDevice: string;
   syncVersion: number;
   [key: string]: unknown;

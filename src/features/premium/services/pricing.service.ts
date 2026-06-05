@@ -17,10 +17,10 @@ export const pricingService = {
 
       if (!querySnapshot.empty) {
         const plans: Record<string, PricingPlan> = {};
-        let mostRecentUpdate = new Date(0).toISOString();
+        let mostRecentUpdate = 0;
 
         querySnapshot.forEach((docSnap) => {
-          const data = docSnap.data() as PricingPlan & { updatedAt?: string };
+          const data = docSnap.data() as PricingPlan & { updatedAt?: number };
           plans[docSnap.id] = data;
           if (data.updatedAt && data.updatedAt > mostRecentUpdate) {
             mostRecentUpdate = data.updatedAt;
@@ -29,10 +29,10 @@ export const pricingService = {
 
         const finalData: PremiumPricing = {
           plans,
-          updatedAt: mostRecentUpdate || new Date().toISOString(),
+          updatedAt: mostRecentUpdate || Date.now(),
         };
 
-        const timestamp = new Date().toISOString();
+        const timestamp = Date.now();
 
         // Update local cache
         await typedDb.pricingCache.put({
@@ -57,7 +57,7 @@ export const pricingService = {
     await typedDb.pricingCache.put({
       id: "current",
       data,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
   },
 };

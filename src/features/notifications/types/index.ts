@@ -11,7 +11,7 @@ export interface Notification {
   category: NotificationCategory;
   read: boolean;
   priority: NotificationPriority;
-  createdAt: string;
+  createdAt: number;
   scheduledFor?: string;
   sourceId?: string;
   actionUrl?: string;

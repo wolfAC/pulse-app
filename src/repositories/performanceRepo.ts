@@ -21,11 +21,11 @@ export const performanceRepo = {
     review: Omit<Review, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.reviews.add({
       ...review,
       id,
-      createdAt: (review.createdAt as string) || now,
+      createdAt: review.createdAt || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",

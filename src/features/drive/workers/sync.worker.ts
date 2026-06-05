@@ -75,9 +75,9 @@ export const syncWorker = {
 
         if (local) {
           // ID Collision: Conflict Detection
-          const localUpdated = new Date(local.updatedAt).getTime() > lastSyncAt;
+          const localUpdated = local.updatedAt > lastSyncAt;
           const remoteUpdated =
-            new Date(remote.updatedAt).getTime() > lastSyncAt;
+            remote.updatedAt > lastSyncAt;
 
           if (localUpdated && remoteUpdated) {
             conflicts.push({
@@ -114,8 +114,8 @@ export const syncWorker = {
         if (duplicateRemote) {
           // Business key duplicate: LWW
           const remoteUpdated =
-            new Date(duplicateRemote.updatedAt).getTime() > lastSyncAt;
-          const localUpdated = new Date(local.updatedAt).getTime() > lastSyncAt;
+            duplicateRemote.updatedAt > lastSyncAt;
+          const localUpdated = local.updatedAt > lastSyncAt;
 
           if (remoteUpdated && !localUpdated) {
             finalMap.set(duplicateRemote.id, duplicateRemote);

@@ -21,8 +21,8 @@ export const walletsRepo = {
     await typedDb.wallets.add({
       ...wallet,
       id,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
     });
     return id;
   },
@@ -30,7 +30,7 @@ export const walletsRepo = {
   async updateBalance(id: string, newBalance: number): Promise<boolean> {
     const updated = await typedDb.wallets.update(id, {
       balance: newBalance,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },
@@ -38,7 +38,7 @@ export const walletsRepo = {
   async update(id: string, updates: Partial<Wallet>): Promise<boolean> {
     const updated = await typedDb.wallets.update(id, {
       ...updates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },

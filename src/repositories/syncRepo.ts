@@ -47,7 +47,7 @@ export const syncRepo = {
       type,
       payload,
       retryCount: 0,
-      createdAt: new Date().toISOString(),
+      createdAt: Date.now(),
       syncStatus: "pending",
     });
   },

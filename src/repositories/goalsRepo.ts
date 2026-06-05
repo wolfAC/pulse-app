@@ -23,7 +23,7 @@ export const goalsRepo = {
     goal: Omit<HabitGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.goals.add({
       ...goal,
       normalizedTitle: normalizeText(goal.title as string),
@@ -48,7 +48,7 @@ export const goalsRepo = {
 
     const updated = await typedDb.goals.update(id, {
       ...finalUpdates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     } as Partial<HabitGoal>);
     return updated > 0;
   },
@@ -65,12 +65,12 @@ export const goalsRepo = {
     if (completedDates.includes(date)) {
       await typedDb.goals.update(id, {
         completedDates: completedDates.filter((d: string) => d !== date),
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       });
     } else {
       await typedDb.goals.update(id, {
         completedDates: [...completedDates, date],
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       });
     }
   },
@@ -92,7 +92,7 @@ export const goalsRepo = {
     goal: Omit<SavingsGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.savingsGoals.add({
       ...goal,
       normalizedTitle: normalizeText(goal.title as string),
@@ -117,7 +117,7 @@ export const goalsRepo = {
 
     const updated = await typedDb.savingsGoals.update(id, {
       ...finalUpdates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },

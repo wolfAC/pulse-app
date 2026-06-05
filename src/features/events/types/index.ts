@@ -11,6 +11,6 @@ export interface Event {
   endDate?: string; // ISO string
   tags: string[];
   impactLevel: EventImpactLevel;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
 }

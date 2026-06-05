@@ -11,8 +11,8 @@ export const goalSchema = z.object({
     const today = new Date().toISOString().split("T")[0];
     return date >= today;
   }, "Due date cannot be in the past").optional(),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export const savingsGoalSchema = z.object({
@@ -24,8 +24,8 @@ export const savingsGoalSchema = z.object({
     const today = new Date().toISOString().split("T")[0];
     return date >= today;
   }, "Deadline cannot be in the past"),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export type Goal = z.infer<typeof goalSchema>;

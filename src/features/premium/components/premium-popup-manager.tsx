@@ -26,9 +26,7 @@ export function PremiumPopupManager() {
     if (!isAuthenticated) return;
 
     if (premiumPopupDismissedAt) {
-      const lastDismissed = new Date(premiumPopupDismissedAt).getTime();
-      const now = new Date().getTime();
-      const diff = now - lastDismissed;
+      const diff = Date.now() - premiumPopupDismissedAt;
       const twentyFourHours = 24 * 60 * 60 * 1000;
 
       if (diff < twentyFourHours) {
@@ -40,7 +38,7 @@ export function PremiumPopupManager() {
   }, [isAuthenticated, premiumPopupDismissedAt]);
 
   const handleClose = () => {
-    dispatch(setPremiumPopupDismissedAt(new Date().toISOString()));
+    dispatch(setPremiumPopupDismissedAt(Date.now()));
     setAutoOpen(false);
     dispatch(togglePremiumModal(false));
   };

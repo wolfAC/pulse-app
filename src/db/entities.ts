@@ -34,8 +34,8 @@ export interface Wallet {
   name: string;
   currency: string;
   balance: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Category {

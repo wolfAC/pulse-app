@@ -73,7 +73,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
       await healthRepo.logMedicine({
         userEmail,
         medicineId: medicine.id,
-        takenAt: new Date().toISOString(),
+        takenAt: Date.now(),
         scheduledDate: selectedDate,
       });
     }

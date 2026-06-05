@@ -106,7 +106,7 @@ export interface Workout {
   caloriesBurned: number;
   distance?: number; // in km
   notes?: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface HealthStats {
@@ -132,14 +132,14 @@ export interface Medicine {
   unit: string;
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface MedicineLog {
   id: string;
   userEmail: string;
   medicineId: string;
-  takenAt: string;
+  takenAt: number;
   notes?: string;
   scheduledDate: string;
 }

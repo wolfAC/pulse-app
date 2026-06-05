@@ -6,7 +6,7 @@ export const notificationSchema = z.object({
   category: z.string().min(1, "Category is required"),
   scheduledDate: z.string().min(1, "Scheduled date is required"),
   read: z.boolean().default(false),
-  createdAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
 });
 
 export type Notification = z.infer<typeof notificationSchema>;

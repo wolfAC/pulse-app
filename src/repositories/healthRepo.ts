@@ -29,11 +29,11 @@ export const healthRepo = {
     entry: Omit<HealthEntry, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.healthEntries.add({
       ...entry,
       id,
-      createdAt: (entry.createdAt as string) || now,
+      createdAt: (entry.createdAt as number) || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
@@ -59,11 +59,11 @@ export const healthRepo = {
     workout: Omit<HealthWorkout, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.healthWorkouts.add({
       ...workout,
       id,
-      createdAt: (workout.createdAt as string) || now,
+      createdAt: (workout.createdAt as number) || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
@@ -96,7 +96,7 @@ export const healthRepo = {
     await typedDb.healthMedicines.add({
       ...medicine,
       id,
-      createdAt: new Date().toISOString(),
+      createdAt: Date.now(),
     });
     return id;
   },
@@ -131,7 +131,7 @@ export const healthRepo = {
     log: Omit<HealthMedicineLog, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.healthMedicineLogs.add({
       ...log,
       id,
