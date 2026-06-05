@@ -1,22 +1,22 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useHabitGoals } from "@/features/goals/hooks/useGoals";
 import { Goal, TabValue } from "@/features/goals/types";
+import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
-import { Plus } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Target } from "lucide-react";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
@@ -27,11 +27,6 @@ export function GoalsTracker() {
   const { goals } = useHabitGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-
-  const filteredGoals = useMemo(() => {
-    if (activeTab === "all") return goals;
-    return goals.filter((goal) => goal.status === activeTab);
-  }, [goals, activeTab]);
 
   const handleEditGoal = (goal: Goal) => {
     dispatch(setLoading(true));
@@ -45,8 +40,8 @@ export function GoalsTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col ">
+        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Goals Tracker"
             description="Manage and track your goals progress"
@@ -75,7 +70,7 @@ export function GoalsTracker() {
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -99,38 +94,128 @@ export function GoalsTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-        {filteredGoals.length === 0 ? (
-          <EmptyState
-            icon={Target}
-            title="No goals found"
-            description="Create your first goal to start tracking your progress and achieving your milestones."
-            action={{
-              label: "Create Goal",
-              onClick: () => {
-                dispatch(setLoading(true));
-                router.push("/goals/goal/add");
-              },
-            }}
-          />
-        ) : (
-          <div
-            className={
-              viewMode === "grid"
-                ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                : "flex flex-col gap-4"
-            }
-          >
-            {filteredGoals.map((goal) => (
-              <GoalCard
-                key={goal.id}
-                goal={goal}
-                onEdit={handleEditGoal}
-                onDelete={handleDeleteGoal}
+      <div
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
+        <TabbedCarousel
+          value={activeTab}
+          onValueChange={setActiveTab}
+          tabs={[
+            {
+              value: "active",
+              label: `Active (${goals.filter((g) => g.status === "active").length})`,
+            },
+            {
+              value: "completed",
+              label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
+            },
+            { value: "all", label: `All (${goals.length})` },
+          ]}
+        >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {goals.filter((g) => g.status === "active").length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="No active goals"
+                description="You don't have any active goals. Create one to start tracking your progress!"
+                action={{
+                  label: "Create Goal",
+                  onClick: () => {
+                    dispatch(setLoading(true));
+                    router.push("/goals/goal/add");
+                  },
+                }}
               />
-            ))}
+            ) : (
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4"
+                }
+              >
+                {goals
+                  .filter((g) => g.status === "active")
+                  .map((goal) => (
+                    <GoalCard
+                      key={goal.id}
+                      goal={goal}
+                      onEdit={handleEditGoal}
+                      onDelete={handleDeleteGoal}
+                    />
+                  ))}
+              </div>
+            )}
           </div>
-        )}
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {goals.filter((g) => g.status === "completed").length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="No completed goals"
+                description="You haven't completed any goals yet. Keep pushing!"
+                action={{
+                  label: "Create Goal",
+                  onClick: () => {
+                    dispatch(setLoading(true));
+                    router.push("/goals/goal/add");
+                  },
+                }}
+              />
+            ) : (
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4"
+                }
+              >
+                {goals
+                  .filter((g) => g.status === "completed")
+                  .map((goal) => (
+                    <GoalCard
+                      key={goal.id}
+                      goal={goal}
+                      onEdit={handleEditGoal}
+                      onDelete={handleDeleteGoal}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {goals.length === 0 ? (
+              <EmptyState
+                icon={Target}
+                title="No goals found"
+                description="Create your first goal to start tracking your progress and achieving your milestones."
+                action={{
+                  label: "Create Goal",
+                  onClick: () => {
+                    dispatch(setLoading(true));
+                    router.push("/goals/goal/add");
+                  },
+                }}
+              />
+            ) : (
+              <div
+                className={
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4"
+                }
+              >
+                {goals.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onEdit={handleEditGoal}
+                    onDelete={handleDeleteGoal}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </TabbedCarousel>
       </div>
 
       {/* FAB — mobile only */}

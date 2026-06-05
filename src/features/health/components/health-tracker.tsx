@@ -16,6 +16,7 @@ import { HealthLogs } from "./health-logs";
 import { HealthOverview } from "./health-overview";
 import { MedicinesSection } from "./medicines-section";
 import { WorkoutsSection } from "./workouts-section";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 
 export function HealthTracker() {
   const dispatch = useDispatch();
@@ -37,8 +38,8 @@ export function HealthTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Health Tracker"
             description="Monitor your daily health metrics and workouts"
@@ -53,7 +54,7 @@ export function HealthTracker() {
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -71,17 +72,32 @@ export function HealthTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-        {activeTab === "overview" && (
-          <HealthOverview viewMode={viewMode} userEmail={currentEmail} />
-        )}
-        {activeTab === "logs" && <HealthLogs userEmail={currentEmail} />}
-        {activeTab === "workouts" && (
-          <WorkoutsSection userEmail={currentEmail} />
-        )}
-        {activeTab === "medicines" && (
-          <MedicinesSection userEmail={currentEmail} />
-        )}
+      <div
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
+        <TabbedCarousel
+          value={activeTab}
+          onValueChange={setActiveTab}
+          tabs={[
+            { value: "overview", label: "Overview" },
+            { value: "logs", label: "Logs" },
+            { value: "workouts", label: "Workouts" },
+            { value: "medicines", label: "Medicines" },
+          ]}
+        >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <HealthOverview viewMode={viewMode} userEmail={currentEmail} />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <HealthLogs userEmail={currentEmail} />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <WorkoutsSection userEmail={currentEmail} />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <MedicinesSection userEmail={currentEmail} />
+          </div>
+        </TabbedCarousel>
       </div>
 
       {/* FAB — mobile only */}

@@ -22,11 +22,14 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
     dispatch(setLoading(false));
     reminderWorkerManager.init();
 
-    if ("serviceWorker" in navigator && window.location.hostname !== "localhost") {
+    if (
+      "serviceWorker" in navigator &&
+      window.location.hostname !== "localhost"
+    ) {
       window.addEventListener("load", () => {
         navigator.serviceWorker
           .register("/sw.js")
-          .then((reg) => console.log("SW registered:", reg))
+          .then((reg) => console.warn("SW registered:", reg))
           .catch((err) => console.error("SW registration failed:", err));
       });
     }
@@ -42,9 +45,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
     <>
       <div
         className="h-screen transition-[filter] duration-200"
-        style={
-          searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined
-        }
+        style={searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined}
       >
         <SidebarProvider className="h-full">
           <AppSidebar currentEmail={currentEmail} />
@@ -54,9 +55,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               currentEmail={currentEmail}
             />
             <main className="flex-1 overflow-hidden pb-0 md:pb-0">
-              <div className="h-full container mx-auto p-4 lg:p-6">
-                {children}
-              </div>
+              <div className="h-full container mx-auto">{children}</div>
             </main>
           </SidebarInset>
           <BottomNav />

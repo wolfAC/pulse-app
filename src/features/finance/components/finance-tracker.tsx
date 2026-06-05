@@ -13,12 +13,13 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
-import BudgetAnalytics from "./finance-analytics";
 import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
 import { ViewToggle } from "@/components/ui/view-toggle";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import BudgetAnalytics from "./finance-analytics";
 
 export function FinanceTracker() {
   const dispatch = useDispatch();
@@ -50,8 +51,8 @@ export function FinanceTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Finance Tracker"
             description="Manage your budgets, transactions and savings"
@@ -79,7 +80,7 @@ export function FinanceTracker() {
         </div>
 
         {/* Tabs + View toggle */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -99,35 +100,48 @@ export function FinanceTracker() {
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-        {activeTab === "overview" && (
-          <BudgetsOverview
-            isMobile={isMobile}
-            viewMode={viewMode}
-            currentEmail={currentEmail}
-            onAddBudget={() => router.push("/finance/budget/add")}
-          />
-        )}
-        {activeTab === "transactions" && (
-          <TransactionsSection
-            viewMode={viewMode}
-            currentEmail={currentEmail}
-            onImportTransaction={() => setStDialogOpen(true)}
-            onAddTransaction={handleAdd}
-          />
-        )}
-        {activeTab === "savings" && (
-          <SavingsSection
-            viewMode={viewMode}
-            currentEmail={currentEmail}
-            onAddSavingsGoal={handleAdd}
-          />
-        )}
-        {activeTab === "analytics" && (
-          <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
-            <BudgetAnalytics currentEmail={currentEmail} />
-          </FeatureGate>
-        )}
+      <div
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
+        <TabbedCarousel
+          value={activeTab}
+          onValueChange={setActiveTab}
+          tabs={[
+            { value: "overview", label: "Budgets" },
+            { value: "transactions", label: "Transactions" },
+            { value: "savings", label: "Savings" },
+            { value: "analytics", label: "Analytics" },
+          ]}
+        >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <BudgetsOverview
+              isMobile={isMobile}
+              viewMode={viewMode}
+              currentEmail={currentEmail}
+              onAddBudget={() => router.push("/finance/budget/add")}
+            />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <TransactionsSection
+              viewMode={viewMode}
+              currentEmail={currentEmail}
+              onImportTransaction={() => setStDialogOpen(true)}
+              onAddTransaction={handleAdd}
+            />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <SavingsSection
+              viewMode={viewMode}
+              currentEmail={currentEmail}
+              onAddSavingsGoal={handleAdd}
+            />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
+              <BudgetAnalytics currentEmail={currentEmail} />
+            </FeatureGate>
+          </div>
+        </TabbedCarousel>
       </div>
 
       <StatementImportDialog

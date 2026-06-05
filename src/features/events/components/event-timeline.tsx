@@ -55,7 +55,7 @@ export const EventTimeline = ({
   ).sort((a, b) => b[0].localeCompare(a[0]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-4">
       {grouped.map(([date, events]) => (
         <TimelineGroup key={date} date={date} events={events} onEdit={onEdit} onDelete={onDelete} />
       ))}

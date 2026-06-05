@@ -1,23 +1,24 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { Review, ReviewPeriod } from "@/features/performance/types";
+import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { cn } from "@/lib/utils";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import { Plus } from "lucide-react";
+import { Award, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { ReviewCard } from "./review-card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Award } from "lucide-react";
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
@@ -31,18 +32,6 @@ export function PerformanceTracker() {
   const [filter, setFilter] = useState<FilterType>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const filteredReviews = useMemo(
-    () =>
-      reviews
-        .filter((r) => filter === "all" || r.period === filter)
-        .slice()
-        .sort(
-          (a, b) =>
-            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        ),
-    [reviews, filter],
-  );
-
   const handleEdit = (review: Review) => {
     dispatch(setLoading(true));
     router.push(`/performance/review/edit/${review.id}`);
@@ -55,8 +44,8 @@ export function PerformanceTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       {/* Sticky top section */}
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col">
+        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Performance Tracker"
             description="Track and reflect on your work performance"
@@ -86,7 +75,7 @@ export function PerformanceTracker() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
+        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
           <NavTabs
             value={filter}
             onValueChange={setFilter}
@@ -114,39 +103,183 @@ export function PerformanceTracker() {
         </div>
       </div>
 
-      {/* Scrollable cards */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-        {filteredReviews.length === 0 ? (
-          <EmptyState
-            icon={Award}
-            title="No reviews found"
-            description="Create your first review to start tracking your performance and growth."
-            action={{
-              label: "Add Review",
-              onClick: () => {
-                dispatch(setLoading(true));
-                router.push("/performance/review/add");
-              },
-            }}
-          />
-        ) : (
-          <div
-            className={
-              viewMode === "grid"
-                ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                : "flex flex-col gap-4"
-            }
-          >
-            {filteredReviews.map((review) => (
-              <ReviewCard
-                key={review.id}
-                review={review}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-              />
-            ))}
+      {/* Scrollable content */}
+      <div
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
+        <TabbedCarousel
+          value={filter}
+          onValueChange={setFilter}
+          tabs={[
+            { value: "all", label: `All (${reviews.length})` },
+            {
+              value: "daily",
+              label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
+            },
+            {
+              value: "weekly",
+              label: `Weekly (${reviews.filter((r) => r.period === "weekly").length})`,
+            },
+            {
+              value: "monthly",
+              label: `Monthly (${reviews.filter((r) => r.period === "monthly").length})`,
+            },
+          ]}
+        >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {reviews.filter((r) => filter === "all" || r.period === filter)
+              .length === 0 ? (
+              <div className="pb-4">
+                <EmptyState
+                  icon={Award}
+                  title="No reviews found"
+                  description="Create your first review to start tracking your performance and growth."
+                  action={{
+                    label: "Add Review",
+                    onClick: () => {
+                      dispatch(setLoading(true));
+                      router.push("/performance/review/add");
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4",
+                  "pb-4",
+                )}
+              >
+                {reviews
+                  .filter((r) => filter === "all" || r.period === filter)
+                  .map((review) => (
+                    <ReviewCard
+                      key={review.id}
+                      review={review}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+              </div>
+            )}
           </div>
-        )}
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {reviews.filter((r) => r.period === "daily").length === 0 ? (
+              <div className="pb-4">
+                <EmptyState
+                  icon={Award}
+                  title="No daily reviews"
+                  description="Start tracking your daily wins!"
+                  action={{
+                    label: "Add Review",
+                    onClick: () => {
+                      dispatch(setLoading(true));
+                      router.push("/performance/review/add");
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4",
+                  "pb-4",
+                )}
+              >
+                {reviews
+                  .filter((r) => r.period === "daily")
+                  .map((review) => (
+                    <ReviewCard
+                      key={review.id}
+                      review={review}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {reviews.filter((r) => r.period === "weekly").length === 0 ? (
+              <div className="pb-4">
+                <EmptyState
+                  icon={Award}
+                  title="No weekly reviews"
+                  description="Review your week to stay on track."
+                  action={{
+                    label: "Add Review",
+                    onClick: () => {
+                      dispatch(setLoading(true));
+                      router.push("/performance/review/add");
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4",
+                  "pb-4",
+                )}
+              >
+                {reviews
+                  .filter((r) => r.period === "weekly")
+                  .map((review) => (
+                    <ReviewCard
+                      key={review.id}
+                      review={review}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {reviews.filter((r) => r.period === "monthly").length === 0 ? (
+              <div className="pb-4">
+                <EmptyState
+                  icon={Award}
+                  title="No monthly reviews"
+                  description="Reflect on your month's achievements."
+                  action={{
+                    label: "Add Review",
+                    onClick: () => {
+                      dispatch(setLoading(true));
+                      router.push("/performance/review/add");
+                    },
+                  }}
+                />
+              </div>
+            ) : (
+              <div
+                className={cn(
+                  viewMode === "grid"
+                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "flex flex-col gap-4",
+                  "pb-4",
+                )}
+              >
+                {reviews
+                  .filter((r) => r.period === "monthly")
+                  .map((review) => (
+                    <ReviewCard
+                      key={review.id}
+                      review={review}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
+                    />
+                  ))}
+              </div>
+            )}
+          </div>
+        </TabbedCarousel>
       </div>
       {/* FAB — mobile only */}
       {isMobile === true && (

@@ -46,7 +46,9 @@ export const EventFilters = ({
           <Filter className="size-4 text-muted-foreground" />
           <Select
             value={selectedCategory}
-            onValueChange={(val) => onCategoryChange(val as EventCategory | "all")}
+            onValueChange={(val) =>
+              onCategoryChange(val as EventCategory | "all")
+            }
           >
             <SelectTrigger className="h-9 w-35 bg-background">
               <SelectValue placeholder="Category" />

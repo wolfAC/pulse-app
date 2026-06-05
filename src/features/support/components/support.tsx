@@ -21,7 +21,6 @@ import {
 } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import emailjs from "@emailjs/browser";
 import {
   AlertCircle,
   CheckCircle2,
@@ -34,10 +33,12 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { CATEGORIES, PLACEHOLDERS, SUBJECTS } from "../constants";
 import { SupportFormData } from "../types";
+import { useMobileContext } from "@/src/contexts/mobile-context";
 
 export default function SupportPage() {
   const { currentEmail, user } = useAuth();
   const userName = user?.name ?? "";
+  const { isMobile } = useMobileContext();
 
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"
@@ -69,7 +70,8 @@ export default function SupportPage() {
     setStatus("sending");
     setErrorMsg("");
     try {
-      await emailjs.send(
+      const emailjs = await import("@emailjs/browser");
+      await emailjs.default.send(
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         {
@@ -106,13 +108,15 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6 h-full overflow-hidden">
       <PageHeader
         title="Support"
         description="Get help, report bugs, or share feedback"
       />
 
-      <div className="flex-1 overflow-y-auto">
+      <div
+        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
         <div className="space-y-6 max-w-2xl pt-4">
           {status === "success" ? (
             <Card>

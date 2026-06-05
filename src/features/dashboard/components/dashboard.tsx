@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { FinanceScoreCard } from "./finance-score-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMobileContext } from "@/src/contexts/mobile-context";
 
 const WeeklyActivityChart = dynamic(
   () =>
@@ -26,9 +27,10 @@ const SpendingTrendChart = dynamic(
 
 export function Dashboard() {
   const currentEmail = useCurrentEmail();
+  const { isMobile } = useMobileContext();
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6 h-full overflow-hidden">
       {/* Page Header - stays fixed */}
       <PageHeader
         title="Dashboard"
@@ -36,7 +38,9 @@ export function Dashboard() {
       />
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
+      <div
+        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-4">
           {/* Productivity Score - Takes 1 column */}
           <ProductivityScoreCard currentEmail={currentEmail} />

@@ -83,7 +83,7 @@ export default function NotificationsPage() {
   ]);
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6  h-full overflow-hidden relative">
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           {/* Title + description + badge */}
@@ -115,30 +115,32 @@ export default function NotificationsPage() {
         </div>
       </div>
 
-      <NotificationFilters
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
-        selectedPriority={selectedPriority}
-        onPriorityChange={setSelectedPriority}
-        unreadOnly={unreadOnly}
-        onUnreadToggle={setUnreadOnly}
-      />
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-        </div>
-      ) : filteredNotifications.length > 0 ? (
-        <NotificationList
-          notifications={filteredNotifications}
-          onMarkRead={markAsRead}
-          onDelete={deleteNotification}
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
+        <NotificationFilters
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          selectedCategory={selectedCategory}
+          onCategoryChange={setSelectedCategory}
+          selectedPriority={selectedPriority}
+          onPriorityChange={setSelectedPriority}
+          unreadOnly={unreadOnly}
+          onUnreadToggle={setUnreadOnly}
         />
-      ) : (
-        <NotificationEmptyState onCreate={handleTestNotification} />
-      )}
+
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+          </div>
+        ) : filteredNotifications.length > 0 ? (
+          <NotificationList
+            notifications={filteredNotifications}
+            onMarkRead={markAsRead}
+            onDelete={deleteNotification}
+          />
+        ) : (
+          <NotificationEmptyState onCreate={handleTestNotification} />
+        )}
+      </div>
     </div>
   );
 }

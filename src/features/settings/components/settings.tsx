@@ -1,6 +1,5 @@
 "use client";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { userRepo } from "@/repositories/userRepo";
@@ -24,6 +23,8 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
+import { useMobileContext } from "@/src/contexts/mobile-context";
+import { useToast } from "@/hooks/use-toast";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -34,6 +35,7 @@ export function SettingsPage() {
   const currency = useSelector((state: RootState) => state.app.currency);
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
+  const { isMobile } = useMobileContext();
 
   const { setTheme: setNextTheme } = useTheme();
 
@@ -43,7 +45,6 @@ export function SettingsPage() {
   const [newPin, setNewPin] = useState("");
   const [notifications, setNotifications] = useState(true);
   const [rememberMe, setRememberMe] = useState(false);
-  const [isSaved, setIsSaved] = useState(false);
   const [pinError, setPinError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
@@ -51,9 +52,12 @@ export function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ── helpers ───────────────────────────────────────────────────────────────
+  const { toast } = useToast();
   const flash = () => {
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2000);
+    toast({
+      title: "Saved",
+      description: "Your changes have been saved successfully.",
+    });
   };
 
   // ── handlers ──────────────────────────────────────────────────────────────
@@ -160,23 +164,16 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="flex flex-col h-full px-4 pt-4 lg:px-6 lg:pt-6 overflow-hidden">
       <PageHeader
         title="Settings"
         description="Manage your account and preferences"
       />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        <div className="space-y-6 max-w-2xl pt-4 pb-21">
-          {isSaved && (
-            <Alert className="border-success/50 bg-success/10">
-              <AlertTitle className="text-success">Saved</AlertTitle>
-              <AlertDescription>
-                Your changes have been saved successfully.
-              </AlertDescription>
-            </Alert>
-          )}
-
+      <div
+        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
+        <div className="space-y-6 max-w-2xl pt-4">
           <ProfileSection
             name={name}
             email={email}

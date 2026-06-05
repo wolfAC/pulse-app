@@ -14,6 +14,7 @@ import { Event, EventCategory } from "../types";
 import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
 import { eventsRepo } from "@/repositories/eventsRepo";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 
 export default function EventTracker() {
   const dispatch = useDispatch();
@@ -69,7 +70,7 @@ export default function EventTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Events Tracker"
             description="Track key milestones and contextual life events."
@@ -100,40 +101,55 @@ export default function EventTracker() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-8 pb-24">
-        <EventFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          selectedTag={selectedTag}
-          onTagChange={setSelectedTag}
-          availableTags={availableTags}
-        />
-
-        {filteredEvents.length > 0 ? (
-          <EventTimeline
-            events={filteredEvents}
-            onEdit={openEditDialog}
-            onDelete={handleDeleteEvent}
-          />
-        ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center space-y-4 border-2 border-dashed rounded-3xl">
-            <div className="p-4 rounded-full bg-secondary text-muted-foreground">
-              <Calendar className="size-12" />
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-lg font-semibold">No events found</h3>
-              <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                Try adjusting your filters or create your first event to start
-                tracking your journey.
-              </p>
-            </div>
-            <Button variant="outline" onClick={openCreateDialog}>
-              Create Event
-            </Button>
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-hidden no-scrollbar pb-24">
+        <TabbedCarousel
+          value={selectedCategory}
+          onValueChange={setSelectedCategory}
+          tabs={[
+            { value: "all", label: "All Events" },
+            { value: "personal", label: "Personal" },
+            { value: "career", label: "Career" },
+            { value: "finance", label: "Finance" },
+            { value: "health", label: "Health" },
+            { value: "productivity", label: "Productivity" },
+          ]}
+        >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <EventFilters
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              selectedCategory={selectedCategory}
+              onCategoryChange={setSelectedCategory}
+              selectedTag={selectedTag}
+              onTagChange={setSelectedTag}
+              availableTags={availableTags}
+            />
+            {filteredEvents.length > 0 ? (
+              <EventTimeline
+                events={filteredEvents}
+                onEdit={openEditDialog}
+                onDelete={handleDeleteEvent}
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center mt-4 py-20 text-center space-y-4 border-2 border-dashed rounded-3xl">
+                <div className="p-4 rounded-full bg-secondary text-muted-foreground">
+                  <Calendar className="size-12" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold">No events found</h3>
+                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                    Try adjusting your filters or create your first event to
+                    start tracking your journey.
+                  </p>
+                </div>
+                <Button variant="outline" onClick={openCreateDialog}>
+                  Create Event
+                </Button>
+              </div>
+            )}
           </div>
-        )}
+        </TabbedCarousel>
       </div>
 
       {isMobile && (

@@ -50,7 +50,8 @@
       "Bash(xargs sed -i 's|@/lib/types/health|@/features/health/types/health|g')",
       "Bash(xargs sed -i 's|@/lib/types/performance|@/features/performance/types/performance|g')",
       "mcp__ide__getDiagnostics",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Skill(run)"
     ]
   }
 }

@@ -189,7 +189,7 @@ export function BudgetsOverview({
   // ── LIST MODE ──────────────────────────────────────────────────────────────
   if (viewMode === "list") {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 pb-4">
         {overAlert}
 
         <SummaryStrip {...stats} />
@@ -327,7 +327,7 @@ export function BudgetsOverview({
 
   // ── GRID MODE ──────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-4">
       {overAlert}
 
       {isMobile ? (
