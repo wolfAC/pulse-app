@@ -20,6 +20,7 @@ interface AppearanceSectionProps {
   onCurrencyChange: (value: string) => void;
   onColorChange: (value: string) => void;
   colorPresets: { label: string; value: string; ring: string }[];
+  id?: string;
 }
 
 export function AppearanceSection({
@@ -30,12 +31,14 @@ export function AppearanceSection({
   onCurrencyChange,
   onColorChange,
   colorPresets,
+  id,
 }: AppearanceSectionProps) {
   return (
     <SettingsSection
       icon={Palette}
       title="Appearance"
       description="Customize the look and feel"
+      id={id}
     >
       <SettingsRow label="Theme" hint="Select your preferred theme">
         <Select value={theme} onValueChange={(v) => onThemeChange(v as Theme)}>

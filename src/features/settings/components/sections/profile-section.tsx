@@ -14,6 +14,7 @@ interface ProfileSectionProps {
   onEmailChange: (email: string) => void;
   onSave: () => Promise<void>;
   canSave: boolean;
+  id?: string;
 }
 
 export function ProfileSection({
@@ -23,12 +24,14 @@ export function ProfileSection({
   onEmailChange,
   onSave,
   canSave,
+  id,
 }: ProfileSectionProps) {
   return (
     <SettingsSection
       icon={User}
       title="Profile"
       description="Update your personal information"
+      id={id}
     >
       <div className="flex items-center gap-4">
         <Avatar className="h-16 w-16">

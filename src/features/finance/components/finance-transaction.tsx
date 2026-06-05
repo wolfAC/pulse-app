@@ -3,7 +3,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { SearchField } from "@/components/ui/search-field";
 import {
   Select,
   SelectContent,
@@ -12,13 +13,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { WK_LABELS } from "@/features/finance/constants";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
+import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { FeatureGate } from "@/features/premium/components/feature-gate";
-import { PREMIUM_FEATURES } from "@/lib/premium";
 import { RootState } from "@/store/index";
 import { getLocalMonthKey } from "@/utils/date";
 import { computeWeeklyBars, formatFinanceDate } from "@/utils/finance";
@@ -27,17 +28,15 @@ import {
   formatINRCompact as formatCurrencyCompact,
 } from "@/utils/formatters";
 import {
+  CreditCard,
   Download,
   Filter,
   Pencil,
-  Search,
   Trash2,
   TrendingDown,
   TrendingUp,
   Wallet,
-  CreditCard,
 } from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSelector } from "react-redux";
@@ -377,16 +376,14 @@ export function TransactionsSection({
         <CardContent>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             {/* Search */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                data-cy="finance-transaction-search"
-                placeholder="Search note, category, merchant…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
-              />
-            </div>
+            <SearchField
+              data-cy="finance-transaction-search"
+              placeholder="Search note, category, merchant…"
+              value={search}
+              onChange={setSearch}
+              onClear={() => setSearch("")}
+              className="flex-1"
+            />
 
             {/* Filter Group: Category, Month, Year */}
             <div className="flex flex-nowrap items-center gap-2 w-full">
@@ -476,12 +473,12 @@ export function TransactionsSection({
             <div>
               <CardTitle>Transaction History</CardTitle>
             </div>
-              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-                <Button size="sm" variant="outline" onClick={onImportTransaction}>
-                  <Download className="mr-1 h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </FeatureGate>
+            <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
+              <Button size="sm" variant="outline" onClick={onImportTransaction}>
+                <Download className="mr-1 h-3.5 w-3.5" />
+                Import
+              </Button>
+            </FeatureGate>
           </div>
         </CardHeader>
         <CardContent>

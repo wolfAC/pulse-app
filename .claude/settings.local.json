@@ -52,7 +52,8 @@
       "mcp__ide__getDiagnostics",
       "Bash(node *)",
       "Skill(run)",
-      "mcp__gitnexus__impact"
+      "mcp__gitnexus__impact",
+      "mcp__gitnexus__query"
     ]
   }
 }

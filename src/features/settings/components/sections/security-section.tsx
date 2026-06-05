@@ -10,6 +10,7 @@ interface SecuritySectionProps {
   onUpdatePin: () => Promise<void>;
   pinError: string;
   canUpdatePin: boolean;
+  id?: string;
 }
 
 export function SecuritySection({
@@ -18,12 +19,14 @@ export function SecuritySection({
   onUpdatePin,
   pinError,
   canUpdatePin,
+  id,
 }: SecuritySectionProps) {
   return (
     <SettingsSection
       icon={Shield}
       title="Security"
       description="Manage your PIN and account security"
+      id={id}
     >
       <div className="space-y-2">
         <Label htmlFor="newPin">Update PIN</Label>

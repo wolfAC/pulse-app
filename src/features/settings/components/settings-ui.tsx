@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 interface SettingsSectionProps {
   icon: React.ElementType;
@@ -7,6 +8,7 @@ interface SettingsSectionProps {
   description: string;
   children: React.ReactNode;
   className?: string;
+  id?: string;
 }
 
 export function SettingsSection({
@@ -15,9 +17,10 @@ export function SettingsSection({
   description,
   children,
   className,
+  id,
 }: SettingsSectionProps) {
   return (
-    <Card className={className}>
+    <Card className={cn(className, id && `scroll-mt-20`)} id={id}>
       <CardHeader>
         <div className="flex items-center gap-3">
           <Icon className="h-5 w-5 text-muted-foreground" />

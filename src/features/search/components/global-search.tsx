@@ -9,12 +9,14 @@ import {
   useSavingsGoals,
 } from "@/features/goals/hooks/useGoals";
 import { useHealth } from "@/features/health/hooks/useHealth";
+import { useEvents } from "@/features/events/hooks/useEvents";
 import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
 import { Searcher } from "fast-fuzzy";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, DollarSign, Search, Star, Target, X } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -40,6 +42,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
   const { notifications } = useNotifications({ userEmail: currentEmail });
+  const { events } = useEvents({ userEmail: currentEmail });
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
@@ -130,6 +133,43 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
+    events.forEach((e) =>
+      items.push({
+        id: `evt-${e.id}`,
+        title: e.title,
+        subtitle: `${new Date(e.startDate).toLocaleDateString()} · ${e.category}`,
+        category: "Events",
+        badge: e.impactLevel > 3 ? "High Impact" : "Normal",
+        badgeColor:
+          e.impactLevel > 3 ? "text-rose-500" : "text-muted-foreground",
+      }),
+    );
+
+    // Static Settings links
+    items.push(
+      {
+        id: "set-profile",
+        title: "Profile Settings",
+        subtitle: "Change your name and email",
+        category: "Settings",
+        badge: "Config",
+      },
+      {
+        id: "set-appearance",
+        title: "Appearance",
+        subtitle: "Theme, primary color, and currency",
+        category: "Settings",
+        badge: "Config",
+      },
+      {
+        id: "set-security",
+        title: "Security",
+        subtitle: "Manage your PIN and authentication",
+        category: "Settings",
+        badge: "Config",
+      },
+    );
+
     return items;
   }, [
     transactions,
@@ -140,6 +180,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     reviews,
     medicines,
     notifications,
+    events,
   ]);
 
   // ── fuzzy ─────────────────────────────────────────────────────────────────
@@ -187,12 +228,20 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       } else if (category === "Goals") {
         if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
       } else if (category === "Health") {
-        targetPath = `/health/entry/add`;
+        // Use edit route for exact data navigation
+        targetPath = `/health/entry/edit/${recordId}`;
       } else if (category === "Performance") {
         if (id.startsWith("rev-"))
           targetPath = `/performance/review/edit/${recordId}`;
       } else if (category === "Notifications") {
         targetPath = `/notifications`;
+      } else if (category === "Events") {
+        if (id.startsWith("evt-"))
+          targetPath = `/events/event/edit/${recordId}`;
+      } else if (category === "Settings") {
+        if (id === "set-profile") targetPath = `/settings#profile`;
+        else if (id === "set-appearance") targetPath = `/settings#appearance`;
+        else if (id === "set-security") targetPath = `/settings#security`;
       }
 
       if (targetPath) {
@@ -204,6 +253,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           Health: "/health",
           Performance: "/performance",
           Notifications: "/notifications",
+          Events: "/events",
+          Settings: "/settings",
         };
         router.replace(roots[category]);
       }
@@ -264,16 +315,19 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         )}
         {/* ── DialogHeader equivalent — search input ────────────────────── */}
         <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-muted-foreground" />
-          <input
+          <SearchField
             ref={inputRef}
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
+            onChange={(val) => {
+              setQuery(val);
               setActiveIndex(0);
             }}
             placeholder="Search transactions, goals, workouts…"
-            className="flex-1 min-w-0 bg-transparent py-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
+            className="border-none bg-transparent h-auto py-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus-visible:ring-0"
+            onClear={() => {
+              setQuery("");
+              setActiveIndex(0);
+            }}
           />
           {/* Close button — mirrors Dialog's X button */}
           <button
@@ -298,104 +352,151 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
         {/* No match */}
         {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
-          <EmptyState
-            icon={Search}
-            title="No results found"
-            description={`No results for &quot;${query}&quot;. Try a different search term.`}
-          />
+          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+            <EmptyState
+              icon={Search}
+              title="No results found"
+              description={`No results for &quot;${query}&quot;. Try a different search term.`}
+            />
+            <div className="mt-8 w-full max-w-xs space-y-3">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
+                Suggested Actions
+              </p>
+              <div className="grid grid-cols-1 gap-2">
+                {[
+                  {
+                    label: "Add Transaction",
+                    path: "/finance/transaction/add",
+                    icon: DollarSign,
+                  },
+                  {
+                    label: "Create Event",
+                    path: "/events/event/add",
+                    icon: Target,
+                  },
+                  {
+                    label: "Set New Goal",
+                    path: "/goals/goal/add",
+                    icon: Star,
+                  },
+                ].map((action) => (
+                  <button
+                    key={action.path}
+                    onClick={() => {
+                      router.replace(action.path);
+                      onClose();
+                    }}
+                    className="flex items-center gap-3 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:bg-muted/50"
+                  >
+                    <action.icon className="size-4 text-muted-foreground" />
+                    <span className="flex-1 font-medium">{action.label}</span>
+                    <ArrowRight className="size-3.5 text-muted-foreground/30" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Results */}
         {results.length > 0 && (
           <div className="overflow-y-auto overscroll-contain">
-            {(["Finance", "Goals", "Health", "Performance"] as Category[]).map(
-              (cat) => {
-                const items = grouped.get(cat);
-                if (!items?.length) return null;
-                const { icon: Icon, color, bg } = categoryConfig[cat];
+            {(
+              [
+                "Finance",
+                "Goals",
+                "Health",
+                "Performance",
+                "Notifications",
+                "Events",
+                "Settings",
+              ] as Category[]
+            ).map((cat) => {
+              const items = grouped.get(cat);
+              if (!items?.length) return null;
+              const { icon: Icon, color, bg } = categoryConfig[cat];
 
-                return (
-                  <div key={cat}>
-                    {/* Category header */}
-                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
-                      <div
-                        className={cn(
-                          "flex items-center justify-center rounded-md p-1",
-                          bg,
-                        )}
-                      >
-                        <Icon className={cn("size-3", color)} />
-                      </div>
-                      <span
-                        className={cn(
-                          "text-[10px] font-bold uppercase tracking-widest",
-                          color,
-                        )}
-                      >
-                        {cat}
-                      </span>
-                      <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        {items.length}
-                      </span>
+              return (
+                <div key={cat}>
+                  {/* Category header */}
+                  <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
+                    <div
+                      className={cn(
+                        "flex items-center justify-center rounded-md p-1",
+                        bg,
+                      )}
+                    >
+                      <Icon className={cn("size-3", color)} />
                     </div>
-
-                    {/* Result rows */}
-                    {items.map((item) => {
-                      const idx = globalIdx++;
-                      const isActive = idx === activeIndex;
-
-                      return (
-                        <div
-                          key={item.id}
-                          onMouseEnter={() => setActiveIndex(idx)}
-                          onClick={() => handleAction(item.id, item.category)}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
-                            isActive ? "bg-accent/10" : "hover:bg-muted/40",
-                          )}
-                        >
-                          {/* Category dot */}
-                          <div
-                            className={cn(
-                              "mt-1 size-1.5 shrink-0 self-start rounded-full",
-                              bg.replace("/15", "/70"),
-                            )}
-                          />
-
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-foreground leading-snug">
-                              {item.title}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
-                              {item.subtitle}
-                            </p>
-                          </div>
-
-                          {item.badge && (
-                            <Badge
-                              variant="secondary"
-                              className={cn(
-                                "hidden sm:inline-flex shrink-0 text-[10px] font-medium",
-                                item.badgeColor,
-                              )}
-                            >
-                              {item.badge}
-                            </Badge>
-                          )}
-
-                          <ArrowRight
-                            className={cn(
-                              "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
-                              isActive ? "opacity-100" : "opacity-0",
-                            )}
-                          />
-                        </div>
-                      );
-                    })}
+                    <span
+                      className={cn(
+                        "text-[10px] font-bold uppercase tracking-widest",
+                        color,
+                      )}
+                    >
+                      {cat}
+                    </span>
+                    <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                      {items.length}
+                    </span>
                   </div>
-                );
-              },
-            )}
+
+                  {/* Result rows */}
+                  {items.map((item) => {
+                    const idx = globalIdx++;
+                    const isActive = idx === activeIndex;
+
+                    return (
+                      <div
+                        key={item.id}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => handleAction(item.id, item.category)}
+                        className={cn(
+                          "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
+                          isActive ? "bg-accent/10" : "hover:bg-muted/40",
+                        )}
+                      >
+                        {/* Category dot */}
+                        <div
+                          className={cn(
+                            "mt-1 size-1.5 shrink-0 self-start rounded-full",
+                            bg.replace("/15", "/70"),
+                          )}
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-foreground leading-snug">
+                            {item.title}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
+                            {item.subtitle}
+                          </p>
+                        </div>
+
+                        {item.badge && (
+                          <Badge
+                            variant="secondary"
+                            className={cn(
+                              "hidden sm:inline-flex shrink-0 text-[10px] font-medium",
+                              item.badgeColor,
+                            )}
+                          >
+                            {item.badge}
+                          </Badge>
+                        )}
+
+                        <ArrowRight
+                          className={cn(
+                            "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
+                            isActive ? "opacity-100" : "opacity-0",
+                          )}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
           </div>
         )}
 

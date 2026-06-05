@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -35,15 +35,13 @@ export const NotificationFilters = ({
 }: NotificationFiltersProps) => {
   return (
     <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between bg-secondary/30 rounded-2xl border border-border/50">
-      <div className="relative flex-1 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-        <Input
-          placeholder="Search notifications..."
-          className="pl-9 h-10 bg-background"
-          value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
-        />
-      </div>
+      <SearchField
+        placeholder="Search notifications..."
+        className="flex-1 max-w-sm"
+        value={searchQuery}
+        onChange={onSearchChange}
+        onClear={() => onSearchChange("")}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-2">

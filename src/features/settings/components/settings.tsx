@@ -181,6 +181,7 @@ export function SettingsPage() {
             onEmailChange={setEmail}
             onSave={handleSaveProfile}
             canSave={!!currentEmail}
+            id="profile"
           />
 
           <AppearanceSection
@@ -191,6 +192,7 @@ export function SettingsPage() {
             onCurrencyChange={(v) => dispatch(setCurrency(v))}
             onColorChange={handleColorChange}
             colorPresets={colorPresets}
+            id="appearance"
           />
 
           <NotificationsSection
@@ -209,6 +211,7 @@ export function SettingsPage() {
             onUpdatePin={handleUpdatePin}
             pinError={pinError}
             canUpdatePin={!!currentEmail && newPin.length >= 4}
+            id="security"
           />
 
           <DataManagementSection
