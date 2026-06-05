@@ -26,7 +26,7 @@ export const goalsRepo = {
     const now = new Date().toISOString();
     await typedDb.goals.add({
       ...goal,
-      normalizedTitle: normalizeText(goal.title),
+      normalizedTitle: normalizeText(goal.title as string),
       id,
       createdAt: now,
       updatedAt: now,
@@ -95,7 +95,7 @@ export const goalsRepo = {
     const now = new Date().toISOString();
     await typedDb.savingsGoals.add({
       ...goal,
-      normalizedTitle: normalizeText(goal.title),
+      normalizedTitle: normalizeText(goal.title as string),
       id,
       createdAt: now,
       updatedAt: now,
