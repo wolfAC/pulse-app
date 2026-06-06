@@ -1,3 +1,4 @@
+import React from "react";
 import { Button } from "@/components/ui/button";
 import {
   DialogDescription,
@@ -27,7 +28,7 @@ import {
   type Event as EventSchemaType,
 } from "@/lib/validation/schemas/event.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
 import { Event } from "../types";
 
@@ -37,10 +38,6 @@ interface EventDialogProps {
   event?: Event;
   onSave: (event: Partial<Event>) => void;
 }
-
-// ---------------------------------------------------------------------------
-// Inner component (remounts on key change)
-// ---------------------------------------------------------------------------
 
 function EventDialogInner({
   open,
@@ -52,7 +49,11 @@ function EventDialogInner({
   const currentEmail = useCurrentEmail();
   const isEditing = !!event;
 
-  const methods = useForm<EventSchemaType>({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isValid, isSubmitting },
+  } = useForm<EventSchemaType>({
     resolver: zodResolver(eventSchema),
     defaultValues: event
       ? {
@@ -75,12 +76,6 @@ function EventDialogInner({
         },
     mode: "onChange",
   });
-
-  const {
-    handleSubmit,
-    control,
-    formState: { errors, isValid, isSubmitting },
-  } = methods;
 
   const onSubmit = async (data: EventSchemaType) => {
     if (!currentEmail) return;
@@ -116,58 +111,64 @@ function EventDialogInner({
               : "Track a key milestone or contextual life event."}
           </DialogDescription>
         </DialogHeader>
-        <FormProvider {...methods}>
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
-          >
-            <div className="space-y-2">
-              <Label htmlFor="title">Event Title</Label>
-              <Controller
-                control={control}
-                name="title"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <Input
-                      {...field}
-                      placeholder="e.g. Product Launch"
-                      data-cy="event-title-input"
-                    />
-                    {errors.title && (
-                      <p className="text-xs text-destructive">
-                        {errors.title.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Event Title</Label>
+            <Controller
+              control={control}
+              name="title"
+              render={({ field }) => (
+                <div className="space-y-1">
+                  <Input
+                    {...field}
+                    value={field.value as string || ""}
+                    placeholder="e.g. Product Launch"
+                    data-cy="event-title-input"
+                  />
+                  {errors.title && (
+                    <p className="text-xs text-destructive">
+                      {errors.title.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            />
+          </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
-              <Controller
-                control={control}
-                name="description"
-                render={({ field }) => (
+          <div className="space-y-2">
+            <Label htmlFor="description">Description</Label>
+            <Controller
+              control={control}
+              name="description"
+              render={({ field }) => (
+                <div className="space-y-1">
                   <Textarea
                     {...field}
+                    value={field.value as string || ""}
                     placeholder="Add more details..."
                     data-cy="event-description-input"
                   />
-                )}
-              />
-            </div>
+                  {errors.description && (
+                    <p className="text-xs text-destructive">
+                      {errors.description.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            />
+          </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Category</Label>
-                <Controller
-                  control={control}
-                  name="category"
-                  render={({ field }) => (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Controller
+                control={control}
+                name="category"
+                render={({ field }) => (
+                  <div className="space-y-1">
                     <Select
                       onValueChange={field.onChange}
-                      value={field.value}
+                      value={field.value as string}
                       data-cy="event-category-select"
                     >
                       <SelectTrigger>
@@ -181,16 +182,23 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                  )}
-                />
-              </div>
+                    {errors.category && (
+                      <p className="text-xs text-destructive">
+                        {errors.category.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
 
-              <div className="space-y-2">
-                <Label>Impact Level</Label>
-                <Controller
-                  control={control}
-                  name="impactLevel"
-                  render={({ field }) => (
+            <div className="space-y-2">
+              <Label>Impact Level</Label>
+              <Controller
+                control={control}
+                name="impactLevel"
+                render={({ field }) => (
+                  <div className="space-y-1">
                     <Select
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
@@ -210,63 +218,72 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                  )}
-                />
-              </div>
+                    {errors.impactLevel && (
+                      <p className="text-xs text-destructive">
+                        {errors.impactLevel.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
             </div>
+          </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="startDate">Start Date</Label>
-                <Controller
-                  control={control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <div className="space-y-1">
-                      <Input
-                        {...field}
-                        type="date"
-                        data-cy="event-start-date-input"
-                      />
-                      {errors.startDate && (
-                        <p className="text-xs text-destructive">
-                          {errors.startDate.message}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="endDate">End Date (Optional)</Label>
-                <Controller
-                  control={control}
-                  name="endDate"
-                  render={({ field }) => (
-                    <div className="space-y-1">
-                      <Input
-                        {...field}
-                        type="date"
-                        data-cy="event-end-date-input"
-                      />
-                      {errors.endDate && (
-                        <p className="text-xs text-destructive">
-                          {errors.endDate.message}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                />
-              </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="startDate">Start Date</Label>
+              <Controller
+                control={control}
+                name="startDate"
+                render={({ field }) => (
+                  <div className="space-y-1">
+                    <Input
+                      {...field}
+                      type="date"
+                      value={field.value as string || ""}
+                      data-cy="event-start-date-input"
+                    />
+                    {errors.startDate && (
+                      <p className="text-xs text-destructive">
+                        {errors.startDate.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="tags">Tags (comma separated)</Label>
+              <Label htmlFor="endDate">End Date (Optional)</Label>
               <Controller
                 control={control}
-                name="tags"
+                name="endDate"
                 render={({ field }) => (
+                  <div className="space-y-1">
+                    <Input
+                      {...field}
+                      type="date"
+                      value={field.value as string || ""}
+                      data-cy="event-end-date-input"
+                    />
+                    {errors.endDate && (
+                      <p className="text-xs text-destructive">
+                        {errors.endDate.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="tags">Tags (comma separated)</Label>
+            <Controller
+              control={control}
+              name="tags"
+              render={({ field }) => (
+                <div className="space-y-1">
                   <Input
                     {...field}
                     data-cy="event-tags-input"
@@ -280,37 +297,33 @@ function EventDialogInner({
                     }
                     placeholder="work, milestone, urgent"
                   />
-                )}
-              />
-            </div>
-          </form>
-        </FormProvider>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={() => onOpenChange(false)}
-          >
+                  {errors.tags && (
+                    <p className="text-xs text-destructive">
+                      {errors.tags.message}
+                    </p>
+                  )}
+                </div>
+              )}
+            />
+          </div>
+        </div>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button
-            className="w-full"
-            onClick={() => methods.handleSubmit(onSubmit)()}
+            className="flex-1"
+            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="event-save-button"
           >
-            Save Event
+            {event ? "Save Changes" : "Save Event"}
           </Button>
         </DialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Exported wrapper — key forces full remount per event / new
-// ---------------------------------------------------------------------------
 
 export function EventDialog(props: EventDialogProps) {
   return <EventDialogInner key={props.event?.id ?? "new"} {...props} />;

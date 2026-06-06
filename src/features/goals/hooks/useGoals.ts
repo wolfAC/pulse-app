@@ -1,16 +1,16 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { typedDb } from "@/db/dexie";
-import { HabitGoal, SavingsGoal } from "@/db/entities";
+import { Goal, SavingsGoal } from "@/db/entities";
 import { GoalOptions } from "../types";
 
-export function useHabitGoals({ userEmail }: GoalOptions = {}) {
+export function useGoals({ userEmail }: GoalOptions = {}) {
   const goals = useLiveQuery(async () => {
-    return await goalsRepo.getHabitGoals(userEmail);
+    return await goalsRepo.getGoals(userEmail);
   }, [userEmail]);
 
   return {
-    goals: (goals || []) as HabitGoal[],
+    goals: (goals || []) as Goal[],
     isLoading: goals === undefined,
   };
 }
@@ -38,14 +38,14 @@ export function useSavingsGoal(id: string | undefined) {
   };
 }
 
-export function useHabitGoal(id: string | undefined) {
+export function useGoal(id: string | undefined) {
   const goal = useLiveQuery(async () => {
     if (!id) return null;
     return await typedDb.goals.get(id);
   }, [id]);
 
   return {
-    goal: goal as HabitGoal | undefined,
+    goal: goal as Goal | undefined,
     isLoading: goal === undefined,
   };
 }

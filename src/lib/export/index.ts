@@ -2,7 +2,7 @@ import { typedDb } from "@/db/dexie";
 import {
   Budget,
   Category,
-  HabitGoal,
+  Goal,
   SavingsGoal,
   Transaction,
   Wallet,
@@ -19,7 +19,7 @@ export interface BackupPayload {
   version: string;
   exportedAt: number;
   data: {
-    goals: HabitGoal[];
+    goals: Goal[];
     savingsGoals: SavingsGoal[];
     transactions: Transaction[];
     budgets: Budget[];

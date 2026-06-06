@@ -134,6 +134,7 @@ export function PerformanceTracker() {
                   icon={Award}
                   title="No reviews found"
                   description="Create your first review to start tracking your performance and growth."
+                  isLoading={isLoading}
                   action={{
                     label: "Add Review",
                     onClick: () => {
@@ -172,6 +173,7 @@ export function PerformanceTracker() {
                   icon={Award}
                   title="No daily reviews"
                   description="Start tracking your daily wins!"
+                  isLoading={isLoading}
                   action={{
                     label: "Add Review",
                     onClick: () => {
@@ -210,6 +212,7 @@ export function PerformanceTracker() {
                   icon={Award}
                   title="No weekly reviews"
                   description="Review your week to stay on track."
+                  isLoading={isLoading}
                   action={{
                     label: "Add Review",
                     onClick: () => {

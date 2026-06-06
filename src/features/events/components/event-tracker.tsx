@@ -15,6 +15,7 @@ import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import { EmptyState } from "@/src/components/ui/empty-state";
 
 export default function EventTracker() {
   const dispatch = useDispatch();
@@ -132,21 +133,16 @@ export default function EventTracker() {
                 onDelete={handleDeleteEvent}
               />
             ) : (
-              <div className="flex flex-col items-center justify-center mt-4 py-20 text-center space-y-4 border-2 border-dashed rounded-3xl">
-                <div className="p-4 rounded-full bg-secondary text-muted-foreground">
-                  <Calendar className="size-12" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">No events found</h3>
-                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                    Try adjusting your filters or create your first event to
-                    start tracking your journey.
-                  </p>
-                </div>
-                <Button variant="outline" onClick={openCreateDialog}>
-                  Create Event
-                </Button>
-              </div>
+              <EmptyState
+                icon={Calendar}
+                title="No events found"
+                description="Try adjusting your filters or create your first event to start tracking your journey."
+                isLoading={isLoading}
+                action={{
+                  label: "Create Event",
+                  onClick: openCreateDialog,
+                }}
+              />
             )}
           </div>
         </TabbedCarousel>
@@ -155,11 +151,16 @@ export default function EventTracker() {
       {isMobile && (
         <Button
           onClick={openCreateDialog}
+          disabled={isLoading}
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           aria-label="Add Event"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

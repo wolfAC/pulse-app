@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import { GoalsProgress } from "@/features/dashboard/components/goals-progress";
 import { HealthSummary } from "@/features/dashboard/components/health-summary";
 import { ProductivityScoreCard } from "@/features/dashboard/components/productivity-score-card";
+import { HabitStreakSummary } from "./habit-streak-summary";
 import { PageHeader } from "@/components/ui/page-header";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { FinanceScoreCard } from "./finance-score-card";

@@ -46,11 +46,25 @@ export function HealthTracker() {
           />
           {isMobile === false && (
             <Button
-              onClick={() => router.push("/health/entry/add")}
+              onClick={() => {
+                dispatch(setLoading(true));
+                router.push("/health/entry/add");
+              }}
+              disabled={isLoading}
               className="gap-2"
+              data-cy="health-add-button"
             >
-              <Plus className="h-4 w-4" />
-              Add Entry
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add Entry
+                </>
+              )}
             </Button>
           )}
         </div>

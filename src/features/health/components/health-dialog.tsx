@@ -565,9 +565,10 @@ function HealthDialogInner({
           )}
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t">
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
+            className="flex-1"
             onClick={() => {
               onReset();
               onOpenChange(false);
@@ -577,6 +578,7 @@ function HealthDialogInner({
             Cancel
           </Button>
           <Button
+            className="flex-1"
             onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
           >

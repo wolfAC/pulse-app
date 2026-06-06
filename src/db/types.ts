@@ -7,7 +7,7 @@ import { HealthMetricType, WorkoutType } from "@/features/health/types";
 import {
   Budget,
   Category,
-  HabitGoal,
+  Goal,
   SavingsGoal,
   Transaction,
   Wallet,
@@ -56,7 +56,7 @@ export interface Event extends SyncableEntity {
   impactLevel: number;
 }
 
-export type { Budget, Category, HabitGoal, SavingsGoal, Transaction, Wallet };
+export type { Budget, Category, Goal, SavingsGoal, Transaction, Wallet };
 
 export interface Review extends SyncableEntity {
   userEmail: string;

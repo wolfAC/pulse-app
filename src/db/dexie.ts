@@ -10,8 +10,8 @@ export const db = new Dexie("PulseFinanceDB");
 // We cast to PulseDatabase for the repository layer to have full type safety
 export const typedDb = db as PulseDatabase;
 
-// Version 2: Current schema
-db.version(2).stores(dbSchema);
+// Version 3: Current schema
+db.version(3).stores(dbSchema);
 
 /**
  * Migration utility to convert timestamps from ISO 8601 strings to epoch numbers.

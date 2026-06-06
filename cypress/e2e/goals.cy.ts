@@ -123,18 +123,6 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]').should("not.contain", "To Be Deleted");
   });
 
-  it("should create a daily habit", () => {
-    createUser(testUser);
-    cy.visit("/goals");
-
-    cy.get('[data-cy="goals-create-button"]').click();
-    cy.get('[data-cy="goal-type-toggle"]').click();
-    cy.get('[data-cy="goal-title-input"]').type("Read 10 pages");
-    cy.get('[data-cy="goal-save-button"]').click();
-
-    cy.get('[data-cy="goal-card"]').should("contain", "Read 10 pages");
-  });
-
   it("should filter goals by status", () => {
     createUser(testUser);
     cy.visit("/goals");
@@ -190,8 +178,6 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
 
     // Use the "Progress" tab to add milestone
-    // Note: The dialog starts on 'details'. Need to switch to 'progress'.
-    // Since NavTabs doesn't have data-cy for individual tabs, I'll use contains.
     cy.contains("Progress").click();
     cy.get('[data-cy="goal-milestone-input"]').type("Milestone 1{enter}");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -203,8 +189,7 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-edit-button"]').first().click();
     cy.contains("Progress").click();
 
-    // The checkbox is next to the milestone title.
-    // I'll find the checkbox for "Milestone 1".
+    // Find the checkbox for "Milestone 1"
     cy.contains("Milestone 1").parent().find('input[type="checkbox"]').check();
 
     cy.get('[data-cy="goal-save-button"]').click();

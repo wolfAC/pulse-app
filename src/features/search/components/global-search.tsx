@@ -5,7 +5,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import {
-  useHabitGoals,
+  useGoals,
   useSavingsGoals,
 } from "@/features/goals/hooks/useGoals";
 import { useHealth } from "@/features/health/hooks/useHealth";
@@ -38,7 +38,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const { transactions } = useTransactions({ walletId: undefined }); // Simplified for global search
   const { budgets } = useBudgets();
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
-  const { goals: habitGoals } = useHabitGoals({ userEmail: currentEmail });
+  const { goals: outcomeGoals } = useGoals({ userEmail: currentEmail });
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
   const { notifications } = useNotifications({ userEmail: currentEmail });
@@ -82,7 +82,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    habitGoals.forEach((g) =>
+    outcomeGoals.forEach((g) =>
       items.push({
         id: `goal-${g.id}`,
         title: g.title,
@@ -175,7 +175,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     transactions,
     budgets,
     savingsGoals,
-    habitGoals,
+    outcomeGoals,
     workouts,
     reviews,
     medicines,

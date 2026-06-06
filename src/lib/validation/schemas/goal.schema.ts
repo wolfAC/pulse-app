@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const goalSchema = z.object({
-  type: z.enum(["goal", "habit"]).default("goal"),
   title: z.string().trim().min(1, "Title is required").max(100, "Title too long"),
   description: z.string().trim().max(1000, "Description too long").optional(),
   priority: z.enum(["low", "medium", "high"]),

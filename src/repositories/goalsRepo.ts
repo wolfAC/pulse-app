@@ -1,26 +1,26 @@
-import { HabitGoal, SavingsGoal } from "@/db/entities";
-import { Goal } from "@/features/goals/types";
+import { Goal, SavingsGoal } from "@/db/entities";
+import { Goal as GoalFeatureType } from "@/features/goals/types";
 import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
 import { normalizeText } from "../lib/validation/text";
 
 /**
  * Goals Repository
- * Handles both general habit goals and financial savings goals.
+ * Handles outcome-based goals and financial savings goals.
  */
 export const goalsRepo = {
   // =========================
-  // Habit Goals
+  // Outcome Goals
   // =========================
-  async getHabitGoals(userEmail?: string): Promise<HabitGoal[]> {
+  async getGoals(userEmail?: string): Promise<Goal[]> {
     if (userEmail) {
       return await typedDb.goals.where("userEmail").equals(userEmail).toArray();
     }
     return await typedDb.goals.toArray();
   },
 
-  async createHabitGoal(
-    goal: Omit<HabitGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
+  async createGoal(
+    goal: Omit<Goal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
     const now = Date.now();
@@ -51,15 +51,15 @@ export const goalsRepo = {
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
-    } as HabitGoal);
+    } as Goal);
     return { id, isDuplicate: false };
   },
 
-  async updateHabitGoal(
+  async updateGoal(
     id: string,
-    updates: Partial<HabitGoal> | Partial<Goal>,
+    updates: Partial<Goal> | Partial<GoalFeatureType>,
   ): Promise<boolean> {
-    const finalUpdates: Partial<HabitGoal> = { ...updates };
+    const finalUpdates: Partial<Goal> = { ...updates };
     if ("title" in updates && updates.title) {
       finalUpdates.normalizedTitle = normalizeText(updates.title);
     }
@@ -67,30 +67,12 @@ export const goalsRepo = {
     const updated = await typedDb.goals.update(id, {
       ...finalUpdates,
       updatedAt: Date.now(),
-    } as Partial<HabitGoal>);
+    } as Partial<Goal>);
     return updated > 0;
   },
 
-  async deleteHabitGoal(id: string): Promise<void> {
+  async deleteGoal(id: string): Promise<void> {
     return await typedDb.goals.delete(id);
-  },
-
-  async markHabitDone(id: string, date: string): Promise<void> {
-    const goal = await typedDb.goals.get(id);
-    if (!goal) return;
-
-    const completedDates = goal.completedDates || [];
-    if (completedDates.includes(date)) {
-      await typedDb.goals.update(id, {
-        completedDates: completedDates.filter((d: string) => d !== date),
-        updatedAt: Date.now(),
-      });
-    } else {
-      await typedDb.goals.update(id, {
-        completedDates: [...completedDates, date],
-        updatedAt: Date.now(),
-      });
-    }
   },
 
   // =========================
