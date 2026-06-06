@@ -133,16 +133,18 @@ export default function EventTracker() {
                 onDelete={handleDeleteEvent}
               />
             ) : (
-              <EmptyState
-                icon={Calendar}
-                title="No events found"
-                description="Try adjusting your filters or create your first event to start tracking your journey."
-                isLoading={isLoading}
-                action={{
-                  label: "Create Event",
-                  onClick: openCreateDialog,
-                }}
-              />
+              <div className="pt-4">
+                <EmptyState
+                  icon={Calendar}
+                  title="No events found"
+                  description="Try adjusting your filters or create your first event to start tracking your journey."
+                  isLoading={isLoading}
+                  action={{
+                    label: "Create Event",
+                    onClick: openCreateDialog,
+                  }}
+                />
+              </div>
             )}
           </div>
         </TabbedCarousel>
