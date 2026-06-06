@@ -8,11 +8,13 @@ import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Review } from "@/features/performance/types";
 import { useAppContext } from "@/contexts/app-context";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddReviewPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const { toast } = useToast();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -30,11 +32,18 @@ export default function AddReviewPage() {
         4,
     );
     if (!currentEmail) return;
-    await performanceRepo.createReview({
+    const { isDuplicate } = await performanceRepo.createReview({
       ...reviewData,
       userEmail: currentEmail,
       overallScore,
     });
+    if (isDuplicate) {
+      toast({
+        variant: "default",
+        title: "Record Updated",
+        description: "A review for this period already existed and was updated.",
+      });
+    }
     setOpen(false);
   };
 

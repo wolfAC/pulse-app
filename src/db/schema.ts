@@ -56,7 +56,7 @@ export interface PulseDatabase extends Dexie {
 
 export const dbSchema = {
   users: "id, email",
-  events: "id, userEmail, category, startDate, normalizedTitle",
+  events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
   transactions:
     "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, createdAt, updatedAt",
   wallets: "id, name, currency, balance, createdAt, updatedAt",

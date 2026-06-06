@@ -8,11 +8,13 @@ import { useAppContext } from "@/contexts/app-context";
 import { healthRepo } from "@/repositories/healthRepo";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddEntryPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const { toast } = useToast();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -25,18 +27,25 @@ export default function AddEntryPage() {
     if (tab === "metric") {
       if (!data.metricValue) return;
       const config = metricTypes.find((m) => m.type === data.metricType)!;
-      await healthRepo.createEntry({
+      const { isDuplicate } = await healthRepo.createEntry({
         userEmail: currentEmail,
         type: data.metricType,
         value: parseFloat(data.metricValue),
         unit: config.unit,
         notes: data.notes || undefined,
-        createdAt: new Date(data.date).toISOString(),
+        createdAt: new Date(data.date).getTime(),
       });
+      if (isDuplicate) {
+        toast({
+          variant: "default",
+          title: "Record Updated",
+          description: "A health entry for this date and type already existed and was updated.",
+        });
+      }
     } else if (tab === "workout") {
       if (!data.workoutName || !data.workoutDuration || !data.workoutCalories)
         return;
-      await healthRepo.createWorkout({
+      const { isDuplicate } = await healthRepo.createWorkout({
         userEmail: currentEmail,
         type: data.workoutType,
         name: data.workoutName,
@@ -46,8 +55,15 @@ export default function AddEntryPage() {
           ? parseFloat(data.workoutDistance)
           : undefined,
         notes: data.notes || undefined,
-        createdAt: new Date(data.date).toISOString(),
+        createdAt: new Date(data.date).getTime(),
       });
+      if (isDuplicate) {
+        toast({
+          variant: "default",
+          title: "Record Updated",
+          description: "A workout with this name on this date already existed and was updated.",
+        });
+      }
     } else if (tab === "medicine") {
       if (!data.medName.trim() || !data.medDose.trim()) return;
       await healthRepo.createMedicine({

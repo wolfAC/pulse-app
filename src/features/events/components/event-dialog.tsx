@@ -50,6 +50,7 @@ function EventDialogInner({
 }: EventDialogProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
+  const isEditing = !!event;
 
   const methods = useForm<EventSchemaType>({
     resolver: zodResolver(eventSchema),
@@ -84,7 +85,7 @@ function EventDialogInner({
   const onSubmit = async (data: EventSchemaType) => {
     if (!currentEmail) return;
 
-    if (!event) {
+    if (!isEditing) {
       const isDup = await isDuplicateEvent(
         data.title,
         data.startDate,

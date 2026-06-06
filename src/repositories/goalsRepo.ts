@@ -21,12 +21,30 @@ export const goalsRepo = {
 
   async createHabitGoal(
     goal: Omit<HabitGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
     const now = Date.now();
+    const normalizedTitle = normalizeText(goal.title as string);
+
+    const existing = await typedDb.goals
+      .where("normalizedTitle")
+      .equals(normalizedTitle)
+      .and((g) => g.userEmail === goal.userEmail)
+      .first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.goals.update(existing.id, {
+        ...goal,
+        normalizedTitle,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.goals.add({
       ...goal,
-      normalizedTitle: normalizeText(goal.title as string),
+      normalizedTitle,
       id,
       createdAt: now,
       updatedAt: now,
@@ -34,7 +52,7 @@ export const goalsRepo = {
       sourceDevice: "web",
       syncVersion: 1,
     } as HabitGoal);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   async updateHabitGoal(
@@ -90,12 +108,30 @@ export const goalsRepo = {
 
   async createSavingsGoal(
     goal: Omit<SavingsGoal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
     const now = Date.now();
+    const normalizedTitle = normalizeText(goal.title as string);
+
+    const existing = await typedDb.savingsGoals
+      .where("normalizedTitle")
+      .equals(normalizedTitle)
+      .and((g) => g.userEmail === goal.userEmail)
+      .first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.savingsGoals.update(existing.id, {
+        ...goal,
+        normalizedTitle,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.savingsGoals.add({
       ...goal,
-      normalizedTitle: normalizeText(goal.title as string),
+      normalizedTitle,
       id,
       createdAt: now,
       updatedAt: now,
@@ -103,7 +139,7 @@ export const goalsRepo = {
       sourceDevice: "web",
       syncVersion: 1,
     } as SavingsGoal);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   async updateSavingsGoal(

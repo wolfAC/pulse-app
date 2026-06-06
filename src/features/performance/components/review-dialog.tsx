@@ -184,19 +184,6 @@ function ReviewDialogInner({
   const onSubmit: SubmitHandler<ReviewFormData> = async (data) => {
     if (!currentEmail) return;
 
-    if (!isEditing) {
-      const key = generateReviewKey(data.period, new Date(data.createdAt).toISOString().split("T")[0]);
-      const isDup = await isDuplicateReview(key);
-      if (isDup) {
-        toast({
-          variant: "destructive",
-          title: "Duplicate Record",
-          description: "A review for this period and date already exists.",
-        });
-        return;
-      }
-    }
-
     if (onSave) {
       await onSave({
         ...data,

@@ -8,11 +8,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AddEventPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const { toast } = useToast();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -22,7 +24,7 @@ export default function AddEventPage() {
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 
-    await eventsRepo.createEvent({
+    const { isDuplicate } = await eventsRepo.createEvent({
       title: eventData.title ?? "Untitled Event",
       description: eventData.description ?? "",
       category: eventData.category ?? "personal",
@@ -32,6 +34,13 @@ export default function AddEventPage() {
       impactLevel: eventData.impactLevel ?? 3,
       userEmail: currentEmail,
     });
+    if (isDuplicate) {
+      toast({
+        variant: "default",
+        title: "Record Updated",
+        description: "An event with the same title on this date already existed and was updated.",
+      });
+    }
     setOpen(false);
   };
 

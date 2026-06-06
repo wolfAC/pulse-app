@@ -48,7 +48,7 @@ function GoalDialogInner({
   onSave,
 }: GoalDialogProps) {
   const { toast } = useToast();
-  const userEmail = useCurrentEmail();
+  const currentEmail = useCurrentEmail();
   const [activeTab, setActiveTab] = useState<DialogTab>("details");
   const [milestoneInput, setMilestoneInput] = useState("");
   const [taskInput, setTaskInput] = useState("");
@@ -168,80 +168,39 @@ function GoalDialogInner({
       tasks: { id: string; title: string; completed: boolean }[];
     },
   ) => {
-    console.log("[GoalDialog] 🚀 onSubmit trigger");
-    console.log("[GoalDialog] Form Data:", data);
-    console.log("[GoalDialog] Current User Email:", userEmail);
-    console.log("[GoalDialog] isEditing:", isEditing);
-
-    if (!userEmail) {
-      console.error("[GoalDialog] ❌ No userEmail found!");
-      toast({
-        variant: "destructive",
-        title: "Authentication Error",
-        description: "User email is missing. Unable to save goal.",
-      });
-      return;
-    }
+    if (!currentEmail) return;
 
     if (!isEditing) {
-      console.log("[GoalDialog] 🔍 Starting duplicate check...");
-      try {
-        const isDup = await isDuplicateGoal(data.title, userEmail);
-        console.log(`[GoalDialog] Duplicate Check Result: ${isDup} (Title: ${data.title})`);
-        if (isDup) {
-          console.warn("[GoalDialog] ⚠️ Duplicate found! Triggering toast...");
-          toast({
-            variant: "destructive",
-            title: "Duplicate Record",
-            description: "A goal with this title already exists.",
-          });
-          console.log("[GoalDialog] Toast triggered, aborting submit.");
-          return;
-        }
-        console.log("[GoalDialog] ✅ No duplicate found, proceeding to save.");
-      } catch (error) {
-        console.error("[GoalDialog] 💥 Duplicate check crashed:", error);
+      const isDup = await isDuplicateGoal(data.title, currentEmail);
+      if (isDup) {
         toast({
           variant: "destructive",
-          title: "System Error",
-          description: "An error occurred while checking for duplicates.",
+          title: "Duplicate Record",
+          description: "A goal with this title already exists.",
         });
         return;
       }
-    } else {
-      console.log("[GoalDialog] 📝 Edit mode: Skipping duplicate check.");
     }
 
-    try {
-      console.log("[GoalDialog] 💾 Attempting to save goal...");
-      const status =
-        data.type === "goal"
-          ? progress === 100
-            ? "completed"
-            : "active"
-          : isEditing
-            ? goal?.status
-            : "active";
+    const status =
+      data.type === "goal"
+        ? progress === 100
+          ? "completed"
+          : "active"
+        : isEditing
+          ? goal?.status
+          : "active";
 
-      await onSave({
-        ...(goal && { id: goal.id }),
-        ...data,
-        progress,
-        status,
-        ...(data.type === "habit" && {
-          completedDates: goal?.completedDates ?? [],
-        }),
-      });
-      console.log("[GoalDialog] ✅ Goal saved successfully. Closing dialog.");
-      onOpenChange(false);
-    } catch (error) {
-      console.error("[GoalDialog] ❌ Save failed:", error);
-      toast({
-        variant: "destructive",
-        title: "Save Error",
-        description: "Failed to save the goal. Please try again.",
-      });
-    }
+    await onSave({
+      ...(goal && { id: goal.id }),
+      ...data,
+      progress,
+      status,
+      ...(data.type === "habit" && {
+        completedDates: goal?.completedDates ?? [],
+      }),
+    });
+    onOpenChange(false);
   };
 
   const tabs = [

@@ -47,6 +47,7 @@ export interface Event extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
+  eventKey?: string;
   description: string;
   category: string;
   startDate: string;

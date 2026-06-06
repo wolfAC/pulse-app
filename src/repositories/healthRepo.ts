@@ -27,19 +27,38 @@ export const healthRepo = {
 
   async createEntry(
     entry: Omit<HealthEntry, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
     const now = Date.now();
+
+    const { generateHealthKey } = await import("@/lib/validation/duplicate-checks/health.validator");
+    const healthKey = generateHealthKey(
+      new Date((entry.createdAt as number) || now).toISOString().split("T")[0],
+      entry.type as string
+    );
+
+    const existing = await typedDb.healthEntries.where("healthKey").equals(healthKey).first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.healthEntries.update(existing.id, {
+        ...entry,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.healthEntries.add({
       ...entry,
       id,
+      healthKey,
       createdAt: (entry.createdAt as number) || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
     } as HealthEntry);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   // =========================
@@ -57,19 +76,33 @@ export const healthRepo = {
 
   async createWorkout(
     workout: Omit<HealthWorkout, "id" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
     const now = Date.now();
+
+    const workoutKey = `${workout.name}_${new Date((workout.createdAt as number) || now).toISOString().split("T")[0]}`;
+    const existing = await typedDb.healthWorkouts.where("workoutKey").equals(workoutKey).first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.healthWorkouts.update(existing.id, {
+        ...workout,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.healthWorkouts.add({
       ...workout,
       id,
+      workoutKey,
       createdAt: (workout.createdAt as number) || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
     } as HealthWorkout);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   async deleteWorkout(id: string): Promise<void> {
