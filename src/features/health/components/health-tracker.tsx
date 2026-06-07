@@ -48,7 +48,7 @@ export function HealthTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/health/entry/add");
+                router.push("/health/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -119,7 +119,7 @@ export function HealthTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/health/entry/add");
+            router.push("/health/add");
           }}
           disabled={isLoading}
           size="icon"

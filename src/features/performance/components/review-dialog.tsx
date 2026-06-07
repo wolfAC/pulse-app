@@ -193,7 +193,7 @@ function ReviewDialogInner({
     } else {
       throw new Error("onSave handler is required for ReviewDialog");
     }
-    onOpenChange(false);
+    onOpenChange?.(false);
   };
 
   return (
@@ -365,7 +365,7 @@ function ReviewDialogInner({
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button

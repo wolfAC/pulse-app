@@ -93,7 +93,7 @@ function TransactionDialogInner({
     setValue("category", "");
   };
 
-  const onReset = () => onOpenChange(false);
+  const onReset = () => onOpenChange?.(false);
   const onSubmit = async (data: TransactionSchemaType) => {
     if (!currentEmail) return;
 

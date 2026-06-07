@@ -146,7 +146,7 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
         <div className="flex items-center justify-between mt-4">
           <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Calendar className="size-3.5" />
-            <span>{formatSimpleDate(displayDate)}</span>
+            <span>{formatSimpleDate(new Date(displayDate))}</span>
           </div>
         </div>
       </CardContent>

@@ -87,7 +87,7 @@ function SavingsGoalDialogInner({
 
   const selectedCurrency = watch("currency");
 
-  const onReset = () => onOpenChange(false);
+  const onReset = () => onOpenChange?.(false);
 
   const onSubmit = async (data: SavingsGoal & {
     currency: string;

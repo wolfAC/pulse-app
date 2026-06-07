@@ -1,13 +1,8 @@
 import { Card } from "@/components/ui/card";
-import { LearningStats } from "@/features/learning/types";
-import { GraduationCap, BookOpen, Award, Play, Users, BrainCircuit } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Award, BrainCircuit, GraduationCap } from "lucide-react";
+import type { LearningStats } from "../types";
 
-interface LearningStatsProps {
-  stats: LearningStats;
-}
-
-export function LearningStats({ stats }: LearningStatsProps) {
+export function LearningStats({ stats }: { stats: LearningStats }) {
   const keyMetrics = [
     { label: "Total", value: stats.totalItems, icon: GraduationCap },
     { label: "Completed", value: stats.completedItems, icon: Award },
@@ -22,7 +17,9 @@ export function LearningStats({ stats }: LearningStatsProps) {
             <metric.icon className="size-5" />
           </div>
           <div>
-            <p className="text-xs text-muted-foreground font-medium">{metric.label}</p>
+            <p className="text-xs text-muted-foreground font-medium">
+              {metric.label}
+            </p>
             <p className="text-xl font-bold">{metric.value}</p>
           </div>
         </Card>

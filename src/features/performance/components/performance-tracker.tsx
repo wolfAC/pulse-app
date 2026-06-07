@@ -34,7 +34,7 @@ export function PerformanceTracker() {
 
   const handleEdit = (review: Review) => {
     dispatch(setLoading(true));
-    router.push(`/performance/review/edit/${review.id}`);
+    router.push(`/performance/edit/${review.id}`);
   };
 
   const handleDelete = async (id: string) => {
@@ -54,7 +54,7 @@ export function PerformanceTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/performance/review/add");
+                router.push("/performance/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -139,7 +139,7 @@ export function PerformanceTracker() {
                     label: "Add Review",
                     onClick: () => {
                       dispatch(setLoading(true));
-                      router.push("/performance/review/add");
+                      router.push("/performance/add");
                     },
                   }}
                 />
@@ -178,7 +178,7 @@ export function PerformanceTracker() {
                     label: "Add Review",
                     onClick: () => {
                       dispatch(setLoading(true));
-                      router.push("/performance/review/add");
+                      router.push("/performance/add");
                     },
                   }}
                 />
@@ -217,7 +217,7 @@ export function PerformanceTracker() {
                     label: "Add Review",
                     onClick: () => {
                       dispatch(setLoading(true));
-                      router.push("/performance/review/add");
+                      router.push("/performance/add");
                     },
                   }}
                 />
@@ -255,7 +255,7 @@ export function PerformanceTracker() {
                     label: "Add Review",
                     onClick: () => {
                       dispatch(setLoading(true));
-                      router.push("/performance/review/add");
+                      router.push("/performance/add");
                     },
                   }}
                 />
@@ -289,7 +289,7 @@ export function PerformanceTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/performance/review/add");
+            router.push("/performance/add");
           }}
           disabled={isLoading}
           size="icon"

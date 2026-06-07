@@ -1,12 +1,12 @@
 "use client";
 
-import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
+import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useTransaction } from "@/features/finance/hooks/useTransactions";
 import { TransactionFormData } from "@/features/finance/types";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 
 export default function EditTransactionPage() {
@@ -35,19 +35,25 @@ export default function EditTransactionPage() {
     });
   };
 
+  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("transaction");
+
   if (!transaction || isFetching) return null;
 
   return (
-    <TransactionDialog
+    <FinanceDialog
       open={true}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      transaction={transaction}
-      onSave={handleSave}
+      transactionProps={{
+        transaction: transaction,
+        onSave: handleSave,
+      }}
     />
   );
 }

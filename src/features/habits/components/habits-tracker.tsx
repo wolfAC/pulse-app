@@ -116,7 +116,7 @@ export function HabitsTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/habits/habit/add");
+                router.push("/habits/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -173,7 +173,7 @@ export function HabitsTracker() {
                     label: "Create Habit",
                     onClick: () => {
                       dispatch(setLoading(true));
-                      router.push("/habits/habit/add");
+                      router.push("/habits/add");
                     },
                   }}
                 />
@@ -193,7 +193,7 @@ export function HabitsTracker() {
                       isCheckedInToday={checkInIds.has(habit.id)}
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}
-                      onEdit={() => router.push(`/habits/habit/edit/${habit.id}`)}
+                      onEdit={() => router.push(`/habits/edit/${habit.id}`)}
                     />
                   ))}
                 </div>
@@ -208,7 +208,7 @@ export function HabitsTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/habits/habit/add");
+            router.push("/habits/add");
           }}
           disabled={isLoading}
           size="icon"

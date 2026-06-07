@@ -195,7 +195,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
                 description="Use the add entry button to set up your medications and track your intake."
                 action={{
                   label: "Add Medicine",
-                  onClick: () => router.push("/health/entry/add"),
+                  onClick: () => router.push("/health/add"),
                 }}
               />
             </div>

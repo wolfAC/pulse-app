@@ -38,8 +38,11 @@ import {
   BrainCircuit,
   Network,
   Tag,
+  type LucideIcon,
 } from "lucide-react";
-import { Controller, useForm } from "react-hook-form";
+import {
+  Controller, useForm, SubmitHandler, FieldError
+} from "react-hook-form";
 import {
   COURSE_PLATFORM_SUGGESTIONS,
   CERTIFICATION_PROVIDER_SUGGESTIONS,
@@ -60,7 +63,7 @@ import {
 import { ChipInput } from "@/components/ui/ChipInput";
 import { cn } from "@/lib/utils";
 
-const TYPE_CONFIG: Record<LearningItemType, { label: string; icon: any }> = {
+const TYPE_CONFIG: Record<LearningItemType, { label: string; icon: LucideIcon }> = {
   course: { label: "Course", icon: GraduationCap },
   book: { label: "Book", icon: BookOpen },
   certification: { label: "Certification", icon: Award },
@@ -101,7 +104,7 @@ function LearningDialogInner({
     defaultValues: {
       type: item?.type || "course",
       title: item?.title || "",
-      status: item?.status || "not-started",
+      status: item?.status || "not-started" as any,
       tags: item?.tags || [],
       notes: item?.notes || "",
       platform: item?.platform || "",
@@ -118,9 +121,9 @@ function LearningDialogInner({
 
   const currentType = watch("type");
 
-  const onSubmit = async (data: LearningItemInput) => {
+  const onSubmit: SubmitHandler<LearningItemInput> = async (data) => {
     await onSave(data);
-    onOpenChange(false);
+    onOpenChange?.(false);
   };
 
   const tabs = [
@@ -222,7 +225,7 @@ function LearningDialogInner({
                         render={({ field }) => (
                           <div className="space-y-1">
                             <Input {...field} id="url" placeholder="https://..." />
-                            {errors.url && <p className="text-xs text-destructive">{errors.url.message}</p>}
+                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
                           </div>
                         )}
                       />
@@ -239,7 +242,7 @@ function LearningDialogInner({
                       render={({ field }) => (
                         <div className="space-y-1">
                           <Input {...field} id="author" placeholder="Author name" />
-                          {errors.author && <p className="text-xs text-destructive">{errors.author.message}</p>}
+                          {(errors as Record<string, FieldError | undefined>).author && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).author?.message}</p>}
                         </div>
                       )}
                     />
@@ -285,7 +288,7 @@ function LearningDialogInner({
                         render={({ field }) => (
                           <div className="space-y-1">
                             <Input {...field} id="url" placeholder="https://..." />
-                            {errors.url && <p className="text-xs text-destructive">{errors.url.message}</p>}
+                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
                           </div>
                         )}
                       />
@@ -392,7 +395,7 @@ function LearningDialogInner({
                         render={({ field }) => (
                           <div className="space-y-1">
                             <Input {...field} id="url" placeholder="https://..." />
-                            {errors.url && <p className="text-xs text-destructive">{errors.url.message}</p>}
+                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
                           </div>
                         )}
                       />
@@ -423,7 +426,7 @@ function LearningDialogInner({
                         render={({ field }) => (
                           <div className="space-y-1">
                             <Input {...field} id="url" placeholder="https://..." />
-                            {errors.url && <p className="text-xs text-destructive">{errors.url.message}</p>}
+                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
                           </div>
                         )}
                       />
@@ -485,7 +488,7 @@ function LearningDialogInner({
                         render={({ field }) => (
                           <div className="space-y-1">
                             <Input {...field} id="resourceUrl" placeholder="https://..." />
-                            {errors.resourceUrl && <p className="text-xs text-destructive">{errors.resourceUrl.message}</p>}
+                            {(errors as Record<string, FieldError | undefined>).resourceUrl && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).resourceUrl?.message}</p>}
                           </div>
                         )}
                       />
@@ -502,7 +505,7 @@ function LearningDialogInner({
                       render={({ field }) => (
                         <div className="space-y-1">
                           <Input {...field} id="customTypeName" placeholder="e.g. Podcast" />
-                          {errors.customTypeName && <p className="text-xs text-destructive">{errors.customTypeName.message}</p>}
+                          {(errors as Record<string, FieldError | undefined>).customTypeName && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).customTypeName?.message}</p>}
                         </div>
                       )}
                     />
@@ -566,7 +569,7 @@ function LearningDialogInner({
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button

@@ -10,30 +10,31 @@ async function sha256(message: string): Promise<string> {
 }
 
 function buildLearningKey(item: NewLearningItem): string {
-  const base = `${item.type}::${item.title.toLowerCase().trim()}`;
+  const i = item as LearningItem;
+  const base = `${i.type}::${(i.title || "").toLowerCase().trim()}`;
   let qualifier = "";
 
-  switch (item.type) {
+  switch (i.type) {
     case "book":
-      qualifier = item.author?.toLowerCase().trim() ?? "";
+      qualifier = i.author?.toLowerCase().trim() ?? "";
       break;
     case "course":
-      qualifier = item.platform?.toLowerCase().trim() ?? "";
+      qualifier = i.platform?.toLowerCase().trim() ?? "";
       break;
     case "certification":
-      qualifier = item.provider?.toLowerCase().trim() ?? "";
+      qualifier = i.provider?.toLowerCase().trim() ?? "";
       break;
     case "skill-practice":
-      qualifier = item.title.toLowerCase().trim(); // Use skillName (stored in title)
+      qualifier = (i.title || "").toLowerCase().trim();
       break;
     case "custom":
-      qualifier = item.customTypeName?.toLowerCase().trim() ?? "";
+      qualifier = i.customTypeName?.toLowerCase().trim() ?? "";
       break;
     case "video":
-      qualifier = item.platform?.toLowerCase().trim() ?? "";
+      qualifier = i.platform?.toLowerCase().trim() ?? "";
       break;
     case "workshop":
-      qualifier = item.organiser?.toLowerCase().trim() ?? "";
+      qualifier = i.organiser?.toLowerCase().trim() ?? "";
       break;
   }
 
@@ -69,7 +70,7 @@ export const learningRepo = {
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
-    });
+    } as LearningItem);
 
     return id;
   },
@@ -134,7 +135,7 @@ export const learningRepo = {
       totalItems: items.length,
       completedItems: items.filter(i => i.status === 'completed' || i.status === 'passed' || i.status === 'watched' || i.status === 'read' || i.status === 'mastered' || i.status === 'solved' || i.status === 'done').length,
       inProgressItems: items.filter(i => i.status === 'in-progress' || i.status === 'studying' || i.status === 'watching' || i.status === 'reading' || i.status === 'active').length,
-      byType: {} as any,
+      byType: {} as Record<LearningItemType, { total: number; completed: number }>,
       totalHoursLearned: 0,
       booksRead: 0,
       coursesCompleted: 0,

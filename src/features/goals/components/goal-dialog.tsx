@@ -182,7 +182,7 @@ function GoalDialogInner({
       progress,
       status,
     });
-    onOpenChange(false);
+    onOpenChange?.(false);
   };
 
   const tabs = [
@@ -477,7 +477,7 @@ function GoalDialogInner({
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button

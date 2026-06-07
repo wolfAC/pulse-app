@@ -5,6 +5,7 @@ import { GraduationCap, BookOpen, Award, BrainCircuit } from "lucide-react";
 import { useLearningStats } from "@/features/learning/hooks/useLearningStats";
 import { LearningStats } from "@/features/learning/types";
 import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 
 export function LearningSnapshot() {
   const { items, fetchStats } = useLearningStats();
@@ -62,7 +63,8 @@ export function LearningSnapshot() {
             <div className={cn("p-1.5 rounded-md bg-background", m.color)}>
               <m.icon className="size-4" />
             </div>
-            <div>
+            <div
+              className="min-w-0 flex-1">
               <p className="text-xs text-muted-foreground font-medium">{m.label}</p>
               <p className="text-sm font-bold">{m.value}</p>
             </div>
@@ -71,8 +73,4 @@ export function LearningSnapshot() {
       </CardContent>
     </Card>
   );
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ");
 }

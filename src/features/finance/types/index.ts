@@ -54,23 +54,23 @@ export interface GoalFormData {
 }
 
 export interface SavingsGoalDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   editingGoalId?: string | null;
   onSave?: (data: SavingsGoalFormData) => Promise<void>;
 }
 
 export interface BudgetDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   budget?: Budget | null;
   editingBudgetId?: string | null;
   onSave?: (data: BudgetFormData) => void;
 }
 
 export interface TransactionDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   transaction?: Transaction;
   onSave?: (data: TransactionFormData) => void;
 }

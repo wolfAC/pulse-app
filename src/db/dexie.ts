@@ -17,6 +17,10 @@ db.version(4).stores(dbSchema);
  * Migration utility to convert timestamps from ISO 8601 strings to epoch numbers.
  * Should be run once per device.
  */
+interface BaseEntity {
+  id: string | number;
+}
+
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";
 

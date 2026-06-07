@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { setLoading } from "@/store/slices/app";
-import { TransactionDialog } from "@/features/finance/components/transactions-dialog";
+import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { TransactionFormData } from "@/features/finance/types";
 import { useAppContext } from "@/contexts/app-context";
 import { financeService } from "@/services/financeService";
@@ -31,16 +31,22 @@ export default function AddTransactionPage() {
     });
   };
 
+  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("transaction");
+
   return (
-    <TransactionDialog
+    <FinanceDialog
       open={true}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      onSave={handleSave}
+      transactionProps={{
+        onSave: handleSave,
+      }}
     />
   );
 }

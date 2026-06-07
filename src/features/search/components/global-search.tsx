@@ -11,6 +11,8 @@ import {
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { useEvents } from "@/features/events/hooks/useEvents";
 import { useNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useHabits } from "@/features/habits/hooks/useHabits";
+import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
@@ -21,6 +23,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useDebounce } from "@/hooks/useDebounce";
+import { SEARCH_ROUTE_MAP, SearchResultType } from "@/lib/search/routeMap";
 import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
 import { usePerformance } from "../../performance/hooks/usePerformance";
@@ -31,6 +35,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 150);
   const [activeIndex, setActiveIndex] = useState(0);
 
   // ── selectors ─────────────────────────────────────────────────────────────
@@ -43,6 +48,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const { reviews } = usePerformance({ userEmail: currentEmail });
   const { notifications } = useNotifications({ userEmail: currentEmail });
   const { events } = useEvents({ userEmail: currentEmail });
+  const { habits } = useHabits();
+  const learningItemsHook = useLearningItems();
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
@@ -145,6 +152,26 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
+    habits.forEach((h) =>
+      items.push({
+        id: `hb-${h.id}`,
+        title: h.name,
+        subtitle: `${h.frequency} habit`,
+        category: "Habits",
+        badge: "Habit",
+      }),
+    );
+
+    (learningItemsHook ?? []).forEach((l) =>
+      items.push({
+        id: `ln-${l.id}`,
+        title: l.title,
+        subtitle: `${l.type} · ${l.status}`,
+        category: "Learning",
+        badge: l.status,
+      }),
+    );
+
     // Static Settings links
     items.push(
       {
@@ -181,6 +208,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     medicines,
     notifications,
     events,
+    habits,
+    learningItemsHook,
   ]);
 
   // ── fuzzy ─────────────────────────────────────────────────────────────────
@@ -196,10 +225,10 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   );
 
   const results = useMemo<SearchResult[]>(() => {
-    if (!query.trim()) return corpus.slice(0, 24);
+    if (!debouncedQuery.trim()) return corpus.slice(0, 24);
     if (!searcher) return [];
-    return searcher.search(query).slice(0, 30);
-  }, [query, corpus, searcher]);
+    return searcher.search(debouncedQuery).slice(0, 30);
+  }, [debouncedQuery, corpus, searcher]);
 
   const grouped = useMemo(() => {
     const map = new Map<Category, SearchResult[]>();
@@ -218,45 +247,48 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       const recordId = id.split("-")[1];
       let targetPath = "";
 
-      if (category === "Finance") {
-        if (id.startsWith("tx-"))
-          targetPath = `/finance/transaction/edit/${recordId}`;
-        else if (id.startsWith("bgt-"))
-          targetPath = `/finance/budget/edit/${recordId}`;
-        else if (id.startsWith("sg-"))
-          targetPath = `/finance/savings/edit/${recordId}`;
-      } else if (category === "Goals") {
-        if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
-      } else if (category === "Health") {
-        // Use edit route for exact data navigation
-        targetPath = `/health/entry/edit/${recordId}`;
-      } else if (category === "Performance") {
-        if (id.startsWith("rev-"))
-          targetPath = `/performance/review/edit/${recordId}`;
-      } else if (category === "Notifications") {
-        targetPath = `/notifications`;
-      } else if (category === "Events") {
-        if (id.startsWith("evt-"))
-          targetPath = `/events/event/edit/${recordId}`;
-      } else if (category === "Settings") {
+      if (category === "Settings") {
         if (id === "set-profile") targetPath = `/settings#profile`;
         else if (id === "set-appearance") targetPath = `/settings#appearance`;
         else if (id === "set-security") targetPath = `/settings#security`;
+      } else {
+        // Map internal ID format back to SearchResultType for the route map
+        const typeMap: Record<string, SearchResultType> = {
+          "tx": "transaction",
+          "bgt": "budget",
+          "sg": "savingsGoal",
+          "goal": "goal",
+          "med": "medicine",
+          "wkt": "healthWorkout",
+          "rev": "review",
+          "ntf": "notification",
+          "evt": "event",
+          "hb": "habit",
+          "ln": "learningItem",
+        };
+        const prefix = id.split("-")[0];
+        const type = typeMap[prefix];
+
+        if (type) {
+          targetPath = SEARCH_ROUTE_MAP[type](recordId);
+        } else {
+          const roots: Record<string, string> = {
+            Finance: "/finance",
+            Goals: "/goals",
+            Health: "/health",
+            Performance: "/performance",
+            Notifications: "/notifications",
+            Events: "/events",
+            Habits: "/habits",
+            Learning: "/learning",
+            Settings: "/settings",
+          };
+          targetPath = roots[category] || "/";
+        }
       }
 
       if (targetPath) {
-        router.replace(targetPath);
-      } else {
-        const roots = {
-          Finance: "/finance",
-          Goals: "/goals",
-          Health: "/health",
-          Performance: "/performance",
-          Notifications: "/notifications",
-          Events: "/events",
-          Settings: "/settings",
-        };
-        router.replace(roots[category]);
+        router.push(targetPath);
       }
 
       onClose();
@@ -283,13 +315,17 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   useEffect(() => {
     if (open) {
+      // Prefetch main module pages to reduce latency when navigating from search
+      const modules = ["/finance", "/goals", "/health", "/performance", "/events", "/habits", "/learning", "/notifications"];
+      modules.forEach(path => router.prefetch(path));
+
       setTimeout(() => {
         inputRef.current?.focus();
         setQuery("");
         setActiveIndex(0);
       }, 50);
     }
-  }, [open]);
+  }, [open, router]);
 
   if (!open) return null;
 
@@ -409,11 +445,15 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 "Performance",
                 "Notifications",
                 "Events",
+                "Habits",
+                "Learning",
                 "Settings",
               ] as Category[]
             ).map((cat) => {
-              const items = grouped.get(cat);
-              if (!items?.length) return null;
+              const allItems = grouped.get(cat);
+              if (!allItems?.length) return null;
+
+              const items = allItems.slice(0, 4);
               const { icon: Icon, color, bg } = categoryConfig[cat];
 
               return (
@@ -437,7 +477,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                       {cat}
                     </span>
                     <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {items.length}
+                      {allItems.length}
                     </span>
                   </div>
 

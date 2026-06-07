@@ -139,7 +139,7 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
                 description="Adjust your filters or add a new health entry to start tracking."
                 action={{
                   label: "Add Entry",
-                  onClick: () => router.push("/health/entry/add"),
+                  onClick: () => router.push("/health/add"),
                 }}
               />
             </div>

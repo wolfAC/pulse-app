@@ -1,11 +1,10 @@
-import * as React from "react";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface LearningTypeTabsProps {
   value: string;
   onValueChange: (value: string) => void;
-  counts: Record<string, number>;
+  counts: Record<string, number | { total: number; completed: number }>;
 }
 
 const TABS = [
@@ -24,7 +23,11 @@ const TABS = [
   { value: "custom", label: "Custom" },
 ];
 
-export function LearningTypeTabs({ value, onValueChange, counts }: LearningTypeTabsProps) {
+export function LearningTypeTabs({
+  value,
+  onValueChange,
+  counts,
+}: LearningTypeTabsProps) {
   return (
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-2 snap-x">
       {TABS.map((tab) => (
@@ -35,13 +38,19 @@ export function LearningTypeTabs({ value, onValueChange, counts }: LearningTypeT
             "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap snap-align-start",
             value === tab.value
               ? "bg-primary text-primary-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-accent"
+              : "bg-secondary text-secondary-foreground hover:bg-accent",
           )}
         >
           {tab.label}
           {tab.value !== "all" && (
             <Badge variant="outline" className="px-1.5 py-0 text-current">
-              {counts[tab.value] || 0}
+              {(() => {
+                const val = counts[tab.value];
+                if (val && typeof val === "object") {
+                  return (val as { total: number; completed: number }).total || 0;
+                }
+                return (val as number) || 0;
+              })()}
             </Badge>
           )}
         </button>

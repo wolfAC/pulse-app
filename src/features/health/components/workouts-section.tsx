@@ -163,7 +163,7 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
               description="Log your first workout to start monitoring your fitness activity."
               action={{
                 label: "Add Entry",
-                onClick: () => router.push("/health/entry/add"),
+                onClick: () => router.push("/health/add"),
               }}
             />
           ) : (

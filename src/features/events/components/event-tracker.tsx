@@ -56,12 +56,12 @@ export default function EventTracker() {
 
   const openCreateDialog = () => {
     dispatch(setLoading(true));
-    router.push("/events/event/add");
+    router.push("/events/add");
   };
 
   const openEditDialog = (event: Event) => {
     dispatch(setLoading(true));
-    router.push(`/events/event/edit/${event.id}`);
+    router.push(`/events/edit/${event.id}`);
   };
 
   const handleDeleteEvent = async (id: string) => {
@@ -80,7 +80,7 @@ export default function EventTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/events/event/add");
+                router.push("/events/add");
               }}
               disabled={isLoading}
               className="gap-2"

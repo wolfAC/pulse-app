@@ -47,7 +47,7 @@ export const eventsRepo = {
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
-    } as any);
+    } as DbEvent);
     return { id, isDuplicate: false };
   },
 

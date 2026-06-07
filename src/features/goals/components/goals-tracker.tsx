@@ -30,7 +30,7 @@ export function GoalsTracker() {
 
   const handleEditGoal = (goal: Goal) => {
     dispatch(setLoading(true));
-    router.push(`/goals/goal/edit/${goal.id}`);
+    router.push(`/goals/edit/${goal.id}`);
   };
 
   const handleDeleteGoal = async (id: string) => {
@@ -50,7 +50,7 @@ export function GoalsTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/goals/goal/add");
+                router.push("/goals/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -123,7 +123,7 @@ export function GoalsTracker() {
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -159,7 +159,7 @@ export function GoalsTracker() {
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -195,7 +195,7 @@ export function GoalsTracker() {
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -226,7 +226,7 @@ export function GoalsTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/goals/goal/add");
+            router.push("/goals/add");
           }}
           disabled={isLoading}
           size="icon"
