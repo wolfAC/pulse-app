@@ -1,13 +1,13 @@
-import dynamic from "next/dynamic";
+import { PageHeader } from "@/components/ui/page-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GoalsProgress } from "@/features/dashboard/components/goals-progress";
 import { HealthSummary } from "@/features/dashboard/components/health-summary";
 import { ProductivityScoreCard } from "@/features/dashboard/components/productivity-score-card";
-import { HabitStreakSummary } from "./habit-streak-summary";
-import { PageHeader } from "@/components/ui/page-header";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { FinanceScoreCard } from "./finance-score-card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useMobileContext } from "@/src/contexts/mobile-context";
+import dynamic from "next/dynamic";
+import { FinanceScoreCard } from "./finance-score-card";
+import { LearningSnapshot } from "./LearningSnapshot";
 
 const WeeklyActivityChart = dynamic(
   () =>
@@ -50,6 +50,9 @@ export function Dashboard() {
           <div className="md:col-span-1 lg:col-span-2">
             <GoalsProgress currentEmail={currentEmail} />
           </div>
+
+          {/* Learning Snapshot - Takes 1 column */}
+          <LearningSnapshot />
 
           {/* Health Summary - Takes 1 column */}
           <HealthSummary currentEmail={currentEmail} />

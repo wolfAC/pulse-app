@@ -23,6 +23,7 @@ import {
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
+import { LearningItem } from "@/features/learning/types";
 
 /**
  * Dexie Database Tables Definition
@@ -55,6 +56,7 @@ export interface PulseDatabase extends Dexie {
   recurringTransactions: Table<unknown, string>;
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
+  learningItems: Table<LearningItem, string>;
 }
 
 export const dbSchema = {
@@ -88,4 +90,5 @@ export const dbSchema = {
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
+  learningItems: "id, type, status, learningKey, deleted, *tags",
 };
