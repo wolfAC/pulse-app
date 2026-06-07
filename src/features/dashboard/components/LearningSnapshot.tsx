@@ -26,12 +26,12 @@ export function LearningSnapshot() {
             <GraduationCap className="size-5 text-chart-4" />
           </div>
         </CardHeader>
-        <CardContent className="py-6">
+        <CardContent className="pt-6">
           <EmptyState
             icon={GraduationCap}
             title="No learning activity"
             description="Add courses or books to track your growth."
-            className="py-4 h-32"
+            className="py-4 h-82"
           />
         </CardContent>
       </Card>
@@ -41,10 +41,30 @@ export function LearningSnapshot() {
   if (!stats) return null;
 
   const metrics = [
-    { label: "In Progress", value: stats.inProgressItems, icon: BrainCircuit, color: "text-blue-500" },
-    { label: "Books Read", value: stats.booksRead, icon: BookOpen, color: "text-green-500" },
-    { label: "Certs Passed", value: stats.certsPassed, icon: Award, color: "text-yellow-500" },
-    { label: "Skills Active", value: stats.skillsActive, icon: GraduationCap, color: "text-purple-500" },
+    {
+      label: "In Progress",
+      value: stats.inProgressItems,
+      icon: BrainCircuit,
+      color: "text-blue-500",
+    },
+    {
+      label: "Books Read",
+      value: stats.booksRead,
+      icon: BookOpen,
+      color: "text-green-500",
+    },
+    {
+      label: "Certs Passed",
+      value: stats.certsPassed,
+      icon: Award,
+      color: "text-yellow-500",
+    },
+    {
+      label: "Skills Active",
+      value: stats.skillsActive,
+      icon: GraduationCap,
+      color: "text-purple-500",
+    },
   ];
 
   return (
@@ -59,13 +79,17 @@ export function LearningSnapshot() {
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-4 pt-4">
         {metrics.map((m) => (
-          <div key={m.label} className="flex items-center gap-3 p-2 rounded-lg bg-muted/50">
+          <div
+            key={m.label}
+            className="flex items-center gap-3 p-2 rounded-lg bg-muted/50"
+          >
             <div className={cn("p-1.5 rounded-md bg-background", m.color)}>
               <m.icon className="size-4" />
             </div>
-            <div
-              className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground font-medium">{m.label}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs text-muted-foreground font-medium">
+                {m.label}
+              </p>
               <p className="text-sm font-bold">{m.value}</p>
             </div>
           </div>
