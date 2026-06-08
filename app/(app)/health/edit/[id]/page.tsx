@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { HealthDialog } from "@/features/health/components/health-dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { setLoading } from "@/store/slices/app";
@@ -15,10 +16,27 @@ export default function EditEntryPage() {
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const [open, setOpen] = useState(true);
+  const [medicine, setMedicine] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     dispatch(setLoading(false));
-  }, [dispatch]);
+
+    const fetchMedicine = async () => {
+      try {
+        const data = await healthRepo.getMedicineById(id!);
+        setMedicine(data || null);
+      } catch (error) {
+        console.error("Failed to fetch medicine:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (id) fetchMedicine();
+  }, [id, dispatch]);
+
+  if (isLoading) return null;
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;

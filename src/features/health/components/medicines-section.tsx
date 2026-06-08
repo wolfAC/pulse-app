@@ -28,7 +28,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
+export function MedicinesSection({
+  userEmail,
+  isLoading,
+}: MedicinesSectionProps) {
   const router = useRouter();
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
@@ -192,6 +195,7 @@ export function MedicinesSection({ userEmail }: MedicinesSectionProps) {
               <EmptyState
                 icon={Pill}
                 title="No medicines set up yet"
+                isLoading={isLoading}
                 description="Use the add entry button to set up your medications and track your intake."
                 action={{
                   label: "Add Medicine",

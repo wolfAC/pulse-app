@@ -238,3 +238,34 @@ export const TAG_SUGGESTIONS = [
   "reference",
   "completed",
 ];
+
+export const LEARNING_STATUS_OPTIONS: Record<string, string[]> = {
+  course: ["not-started", "in-progress", "completed", "paused"],
+  book: ["not-started", "in-progress", "completed", "abandoned"],
+  certification: ["planning", "studying", "passed", "failed"],
+  video: ["to-watch", "watching", "watched"],
+  workshop: ["planned", "attended", "missed"],
+  "skill-practice": ["active", "paused", "completed", "dropped"],
+  drill: ["active", "paused", "mastered"],
+  project: ["planning", "in-progress", "completed", "paused", "abandoned"],
+  research: ["to-read", "reading", "read", "summarised"],
+  "problem-solving": ["todo", "attempted", "solved", "needs-review"],
+  "architecture-design": ["todo", "in-progress", "mastered"],
+  custom: ["todo", "in-progress", "done"],
+};
+
+export const LEARNING_DEFAULT_STATUS: Record<string, string> = {
+  course: "not-started",
+  book: "not-started",
+  certification: "planning",
+  video: "to-watch",
+  workshop: "planned",
+  "skill-practice": "active",
+  drill: "active",
+  project: "planning",
+  research: "to-read",
+  "problem-solving": "todo",
+  "architecture-design": "todo",
+  custom: "todo",
+};
+

@@ -5,10 +5,12 @@ export type HealthTab = "metric" | "workout" | "medicine";
 
 export interface HealthLogsProps {
   userEmail?: string;
+  isLoading: boolean;
 }
 
 export interface WorkoutsSectionProps {
   userEmail: string;
+  isLoading: boolean;
 }
 
 export interface HealthOptions {
@@ -32,6 +34,7 @@ export interface WorkoutCardProps {
 export interface HealthOverviewProps {
   viewMode?: string;
   userEmail?: string;
+  isLoading: boolean;
 }
 
 export interface AddEntryDialogProps {
@@ -145,5 +148,6 @@ export interface MedicineLog {
 }
 
 export interface MedicinesSectionProps {
-  userEmail: string | null;
+  userEmail: string;
+  isLoading: boolean;
 }

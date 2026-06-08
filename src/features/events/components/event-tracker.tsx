@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -22,7 +23,8 @@ export default function EventTracker() {
   const router = useRouter();
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
-  const { events } = useEvents();
+  const currentEmail = useCurrentEmail();
+  const { events } = useEvents({ userEmail: currentEmail });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
     EventCategory | "all"
@@ -126,14 +128,14 @@ export default function EventTracker() {
               onTagChange={setSelectedTag}
               availableTags={availableTags}
             />
-            {filteredEvents.length > 0 ? (
-              <EventTimeline
-                events={filteredEvents}
-                onEdit={openEditDialog}
-                onDelete={handleDeleteEvent}
-              />
-            ) : (
-              <div className="pt-4">
+            <div className="pt-6">
+              {filteredEvents.length > 0 ? (
+                <EventTimeline
+                  events={filteredEvents}
+                  onEdit={openEditDialog}
+                  onDelete={handleDeleteEvent}
+                />
+              ) : (
                 <EmptyState
                   icon={Calendar}
                   title="No events found"
@@ -144,8 +146,8 @@ export default function EventTracker() {
                     onClick: openCreateDialog,
                   }}
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </TabbedCarousel>
       </div>

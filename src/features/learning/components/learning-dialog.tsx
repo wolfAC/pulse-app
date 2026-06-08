@@ -1,8 +1,6 @@
 "use client";
-import * as React from "react";
-import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ChipInput } from "@/components/ui/ChipInput";
 import {
   DialogDescription,
   DialogFooter,
@@ -16,54 +14,66 @@ import {
   ResponsiveDialog,
   ResponsiveDialogContent,
 } from "@/components/ui/responsive-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  LearningItem,
-  LearningItemType,
-} from "@/features/learning/types";
+  ARCHITECTURE_DOMAIN_SUGGESTIONS,
+  CERTIFICATION_PROVIDER_SUGGESTIONS,
+  COURSE_PLATFORM_SUGGESTIONS,
+  DRILL_PLATFORM_SUGGESTIONS,
+  LEARNING_DEFAULT_STATUS,
+  LEARNING_STATUS_OPTIONS,
+  PROBLEM_SOLVING_CATEGORY_SUGGESTIONS,
+  PROBLEM_SOLVING_PLATFORM_SUGGESTIONS,
+  PROJECT_DOMAIN_SUGGESTIONS,
+  RESEARCH_SOURCE_SUGGESTIONS,
+  SKILL_PRACTICE_FREQUENCY_SUGGESTIONS,
+  SKILL_PRACTICE_LEVEL_SUGGESTIONS,
+  SKILL_PRACTICE_PLATFORM_SUGGESTIONS,
+  TAG_SUGGESTIONS,
+  VIDEO_PLATFORM_SUGGESTIONS,
+  WORKSHOP_ORGANISER_SUGGESTIONS,
+} from "@/features/learning/constants";
+import { LearningItem, LearningItemType } from "@/features/learning/types";
+import { cn } from "@/lib/utils";
 import {
   learningItemSchema,
   type LearningItemInput,
 } from "@/lib/validation/schemas/learning.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
-  GraduationCap,
-  BookOpen,
   Award,
-  Play,
-  Users,
-  Repeat,
-  FolderKanban,
-  FileSearch,
+  BookOpen,
   BrainCircuit,
+  FileSearch,
+  FolderKanban,
+  GraduationCap,
   Network,
+  Play,
+  Repeat,
   Tag,
+  Users,
   type LucideIcon,
 } from "lucide-react";
+import * as React from "react";
+import { useState } from "react";
 import {
-  Controller, useForm, SubmitHandler, FieldError
+  Controller,
+  FieldError,
+  SubmitHandler,
+  useForm,
 } from "react-hook-form";
-import {
-  COURSE_PLATFORM_SUGGESTIONS,
-  CERTIFICATION_PROVIDER_SUGGESTIONS,
-  VIDEO_PLATFORM_SUGGESTIONS,
-  WORKSHOP_ORGANISER_SUGGESTIONS,
-  SKILL_PRACTICE_PLATFORM_SUGGESTIONS,
-  SKILL_PRACTICE_LEVEL_SUGGESTIONS,
-  SKILL_PRACTICE_FREQUENCY_SUGGESTIONS,
-  DRILL_PLATFORM_SUGGESTIONS,
-  PROJECT_DOMAIN_SUGGESTIONS,
-  RESEARCH_SOURCE_SUGGESTIONS,
-  PROBLEM_SOLVING_CATEGORY_SUGGESTIONS,
-  PROBLEM_SOLVING_PLATFORM_SUGGESTIONS,
-  ARCHITECTURE_TOPIC_SUGGESTIONS,
-  ARCHITECTURE_DOMAIN_SUGGESTIONS,
-  TAG_SUGGESTIONS
-} from "@/features/learning/constants";
-import { ChipInput } from "@/components/ui/ChipInput";
-import { cn } from "@/lib/utils";
 
-const TYPE_CONFIG: Record<LearningItemType, { label: string; icon: LucideIcon }> = {
+const TYPE_CONFIG: Record<
+  LearningItemType,
+  { label: string; icon: LucideIcon }
+> = {
   course: { label: "Course", icon: GraduationCap },
   book: { label: "Book", icon: BookOpen },
   certification: { label: "Certification", icon: Award },
@@ -104,7 +114,7 @@ function LearningDialogInner({
     defaultValues: {
       type: item?.type || "course",
       title: item?.title || "",
-      status: item?.status || "not-started" as any,
+      status: item?.status || LEARNING_DEFAULT_STATUS[item?.type || "course"],
       tags: item?.tags || [],
       notes: item?.notes || "",
       platform: item?.platform || "",
@@ -138,7 +148,9 @@ function LearningDialogInner({
         showCloseButton={true}
       >
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
-          <DialogTitle>{item ? "Edit Learning Item" : "Create Learning Item"}</DialogTitle>
+          <DialogTitle>
+            {item ? "Edit Learning Item" : "Create Learning Item"}
+          </DialogTitle>
           <DialogDescription>
             {item
               ? "Update details, status and notes for this resource."
@@ -156,27 +168,29 @@ function LearningDialogInner({
           {activeTab === "details" && (
             <div className="mt-4 space-y-4">
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                {(Object.keys(TYPE_CONFIG) as LearningItemType[]).map((type) => {
-                  const Icon = TYPE_CONFIG[type].icon;
-                  return (
-                    <button
-                      key={type}
-                      type="button"
-                      onClick={() => setValue("type", type)}
-                      className={cn(
-                        "flex flex-col items-center justify-center p-2 rounded-lg border-2 transition-all",
-                        currentType === type
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-transparent bg-secondary text-muted-foreground hover:bg-accent"
-                      )}
-                    >
-                      <Icon className="size-4 mb-1" />
-                      <span className="text-[10px] font-medium uppercase tracking-wider truncate w-full text-center">
-                        {TYPE_CONFIG[type].label}
-                      </span>
-                    </button>
-                  );
-                })}
+                {(Object.keys(TYPE_CONFIG) as LearningItemType[]).map(
+                  (type) => {
+                    const Icon = TYPE_CONFIG[type].icon;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setValue("type", type)}
+                        className={cn(
+                          "flex flex-col items-center justify-center p-2 rounded-lg border-2 transition-all",
+                          currentType === type
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-transparent bg-secondary text-muted-foreground hover:bg-accent",
+                        )}
+                      >
+                        <Icon className="size-4 mb-1" />
+                        <span className="text-[10px] font-medium uppercase tracking-wider truncate w-full text-center">
+                          {TYPE_CONFIG[type].label}
+                        </span>
+                      </button>
+                    );
+                  },
+                )}
               </div>
 
               <div className="space-y-2">
@@ -193,7 +207,9 @@ function LearningDialogInner({
                         maxLength={100}
                       />
                       {errors.title && (
-                        <p className="text-xs text-destructive">{errors.title.message}</p>
+                        <p className="text-xs text-destructive">
+                          {errors.title.message}
+                        </p>
                       )}
                     </div>
                   )}
@@ -224,8 +240,24 @@ function LearningDialogInner({
                         name="url"
                         render={({ field }) => (
                           <div className="space-y-1">
-                            <Input {...field} id="url" placeholder="https://..." />
-                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
+                            <Input
+                              {...field}
+                              id="url"
+                              placeholder="https://..."
+                            />
+                            {(errors as Record<string, FieldError | undefined>)
+                              .url && (
+                              <p className="text-xs text-destructive">
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).url?.message
+                                }
+                              </p>
+                            )}
                           </div>
                         )}
                       />
@@ -241,8 +273,24 @@ function LearningDialogInner({
                       name="author"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input {...field} id="author" placeholder="Author name" />
-                          {(errors as Record<string, FieldError | undefined>).author && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).author?.message}</p>}
+                          <Input
+                            {...field}
+                            id="author"
+                            placeholder="Author name"
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .author && (
+                            <p className="text-xs text-destructive">
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).author?.message
+                              }
+                            </p>
+                          )}
                         </div>
                       )}
                     />
@@ -287,8 +335,24 @@ function LearningDialogInner({
                         name="url"
                         render={({ field }) => (
                           <div className="space-y-1">
-                            <Input {...field} id="url" placeholder="https://..." />
-                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
+                            <Input
+                              {...field}
+                              id="url"
+                              placeholder="https://..."
+                            />
+                            {(errors as Record<string, FieldError | undefined>)
+                              .url && (
+                              <p className="text-xs text-destructive">
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).url?.message
+                                }
+                              </p>
+                            )}
                           </div>
                         )}
                       />
@@ -394,8 +458,24 @@ function LearningDialogInner({
                         name="url"
                         render={({ field }) => (
                           <div className="space-y-1">
-                            <Input {...field} id="url" placeholder="https://..." />
-                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
+                            <Input
+                              {...field}
+                              id="url"
+                              placeholder="https://..."
+                            />
+                            {(errors as Record<string, FieldError | undefined>)
+                              .url && (
+                              <p className="text-xs text-destructive">
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).url?.message
+                                }
+                              </p>
+                            )}
                           </div>
                         )}
                       />
@@ -425,8 +505,24 @@ function LearningDialogInner({
                         name="url"
                         render={({ field }) => (
                           <div className="space-y-1">
-                            <Input {...field} id="url" placeholder="https://..." />
-                            {(errors as Record<string, FieldError | undefined>).url && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).url?.message}</p>}
+                            <Input
+                              {...field}
+                              id="url"
+                              placeholder="https://..."
+                            />
+                            {(errors as Record<string, FieldError | undefined>)
+                              .url && (
+                              <p className="text-xs text-destructive">
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).url?.message
+                                }
+                              </p>
+                            )}
                           </div>
                         )}
                       />
@@ -487,8 +583,24 @@ function LearningDialogInner({
                         name="resourceUrl"
                         render={({ field }) => (
                           <div className="space-y-1">
-                            <Input {...field} id="resourceUrl" placeholder="https://..." />
-                            {(errors as Record<string, FieldError | undefined>).resourceUrl && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).resourceUrl?.message}</p>}
+                            <Input
+                              {...field}
+                              id="resourceUrl"
+                              placeholder="https://..."
+                            />
+                            {(errors as Record<string, FieldError | undefined>)
+                              .resourceUrl && (
+                              <p className="text-xs text-destructive">
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).resourceUrl?.message
+                                }
+                              </p>
+                            )}
                           </div>
                         )}
                       />
@@ -504,8 +616,24 @@ function LearningDialogInner({
                       name="customTypeName"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input {...field} id="customTypeName" placeholder="e.g. Podcast" />
-                          {(errors as Record<string, FieldError | undefined>).customTypeName && <p className="text-xs text-destructive">{(errors as Record<string, FieldError | undefined>).customTypeName?.message}</p>}
+                          <Input
+                            {...field}
+                            id="customTypeName"
+                            placeholder="e.g. Podcast"
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .customTypeName && (
+                            <p className="text-xs text-destructive">
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).customTypeName?.message
+                              }
+                            </p>
+                          )}
                         </div>
                       )}
                     />
@@ -520,7 +648,11 @@ function LearningDialogInner({
                     render={({ field }) => (
                       <ChipInput
                         value={field.value?.join(", ") || ""}
-                        onChange={(val) => field.onChange(val ? val.split(",").map(s => s.trim()) : [])}
+                        onChange={(val) =>
+                          field.onChange(
+                            val ? val.split(",").map((s) => s.trim()) : [],
+                          )
+                        }
                         suggestions={TAG_SUGGESTIONS}
                       />
                     )}
@@ -539,8 +671,28 @@ function LearningDialogInner({
                   name="status"
                   render={({ field }) => (
                     <div className="space-y-1">
-                      <Input {...field} id="status" placeholder="Enter status (e.g. Completed)" />
-                      {errors.status && <p className="text-xs text-destructive">{errors.status.message}</p>}
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger id="status">
+                          <SelectValue placeholder="Select status" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(LEARNING_STATUS_OPTIONS[currentType] || []).map(
+                            (status) => (
+                              <SelectItem key={status} value={status}>
+                                {status.replace("-", " ")}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {errors.status && (
+                        <p className="text-xs text-destructive">
+                          {errors.status.message}
+                        </p>
+                      )}
                     </div>
                   )}
                 />
@@ -559,7 +711,11 @@ function LearningDialogInner({
                         placeholder="Additional notes..."
                         rows={10}
                       />
-                      {errors.notes && <p className="text-xs text-destructive">{errors.notes.message}</p>}
+                      {errors.notes && (
+                        <p className="text-xs text-destructive">
+                          {errors.notes.message}
+                        </p>
+                      )}
                     </div>
                   )}
                 />
@@ -569,7 +725,11 @@ function LearningDialogInner({
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => onOpenChange?.(false)}
+          >
             Cancel
           </Button>
           <Button
@@ -586,7 +746,13 @@ function LearningDialogInner({
   );
 }
 
-function FormItemWrapper({ label, children }: { label: string; children: React.ReactNode }) {
+function FormItemWrapper({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-2">
       <Label>{label}</Label>

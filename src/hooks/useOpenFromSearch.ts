@@ -12,17 +12,14 @@ export function useOpenFromSearch(modalPath: (id: string) => string) {
     const openId = searchParams.get('open')
     if (!openId) return
 
-    // Clean ?open from URL immediately — prevents re-trigger on refresh
-    const params = new URLSearchParams(searchParams.toString())
-    params.delete('open')
-    const cleanUrl = params.size > 0 ? `${pathname}?${params}` : pathname
-    router.replace(cleanUrl, { scroll: false })
-
     // Push to intercepting route from within this layout — fires correctly
+    // Use replace instead of push to avoid the "back-button loop" where
+    // navigating back from the modal returns to the ?open=id URL,
+    // which would immediately re-open the modal.
     const timer = setTimeout(() => {
-      router.push(modalPath(openId))
+      router.replace(modalPath(openId))
     }, 50)
 
     return () => clearTimeout(timer)
-  }, [searchParams, pathname, router, modalPath])
+  }, [searchParams, router, modalPath])
 }

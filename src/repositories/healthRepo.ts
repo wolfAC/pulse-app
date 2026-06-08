@@ -122,6 +122,10 @@ export const healthRepo = {
     return await typedDb.healthMedicines.toArray();
   },
 
+  async getMedicineById(id: string): Promise<HealthMedicine | undefined> {
+    return await typedDb.healthMedicines.get(id);
+  },
+
   async createMedicine(
     medicine: Omit<HealthMedicine, "id" | "createdAt">,
   ): Promise<string> {

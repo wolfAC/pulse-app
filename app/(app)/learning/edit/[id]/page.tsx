@@ -1,5 +1,6 @@
 "use client";
 import { LearningDialog } from "@/features/learning/components/learning-dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
 import { learningRepo } from "@/repositories/learningRepo";
 import { setLoading } from "@/store/slices/app";
@@ -56,7 +57,13 @@ export default function EditLearningPage() {
     }
   };
 
-  if (isLoading) return null;
+  if (isLoading) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
+        <Spinner className="size-8 text-primary" />
+      </div>
+    );
+  }
 
   return (
     <LearningDialog

@@ -22,10 +22,15 @@ export default function AddHabitPage() {
   }, [dispatch]);
 
   const handleSave = async (habitData: HabitInput) => {
-    if (!currentEmail) return;
+    console.log("[AddHabitPage] handleSave triggered", { currentEmail, habitData });
+    if (!currentEmail) {
+      console.error("[AddHabitPage] No currentEmail found");
+      return;
+    }
 
     try {
       const result = await habitsRepo.add(habitData);
+      console.log("[AddHabitPage] Habit added successfully:", result);
       toast({
         title: "Habit Created",
         description: "Your new habit has been added successfully.",
@@ -33,6 +38,7 @@ export default function AddHabitPage() {
       setOpen(false);
       router.back();
     } catch (error) {
+      console.error("[AddHabitPage] Error adding habit:", error);
       toast({
         variant: "destructive",
         title: "Error",

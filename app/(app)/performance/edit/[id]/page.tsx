@@ -1,6 +1,7 @@
 "use client";
 
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { useReview } from "@/features/performance/hooks/usePerformance";
 import type { Review } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
@@ -41,7 +42,13 @@ export default function EditReviewPage() {
     setOpen(false);
   };
 
-  if (!review || isFetching) return null;
+  if (!review || isFetching) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
+        <Spinner className="size-8 text-primary" />
+      </div>
+    );
+  }
 
   return (
     <ReviewDialog

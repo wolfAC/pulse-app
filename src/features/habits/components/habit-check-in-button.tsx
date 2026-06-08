@@ -18,13 +18,13 @@ export const HabitCheckInButton: React.FC<HabitCheckInButtonProps> = ({
 }) => {
   return (
     <Button
-      variant={isCheckedIn ? "default" : "outline"}
+      variant={isCheckedIn ? "outline" : "outline"}
       size="sm"
       onClick={isCheckedIn ? onUndo : onCheckIn}
       disabled={disabled}
       className={cn(
         "transition-all duration-200",
-        isCheckedIn && "bg-green-600 hover:bg-green-700 text-white border-green-600"
+        isCheckedIn && "bg-green-100/60 dark:bg-green-900/30 border-green-400/50 text-green-800 dark:text-green-300 dark:hover:bg-green-900/50"
       )}
     >
       {isCheckedIn ? (

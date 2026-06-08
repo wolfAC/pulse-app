@@ -100,16 +100,20 @@ export function HealthTracker() {
           ]}
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <HealthOverview viewMode={viewMode} userEmail={currentEmail} />
+            <HealthOverview
+              viewMode={viewMode}
+              userEmail={currentEmail}
+              isLoading={isLoading}
+            />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <HealthLogs userEmail={currentEmail} />
+            <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <WorkoutsSection userEmail={currentEmail} />
+            <WorkoutsSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <MedicinesSection userEmail={currentEmail} />
+            <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
         </TabbedCarousel>
       </div>

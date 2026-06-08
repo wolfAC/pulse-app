@@ -69,7 +69,7 @@ export const learningRepo = {
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
-      syncVersion: 1,
+      syncVersions: 1,
     } as LearningItem);
 
     return id;
@@ -94,8 +94,7 @@ export const learningRepo = {
 
   async getAll(): Promise<LearningItem[]> {
     return await typedDb.learningItems
-      .where("deleted")
-      .equals(0)
+      .filter((i) => i.deleted === false || i.deleted === 0)
       .toArray();
   },
 

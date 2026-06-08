@@ -6,8 +6,10 @@ import { generateId } from "@/lib/utils";
 export const habitsRepo = {
   async add(habitData: NewHabit): Promise<string> {
     const habitKey = `${habitData.name}-${habitData.frequency}-${habitData.startDate || 0}`.toLowerCase();
+    console.log("[habitsRepo.add] Generating key:", habitKey);
     const exists = await this.isDuplicates(habitKey);
     if (exists) {
+      console.warn("[habitsRepo.add] Duplicate habit found:", habitKey);
       throw new Error(`Habit with key ${habitKey} already exists.`);
     }
 
@@ -29,7 +31,9 @@ export const habitsRepo = {
       habitKey,
     } as Habit;
 
+    console.log("[habitsRepo.add] Adding habit to DB:", id, habit);
     await typedDb.habits.add(habit);
+    console.log("[habitsRepo.add] Habit successfully added:", id);
     return id;
   },
 
@@ -46,10 +50,12 @@ export const habitsRepo = {
   },
 
   async getAll(): Promise<Habit[]> {
-    return await typedDb.habits
-      .where("deleted")
-      .equals(0) // Dexie stores boolean as 0/1 in some contexts, but usually true/false. Let's check.
+    console.log("[habitsRepo.getAll] Fetching all habits...");
+    const results = await typedDb.habits
+      .filter((h) => h.deleted === false || h.deleted === 0)
       .toArray();
+    console.log(`[habitsRepo.getAll] Found ${results.length} habits`, results);
+    return results;
   },
 
   async getById(id: string): Promise<Habit | undefined> {

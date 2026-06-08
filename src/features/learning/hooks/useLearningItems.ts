@@ -1,9 +1,10 @@
-import { typedDb } from "@/db/dexie";
 import { useLiveQuery } from "dexie-react-hooks";
+import { learningRepo } from "@/repositories/learningRepo";
+import { LearningItem } from "../types";
 
 export function useLearningItems() {
   return useLiveQuery(
-    () => typedDb.learningItems.where("deleted").equals(0).toArray(),
+    async () => await learningRepo.getAll(),
     [],
-  );
+  ) as LearningItem[] | undefined;
 }
