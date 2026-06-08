@@ -114,7 +114,7 @@ function LearningDialogInner({
     defaultValues: {
       type: item?.type || "course",
       title: item?.title || "",
-      status: item?.status || LEARNING_DEFAULT_STATUS[item?.type || "course"],
+      status: (item?.status || LEARNING_DEFAULT_STATUS[item?.type || "course"]) as any,
       tags: item?.tags || [],
       notes: item?.notes || "",
       platform: item?.platform || "",
@@ -131,7 +131,7 @@ function LearningDialogInner({
 
   const currentType = watch("type");
 
-  const onSubmit: SubmitHandler<LearningItemInput> = async (data) => {
+  const onSubmit: SubmitHandler<any> = async (data) => {
     await onSave(data);
     onOpenChange?.(false);
   };

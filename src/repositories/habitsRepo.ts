@@ -1,12 +1,11 @@
 import { typedDb } from "@/db/dexie";
 import { Habit, HabitCheckIn, NewHabit } from "@/features/habits/types";
-import { SyncableEntity } from "@/db/base/syncable";
 import { generateId } from "@/lib/utils";
 
 export const habitsRepo = {
   async add(habitData: NewHabit): Promise<string> {
-    const habitKey = `${habitData.name}-${habitData.frequency}-${habitData.startDate || 0}`.toLowerCase();
-    console.log("[habitsRepo.add] Generating key:", habitKey);
+    const habitKey =
+      `${habitData.name}-${habitData.frequency}-${habitData.startDate || 0}`.toLowerCase();
     const exists = await this.isDuplicates(habitKey);
     if (exists) {
       console.warn("[habitsRepo.add] Duplicate habit found:", habitKey);
@@ -31,9 +30,7 @@ export const habitsRepo = {
       habitKey,
     } as Habit;
 
-    console.log("[habitsRepo.add] Adding habit to DB:", id, habit);
     await typedDb.habits.add(habit);
-    console.log("[habitsRepo.add] Habit successfully added:", id);
     return id;
   },
 
@@ -50,11 +47,7 @@ export const habitsRepo = {
   },
 
   async getAll(): Promise<Habit[]> {
-    console.log("[habitsRepo.getAll] Fetching all habits...");
-    const results = await typedDb.habits
-      .filter((h) => h.deleted === false || h.deleted === 0)
-      .toArray();
-    console.log(`[habitsRepo.getAll] Found ${results.length} habits`, results);
+    const results = await typedDb.habits.filter((h) => !h.deleted).toArray();
     return results;
   },
 
@@ -116,25 +109,27 @@ export const habitsRepo = {
     }
   },
 
-  async getCheckIns(habitId: string, from?: number, to?: number): Promise<HabitCheckIn[]> {
+  async getCheckIns(
+    habitId: string,
+    from?: number,
+    to?: number,
+  ): Promise<HabitCheckIn[]> {
     const query = typedDb.habitCheckIns.where("habitId").equals(habitId);
 
     if (from && to) {
       const all = await query.toArray();
-      return all.filter(c => c.date >= from && c.date <= to && !c.deleted);
+      return all.filter((c) => c.date >= from && c.date <= to && !c.deleted);
     }
 
     const results = await query.toArray();
-    return results.filter(c => !c.deleted);
+    return results.filter((c) => !c.deleted);
   },
 
   async calculateStreak(habitId: string): Promise<number> {
     const checkIns = await this.getCheckIns(habitId);
     if (checkIns.length === 0) return 0;
 
-    const sortedDates = checkIns
-      .map(c => c.date)
-      .sort((a, b) => b - a);
+    const sortedDates = checkIns.map((c) => c.date).sort((a, b) => b - a);
 
     const habit = await typedDb.habits.get(habitId);
     if (!habit) return 0;
@@ -142,12 +137,13 @@ export const habitsRepo = {
     const frequency = habit.frequency;
     let streak: number;
 
-    if (frequency === 'daily') {
+    if (frequency === "daily") {
       let lastDate = sortedDates[0];
       streak = 1;
       for (let i = 1; i < sortedDates.length; i++) {
         const diff = lastDate - sortedDates[i];
-        if (diff === 86400000) { // 24h
+        if (diff === 86400000) {
+          // 24h
           streak++;
           lastDate = sortedDates[i];
         } else if (diff > 86400000) {
