@@ -1,60 +1,21 @@
 "use client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import { useFinanceStats } from "@/features/finance/hooks/useFinanceStats";
 import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useMemo } from "react";
 import { FinanceScoreCardProps } from "../types";
 
 export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
-  const { transactions: allTransactions } = useTransactions({
-    userEmail: currentEmail,
-  });
+  const { stats, isLoading } = useFinanceStats(currentEmail);
 
-  const { score, trend, trendPositive, savingsRate } = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.toISOString().slice(0, 7);
-    const prevMonth = new Date(new Date().setMonth(now.getMonth() - 1))
-      .toISOString()
-      .slice(0, 7);
+  if (isLoading) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
+  if (!stats) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">No data available.</div></Card>;
 
-    const calc = (month: string) => {
-      const monthTx = allTransactions.filter((tx) => {
-        const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
-
-        return txMonth === month;
-      });
-
-      const income = monthTx
-        .filter((tx) => tx.type === "income")
-        .reduce((s, tx) => s + tx.amount, 0);
-
-      const expenses = monthTx
-        .filter((tx) => tx.type === "expense")
-        .reduce((s, tx) => s + tx.amount, 0);
-
-      return { income, expenses };
-    };
-
-    const curr = calc(currentMonth);
-    const prev = calc(prevMonth);
-
-    const savingsRate =
-      curr.income > 0
-        ? Math.round(((curr.income - curr.expenses) / curr.income) * 100)
-        : 0;
-
-    // Score: 0–100 based on savings rate (50%+ = 100, 0% = 0, negative = penalised)
-    const score = Math.max(0, Math.min(100, savingsRate * 2));
-
-    const prevSavings =
-      prev.income > 0
-        ? Math.round(((prev.income - prev.expenses) / prev.income) * 100)
-        : 0;
-    const trend = prevSavings !== 0 ? savingsRate - prevSavings : 0;
-
-    return { score, trend, trendPositive: trend >= 0, savingsRate };
-  }, [allTransactions]);
+  const score = stats.currentMonth.savingsRate;
+  const trend = stats.trend.savingsRateDelta;
+  const trendPositive = trend > 0;
+  const savingsRate = stats.currentMonth.savingsRate;
 
   return (
     <Card className="relative overflow-hidden">

@@ -5,6 +5,7 @@ import { HealthSummary } from "@/features/dashboard/components/health-summary";
 import { ProductivityScoreCard } from "@/features/dashboard/components/productivity-score-card";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useMobileContext } from "@/src/contexts/mobile-context";
+import { InsightsDashboardSection } from "@/features/insights/components/InsightsDashboardSection";
 import dynamic from "next/dynamic";
 import { FinanceScoreCard } from "./finance-score-card";
 import { LearningSnapshot } from "./LearningSnapshot";
@@ -63,6 +64,8 @@ export function Dashboard() {
           <FinanceScoreCard currentEmail={currentEmail} />
           <SpendingTrendChart currentEmail={currentEmail} />
         </div>
+
+        <InsightsDashboardSection />
       </div>
     </div>
   );

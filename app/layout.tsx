@@ -2,6 +2,7 @@ import { AuthProvider } from "@/providers/AuthProvider";
 import { AppContextProvider } from "@/providers/app-context-provider";
 import { AuthGuard } from "@/providers/auth-guard";
 import { StoreProvider } from "@/providers/store";
+import { AnalyticsProvider } from "@/providers/analytics-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { MobileProvider } from "@/contexts/mobile-context";
@@ -59,11 +60,13 @@ export default function RootLayout({
         <StoreProvider>
           <MobileProvider>
             <AppContextProvider>
-              <AuthProvider>
-                <AuthGuard>{children}</AuthGuard>
-                {process.env.NODE_ENV === "production" && <SpeedInsights />}
-                {process.env.NODE_ENV === "production" && <Analytics />}
-              </AuthProvider>
+              <AnalyticsProvider>
+                <AuthProvider>
+                  <AuthGuard>{children}</AuthGuard>
+                  {process.env.NODE_ENV === "production" && <SpeedInsights />}
+                  {process.env.NODE_ENV === "production" && <Analytics />}
+                </AuthProvider>
+              </AnalyticsProvider>
             </AppContextProvider>
           </MobileProvider>
         </StoreProvider>

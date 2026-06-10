@@ -35,12 +35,12 @@ export async function migrateTimestampsToEpoch() {
       const table = typedDb[tableName as keyof PulseDatabase];
       if (!table || typeof table !== 'object' || !('toArray' in table)) continue;
 
-      const records = await (table as any).toArray();
+      const records = await (table as { toArray: () => Promise<unknown[]> }).toArray();
       let modifiedCount = 0;
 
       for (const record of records) {
         let updated = false;
-        const current = { ...record };
+        const current = { ...(record as Record<string, unknown>) };
 
         const timestampFields = ["createdAt", "updatedAt", "deletedAt"];
         for (const field of timestampFields) {
@@ -55,7 +55,8 @@ export async function migrateTimestampsToEpoch() {
         }
 
         if (updated) {
-          await (table as any).update(record.id, current);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          await (table as unknown as { update: (id: any, data: unknown) => Promise<void> }).update((record as any).id, current);
           modifiedCount++;
         }
       }

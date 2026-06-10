@@ -20,7 +20,7 @@ export interface Notification extends SyncableEntity {
   normalizedTitle?: string;
   message: string;
   type: "reminder" | "insight" | "warning" | "achievement" | "system";
-  category: "goals" | "finance" | "health" | "productivity" | "events" | "general";
+  category: "goals" | "finance" | "health" | "productivity" | "events" | "general" | "performance" | "habits" | "learning";
   read: boolean;
   priority: "low" | "medium" | "high";
   scheduledFor?: string;
@@ -126,15 +126,21 @@ export interface SyncQueueItem {
 
 export interface AnalyticsCache {
   id: string;
-  period: string;
+  period: "daily" | "weekly" | "monthly" | "yearly";
   data: unknown;
+  windowStart: number;
+  windowEnd: number;
   createdAt: number;
+  userEmail: string;
 }
 
 export interface AIInsight {
   id: string;
+  userEmail: string;
   insightType: string;
   content: string;
+  severity: "low" | "medium" | "high";
+  category: "finance" | "health" | "performance" | "goals" | "habits" | "learning";
   createdAt: number;
 }
 

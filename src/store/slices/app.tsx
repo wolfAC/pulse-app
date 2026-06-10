@@ -12,7 +12,7 @@ interface AppState {
   premiumModalOpen: boolean;
   deviceId: string | null;
   premiumPopupDismissedAt: number | null;
-  preferences: Record<string, any>;
+  preferences: Record<string, unknown>;
 }
 
 const initialState: AppState = {
@@ -66,7 +66,7 @@ const appSlice = createSlice({
     setPremiumPopupDismissedAt(state, action: PayloadAction<number | null>) {
       state.premiumPopupDismissedAt = action.payload;
     },
-    setPreferences(state, action: PayloadAction<Record<string, any>>) {
+    setPreferences(state, action: PayloadAction<Record<string, unknown>>) {
       state.preferences = { ...state.preferences, ...action.payload };
     },
   },

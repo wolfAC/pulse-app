@@ -8,7 +8,7 @@ export function useLearningSearch(items: LearningItem[] | undefined, query: stri
     if (!query) return items;
 
     try {
-      const result = (search as any)(items, {
+      const result = (search as (term: string, candidates: unknown[], options: unknown) => unknown[])(query, items, {
         keys: [
           { key: "title", priority: 1 },
           { key: "tags", priority: 2 },

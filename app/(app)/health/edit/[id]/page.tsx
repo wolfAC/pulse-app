@@ -9,6 +9,7 @@ import { setLoading } from "@/store/slices/app";
 import { useAppContext } from "@/contexts/app-context";
 import { healthRepo } from "@/repositories/healthRepo";
 import { HealthFormData, HealthTab } from "@/features/health/types";
+import { HealthMedicine } from "@/db/types";
 
 export default function EditEntryPage() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function EditEntryPage() {
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const [open, setOpen] = useState(true);
-  const [medicine, setMedicine] = useState<any>(null);
+  const [medicine, setMedicine] = useState<HealthMedicine | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
