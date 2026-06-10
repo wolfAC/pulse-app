@@ -19,7 +19,7 @@ export interface ReviewCardProps {
 }
 
 export interface ReviewFormData {
-  createdAt: string;
+  createdAt: number;
   period: ReviewPeriod;
   metrics: ReviewMetrics;
   highlights: string[];
@@ -53,7 +53,7 @@ export interface Review {
   blockers: string[];
   improvements: string[];
   notes?: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface PerformanceState {

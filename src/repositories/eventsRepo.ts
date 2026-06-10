@@ -20,19 +20,35 @@ export const eventsRepo = {
 
   async createEvent(
     event: Omit<DbEvent, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
+
+    const { generateEventKey } = await import("@/lib/validation/duplicate-checks/event.validator");
+    const eventKey = generateEventKey(event.title as string, event.startDate as string);
+
+    const existing = await typedDb.events.where("eventKey").equals(eventKey).first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.events.update(existing.id, {
+        ...event,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.events.add({
       ...event,
       id,
+      eventKey,
       createdAt: now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
     } as DbEvent);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   async updateEvent(
@@ -41,7 +57,7 @@ export const eventsRepo = {
   ): Promise<boolean> {
     const updated = await typedDb.events.update(id, {
       ...updates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },

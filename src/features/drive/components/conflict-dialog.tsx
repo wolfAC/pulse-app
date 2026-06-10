@@ -105,8 +105,8 @@ export function ConflictDialog({
           </Card>
         </div>
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onResolve("merge")}>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button variant="ghost" className="flex-1" onClick={() => onResolve("merge")}>
             Merge Fields Manually
           </Button>
         </DialogFooter>

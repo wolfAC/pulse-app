@@ -1,0 +1,283 @@
+import React from "react";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Habit, type HabitInput } from "../types";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { habitSchema } from "@/lib/validation/schemas/habit.schema";
+
+interface HabitDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  habit?: Habit | null;
+  onSave: (data: HabitInput) => void;
+}
+
+function HabitDialogInner({
+  open,
+  onOpenChange,
+  habit,
+  onSave,
+}: HabitDialogProps) {
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { isValid, isSubmitting, errors },
+  } = useForm<HabitInput>({
+    resolver: zodResolver(habitSchema),
+    defaultValues: {
+      name: habit?.name || "",
+      description: habit?.description || "",
+      frequency: habit?.frequency || "daily",
+      frequencyDays: habit?.frequencyDays || [],
+      targetPerWeek: habit?.targetPerWeek,
+      reminderTime: habit?.reminderTime || "",
+      color: habit?.color || "#3b82f6",
+      isArchived: habit?.isArchived || false,
+    },
+    mode: "onChange",
+  });
+
+  const frequency = watch("frequency");
+  const frequencyDays = (watch("frequencyDays") as number[]) || [];
+
+  return (
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+      <ResponsiveDialogContent
+        className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
+        showCloseButton={true}
+      >
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+          <DialogTitle>{habit ? "Edit Habit" : "Create Habit"}</DialogTitle>
+          <DialogDescription>
+            {habit
+              ? "Update habit details, frequency and reminders."
+              : "Set up a new daily or weekly habit to track your progress."}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Habit Name</Label>
+              <Controller
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <div className="space-y-1">
+                    <Input
+                      {...field}
+                      value={(field.value as string) || ""}
+                      id="name"
+                      placeholder="e.g. Morning Yoga"
+                      data-cy="habit-name-input"
+                      maxLength={80}
+                    />
+                    {errors.name && (
+                      <p className="text-xs text-destructive">
+                        {errors.name.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Description (Optional)</Label>
+              <Controller
+                control={control}
+                name="description"
+                render={({ field }) => (
+                  <div className="space-y-1">
+                    <Textarea
+                      {...field}
+                      value={(field.value as string) || ""}
+                      id="description"
+                      placeholder="Why is this habit important?"
+                      rows={4}
+                      maxLength={300}
+                    />
+                    {errors.description && (
+                      <p className="text-xs text-destructive">
+                        {errors.description.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Frequency</Label>
+              <Controller
+                control={control}
+                name="frequency"
+                render={({ field }) => (
+                  <div className="space-y-1">
+                    <Select
+                      value={field.value as string}
+                      onValueChange={field.onChange}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select frequency" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="daily">Daily</SelectItem>
+                        <SelectItem value="weekly">Weekly</SelectItem>
+                        <SelectItem value="custom">Custom Days</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.frequency && (
+                      <p className="text-xs text-destructive">
+                        {errors.frequency.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
+
+            {frequency === "custom" && (
+              <div className="flex gap-2 flex-wrap p-2 border rounded-md bg-muted/30">
+                {[
+                  "Sunday",
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday",
+                ].map((day, i) => (
+                  <div key={day} className="flex items-center gap-2">
+                    <Checkbox
+                      id={`day-${i}`}
+                      checked={frequencyDays.includes(i)}
+                      onCheckedChange={(checked) => {
+                        const next = checked
+                          ? [...frequencyDays, i]
+                          : frequencyDays.filter((d) => d !== i);
+                        setValue("frequencyDays", next);
+                      }}
+                    />
+                    <label
+                      htmlFor={`day-${i}`}
+                      className="text-xs cursor-pointer"
+                    >
+                      {day.slice(0, 3)}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="reminderTime">Reminder</Label>
+                <Controller
+                  control={control}
+                  name="reminderTime"
+                  render={({ field }) => (
+                    <div className="space-y-1">
+                      <Input
+                        type="time"
+                        {...field}
+                        value={(field.value as string) || ""}
+                        id="reminderTime"
+                      />
+                      {errors.reminderTime && (
+                        <p className="text-xs text-destructive">
+                          {errors.reminderTime.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="color">Color</Label>
+                <Controller
+                  control={control}
+                  name="color"
+                  render={({ field }) => (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="color"
+                          className="w-10 p-0 h-8"
+                          {...field}
+                          value={(field.value as string) || "#3b82f6"}
+                        />
+                        <Input
+                          {...field}
+                          value={(field.value as string) || "#3b82f6"}
+                        />
+                      </div>
+                      {errors.color && (
+                        <p className="text-xs text-destructive">
+                          {errors.color.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/40">
+              <Checkbox
+                id="isArchived"
+                checked={watch("isArchived")}
+                onCheckedChange={(checked) => {
+                  setValue("isArchived", !!checked);
+                }}
+              />
+              <Label htmlFor="isArchived" className="cursor-pointer text-sm">
+                Archive Habit
+              </Label>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={handleSubmit(onSave)}
+            disabled={!isValid || isSubmitting}
+            data-cy="habit-submit-button"
+          >
+            {habit ? "Save Changes" : "Create Habit"}
+          </Button>
+        </DialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
+  );
+}
+
+export function HabitDialog(props: HabitDialogProps) {
+  return <HabitDialogInner key={props.habit?.id ?? "new"} {...props} />;
+}

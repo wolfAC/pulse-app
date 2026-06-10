@@ -43,8 +43,8 @@ export type Goal = GoalSchemaType & {
   milestones?: Milestone[];
   tasks?: Task[];
   completedDates?: string[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
 };
 
 export interface GoalsState {

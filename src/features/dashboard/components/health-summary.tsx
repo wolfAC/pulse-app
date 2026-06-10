@@ -1,44 +1,26 @@
 "use client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealthStats } from "@/features/health/hooks/useHealthStats";
 import { Droplets, Flame, Footprints, Heart, Moon } from "lucide-react";
 import { useMemo } from "react";
 import { HealthSummaryProps } from "../types";
 
 export function HealthSummary({ currentEmail }: HealthSummaryProps) {
-  const { entries: allEntries } = useHealth({ userEmail: currentEmail });
+  const { stats, isLoading } = useHealthStats(currentEmail);
 
-  const latestEntries = useMemo(() => {
-    const sorted = [...allEntries].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-    );
+  if (isLoading) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
+  if (!stats) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">No data available.</div></Card>;
 
-    const latest: Record<string, (typeof allEntries)[0]> = {};
-    sorted.forEach((entry) => {
-      if (!latest[entry.type]) {
-        latest[entry.type] = entry;
-      }
-    });
-
-    return latest;
-  }, [allEntries]);
-
-  const get = (type: string) => latestEntries[type];
-
-  const sleep = get("sleep");
-  const steps = get("steps");
-  const calories = get("calories");
-  const water = get("water");
+  const { averages } = stats;
 
   const healthMetrics = [
     {
       id: 1,
       title: "Sleep",
-      value: sleep ? `${sleep.value}h` : "—",
+      value: averages.sleep ? `${averages.sleep.toFixed(1)}h` : "—",
       target: "8h goal",
-      progress: sleep ? Math.min(100, (sleep.value / 8) * 100) : 0,
+      progress: averages.sleep ? Math.min(100, (averages.sleep / 8) * 100) : 0,
       icon: Moon,
       color: "text-indigo-500",
       bgColor: "bg-indigo-500/10",
@@ -46,9 +28,9 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
     {
       id: 2,
       title: "Steps",
-      value: steps ? steps.value.toLocaleString() : "—",
+      value: averages.steps ? Math.round(averages.steps).toLocaleString() : "—",
       target: "10k goal",
-      progress: steps ? Math.min(100, (steps.value / 10000) * 100) : 0,
+      progress: averages.steps ? Math.min(100, (averages.steps / 10000) * 100) : 0,
       icon: Footprints,
       color: "text-emerald-500",
       bgColor: "bg-emerald-500/10",
@@ -56,9 +38,9 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
     {
       id: 3,
       title: "Calories",
-      value: calories ? calories.value.toLocaleString() : "—",
+      value: averages.calories ? Math.round(averages.calories).toLocaleString() : "—",
       target: "2,200 goal",
-      progress: calories ? Math.min(100, (calories.value / 2200) * 100) : 0,
+      progress: averages.calories ? Math.min(100, (averages.calories / 2200) * 100) : 0,
       icon: Flame,
       color: "text-orange-500",
       bgColor: "bg-orange-500/10",
@@ -66,9 +48,9 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
     {
       id: 4,
       title: "Water",
-      value: water ? `${water.value}L` : "—",
+      value: averages.water ? `${averages.water.toFixed(1)}L` : "—",
       target: "3L goal",
-      progress: water ? Math.min(100, (water.value / 3) * 100) : 0,
+      progress: averages.water ? Math.min(100, (averages.water / 3) * 100) : 0,
       icon: Droplets,
       color: "text-sky-500",
       bgColor: "bg-sky-500/10",

@@ -19,19 +19,35 @@ export const performanceRepo = {
 
   async createReview(
     review: Omit<Review, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
-  ): Promise<string> {
+  ): Promise<{ id: string, isDuplicate: boolean }> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
+
+    const { generateReviewKey } = await import("@/lib/validation/duplicate-checks/review.validator");
+    const reviewKey = generateReviewKey(review.period as string, new Date((review.createdAt as number) || now).toISOString().split("T")[0]);
+
+    const existing = await typedDb.reviews.where("reviewKey").equals(reviewKey).first();
+
+    if (existing) {
+      // Upsert strategy: update existing record instead of inserting duplicate
+      await typedDb.reviews.update(existing.id, {
+        ...review,
+        updatedAt: now,
+      });
+      return { id: existing.id, isDuplicate: true };
+    }
+
     await typedDb.reviews.add({
       ...review,
       id,
-      createdAt: (review.createdAt as string) || now,
+      reviewKey,
+      createdAt: review.createdAt || now,
       updatedAt: now,
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
     } as Review);
-    return id;
+    return { id, isDuplicate: false };
   },
 
   async updateReview(id: string, updates: Partial<Review>): Promise<boolean> {

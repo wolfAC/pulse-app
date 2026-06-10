@@ -30,16 +30,18 @@ export const EventFilters = ({
   availableTags,
 }: EventFiltersProps) => {
   return (
-    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between bg-secondary/30 rounded-2xl border border-border/50">
-      <SearchField
-        placeholder="Search events..."
-        className="flex-1 max-w-sm"
-        value={searchQuery}
-        onChange={onSearchChange}
-        onClear={() => onSearchChange("")}
-      />
+    <div className="flex flex-col gap-4 p-4 w-full sm:flex-row sm:items-center sm:justify-between bg-secondary/30 rounded-2xl border border-border/50">
+      <div className="lg:w-1/2">
+        <SearchField
+          placeholder="Search events..."
+          className="flex-1 max-w-sm"
+          value={searchQuery}
+          onChange={onSearchChange}
+          onClear={() => onSearchChange("")}
+        />
+      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex lg:w-1/2 flex-wrap lg:justify-end  gap-2">
         <div className="flex items-center gap-2">
           <Filter className="size-4 text-muted-foreground" />
           <Select

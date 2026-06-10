@@ -1,6 +1,6 @@
 import { typedDb } from "@/db/dexie";
 import {
-  HabitGoal,
+  Goal,
   Review,
   HealthEntry,
   HealthWorkout,
@@ -12,7 +12,7 @@ import {
 } from "@/db/types";
 
 export interface BackupData {
-  goals: HabitGoal[];
+  goals: Goal[];
   reviews: Review[];
   healthEntries: HealthEntry[];
   healthWorkouts: HealthWorkout[];

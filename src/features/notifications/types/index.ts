@@ -1,5 +1,5 @@
 export type NotificationType = "reminder" | "insight" | "warning" | "achievement" | "system";
-export type NotificationCategory = "goals" | "finance" | "health" | "productivity" | "events" | "general";
+export type NotificationCategory = "goals" | "finance" | "health" | "productivity" | "events" | "general" | "performance" | "habits" | "learning";
 export type NotificationPriority = "low" | "medium" | "high";
 
 export interface Notification {
@@ -11,7 +11,7 @@ export interface Notification {
   category: NotificationCategory;
   read: boolean;
   priority: NotificationPriority;
-  createdAt: string;
+  createdAt: number;
   scheduledFor?: string;
   sourceId?: string;
   actionUrl?: string;

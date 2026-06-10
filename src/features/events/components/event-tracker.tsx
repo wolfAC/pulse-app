@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,13 +16,15 @@ import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import { EmptyState } from "@/src/components/ui/empty-state";
 
 export default function EventTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
-  const { events } = useEvents();
+  const currentEmail = useCurrentEmail();
+  const { events } = useEvents({ userEmail: currentEmail });
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
     EventCategory | "all"
@@ -55,12 +58,12 @@ export default function EventTracker() {
 
   const openCreateDialog = () => {
     dispatch(setLoading(true));
-    router.push("/events/event/add");
+    router.push("/events/add");
   };
 
   const openEditDialog = (event: Event) => {
     dispatch(setLoading(true));
-    router.push(`/events/event/edit/${event.id}`);
+    router.push(`/events/edit/${event.id}`);
   };
 
   const handleDeleteEvent = async (id: string) => {
@@ -79,7 +82,7 @@ export default function EventTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/events/event/add");
+                router.push("/events/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -125,29 +128,26 @@ export default function EventTracker() {
               onTagChange={setSelectedTag}
               availableTags={availableTags}
             />
-            {filteredEvents.length > 0 ? (
-              <EventTimeline
-                events={filteredEvents}
-                onEdit={openEditDialog}
-                onDelete={handleDeleteEvent}
-              />
-            ) : (
-              <div className="flex flex-col items-center justify-center mt-4 py-20 text-center space-y-4 border-2 border-dashed rounded-3xl">
-                <div className="p-4 rounded-full bg-secondary text-muted-foreground">
-                  <Calendar className="size-12" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-lg font-semibold">No events found</h3>
-                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-                    Try adjusting your filters or create your first event to
-                    start tracking your journey.
-                  </p>
-                </div>
-                <Button variant="outline" onClick={openCreateDialog}>
-                  Create Event
-                </Button>
-              </div>
-            )}
+            <div className="pt-6">
+              {filteredEvents.length > 0 ? (
+                <EventTimeline
+                  events={filteredEvents}
+                  onEdit={openEditDialog}
+                  onDelete={handleDeleteEvent}
+                />
+              ) : (
+                <EmptyState
+                  icon={Calendar}
+                  title="No events found"
+                  description="Try adjusting your filters or create your first event to start tracking your journey."
+                  isLoading={isLoading}
+                  action={{
+                    label: "Create Event",
+                    onClick: openCreateDialog,
+                  }}
+                />
+              )}
+            </div>
           </div>
         </TabbedCarousel>
       </div>
@@ -155,11 +155,16 @@ export default function EventTracker() {
       {isMobile && (
         <Button
           onClick={openCreateDialog}
+          disabled={isLoading}
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           aria-label="Add Event"
         >
-          <Plus className="size-6" />
+          {isLoading ? (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+          ) : (
+            <Plus className="size-6" />
+          )}
         </Button>
       )}
     </div>

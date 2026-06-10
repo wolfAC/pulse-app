@@ -5,7 +5,7 @@ import {
   Transaction,
   Wallet,
   Budget,
-  HabitGoal,
+  Goal,
   SavingsGoal,
   Category,
   Review,
@@ -22,6 +22,8 @@ import {
   PremiumCache,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
+import { Habit, HabitCheckIn } from "@/features/habits/types";
+import { LearningItem } from "@/features/learning/types";
 
 /**
  * Dexie Database Tables Definition
@@ -34,7 +36,7 @@ export interface PulseDatabase extends Dexie {
   wallets: Table<Wallet, string>;
   budgets: Table<Budget, string>;
   savingsGoals: Table<SavingsGoal, string>;
-  goals: Table<HabitGoal, string>;
+  goals: Table<Goal, string>;
   categories: Table<Category, string>;
   reviews: Table<Review, string>;
   healthEntries: Table<HealthEntry, string>;
@@ -48,15 +50,18 @@ export interface PulseDatabase extends Dexie {
   notifications: Table<Notification, string>;
   pricingCache: Table<PricingCache, string>;
   premiumCache: Table<PremiumCache, string>;
+  habits: Table<Habit, string>;
+  habitCheckIns: Table<HabitCheckIn, string>;
   reports: Table<unknown, string>; // Define a Report type if needed
   recurringTransactions: Table<unknown, string>;
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
+  learningItems: Table<LearningItem, string>;
 }
 
 export const dbSchema = {
   users: "id, email",
-  events: "id, userEmail, category, startDate, normalizedTitle",
+  events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
   transactions:
     "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, createdAt, updatedAt",
   wallets: "id, name, currency, balance, createdAt, updatedAt",
@@ -71,16 +76,19 @@ export const dbSchema = {
   healthMedicines: "id, userEmail, name, createdAt",
   healthMedicineLogs: "id, userEmail, medicineId, scheduledDate, takenAt",
   categories: "id, name, normalizedName, type, icon, color, parentId",
-  analyticsCache: "id, period, data, createdAt",
-  aiInsightsCache: "id, insightType, content, createdAt",
+  analyticsCache: "id, period, data, windowStart, windowEnd, createdAt",
+  aiInsightsCache: "id, insightType, content, severity, category, createdAt",
   syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
   imports: "id, source, fileName, parsedData, status, createdAt",
   notifications: "id, userEmail, read, createdAt, category, normalizedTitle",
   pricingCache: "id",
   premiumCache: "id",
+  habits: "id, habitKey, isArchived, deleted",
+  habitCheckIns: "id, habitId, date, [habitId+date]",
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
+  learningItems: "id, type, status, learningKey, deleted, *tags",
 };

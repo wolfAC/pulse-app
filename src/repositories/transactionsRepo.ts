@@ -76,7 +76,7 @@ export const transactionsRepo = {
     transaction: Omit<Transaction, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion" | "syncStatus">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
 
     const duplicateKey = generateTransactionDuplicateKey(
       transaction.amount as number,
@@ -108,7 +108,7 @@ export const transactionsRepo = {
   async update(id: string, updates: Partial<Transaction>): Promise<boolean> {
     const updated = await typedDb.transactions.update(id, {
       ...updates,
-      updatedAt: new Date().toISOString(),
+      updatedAt: Date.now(),
     });
 
     return updated > 0;
@@ -127,7 +127,7 @@ export const transactionsRepo = {
   async createMany(
     transactions: Omit<Transaction, "id" | "updatedAt" | "syncStatus">[],
   ): Promise<string[]> {
-    const now = new Date().toISOString();
+    const now = Date.now();
 
     const entries = transactions.map((t) => ({
       ...t,

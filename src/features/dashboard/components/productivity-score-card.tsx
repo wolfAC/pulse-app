@@ -2,24 +2,21 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { usePerformance } from "@/features/performance/hooks/usePerformance";
+import { usePerformanceStats } from "@/features/performance/hooks/usePerformanceStats";
 import { TrendingUp, Zap } from "lucide-react";
 import { ProductivityScoreCardProps } from "../types";
 
 export function ProductivityScoreCard({
   currentEmail,
 }: ProductivityScoreCardProps) {
-  const { reviews } = usePerformance({ userEmail: currentEmail });
+  const { stats, isLoading } = usePerformanceStats(currentEmail);
 
-  const latest = reviews[0];
-  const previous = reviews[1];
-  const score = latest?.overallScore ?? 0;
-  const trend = previous
-    ? Math.round(
-        ((score - previous.overallScore) / previous.overallScore) * 100,
-      )
-    : 0;
-  const trendPositive = trend >= 0;
+  if (isLoading) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
+  if (!stats) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">No data available.</div></Card>;
+
+  const score = stats.latestScore;
+  const trend = stats.trend;
+  const trendPositive = trend > 0;
 
   return (
     <Card className="relative overflow-hidden">
@@ -51,7 +48,7 @@ export function ProductivityScoreCard({
           <span className="text-xs text-muted-foreground">vs last week</span>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {latest?.notes ?? "No notes available."}
+          Strongest metric: <span className="font-semibold">{stats.strongestMetric}</span>
         </p>
       </CardContent>
     </Card>

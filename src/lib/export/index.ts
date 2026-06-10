@@ -2,7 +2,7 @@ import { typedDb } from "@/db/dexie";
 import {
   Budget,
   Category,
-  HabitGoal,
+  Goal,
   SavingsGoal,
   Transaction,
   Wallet,
@@ -17,9 +17,9 @@ import {
 
 export interface BackupPayload {
   version: string;
-  exportedAt: string;
+  exportedAt: number;
   data: {
-    goals: HabitGoal[];
+    goals: Goal[];
     savingsGoals: SavingsGoal[];
     transactions: Transaction[];
     budgets: Budget[];
@@ -68,7 +68,7 @@ export async function exportAppData(): Promise<BackupPayload> {
 
   return {
     version: "1.0.0",
-    exportedAt: new Date().toISOString(),
+    exportedAt: Date.now(),
     data: {
       goals,
       savingsGoals,

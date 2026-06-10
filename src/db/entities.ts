@@ -34,8 +34,8 @@ export interface Wallet {
   name: string;
   currency: string;
   balance: number;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface Category {
@@ -69,7 +69,7 @@ export interface SavingsGoal extends SyncableEntity {
   currency?: string;
 }
 
-export interface HabitGoal extends SyncableEntity {
+export interface Goal extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
@@ -80,6 +80,4 @@ export interface HabitGoal extends SyncableEntity {
   dueDate?: string;
   milestones?: Milestone[];
   tasks?: Task[];
-  type: "goal" | "habit";
-  completedDates?: string[];
 }

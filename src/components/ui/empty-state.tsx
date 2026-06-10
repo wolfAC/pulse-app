@@ -11,6 +11,7 @@ interface EmptyStateProps {
     onClick: () => void;
     variant?: "outline" | "default" | "secondary" | "ghost" | "link";
   };
+  isLoading?: boolean;
   className?: string;
 }
 
@@ -19,6 +20,7 @@ export function EmptyState({
   title,
   description,
   action,
+  isLoading,
   className,
 }: EmptyStateProps) {
   return (
@@ -38,8 +40,19 @@ export function EmptyState({
         </p>
       </div>
       {action && (
-        <Button variant={action.variant || "outline"} onClick={action.onClick}>
-          {action.label}
+        <Button
+          variant={action.variant || "outline"}
+          onClick={action.onClick}
+          disabled={isLoading}
+        >
+          {isLoading ? (
+            <span className="flex items-center gap-2">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              Loading...
+            </span>
+          ) : (
+            action.label
+          )}
         </Button>
       )}
     </div>

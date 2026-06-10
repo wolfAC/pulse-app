@@ -46,11 +46,25 @@ export function HealthTracker() {
           />
           {isMobile === false && (
             <Button
-              onClick={() => router.push("/health/entry/add")}
+              onClick={() => {
+                dispatch(setLoading(true));
+                router.push("/health/add");
+              }}
+              disabled={isLoading}
               className="gap-2"
+              data-cy="health-add-button"
             >
-              <Plus className="h-4 w-4" />
-              Add Entry
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add Entry
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -86,16 +100,20 @@ export function HealthTracker() {
           ]}
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <HealthOverview viewMode={viewMode} userEmail={currentEmail} />
+            <HealthOverview
+              viewMode={viewMode}
+              userEmail={currentEmail}
+              isLoading={isLoading}
+            />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <HealthLogs userEmail={currentEmail} />
+            <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <WorkoutsSection userEmail={currentEmail} />
+            <WorkoutsSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <MedicinesSection userEmail={currentEmail} />
+            <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
         </TabbedCarousel>
       </div>
@@ -105,7 +123,7 @@ export function HealthTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/health/entry/add");
+            router.push("/health/add");
           }}
           disabled={isLoading}
           size="icon"

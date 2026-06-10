@@ -30,7 +30,7 @@ export const notificationsRepo = {
     notification: Omit<DbNotification, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
-    const now = new Date().toISOString();
+    const now = Date.now();
     await typedDb.notifications.add({
       ...notification,
       id,

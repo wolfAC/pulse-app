@@ -123,7 +123,7 @@ function ReviewDialogInner({
           notes: review.notes || "",
         }
       : {
-          createdAt: new Date().toISOString(),
+          createdAt: Date.now(),
           period: "daily",
           metrics: {
             productivity: 75,
@@ -184,19 +184,6 @@ function ReviewDialogInner({
   const onSubmit: SubmitHandler<ReviewFormData> = async (data) => {
     if (!currentEmail) return;
 
-    if (!isEditing) {
-      const key = generateReviewKey(data.period, data.createdAt.split("T")[0]);
-      const isDup = await isDuplicateReview(key);
-      if (isDup) {
-        toast({
-          variant: "destructive",
-          title: "Duplicate Record",
-          description: "A review for this period and date already exists.",
-        });
-        return;
-      }
-    }
-
     if (onSave) {
       await onSave({
         ...data,
@@ -206,7 +193,7 @@ function ReviewDialogInner({
     } else {
       throw new Error("onSave handler is required for ReviewDialog");
     }
-    onOpenChange(false);
+    onOpenChange?.(false);
   };
 
   return (
@@ -237,9 +224,9 @@ function ReviewDialogInner({
                       data-cy="review-date-input"
                       className="h-11.25"
                       type="date"
-                      value={field.value.split("T")[0]}
+                      value={new Date(field.value).toISOString().split("T")[0]}
                       onChange={(e) =>
-                        field.onChange(new Date(e.target.value).toISOString())
+                        field.onChange(new Date(e.target.value).getTime())
                       }
                     />
                     {errors.createdAt && (
@@ -377,11 +364,12 @@ function ReviewDialogInner({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
+            className="flex-1"
             onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="review-save-button"

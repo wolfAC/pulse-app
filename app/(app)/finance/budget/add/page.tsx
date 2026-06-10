@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { setLoading } from "@/store/slices/app";
-import { BudgetDialog } from "@/features/finance/components/budget-dialog";
+import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { BudgetFormData } from "@/features/finance/types";
 import { useAppContext } from "@/contexts/app-context";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
@@ -27,16 +27,22 @@ export default function AddBudgetPage() {
     });
   };
 
+  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("budget");
+
   return (
-    <BudgetDialog
+    <FinanceDialog
       open={true}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      onSave={handleSave}
+      budgetProps={{
+        onSave: handleSave,
+      }}
     />
   );
 }

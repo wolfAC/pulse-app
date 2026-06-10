@@ -6,7 +6,7 @@ export const healthEntrySchema = z.object({
   value: z.string().trim().min(1, "Value is required"),
   unit: z.string().optional(),
   date: z.string().min(1, "Date is required"),
-  createdAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
 });
 
 export const workoutSchema = z.object({
@@ -17,7 +17,7 @@ export const workoutSchema = z.object({
   distance: z.coerce.number().min(0, "Distance cannot be negative").optional(),
   notes: z.string().trim().max(1000, "Notes too long").optional(),
   date: z.string().min(1, "Date is required"),
-  createdAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
 });
 
 // Combined form schema for the dialog - flat object for react-hook-form compatibility

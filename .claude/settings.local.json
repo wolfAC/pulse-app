@@ -53,7 +53,8 @@
       "Bash(node *)",
       "Skill(run)",
       "mcp__gitnexus__impact",
-      "mcp__gitnexus__query"
+      "mcp__gitnexus__query",
+      "Bash(pnpm check *)"
     ]
   }
 }

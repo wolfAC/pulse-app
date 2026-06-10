@@ -93,7 +93,7 @@ function TransactionDialogInner({
     setValue("category", "");
   };
 
-  const onReset = () => onOpenChange(false);
+  const onReset = () => onOpenChange?.(false);
   const onSubmit = async (data: TransactionSchemaType) => {
     if (!currentEmail) return;
 
@@ -258,11 +258,12 @@ function TransactionDialogInner({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t">
-          <Button variant="outline" onClick={onReset}>
+        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button variant="outline" className="flex-1" onClick={onReset}>
             Cancel
           </Button>
           <Button
+            className="flex-1"
             onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
           >

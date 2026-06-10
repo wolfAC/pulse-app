@@ -8,8 +8,8 @@ export const transactionSchema = z.object({
   type: z.enum(["expense", "income"]),
   note: z.string().trim().max(255, "Note too long").optional(),
   currency: z.string().optional(),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export const categorySchema = z.object({

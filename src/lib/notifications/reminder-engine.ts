@@ -22,7 +22,7 @@ export const ReminderEngine = {
 
     try {
       // 1. Check Goals nearing due date
-      const goals = await goalsRepo.getHabitGoals(userEmail);
+      const goals = await goalsRepo.getGoals(userEmail);
       for (const goal of goals) {
         if (goal.status === "active" && goal.dueDate) {
           const dueDate = new Date(goal.dueDate);

@@ -21,7 +21,7 @@ import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HealthLogsProps } from "../types";
 
-export function HealthLogs({ userEmail }: HealthLogsProps) {
+export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const router = useRouter();
   const { entries } = useHealth({
     userEmail: userEmail,
@@ -135,11 +135,12 @@ export function HealthLogs({ userEmail }: HealthLogsProps) {
             <div className="px-7 pt-7">
               <EmptyState
                 icon={Activity}
+                isLoading={isLoading}
                 title="No entries found"
                 description="Adjust your filters or add a new health entry to start tracking."
                 action={{
                   label: "Add Entry",
-                  onClick: () => router.push("/health/entry/add"),
+                  onClick: () => router.push("/health/add"),
                 }}
               />
             </div>

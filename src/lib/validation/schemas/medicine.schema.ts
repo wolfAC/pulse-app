@@ -6,13 +6,13 @@ export const medicineSchema = z.object({
   unit: z.string().trim().min(1, "Unit is required"),
   frequency: z.enum(["daily", "twice_daily", "weekly"]),
   notes: z.string().trim().max(1000, "Notes too long").optional(),
-  createdAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
 });
 
 export const medicineLogSchema = z.object({
   medicineId: z.string().min(1, "Medicine is required"),
   scheduledDate: z.string().min(1, "Scheduled date is required"),
-  takenAt: z.string().datetime(),
+  takenAt: z.number(),
 });
 
 export type Medicine = z.infer<typeof medicineSchema>;

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useHabitGoals } from "@/features/goals/hooks/useGoals";
+import { useGoals } from "@/features/goals/hooks/useGoals";
 import { Goal, TabValue } from "@/features/goals/types";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -24,17 +24,17 @@ export function GoalsTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
-  const { goals } = useHabitGoals({ userEmail: currentEmail });
+  const { goals } = useGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const handleEditGoal = (goal: Goal) => {
     dispatch(setLoading(true));
-    router.push(`/goals/goal/edit/${goal.id}`);
+    router.push(`/goals/edit/${goal.id}`);
   };
 
   const handleDeleteGoal = async (id: string) => {
-    await goalsRepo.deleteHabitGoal(id);
+    await goalsRepo.deleteGoal(id);
   };
 
   return (
@@ -50,7 +50,7 @@ export function GoalsTracker() {
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/goals/goal/add");
+                router.push("/goals/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -118,11 +118,12 @@ export function GoalsTracker() {
                 icon={Target}
                 title="No active goals"
                 description="You don't have any active goals. Create one to start tracking your progress!"
+                isLoading={isLoading}
                 action={{
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -153,11 +154,12 @@ export function GoalsTracker() {
                 icon={Target}
                 title="No completed goals"
                 description="You haven't completed any goals yet. Keep pushing!"
+                isLoading={isLoading}
                 action={{
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -188,11 +190,12 @@ export function GoalsTracker() {
                 icon={Target}
                 title="No goals found"
                 description="Create your first goal to start tracking your progress and achieving your milestones."
+                isLoading={isLoading}
                 action={{
                   label: "Create Goal",
                   onClick: () => {
                     dispatch(setLoading(true));
-                    router.push("/goals/goal/add");
+                    router.push("/goals/add");
                   },
                 }}
               />
@@ -223,7 +226,7 @@ export function GoalsTracker() {
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/goals/goal/add");
+            router.push("/goals/add");
           }}
           disabled={isLoading}
           size="icon"

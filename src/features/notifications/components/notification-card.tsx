@@ -29,6 +29,21 @@ const CATEGORY_CONFIG = {
     color: "text-purple-500",
     bg: "bg-purple-500/10",
   },
+  performance: {
+    icon: TrendingUp,
+    color: "text-purple-500",
+    bg: "bg-purple-500/10",
+  },
+  habits: {
+    icon: Check,
+    color: "text-purple-500",
+    bg: "bg-purple-500/10",
+  },
+  learning: {
+    icon: TrendingUp,
+    color: "text-purple-500",
+    bg: "bg-purple-500/10",
+  },
   events: { icon: Calendar, color: "text-orange-500", bg: "bg-orange-500/10" },
   general: { icon: Bell, color: "text-gray-500", bg: "bg-gray-500/10" },
 };

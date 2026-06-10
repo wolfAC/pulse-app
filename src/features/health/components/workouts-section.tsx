@@ -19,7 +19,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { formatDuration } from "@/features/health/utils";
 import { WorkoutsSectionProps } from "../types";
 
-export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
+export function WorkoutsSection({
+  userEmail,
+  isLoading,
+}: WorkoutsSectionProps) {
   const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
 
@@ -160,10 +163,11 @@ export function WorkoutsSection({ userEmail }: WorkoutsSectionProps) {
             <EmptyState
               icon={Dumbbell}
               title="No workouts yet"
+              isLoading={isLoading}
               description="Log your first workout to start monitoring your fitness activity."
               action={{
                 label: "Add Entry",
-                onClick: () => router.push("/health/entry/add"),
+                onClick: () => router.push("/health/add"),
               }}
             />
           ) : (

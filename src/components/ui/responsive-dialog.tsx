@@ -58,8 +58,9 @@ interface ResponsiveDialogContentProps extends React.ComponentProps<typeof Dialo
 export function ResponsiveDialogContent({
   children,
   className,
+  showCloseButton,
   ...props
-}: ResponsiveDialogContentProps) {
+}: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);
 
   if (isMobile) {

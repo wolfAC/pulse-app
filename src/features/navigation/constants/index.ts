@@ -9,6 +9,8 @@ import {
   Settings,
   HelpCircle,
   Calendar,
+  Repeat2,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -21,6 +23,8 @@ export interface NavItem {
 export const primaryNavItems: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
   { label: "Goals", icon: Target, href: "/goals" },
+  { label: "Learning", icon: GraduationCap, href: "/learning" },
+  { label: "Habits", icon: Repeat2, href: "/habits" },
   {
     label: "Performance",
     icon: BarChart3,

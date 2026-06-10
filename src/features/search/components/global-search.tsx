@@ -1,54 +1,88 @@
 "use client";
 
+import { DialogHeader, DialogFooter } from "@/components/ui/dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
-import {
-  useHabitGoals,
-  useSavingsGoals,
-} from "@/features/goals/hooks/useGoals";
+import { useGoals, useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { useEvents } from "@/features/events/hooks/useEvents";
-import { useNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useHabits } from "@/features/habits/hooks/useHabits";
+import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { setLoading } from "@/store/slices/app";
 import { Searcher } from "fast-fuzzy";
-import { ArrowRight, DollarSign, Search, Star, Target, X } from "lucide-react";
+import {
+  ArrowRight,
+  DollarSign,
+  Loader2,
+  Search,
+  Star,
+  Target,
+  X,
+} from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useRouter } from "next/navigation";
+import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
+import { useDebounce } from "@/hooks/useDebounce";
+import { SEARCH_ROUTE_MAP, SearchResultType } from "@/lib/search/routeMap";
 import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
 import { usePerformance } from "../../performance/hooks/usePerformance";
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const dispatch = useDispatch();
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const debouncedQuery = useDebounce(query, 150);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [history, setHistory] = useState<SearchResult[]>([]);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const pathAtClick = useRef("");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("pulse_search_history");
+    if (saved) {
+      try {
+        setHistory(JSON.parse(saved));
+      } catch (e) {
+        console.error("Failed to parse search history", e);
+      }
+    }
+  }, []);
 
   // ── selectors ─────────────────────────────────────────────────────────────
   const currentEmail = useCurrentEmail();
   const { transactions } = useTransactions({ walletId: undefined }); // Simplified for global search
   const { budgets } = useBudgets();
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
-  const { goals: habitGoals } = useHabitGoals({ userEmail: currentEmail });
+  const { goals: outcomeGoals } = useGoals({ userEmail: currentEmail });
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
-  const { notifications } = useNotifications({ userEmail: currentEmail });
   const { events } = useEvents({ userEmail: currentEmail });
+  const { habits } = useHabits();
+  const learningItemsHook = useLearningItems();
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
     const items: SearchResult[] = [];
 
-    transactions.forEach((tx) =>
+    const sortDesc = <T extends { createdAt?: number }>(arr: T[]) =>
+      [...arr].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+
+    sortDesc(transactions).forEach((tx) =>
       items.push({
         id: `tx-${tx.id}`,
         title: tx.counterParty
@@ -72,7 +106,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    savingsGoals.forEach((sg) =>
+    sortDesc(savingsGoals).forEach((sg) =>
       items.push({
         id: `sg-${sg.id}`,
         title: sg.title,
@@ -82,7 +116,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    habitGoals.forEach((g) =>
+    sortDesc(outcomeGoals).forEach((g) =>
       items.push({
         id: `goal-${g.id}`,
         title: g.title,
@@ -92,7 +126,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    medicines.forEach((m) =>
+    sortDesc(medicines).forEach((m) =>
       items.push({
         id: `med-${m.id}`,
         title: m.name,
@@ -102,7 +136,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    workouts.forEach((w) =>
+    sortDesc(workouts).forEach((w) =>
       items.push({
         id: `wkt-${w.id}`,
         title: w.name || w.type,
@@ -122,26 +156,40 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       }),
     );
 
-    notifications.forEach((n) =>
+    [...events]
+      .sort(
+        (a, b) =>
+          new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
+      )
+      .forEach((e) =>
+        items.push({
+          id: `evt-${e.id}`,
+          title: e.title,
+          subtitle: `${new Date(e.startDate).toLocaleDateString()} · ${e.category}`,
+          category: "Events",
+          badge: e.impactLevel > 3 ? "High Impact" : "Normal",
+          badgeColor:
+            e.impactLevel > 3 ? "text-rose-500" : "text-muted-foreground",
+        }),
+      );
+
+    habits.forEach((h) =>
       items.push({
-        id: `ntf-${n.id}`,
-        title: n.title,
-        subtitle: `${n.message} · ${new Date(n.createdAt).toLocaleDateString()}`,
-        category: "Notifications",
-        badge: n.read ? "Read" : "New",
-        badgeColor: n.read ? "text-muted-foreground" : "text-primary",
+        id: `hb-${h.id}`,
+        title: h.name,
+        subtitle: `${h.frequency} habit`,
+        category: "Habits",
+        badge: "Habit",
       }),
     );
 
-    events.forEach((e) =>
+    (learningItemsHook ?? []).forEach((l) =>
       items.push({
-        id: `evt-${e.id}`,
-        title: e.title,
-        subtitle: `${new Date(e.startDate).toLocaleDateString()} · ${e.category}`,
-        category: "Events",
-        badge: e.impactLevel > 3 ? "High Impact" : "Normal",
-        badgeColor:
-          e.impactLevel > 3 ? "text-rose-500" : "text-muted-foreground",
+        id: `ln-${l.id}`,
+        title: l.title,
+        subtitle: `${l.type} · ${l.status}`,
+        category: "Learning",
+        badge: l.status,
       }),
     );
 
@@ -175,12 +223,13 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     transactions,
     budgets,
     savingsGoals,
-    habitGoals,
+    outcomeGoals,
     workouts,
     reviews,
     medicines,
-    notifications,
     events,
+    habits,
+    learningItemsHook,
   ]);
 
   // ── fuzzy ─────────────────────────────────────────────────────────────────
@@ -196,10 +245,16 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   );
 
   const results = useMemo<SearchResult[]>(() => {
-    if (!query.trim()) return corpus.slice(0, 24);
+    if (!debouncedQuery.trim()) {
+      const historyItems = history.map((h) => ({
+        ...h,
+        category: "History" as Category,
+      }));
+      return [...historyItems, ...corpus];
+    }
     if (!searcher) return [];
-    return searcher.search(query).slice(0, 30);
-  }, [query, corpus, searcher]);
+    return searcher.search(debouncedQuery).slice(0, 30);
+  }, [debouncedQuery, corpus, searcher, history]);
 
   const grouped = useMemo(() => {
     const map = new Map<Category, SearchResult[]>();
@@ -213,56 +268,94 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   const handleAction = useCallback(
     (id: string, category: Category) => {
+      pathAtClick.current = pathname + searchParams.toString();
+      setLoadingId(id);
       dispatch(setLoading(true));
 
-      const recordId = id.split("-")[1];
+      const [prefix, ...idParts] = id.split("-");
+      const recordId = idParts.join("-");
       let targetPath = "";
 
-      if (category === "Finance") {
-        if (id.startsWith("tx-"))
-          targetPath = `/finance/transaction/edit/${recordId}`;
-        else if (id.startsWith("bgt-"))
-          targetPath = `/finance/budget/edit/${recordId}`;
-        else if (id.startsWith("sg-"))
-          targetPath = `/finance/savings/edit/${recordId}`;
-      } else if (category === "Goals") {
-        if (id.startsWith("goal-")) targetPath = `/goals/goal/edit/${recordId}`;
-      } else if (category === "Health") {
-        // Use edit route for exact data navigation
-        targetPath = `/health/entry/edit/${recordId}`;
-      } else if (category === "Performance") {
-        if (id.startsWith("rev-"))
-          targetPath = `/performance/review/edit/${recordId}`;
-      } else if (category === "Notifications") {
-        targetPath = `/notifications`;
-      } else if (category === "Events") {
-        if (id.startsWith("evt-"))
-          targetPath = `/events/event/edit/${recordId}`;
-      } else if (category === "Settings") {
+      if (category === "Settings") {
         if (id === "set-profile") targetPath = `/settings#profile`;
         else if (id === "set-appearance") targetPath = `/settings#appearance`;
         else if (id === "set-security") targetPath = `/settings#security`;
+      } else {
+        // Map internal ID format back to SearchResultType for the route map
+        const typeMap: Record<string, SearchResultType> = {
+          tx: "transaction",
+          bgt: "budget",
+          sg: "savingsGoal",
+          goal: "goal",
+          med: "medicine",
+          wkt: "healthWorkout",
+          rev: "review",
+          ntf: "notification",
+          evt: "event",
+          hb: "habit",
+          ln: "learningItem",
+        };
+        const type = typeMap[prefix];
+
+        if (type) {
+          targetPath = SEARCH_ROUTE_MAP[type](recordId);
+        } else {
+          const roots: Record<string, string> = {
+            Finance: "/finance",
+            Goals: "/goals",
+            Health: "/health",
+            Performance: "/performance",
+            Notifications: "/notifications",
+            Events: "/events",
+            Habits: "/habits",
+            Learning: "/learning",
+            Settings: "/settings",
+          };
+          targetPath = roots[category] || "/";
+        }
       }
 
       if (targetPath) {
-        router.replace(targetPath);
-      } else {
-        const roots = {
-          Finance: "/finance",
-          Goals: "/goals",
-          Health: "/health",
-          Performance: "/performance",
-          Notifications: "/notifications",
-          Events: "/events",
-          Settings: "/settings",
-        };
-        router.replace(roots[category]);
+        router.push(targetPath);
+        if (targetPath.includes("#")) {
+          setTimeout(() => {
+            setLoadingId(null);
+            dispatch(setLoading(false));
+            onClose();
+          }, 150);
+        }
       }
 
-      onClose();
+      // Record search history
+      const currentResult = results.find((r) => r.id === id);
+      if (currentResult) {
+        const updatedHistory = [
+          currentResult,
+          ...history.filter((h) => h.id !== id),
+        ].slice(0, 5);
+        setHistory(updatedHistory);
+        localStorage.setItem(
+          "pulse_search_history",
+          JSON.stringify(updatedHistory),
+        );
+      }
     },
-    [dispatch, router, onClose],
+    [dispatch, router, onClose, results, history, pathname, searchParams],
   );
+  useEffect(() => {
+    const currentPath = pathname + searchParams.toString();
+    if (
+      loadingId &&
+      pathAtClick.current &&
+      currentPath !== pathAtClick.current
+    ) {
+      setLoadingId(null);
+      dispatch(setLoading(false));
+      onClose();
+      pathAtClick.current = "";
+    }
+  }, [pathname, searchParams, loadingId, dispatch, onClose]);
+
   useEffect(() => {
     if (!open) return;
     const handler = (e: KeyboardEvent) => {
@@ -283,38 +376,43 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   useEffect(() => {
     if (open) {
+      // Prefetch main module pages to reduce latency when navigating from search
+      const modules = [
+        "/finance",
+        "/goals",
+        "/health",
+        "/performance",
+        "/events",
+        "/habits",
+        "/learning",
+        "/notifications",
+      ];
+      modules.forEach((path) => router.prefetch(path));
+
       setTimeout(() => {
         inputRef.current?.focus();
         setQuery("");
         setActiveIndex(0);
       }, 50);
     }
-  }, [open]);
+  }, [open, router]);
 
   if (!open) return null;
 
   let globalIdx = 0;
 
   return (
-    <>
-      {/* Backdrop — matches Dialog overlay */}
-      <div className="fixed inset-0 z-200 bg-black/50" onClick={onClose} />
-
-      {/* Panel — mirrors DialogContent: centered, rounded, shadow, border */}
-      <div
-        className={cn(
-          "fixed z-201 w-full flex flex-col overflow-hidden border border-border bg-popover shadow-xl",
-          isMobile
-            ? "bottom-0 left-0 right-0 rounded-t-2xl"
-            : "left-1/2 top-[10%] -translate-x-1/2 sm:max-w-lg md:max-w-xl rounded-xl",
-        )}
+    <ResponsiveDialog open={open} onOpenChange={onClose}>
+      <ResponsiveDialogContent
+        className="w-full flex flex-col overflow-hidden p-0 gap-0"
         style={{ maxHeight: isMobile ? "85dvh" : "78dvh" }}
+        showCloseButton={false}
       >
         {isMobile && (
           <div className="w-10 h-1 bg-muted-foreground/30 mx-auto mt-2 mb-1 rounded-full" />
         )}
         {/* ── DialogHeader equivalent — search input ────────────────────── */}
-        <div className="flex shrink-0 items-center gap-3 border-b border-border px-4">
+        <DialogHeader className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-0">
           <SearchField
             ref={inputRef}
             value={query}
@@ -337,171 +435,181 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             <X className="size-4" />
             <span className="sr-only">Close</span>
           </button>
-        </div>
-
+        </DialogHeader>
         {/* ── Body — results / empty states ─────────────────────────────── */}
-
-        {/* Empty corpus */}
-        {corpus.length === 0 && (
-          <EmptyState
-            icon={Search}
-            title="No data yet"
-            description="Add transactions, goals, or workouts to search them here."
-          />
-        )}
-
-        {/* No match */}
-        {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+        <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
+          {/* Empty corpus */}
+          {corpus.length === 0 && (
             <EmptyState
               icon={Search}
-              title="No results found"
-              description={`No results for &quot;${query}&quot;. Try a different search term.`}
+              title="No data yet"
+              description="Add transactions, goals, or workouts to search them here."
             />
-            <div className="mt-8 w-full max-w-xs space-y-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
-                Suggested Actions
-              </p>
-              <div className="grid grid-cols-1 gap-2">
-                {[
-                  {
-                    label: "Add Transaction",
-                    path: "/finance/transaction/add",
-                    icon: DollarSign,
-                  },
-                  {
-                    label: "Create Event",
-                    path: "/events/event/add",
-                    icon: Target,
-                  },
-                  {
-                    label: "Set New Goal",
-                    path: "/goals/goal/add",
-                    icon: Star,
-                  },
-                ].map((action) => (
-                  <button
-                    key={action.path}
-                    onClick={() => {
-                      router.replace(action.path);
-                      onClose();
-                    }}
-                    className="flex items-center gap-3 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:bg-muted/50"
-                  >
-                    <action.icon className="size-4 text-muted-foreground" />
-                    <span className="flex-1 font-medium">{action.label}</span>
-                    <ArrowRight className="size-3.5 text-muted-foreground/30" />
-                  </button>
-                ))}
+          )}
+
+          {/* No match */}
+          {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+              <EmptyState
+                icon={Search}
+                title="No results found"
+                description={`No results for &quot;${query}&quot;. Try a different search term.`}
+              />
+              <div className="mt-8 w-full max-w-xs space-y-3">
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
+                  Suggested Actions
+                </p>
+                <div className="grid grid-cols-1 gap-2">
+                  {[
+                    {
+                      label: "Add Transaction",
+                      path: "/finance/transaction/add",
+                      icon: DollarSign,
+                    },
+                    {
+                      label: "Create Event",
+                      path: "/events/event/add",
+                      icon: Target,
+                    },
+                    {
+                      label: "Set New Goal",
+                      path: "/goals/goal/add",
+                      icon: Star,
+                    },
+                  ].map((action) => (
+                    <button
+                      key={action.path}
+                      onClick={() => {
+                        router.replace(action.path);
+                        onClose();
+                      }}
+                      className="flex items-center gap-3 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:bg-muted/50"
+                    >
+                      <action.icon className="size-4 text-muted-foreground" />
+                      <span className="flex-1 font-medium capitalize">
+                        {action.label}
+                      </span>
+                      <ArrowRight className="size-3.5 text-muted-foreground/30" />
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Results */}
-        {results.length > 0 && (
-          <div className="overflow-y-auto overscroll-contain">
-            {(
-              [
-                "Finance",
-                "Goals",
-                "Health",
-                "Performance",
-                "Notifications",
-                "Events",
-                "Settings",
-              ] as Category[]
-            ).map((cat) => {
-              const items = grouped.get(cat);
-              if (!items?.length) return null;
-              const { icon: Icon, color, bg } = categoryConfig[cat];
+          {/* Results */}
+          {results.length > 0 && (
+            <div className="flex flex-col">
+              {(
+                [
+                  "History",
+                  "Finance",
+                  "Goals",
+                  "Health",
+                  "Performance",
+                  "Notifications",
+                  "Events",
+                  "Habits",
+                  "Learning",
+                  "Settings",
+                ] as Category[]
+              ).map((cat) => {
+                const allItems = grouped.get(cat);
+                if (!allItems?.length) return null;
 
-              return (
-                <div key={cat}>
-                  {/* Category header */}
-                  <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
-                    <div
-                      className={cn(
-                        "flex items-center justify-center rounded-md p-1",
-                        bg,
-                      )}
-                    >
-                      <Icon className={cn("size-3", color)} />
-                    </div>
-                    <span
-                      className={cn(
-                        "text-[10px] font-bold uppercase tracking-widest",
-                        color,
-                      )}
-                    >
-                      {cat}
-                    </span>
-                    <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {items.length}
-                    </span>
-                  </div>
+                const items = allItems.slice(0, 5);
+                const { icon: Icon, color, bg } = categoryConfig[cat];
 
-                  {/* Result rows */}
-                  {items.map((item) => {
-                    const idx = globalIdx++;
-                    const isActive = idx === activeIndex;
-
-                    return (
+                return (
+                  <div key={cat}>
+                    {/* Category header */}
+                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
                       <div
-                        key={item.id}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onClick={() => handleAction(item.id, item.category)}
                         className={cn(
-                          "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
-                          isActive ? "bg-accent/10" : "hover:bg-muted/40",
+                          "flex items-center justify-center rounded-md p-1",
+                          bg,
                         )}
                       >
-                        {/* Category dot */}
-                        <div
-                          className={cn(
-                            "mt-1 size-1.5 shrink-0 self-start rounded-full",
-                            bg.replace("/15", "/70"),
-                          )}
-                        />
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-foreground leading-snug">
-                            {item.title}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
-                            {item.subtitle}
-                          </p>
-                        </div>
-
-                        {item.badge && (
-                          <Badge
-                            variant="secondary"
-                            className={cn(
-                              "hidden sm:inline-flex shrink-0 text-[10px] font-medium",
-                              item.badgeColor,
-                            )}
-                          >
-                            {item.badge}
-                          </Badge>
-                        )}
-
-                        <ArrowRight
-                          className={cn(
-                            "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
-                            isActive ? "opacity-100" : "opacity-0",
-                          )}
-                        />
+                        <Icon className={cn("size-3", color)} />
                       </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        )}
+                      <span
+                        className={cn(
+                          "text-[10px] font-bold uppercase tracking-widest",
+                          color,
+                        )}
+                      >
+                        {cat}
+                      </span>
+                      <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        {allItems.length}
+                      </span>
+                    </div>
 
+                    {/* Result rows */}
+                    {items.map((item) => {
+                      const idx = globalIdx++;
+                      const isActive = idx === activeIndex;
+
+                      return (
+                        <div
+                          key={item.id}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => handleAction(item.id, item.category)}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
+                            isActive ? "bg-accent/10" : "hover:bg-muted/40",
+                          )}
+                        >
+                          {/* Category dot */}
+                          <div
+                            className={cn(
+                              "mt-1 size-1.5 shrink-0 self-start rounded-full",
+                              bg.replace("/15", "/70"),
+                            )}
+                          />
+
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-foreground leading-snug">
+                              {item.title}
+                            </p>
+                            <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
+                              {item.subtitle}
+                            </p>
+                          </div>
+
+                          {item.badge && (
+                            <Badge
+                              variant="secondary"
+                              className={cn(
+                                "hidden sm:inline-flex shrink-0 text-[10px] font-medium capitalize",
+                                item.badgeColor,
+                              )}
+                            >
+                              {item.badge}
+                            </Badge>
+                          )}
+
+                          {item.id === loadingId ? (
+                            <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
+                          ) : (
+                            <ArrowRight
+                              className={cn(
+                                "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
+                                isActive ? "opacity-100" : "opacity-0",
+                              )}
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
         {/* ── DialogFooter equivalent ───────────────────────────────────── */}
-        <div className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
+        <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
           <div className="hidden sm:flex items-center gap-3 text-[10px] text-muted-foreground/60">
             <span>
               <kbd className="font-mono rounded bg-border px-1 py-0.5">↑↓</kbd>{" "}
@@ -522,8 +630,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           <span className="text-[10px] text-muted-foreground/60">
             {results.length} result{results.length !== 1 ? "s" : ""}
           </span>
-        </div>
-      </div>
-    </>
+        </DialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   );
 }

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 export const goalSchema = z.object({
-  type: z.enum(["goal", "habit"]).default("goal"),
   title: z.string().trim().min(1, "Title is required").max(100, "Title too long"),
   description: z.string().trim().max(1000, "Description too long").optional(),
   priority: z.enum(["low", "medium", "high"]),
@@ -11,8 +10,8 @@ export const goalSchema = z.object({
     const today = new Date().toISOString().split("T")[0];
     return date >= today;
   }, "Due date cannot be in the past").optional(),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export const savingsGoalSchema = z.object({
@@ -24,8 +23,8 @@ export const savingsGoalSchema = z.object({
     const today = new Date().toISOString().split("T")[0];
     return date >= today;
   }, "Deadline cannot be in the past"),
-  createdAt: z.string().datetime().optional(),
-  updatedAt: z.string().datetime().optional(),
+  createdAt: z.number().optional(),
+  updatedAt: z.number().optional(),
 });
 
 export type Goal = z.infer<typeof goalSchema>;

@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useDispatch } from "react-redux";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { setLoading } from "@/store/slices/app";
-import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
+import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { SavingsGoalFormData } from "@/features/finance/types";
 import { useAppContext } from "@/contexts/app-context";
 import { goalsRepo } from "@/repositories/goalsRepo";
@@ -30,16 +30,22 @@ export default function AddSavingsGoalPage() {
     });
   };
 
+  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("savings");
+
   return (
-    <SavingsGoalDialog
+    <FinanceDialog
       open={true}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      onSave={handleSave}
+      savingsProps={{
+        onSave: handleSave,
+      }}
     />
   );
 }

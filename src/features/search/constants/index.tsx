@@ -1,4 +1,4 @@
-import { Bell, Calendar, DollarSign, Heart, Settings, Star, Target } from "lucide-react";
+import { Bell, Calendar, DollarSign, Heart, Settings, Star, Target, CheckCircle, GraduationCap, History } from "lucide-react";
 import { Category } from "../types";
 
 export const categoryConfig: Record<
@@ -41,10 +41,28 @@ export const categoryConfig: Record<
     bg: "bg-indigo-500/15",
     headerBg: "bg-indigo-500/8",
   },
+  Habits: {
+    icon: CheckCircle,
+    color: "text-emerald-600",
+    bg: "bg-emerald-600/15",
+    headerBg: "bg-emerald-600/8",
+  },
+  Learning: {
+    icon: GraduationCap,
+    color: "text-blue-600",
+    bg: "bg-blue-600/15",
+    headerBg: "bg-blue-600/8",
+  },
   Settings: {
     icon: Settings,
     color: "text-slate-500",
     bg: "bg-slate-500/15",
     headerBg: "bg-slate-500/8",
+  },
+  History: {
+    icon: History,
+    color: "text-zinc-500",
+    bg: "bg-zinc-500/15",
+    headerBg: "bg-zinc-500/8",
   },
 };

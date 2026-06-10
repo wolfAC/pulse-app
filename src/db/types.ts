@@ -7,7 +7,7 @@ import { HealthMetricType, WorkoutType } from "@/features/health/types";
 import {
   Budget,
   Category,
-  HabitGoal,
+  Goal,
   SavingsGoal,
   Transaction,
   Wallet,
@@ -20,7 +20,7 @@ export interface Notification extends SyncableEntity {
   normalizedTitle?: string;
   message: string;
   type: "reminder" | "insight" | "warning" | "achievement" | "system";
-  category: "goals" | "finance" | "health" | "productivity" | "events" | "general";
+  category: "goals" | "finance" | "health" | "productivity" | "events" | "general" | "performance" | "habits" | "learning";
   read: boolean;
   priority: "low" | "medium" | "high";
   scheduledFor?: string;
@@ -34,8 +34,8 @@ export interface User {
   name: string;
   pin: string;
   avatar?: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: number;
+  updatedAt: number;
   selectedGoals?: string[];
   selectedCurrency?: string;
   monthlyIncome?: string;
@@ -47,6 +47,7 @@ export interface Event extends SyncableEntity {
   userEmail: string;
   title: string;
   normalizedTitle?: string;
+  eventKey?: string;
   description: string;
   category: string;
   startDate: string;
@@ -55,7 +56,7 @@ export interface Event extends SyncableEntity {
   impactLevel: number;
 }
 
-export type { Budget, Category, HabitGoal, SavingsGoal, Transaction, Wallet };
+export type { Budget, Category, Goal, SavingsGoal, Transaction, Wallet };
 
 export interface Review extends SyncableEntity {
   userEmail: string;
@@ -102,14 +103,14 @@ export interface HealthMedicine {
   unit: string;
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface HealthMedicineLog extends SyncableEntity {
   id: string;
   userEmail: string;
   medicineId: string;
-  takenAt: string;
+  takenAt: number;
   notes?: string;
   scheduledDate: string;
 }
@@ -119,22 +120,28 @@ export interface SyncQueueItem {
   type: string;
   payload: unknown; // Use a more specific type if possible, but sync payloads vary
   retryCount: number;
-  createdAt: string;
+  createdAt: number;
   syncStatus: "pending" | "synced" | "failed";
 }
 
 export interface AnalyticsCache {
   id: string;
-  period: string;
+  period: "daily" | "weekly" | "monthly" | "yearly";
   data: unknown;
-  createdAt: string;
+  windowStart: number;
+  windowEnd: number;
+  createdAt: number;
+  userEmail: string;
 }
 
 export interface AIInsight {
   id: string;
+  userEmail: string;
   insightType: string;
   content: string;
-  createdAt: string;
+  severity: "low" | "medium" | "high";
+  category: "finance" | "health" | "performance" | "goals" | "habits" | "learning";
+  createdAt: number;
 }
 
 export interface UserPreference {
@@ -152,7 +159,7 @@ export interface ImportDataset {
   fileName: string;
   parsedData: unknown;
   status: "pending" | "completed" | "failed";
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface AuditLog {
@@ -161,7 +168,7 @@ export interface AuditLog {
   entityId: string;
   action: string;
   changeData: unknown;
-  createdAt: string;
+  createdAt: number;
 }
 
 export interface PremiumCache {

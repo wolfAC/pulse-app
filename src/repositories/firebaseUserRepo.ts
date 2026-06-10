@@ -19,7 +19,7 @@ export const firebaseUserRepo = {
       userRef,
       {
         ...updates,
-        updatedAt: new Date().toISOString(),
+        updatedAt: Date.now(),
       },
       { merge: true },
     );

@@ -1,9 +1,9 @@
 "use client";
-import { SavingsGoalDialog } from "@/features/finance/components/saving-dialog";
+import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useSavingsGoal } from "@/features/goals/hooks/useGoals";
 import { setLoading } from "@/store/slices/app";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
 import { goalsRepo } from "@/repositories/goalsRepo";
@@ -32,19 +32,25 @@ export default function EditSavingsGoalPage() {
     });
   };
 
+  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("savings");
+
   if (!goal || isFetching) return null;
 
   return (
-    <SavingsGoalDialog
+    <FinanceDialog
       open={true}
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      editingGoalId={id}
-      onSave={handleSave}
+      savingsProps={{
+        editingGoalId: id,
+        onSave: handleSave,
+      }}
     />
   );
 }

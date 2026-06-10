@@ -157,6 +157,6 @@ export function formatValue(entry: HealthEntry) {
     : entry.value;
 }
 
-export function formatWorkoutDate(dateValue: string) {
-  return formatDate(new Date(dateValue).getTime(), { includeWeekday: true });
+export function formatWorkoutDate(dateValue: number) {
+  return formatDate(dateValue, { includeWeekday: true });
 }
