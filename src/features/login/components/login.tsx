@@ -182,6 +182,7 @@ export function Login() {
                     setErrors({});
                   }}
                   className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
+                  data-cy="login-email-select"
                 >
                   {registeredEmails.map((e) => {
                     const user = registeredUsers.find((u) => u.email === e);
@@ -206,6 +207,7 @@ export function Login() {
                   setErrors({});
                 }}
                 className="h-12 text-base"
+                data-cy="login-email-input"
               />
             )}
             {email &&
@@ -241,6 +243,7 @@ export function Login() {
                 onChange={handlePinChange}
                 autoFocus
                 containerClassName="w-full"
+                data-cy="login-pin-input"
               >
                 <InputOTPGroup className="w-full">
                   {[0, 1, 2, 3, 4, 5].map((index) => (
@@ -258,7 +261,9 @@ export function Login() {
               </InputOTP>
             </div>
             {errors.pin && (
-              <p className="text-sm text-destructive">{errors.pin}</p>
+              <p className="text-sm text-destructive" data-cy="login-pin-error">
+                {errors.pin}
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
               {AUTH_LABELS.pinHint}
@@ -270,6 +275,7 @@ export function Login() {
             className="h-14 w-full text-base"
             onClick={handleLocalLogin}
             disabled={pin.length < 6 || isLoading}
+            data-cy="login-submit-button"
           >
             {isLoading ? (
               <span className="flex items-center gap-2">
