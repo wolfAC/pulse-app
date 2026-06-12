@@ -54,7 +54,11 @@
       "Skill(run)",
       "mcp__gitnexus__impact",
       "mcp__gitnexus__query",
-      "Bash(pnpm check *)"
+      "Bash(pnpm check *)",
+      "Read(//home/wolf/.nvm/versions/node/**)",
+      "Bash(command -v fnm volta)",
+      "Read(//usr/local/bin/**)",
+      "Bash(git check-ignore *)"
     ]
   }
 }

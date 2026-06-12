@@ -44,6 +44,9 @@ describe("Premium Payment Flow", () => {
           constructor(options: any) {
             this.options = options;
           }
+          on() {
+            // No-op: the real SDK registers payment.failed listeners here.
+          }
           open() {
             if (this.options?.handler) {
               this.options.handler({
@@ -79,8 +82,20 @@ describe("Premium Payment Flow", () => {
 
     cy.get('button').contains("Pay Now").click();
 
-    cy.wait("@createOrder");
-    cy.wait("@verifyPayment");
+    // Contract guard: the plan/buyer are bound to the order server-side, so the
+    // client must NOT send userId on create-order, and must send only the three
+    // Razorpay-signed fields (no client-controlled plan) on verify.
+    cy.wait("@createOrder").its("request.body").should((body) => {
+      expect(body).to.have.property("planId", "premium-monthly");
+      expect(body).to.not.have.property("userId");
+    });
+    cy.wait("@verifyPayment").its("request.body").should((body) => {
+      expect(body).to.have.keys([
+        "razorpay_order_id",
+        "razorpay_payment_id",
+        "razorpay_signature",
+      ]);
+    });
 
     // Verify success dialog appears
     cy.contains("Premium Activated").should("be.visible");
