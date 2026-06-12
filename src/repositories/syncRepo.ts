@@ -34,7 +34,7 @@ export const syncRepo = {
   async getDeviceId(): Promise<string> {
     let deviceId = store.getState().app.deviceId;
     if (!deviceId) {
-      deviceId = crypto.randomUUID();
+      deviceId = generateId();
       store.dispatch(setDeviceId(deviceId));
     }
     return deviceId;

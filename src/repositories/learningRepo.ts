@@ -5,6 +5,7 @@ import {
   LearningStats,
   NewLearningItem,
 } from "@/features/learning/types";
+import { generateId } from "@/lib/utils";
 
 async function sha256(message: string): Promise<string> {
   const msgBuffer = new TextEncoder().encode(message);
@@ -62,7 +63,7 @@ export const learningRepo = {
       throw new Error("A similar learning item already exists");
     }
 
-    const id = crypto.randomUUID();
+    const id = generateId();
     const now = Date.now();
 
     await typedDb.learningItems.add({

@@ -58,7 +58,15 @@
       "Read(//home/wolf/.nvm/versions/node/**)",
       "Bash(command -v fnm volta)",
       "Read(//usr/local/bin/**)",
-      "Bash(git check-ignore *)"
+      "Bash(git check-ignore *)",
+      "Bash(git status *)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(sed -n '95,110p' src/lib/analytics/insights-engine.ts)",
+      "Bash(sed -n '60,70p' src/repositories/learningRepo.ts)",
+      "Bash(sed -n '33,42p' src/repositories/syncRepo.ts)",
+      "Bash(sed -n '1,6p' src/lib/analytics/insights-engine.ts)",
+      "Bash(sed -n '1,6p' src/repositories/learningRepo.ts)",
+      "Bash(sed -n '1,8p' src/repositories/syncRepo.ts)"
     ]
   }
 }

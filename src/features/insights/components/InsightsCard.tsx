@@ -104,8 +104,11 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
       <CardContent className="relative space-y-3">
         <div className="flex flex-col gap-3">
           {insights.slice(0, 3).map((insight, idx) => {
+            // Defensive: tolerate a stale/malformed cache entry that isn't a
+            // plain string so one bad insight can't crash the dashboard.
+            const text = String(insight ?? "");
             const isWarning = WARNING_KEYWORDS.some((kw) =>
-              insight.toLowerCase().includes(kw)
+              text.toLowerCase().includes(kw)
             );
             return (
               <div key={idx} className="flex items-start gap-2 text-sm">
@@ -115,7 +118,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
                     isWarning ? "bg-amber-500" : "bg-green-500"
                   )}
                 />
-                <p className="text-muted-foreground leading-tight">{insight}</p>
+                <p className="text-muted-foreground leading-tight">{text}</p>
               </div>
             );
           })}

@@ -3,16 +3,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { FinanceAnalytics } from "@/lib/analytics/types";
 import { analyticsWorkerManager } from "@/lib/analytics/analytics-worker-manager";
 import { useEffect } from "react";
-import { AnalyticsCache } from "@/db/types";
 
 export function useFinanceStats(userEmail?: string) {
   const stats = useLiveQuery(async () => {
     if (!userEmail) return null;
 
-    const cacheEntry = await typedDb.analyticsCache
-      .where("period").equals("monthly")
-      .filter((c: AnalyticsCache) => c.userEmail === userEmail)
-      .first();
+    // Look up this module's entry by its deterministic id — several modules
+    // share the same `period`, so filtering by period returns the wrong one.
+    const cacheEntry = await typedDb.analyticsCache.get(`fin_${userEmail}`);
 
     return cacheEntry?.data as FinanceAnalytics | undefined;
   }, [userEmail]);
@@ -21,10 +19,7 @@ export function useFinanceStats(userEmail?: string) {
     if (!userEmail) return;
 
     const checkRefresh = async () => {
-      const cacheEntry = await typedDb.analyticsCache
-        .where("period").equals("monthly")
-        .filter((c: AnalyticsCache) => c.userEmail === userEmail)
-        .first();
+      const cacheEntry = await typedDb.analyticsCache.get(`fin_${userEmail}`);
 
       const isStale = !cacheEntry || (Date.now() - cacheEntry.createdAt > 15 * 60 * 1000);
       if (isStale) {
