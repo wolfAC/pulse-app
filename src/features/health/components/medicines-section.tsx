@@ -7,24 +7,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { FREQUENCY_LABELS } from "@/features/health/constants";
 import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
-import {
-  formatDateLabel,
-  getDateLogMap,
-  getStreakData,
-  shiftDate,
-  toDateStr,
-} from "@/features/health/utils";
+import { getDateLogMap, getStreakData } from "@/features/health/utils";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Pencil,
-  Pill,
-  Trash2,
-} from "lucide-react";
+import { DateFilter } from "@/components/ui/date-filter";
+import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -131,20 +119,18 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
     setDialogOpen(true);
   };
 
-  const [selectedDate, setSelectedDate] = useState(toDateStr(new Date()));
-  const today = toDateStr(new Date());
-  const isToday = selectedDate === today;
-
-  const navigateDate = (dir: -1 | 1) => {
-    setSelectedDate(shiftDate(selectedDate, dir));
-  };
-
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  // ── Derived data ─────────────────────────────────────────────────────────────
   const dateLogMap = useMemo(
     () => getDateLogMap(medicineLogs, selectedDate),
     [medicineLogs, selectedDate],
   );
 
   const takenCount = medicines.filter((m) => dateLogMap.get(m.id)).length;
+  const missedCount = medicines.length - takenCount;
 
   const streakData = useMemo(
     () => getStreakData(medicines.length, medicineLogs),
@@ -168,6 +154,63 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
 
   return (
     <div className="space-y-4">
+      {/* Summary strip */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-3 divide-x divide-border">
+            {[
+              {
+                icon: Pill,
+                label: "Set Up",
+                value: String(medicines.length),
+                bgColor: "bg-violet-500/10",
+                iconColor: "text-violet-500",
+                color: "text-violet-600",
+              },
+              {
+                icon: Check,
+                label: "Taken",
+                value: String(takenCount),
+                bgColor: "bg-emerald-500/10",
+                iconColor: "text-emerald-500",
+                color: "text-emerald-600",
+              },
+              {
+                icon: X,
+                label: "Missed",
+                value: String(missedCount),
+                bgColor: missedCount > 0 ? "bg-amber-500/10" : "bg-emerald-500/10",
+                iconColor: missedCount > 0 ? "text-amber-500" : "text-emerald-500",
+                color: missedCount > 0 ? "text-amber-600" : "text-emerald-600",
+              },
+            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Filter */}
+      <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" />
+
       {/* 7-day streak strip */}
       {medicines.length > 0 && (
         <Card>
@@ -231,44 +274,6 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
           </CardContent>
         </Card>
       )}
-
-      {/* Date navigator */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            onClick={() => navigateDate(-1)}
-          >
-            <ChevronLeft className="size-4" />
-          </Button>
-          <span className="text-sm font-medium px-1">
-            {formatDateLabel(selectedDate)}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            disabled={isToday}
-            onClick={() => navigateDate(1)}
-          >
-            <ChevronRight className="size-4" />
-          </Button>
-        </div>
-        {medicines.length > 0 && (
-          <Badge
-            variant="secondary"
-            className={cn(
-              "text-xs",
-              takenCount === medicines.length &&
-                "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-            )}
-          >
-            {takenCount}/{medicines.length} taken
-          </Badge>
-        )}
-      </div>
 
       {/* Medicine cards */}
       {medicines.length === 0 ? (

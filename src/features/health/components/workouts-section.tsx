@@ -3,44 +3,36 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { MONTHS } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { formatDuration } from "@/features/health/utils";
 import { healthRepo } from "@/repositories/healthRepo";
+import { DateFilter } from "@/components/ui/date-filter";
 import { Clock, Dumbbell, Flame } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkoutCard } from "./workout-card";
 import { WorkoutsSectionProps } from "../types";
 
-export function WorkoutsSection({ userEmail, isLoading }: WorkoutsSectionProps) {
+export function WorkoutsSection({
+  userEmail,
+  isLoading,
+}: WorkoutsSectionProps) {
   const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
 
-  const [selectedYear, setSelectedYear] = useState<string>(
-    new Date().getFullYear().toString(),
-  );
-  const [selectedMonth, setSelectedMonth] = useState<string>(
-    new Date().getMonth().toString(),
-  );
+  const [selectedMonthKey, setSelectedMonthKey] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
 
   const workouts = useMemo(
     () =>
       allWorkouts.filter((w) => {
-        const date = new Date(w.createdAt);
-        return (
-          date.getFullYear().toString() === selectedYear &&
-          date.getMonth().toString() === selectedMonth
-        );
+        const d = new Date(w.createdAt);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        return key === selectedMonthKey;
       }),
-    [allWorkouts, selectedYear, selectedMonth],
+    [allWorkouts, selectedMonthKey],
   );
 
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
@@ -106,43 +98,8 @@ export function WorkoutsSection({ userEmail, isLoading }: WorkoutsSectionProps) 
         </CardContent>
       </Card>
 
-      {/* Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <Select
-          value={selectedYear}
-          onValueChange={setSelectedYear}
-        >
-          <SelectTrigger className="h-8 w-24 shrink-0 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from({ length: 5 }, (_, i) => {
-              const year = new Date().getFullYear() - i;
-              return (
-                <SelectItem key={year} value={year.toString()}>
-                  {year}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={selectedMonth}
-          onValueChange={setSelectedMonth}
-        >
-          <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MONTHS.map((month, i) => (
-              <SelectItem key={month} value={i.toString()}>
-                {month}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {/* Filter */}
+      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" />
 
       {/* Workout cards */}
       {workouts.length === 0 ? (

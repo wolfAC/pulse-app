@@ -33,6 +33,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
 
   const initials = getInitials(user?.name);
   const isOnNotifications = pathname === "/notifications";
+  const isOnSettings = pathname?.startsWith("/settings");
 
   const { unreadCount } = useNotifications({
     userEmail: currentEmail ?? undefined,
@@ -84,7 +85,10 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         {isMobile && (
           <Button
             variant="ghost"
-            className="relative size-9 rounded-full"
+            className={cn(
+              "relative size-9 rounded-full",
+              isOnSettings && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+            )}
             onClick={() => router.push("/settings")}
           >
             <Avatar className="size-8">

@@ -9,7 +9,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DateFilter } from "@/components/ui/date-filter";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { Budget, Transaction } from "@/db/types";
@@ -26,32 +35,28 @@ import {
   Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
 import { BudgetsOverviewProps } from "../types";
-import { EmptyState } from "@/components/ui/empty-state";
 
 // ─── Summary strip ────────────────────────────────────────────────────────────
 
 function SummaryStrip({
   totalBudget,
   totalSpent,
-  overBudgetCount,
 }: {
   totalBudget: number;
   totalSpent: number;
   overBudgetCount: number;
 }) {
   const remaining = totalBudget - totalSpent;
-  const pct = totalBudget > 0 ? (totalSpent / totalBudget) * 100 : 0;
 
   const cells = [
     {
       icon: Wallet,
       label: "Budget",
       value: fmtCompact(totalBudget),
-      sub: "this month",
       color: "text-foreground",
       bgColor: "bg-blue-500/10",
       iconColor: "text-blue-500",
@@ -60,8 +65,7 @@ function SummaryStrip({
       icon: CreditCard,
       label: "Spent",
       value: fmtCompact(totalSpent),
-      sub: `${pct.toFixed(0)}% used`,
-      color: pct >= 100 ? "text-destructive" : "text-foreground",
+      color: "text-foreground",
       bgColor: "bg-orange-500/10",
       iconColor: "text-orange-500",
     },
@@ -69,7 +73,6 @@ function SummaryStrip({
       icon: PiggyBank,
       label: remaining >= 0 ? "Left" : "Over",
       value: fmtCompact(Math.abs(remaining)),
-      sub: overBudgetCount > 0 ? `${overBudgetCount} over limit` : "on track",
       color: remaining >= 0 ? "text-green-600" : "text-destructive",
       bgColor: remaining >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
       iconColor: remaining >= 0 ? "text-emerald-500" : "text-destructive",
@@ -81,7 +84,7 @@ function SummaryStrip({
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
           {cells.map(
-            ({ icon: Icon, label, value, sub, color, bgColor, iconColor }) => (
+            ({ icon: Icon, label, value, color, bgColor, iconColor }) => (
               <div
                 key={label}
                 className="flex flex-col items-center justify-center gap-1 p-3 text-center"
@@ -100,20 +103,9 @@ function SummaryStrip({
                 <p className={cn("text-base font-bold leading-tight", color)}>
                   {value}
                 </p>
-                <p className="text-[10px] text-muted-foreground">{sub}</p>
               </div>
             ),
           )}
-        </div>
-        <div className="px-4 pb-3 pt-1">
-          <Progress
-            value={Math.min(pct, 100)}
-            className={cn(
-              "h-1.5",
-              pct >= 100 && "[&>div]:bg-destructive",
-              pct >= 80 && pct < 100 && "[&>div]:bg-amber-500",
-            )}
-          />
         </div>
       </CardContent>
     </Card>
@@ -123,7 +115,6 @@ function SummaryStrip({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export function BudgetsOverview({
-  isMobile,
   viewMode,
   currentEmail,
   onAddBudget,
@@ -136,44 +127,57 @@ export function BudgetsOverview({
     userEmail: currentEmail,
   });
 
-  const currentMonth = new Date().toISOString().slice(0, 7);
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
+  const [statusFilter, setStatusFilter] = useState<"all" | "over" | "on-track">("all");
 
   const spentByCategory = useMemo(() => {
     const map: Record<string, number> = {};
     transactions
       .filter((tx: Transaction) => {
-        const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
-        return tx.type === "expense" && txMonth === currentMonth;
+        const d = new Date(tx.createdAt);
+        const txMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        return tx.type === "expense" && txMonth === selectedMonthKey;
       })
       .forEach((tx: Transaction) => {
         map[tx.category] = (map[tx.category] ?? 0) + tx.amount;
       });
     return map;
-  }, [transactions, currentMonth]);
+  }, [transactions, selectedMonthKey]);
 
   const enriched = useMemo(
     () =>
-      budgets.map((b: Budget) => ({
-        ...b,
-        spent: spentByCategory[b.category] ?? 0,
-      })),
-    [budgets, spentByCategory],
+      budgets
+        .filter((b: Budget) => b.month === selectedMonthKey)
+        .map((b: Budget) => ({
+          ...b,
+          spent: spentByCategory[b.category] ?? 0,
+        })),
+    [budgets, spentByCategory, selectedMonthKey],
   );
 
+  const filteredEnriched = useMemo(() => {
+    if (statusFilter === "over") return enriched.filter((b) => b.spent > b.limit);
+    if (statusFilter === "on-track") return enriched.filter((b) => b.spent <= b.limit);
+    return enriched;
+  }, [enriched, statusFilter]);
+
   const stats = useMemo(() => {
-    const totalBudget = enriched.reduce(
+    const totalBudget = filteredEnriched.reduce(
       (s: number, b: Budget & { spent: number }) => s + b.limit,
       0,
     );
-    const totalSpent = enriched.reduce(
+    const totalSpent = filteredEnriched.reduce(
       (s: number, b: Budget & { spent: number }) => s + b.spent,
       0,
     );
-    const overBudgetCount = enriched.filter(
+    const overBudgetCount = filteredEnriched.filter(
       (b: Budget & { spent: number }) => b.spent > b.limit,
     ).length;
     return { totalBudget, totalSpent, overBudgetCount };
-  }, [enriched]);
+  }, [filteredEnriched]);
 
   const overAlert = stats.overBudgetCount > 0 && (
     <Alert variant="destructive">
@@ -186,6 +190,22 @@ export function BudgetsOverview({
     </Alert>
   );
 
+  const filterBar = (
+    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" />
+      <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+        <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All</SelectItem>
+          <SelectItem value="over">Over Limit</SelectItem>
+          <SelectItem value="on-track">On Track</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
   // ── LIST MODE ──────────────────────────────────────────────────────────────
   if (viewMode === "list") {
     return (
@@ -194,10 +214,12 @@ export function BudgetsOverview({
 
         <SummaryStrip {...stats} />
 
+        {filterBar}
+
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle>Budgets — {currentMonth}</CardTitle>
+              <CardTitle>Budgets — {selectedMonthKey}</CardTitle>
               <Button
                 variant="link"
                 disabled={isLoading}
@@ -214,10 +236,10 @@ export function BudgetsOverview({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-1 pt-0">
-            {enriched.length === 0 ? (
+            {filteredEnriched.length === 0 ? (
               <EmptyState
                 icon={Wallet}
-                title="No budgets set for this month"
+                title="No budgets found"
                 description="Set a monthly spending limit for a category to stay on track."
                 action={{
                   label: "Add Budget",
@@ -228,7 +250,7 @@ export function BudgetsOverview({
                 }}
               />
             ) : (
-              enriched.map((b: Budget & { spent: number }) => {
+              filteredEnriched.map((b: Budget & { spent: number }) => {
                 const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
                 const over = pct > 100;
                 return (
@@ -330,86 +352,14 @@ export function BudgetsOverview({
     <div className="space-y-4 pb-4">
       {overAlert}
 
-      {isMobile ? (
-        <SummaryStrip {...stats} />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-blue-500/10">
-                  <Wallet className="size-5 text-blue-500" />
-                </div>
-                <p className="text-sm text-muted-foreground">Total Budget</p>
-              </div>
-              <p className="text-2xl font-bold">{fmt(stats.totalBudget)}</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-xl bg-orange-500/10">
-                  <CreditCard className="size-5 text-orange-500" />
-                </div>
-                <p className="text-sm text-muted-foreground">Total Spent</p>
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{fmt(stats.totalSpent)}</p>
-                <Progress
-                  value={
-                    stats.totalBudget > 0
-                      ? (stats.totalSpent / stats.totalBudget) * 100
-                      : 0
-                  }
-                  className="mt-2 h-2"
-                />
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-6 flex flex-col gap-4">
-              <div className="flex items-center gap-3">
-                <div
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-xl",
-                    stats.totalBudget - stats.totalSpent >= 0
-                      ? "bg-emerald-500/10"
-                      : "bg-destructive/10",
-                  )}
-                >
-                  <PiggyBank
-                    className={cn(
-                      "size-5",
-                      stats.totalBudget - stats.totalSpent >= 0
-                        ? "text-emerald-500"
-                        : "text-destructive",
-                    )}
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">Remaining</p>
-              </div>
-              <p
-                className={cn(
-                  "text-2xl font-bold",
-                  stats.totalBudget - stats.totalSpent >= 0
-                    ? "text-green-600"
-                    : "text-destructive",
-                )}
-              >
-                {fmt(Math.abs(stats.totalBudget - stats.totalSpent))}
-                {stats.totalBudget - stats.totalSpent < 0 && (
-                  <span className="text-sm font-normal ml-1">over</span>
-                )}
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      <SummaryStrip {...stats} />
 
-      {enriched.length === 0 ? (
+      {filterBar}
+
+      {filteredEnriched.length === 0 ? (
         <EmptyState
           icon={Wallet}
-          title={`No budgets set for ${currentMonth}`}
+          title="No budgets found"
           description="Set a monthly spending limit for a category to stay on track."
           action={{
             label: "Add Budget",
@@ -421,7 +371,7 @@ export function BudgetsOverview({
         />
       ) : (
         <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {enriched.map((b: Budget & { spent: number }) => {
+          {filteredEnriched.map((b: Budget & { spent: number }) => {
             const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
             const over = pct > 100;
             const remaining = b.limit - b.spent;

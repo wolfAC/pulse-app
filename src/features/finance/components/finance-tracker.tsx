@@ -115,7 +115,6 @@ export function FinanceTracker() {
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <BudgetsOverview
-              isMobile={isMobile}
               viewMode={viewMode}
               currentEmail={currentEmail}
               onAddBudget={() => router.push("/finance/budget/add")}

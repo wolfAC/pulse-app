@@ -9,15 +9,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { Progress } from "@/components/ui/progress";
-import { ICON_MAP, WK_LABELS } from "@/features/finance/constants";
 import {
-  computeGoalWeeklyBars,
-  fmt,
-  fmtCompact,
-  fmtDate,
-} from "@/features/finance/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import { ICON_MAP } from "@/features/finance/constants";
+import { fmt, fmtCompact, fmtDate } from "@/features/finance/utils";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import { cn } from "@/lib/utils";
 import { goalsRepo } from "@/repositories/goalsRepo";
@@ -43,8 +44,6 @@ function SummaryStrip({
   completed: number;
   total: number;
 }) {
-  const pct = totalTarget > 0 ? (totalSaved / totalTarget) * 100 : 0;
-
   const cells = [
     {
       icon: PiggyBank,
@@ -100,9 +99,6 @@ function SummaryStrip({
             ),
           )}
         </div>
-        <div className="px-4 pb-3 pt-1">
-          <Progress value={Math.min(pct, 100)} className="h-1.5" />
-        </div>
       </CardContent>
     </Card>
   );
@@ -122,29 +118,26 @@ export function SavingsSection({
   const { goals } = useSavingsGoals({
     userEmail: currentEmail,
   });
-  const isMobile = useIsMobile();
-
   const [contributionGoalId, setContributionGoalId] = useState<string | null>(
     null,
   );
   const [contributionAmount, setContributionAmount] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<"all" | "in-progress" | "completed">("all");
+
+  const filteredGoals = useMemo(() => {
+    if (statusFilter === "completed") return goals.filter((g) => g.currentAmount >= g.targetAmount);
+    if (statusFilter === "in-progress") return goals.filter((g) => g.currentAmount < g.targetAmount);
+    return goals;
+  }, [goals, statusFilter]);
 
   const stats = useMemo(() => {
-    const totalTarget = goals.reduce((s, g) => s + g.targetAmount, 0);
-    const totalSaved = goals.reduce((s, g) => s + g.currentAmount, 0);
-    const completed = goals.filter(
+    const totalTarget = filteredGoals.reduce((s, g) => s + g.targetAmount, 0);
+    const totalSaved = filteredGoals.reduce((s, g) => s + g.currentAmount, 0);
+    const completed = filteredGoals.filter(
       (g) => g.currentAmount >= g.targetAmount,
     ).length;
-    return { totalTarget, totalSaved, completed, total: goals.length };
-  }, [goals]);
-
-  // ── Weekly bars ────────────────────────────────────────────────────────────
-  const weeklyBars = useMemo(() => computeGoalWeeklyBars(goals), [goals]);
-
-  const overallPct =
-    stats.totalTarget > 0
-      ? Math.min((stats.totalSaved / stats.totalTarget) * 100, 100)
-      : 0;
+    return { totalTarget, totalSaved, completed, total: filteredGoals.length };
+  }, [filteredGoals]);
 
   const handleContribution = async (goalId: string) => {
     if (contributionAmount <= 0) return;
@@ -163,188 +156,27 @@ export function SavingsSection({
   return (
     <div className="space-y-4">
       {/* ── Summary ───────────────────────────────────────────────────────── */}
-      {isMobile ? (
-        <SummaryStrip {...stats} />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-3">
-          {/* Total Saved */}
-          <Card>
-            <CardContent className="pt-5 flex flex-col gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-green-500/10">
-                  <PiggyBank className="size-4 text-green-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total saved</p>
-                  <p className="text-lg font-semibold text-green-600 leading-tight">
-                    {fmt(stats.totalSaved)}
-                  </p>
-                </div>
-              </div>
+      <SummaryStrip {...stats} />
 
-              {/* Weekly bars — saved amounts per bucket */}
-              <div className="flex gap-1.5 items-end h-9">
-                {weeklyBars.saved.map((fill, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 flex flex-col justify-end h-full"
-                  >
-                    <div
-                      className="w-full rounded-sm bg-green-500/10"
-                      style={{ height: `${(1 - fill) * 100}%` }}
-                    />
-                    <div
-                      className="w-full rounded-sm bg-green-500"
-                      style={{ height: `${fill * 100}%` }}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between -mt-1">
-                {WK_LABELS.map((w) => (
-                  <span
-                    key={w}
-                    className="text-[10px] text-muted-foreground flex-1 text-center"
-                  >
-                    {w}
-                  </span>
-                ))}
-              </div>
-
-              <div className="h-px bg-border" />
-              <p className="text-xs text-muted-foreground">
-                {overallPct.toFixed(0)}% of total target reached
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Total Target */}
-          <Card>
-            <CardContent className="pt-5 flex flex-col gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-blue-500/10">
-                  <Target className="size-4 text-blue-500" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total target</p>
-                  <p className="text-lg font-semibold leading-tight">
-                    {fmt(stats.totalTarget)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Weekly bars — target amounts per bucket */}
-              <div className="flex gap-1.5 items-end h-9">
-                {weeklyBars.target.map((fill, i) => (
-                  <div
-                    key={i}
-                    className="flex-1 flex flex-col justify-end h-full"
-                  >
-                    <div
-                      className="w-full rounded-sm bg-blue-500/10"
-                      style={{ height: `${(1 - fill) * 100}%` }}
-                    />
-                    <div
-                      className="w-full rounded-sm bg-blue-500"
-                      style={{ height: `${fill * 100}%` }}
-                    />
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between -mt-1">
-                {WK_LABELS.map((w) => (
-                  <span
-                    key={w}
-                    className="text-[10px] text-muted-foreground flex-1 text-center"
-                  >
-                    {w}
-                  </span>
-                ))}
-              </div>
-
-              <div className="h-px bg-border" />
-              <p className="text-xs text-muted-foreground">
-                {fmt(stats.totalTarget - stats.totalSaved)} remaining across all
-                goals
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Goals Completed — bars show per-bucket completion rate */}
-          <Card>
-            <CardContent className="pt-5 flex flex-col gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex size-9 items-center justify-center rounded-xl bg-primary/10">
-                  <Trophy className="size-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    Goals completed
-                  </p>
-                  <p className="text-lg font-semibold text-primary leading-tight">
-                    {stats.completed} / {stats.total}
-                  </p>
-                </div>
-              </div>
-
-              {/* Weekly bars — completion rate (0–1) per bucket */}
-              <div className="flex gap-1.5 items-end h-9">
-                {weeklyBars.completion.map((fill, i) => {
-                  const isFullyDone = fill >= 1;
-                  return (
-                    <div
-                      key={i}
-                      className="flex-1 flex flex-col justify-end h-full"
-                    >
-                      <div
-                        className={cn(
-                          "w-full rounded-sm",
-                          isFullyDone ? "bg-green-500/10" : "bg-primary/10",
-                        )}
-                        style={{ height: `${(1 - fill) * 100}%` }}
-                      />
-                      <div
-                        className={cn(
-                          "w-full rounded-sm",
-                          isFullyDone ? "bg-green-500" : "bg-primary",
-                        )}
-                        style={{ height: `${fill * 100}%` }}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="flex justify-between -mt-1">
-                {WK_LABELS.map((w) => (
-                  <span
-                    key={w}
-                    className="text-[10px] text-muted-foreground flex-1 text-center"
-                  >
-                    {w}
-                  </span>
-                ))}
-              </div>
-
-              <div className="h-px bg-border" />
-              <p className="text-xs text-muted-foreground">
-                {stats.total - stats.completed} goal
-                {stats.total - stats.completed !== 1 ? "s" : ""} in progress
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* ── Filter ────────────────────────────────────────────────────────── */}
+      <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+        <SelectTrigger className="h-8 w-40 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Goals</SelectItem>
+          <SelectItem value="in-progress">In Progress</SelectItem>
+          <SelectItem value="completed">Completed</SelectItem>
+        </SelectContent>
+      </Select>
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
-      {goals.length === 0 ? (
+      {filteredGoals.length === 0 ? (
         <EmptyState
           icon={PiggyBank}
-          title="No savings goals yet"
-          description="Create a savings goal to start saving for your future and track your progress."
-          action={{
-            label: "Create Goal",
-            onClick: onAddSavingsGoal,
-          }}
+          title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
+          description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
+          action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}
         />
       ) : (
         <div
@@ -353,7 +185,7 @@ export function SavingsSection({
             isGrid ? "grid md:grid-cols-2 lg:grid-cols-3" : "flex flex-col",
           )}
         >
-          {goals.map((goal) => {
+          {filteredGoals.map((goal) => {
             const pct =
               goal.targetAmount > 0
                 ? (goal.currentAmount / goal.targetAmount) * 100

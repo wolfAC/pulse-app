@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   Select,
@@ -11,17 +12,28 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { metricTypes, MONTHS } from "@/features/health/constants";
+import { metricTypes } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { formatValue } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";
-import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState } from "react";
+import {
+  Activity,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+} from "lucide-react";
+
 import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { HealthLogsProps } from "../types";
 
-function HealthLogEntry({ entry }: { entry: ReturnType<typeof useHealth>["entries"][0] }) {
+function HealthLogEntry({
+  entry,
+}: {
+  entry: ReturnType<typeof useHealth>["entries"][0];
+}) {
   const config = metricTypes.find((m) => m.type === entry.type);
   const Icon = config?.icon;
 
@@ -64,26 +76,33 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const { entries } = useHealth({ userEmail });
 
   const [filter, setFilter] = useState<string>("all");
-  const [selectedYear, setSelectedYear] = useState<string>(
-    new Date().getFullYear().toString(),
-  );
-  const [selectedMonth, setSelectedMonth] = useState<string>(
-    new Date().getMonth().toString(),
-  );
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  });
   const [currentPage, setCurrentPage] = useState(1);
   const entriesPerPage = 10;
 
   const filteredEntries = useMemo(() => {
     return entries.filter((e) => {
-      const date = new Date(e.createdAt);
-      const yearMatch = date.getFullYear().toString() === selectedYear;
-      const monthMatch = date.getMonth().toString() === selectedMonth;
+      const d = new Date(e.createdAt);
+      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const typeMatch = filter === "all" || e.type === filter;
-      return yearMatch && monthMatch && typeMatch;
+      return monthKey === selectedMonthKey && typeMatch;
     });
-  }, [entries, filter, selectedYear, selectedMonth]);
+  }, [entries, filter, selectedMonthKey]);
 
   const totalPages = Math.ceil(filteredEntries.length / entriesPerPage);
+
+  const summaryStats = useMemo(() => {
+    const uniqueTypes = new Set(filteredEntries.map((e) => e.type)).size;
+    const uniqueDays = new Set(
+      filteredEntries.map(
+        (e) => new Date(e.createdAt).toISOString().split("T")[0],
+      ),
+    ).size;
+    return { total: filteredEntries.length, uniqueTypes, uniqueDays };
+  }, [filteredEntries]);
 
   const paginatedGrouped = useMemo(() => {
     const page = filteredEntries.slice(
@@ -103,46 +122,77 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
 
   return (
     <div className="space-y-4">
+      {/* Summary strip */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-3 divide-x divide-border">
+            {[
+              {
+                icon: Activity,
+                label: "Entries",
+                value: String(summaryStats.total),
+                bgColor: "bg-primary/10",
+                iconColor: "text-primary",
+                color: "text-foreground",
+              },
+              {
+                icon: Layers,
+                label: "Types",
+                value: String(summaryStats.uniqueTypes),
+                bgColor: "bg-violet-500/10",
+                iconColor: "text-violet-500",
+                color: "text-violet-600",
+              },
+              {
+                icon: CalendarDays,
+                label: "Days",
+                value: String(summaryStats.uniqueDays),
+                bgColor: "bg-blue-500/10",
+                iconColor: "text-blue-500",
+                color: "text-blue-600",
+              },
+            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Filters */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <Select
-          value={selectedYear}
-          onValueChange={(v) => { setSelectedYear(v); resetPage(); }}
-        >
-          <SelectTrigger className="h-8 w-24 shrink-0 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {Array.from({ length: 5 }, (_, i) => {
-              const year = new Date().getFullYear() - i;
-              return (
-                <SelectItem key={year} value={year.toString()}>
-                  {year}
-                </SelectItem>
-              );
-            })}
-          </SelectContent>
-        </Select>
-
-        <Select
-          value={selectedMonth}
-          onValueChange={(v) => { setSelectedMonth(v); resetPage(); }}
-        >
-          <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {MONTHS.map((month, i) => (
-              <SelectItem key={month} value={i.toString()}>
-                {month}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <DateFilter
+          value={selectedMonthKey}
+          onChange={(v) => {
+            setSelectedMonthKey(v);
+            resetPage();
+          }}
+          variant="month"
+        />
 
         <Select
           value={filter}
-          onValueChange={(v) => { setFilter(v); resetPage(); }}
+          onValueChange={(v) => {
+            setFilter(v);
+            resetPage();
+          }}
         >
           <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
             <SelectValue placeholder="All Types" />

@@ -25,7 +25,6 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
-import { PreferencesSection } from "./sections/preferences-section";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -51,6 +50,11 @@ export function SettingsPage() {
   const [pinError, setPinError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+
+  const savedName = useRef(user?.name ?? "");
+  const savedEmail = useRef(currentEmail ?? "");
+  const isProfileDirty =
+    name !== savedName.current || email !== savedEmail.current;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,6 +85,8 @@ export function SettingsPage() {
   const handleSaveProfile = async () => {
     if (!currentEmail) return;
     await userRepo.updateProfile(currentEmail, { name });
+    savedName.current = name;
+    savedEmail.current = email;
     flash();
   };
 
@@ -189,7 +195,7 @@ export function SettingsPage() {
             onNameChange={setName}
             onEmailChange={setEmail}
             onSave={handleSaveProfile}
-            canSave={!!currentEmail}
+            canSave={!!currentEmail && isProfileDirty}
             id="profile"
           />
 
@@ -197,17 +203,13 @@ export function SettingsPage() {
             theme={theme}
             currency={currency}
             primaryColor={primaryColor}
+            uiScale={uiScale ?? "comfortable"}
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => dispatch(setCurrency(v))}
             onColorChange={handleColorChange}
+            onUiScaleChange={handleUiScaleChange}
             colorPresets={colorPresets}
             id="appearance"
-          />
-
-          <PreferencesSection
-            uiScale={uiScale ?? "comfortable"}
-            onUiScaleChange={handleUiScaleChange}
-            id="preferences"
           />
 
           <NotificationsSection

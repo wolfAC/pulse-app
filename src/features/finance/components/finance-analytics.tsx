@@ -18,7 +18,6 @@ import { CategoryPieChart } from "@/features/finance/components/charts/category-
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
@@ -105,6 +104,8 @@ function SummaryStrip({
       value: fmtCompact(thisMonthExpenses),
       sub: `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}% vs prev`,
       color: "text-destructive",
+      bgColor: "bg-orange-500/10",
+      iconColor: "text-orange-500",
       subColor: expenseChange <= 0 ? "text-green-600" : "text-destructive",
     },
     {
@@ -113,6 +114,8 @@ function SummaryStrip({
       value: fmtCompact(thisMonthIncome),
       sub: `${incomeChange > 0 ? "+" : ""}${incomeChange.toFixed(1)}% vs prev`,
       color: "text-green-600",
+      bgColor: "bg-green-500/10",
+      iconColor: "text-green-500",
       subColor: incomeChange >= 0 ? "text-green-600" : "text-destructive",
     },
     {
@@ -121,6 +124,8 @@ function SummaryStrip({
       value: fmtCompact(Math.abs(saved)),
       sub: `${Math.round(savingsRate)}% rate`,
       color: saved >= 0 ? "text-green-600" : "text-destructive",
+      bgColor: saved >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
+      iconColor: saved >= 0 ? "text-emerald-500" : "text-destructive",
       subColor: "text-muted-foreground",
     },
   ];
@@ -129,12 +134,14 @@ function SummaryStrip({
     <Card className="overflow-hidden">
       <CardContent className="p-0">
         <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, sub, color, subColor }) => (
+          {cells.map(({ icon: Icon, label, value, sub, color, bgColor, iconColor, subColor }) => (
             <div
               key={label}
-              className="flex flex-col items-center justify-center gap-0.5 p-3 text-center"
+              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
             >
-              <Icon className="h-3.5 w-3.5 text-muted-foreground mb-0.5" />
+              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
+                <Icon className={cn("size-3.5", iconColor)} />
+              </div>
               <p className="text-[11px] text-muted-foreground leading-none">
                 {label}
               </p>
@@ -164,8 +171,6 @@ export default function BudgetAnalytics({
 }: {
   currentEmail: string;
 }) {
-  const isMobile = useIsMobile();
-
   const { transactions: allTransactions } = useTransactions({
     userEmail: currentEmail ?? undefined,
     all: true,
@@ -302,71 +307,8 @@ export default function BudgetAnalytics({
         </CardHeader>
       </Card>
 
-      {/* ── Summary cards ──────────────────────────────────────────────────── */}
-      {isMobile ? (
-        <SummaryStrip {...stats} />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Spending — {filterLabel}</CardDescription>
-              <CardTitle className="text-2xl">
-                {fmt(stats.thisMonthExpenses)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p
-                className={`text-sm ${stats.expenseChange <= 0 ? "text-green-600" : "text-destructive"}`}
-              >
-                {stats.expenseChange > 0 ? "+" : ""}
-                {stats.expenseChange.toFixed(1)}% vs prev month
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Income — {filterLabel}</CardDescription>
-              <CardTitle className="text-2xl">
-                {fmt(stats.thisMonthIncome)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p
-                className={`text-sm ${stats.incomeChange >= 0 ? "text-green-600" : "text-destructive"}`}
-              >
-                {stats.incomeChange > 0 ? "+" : ""}
-                {stats.incomeChange.toFixed(1)}% vs prev month
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Avg Transaction</CardDescription>
-              <CardTitle className="text-2xl">
-                {fmt(stats.avgTransaction)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {stats.transactionCount} transactions
-              </p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Savings Rate</CardDescription>
-              <CardTitle className="text-2xl">
-                {Math.round(stats.savingsRate)}%
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {fmt(stats.saved)} saved
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+      {/* ── Summary ────────────────────────────────────────────────────────── */}
+      <SummaryStrip {...stats} />
 
       {/* ── Charts Row 1 ───────────────────────────────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-2">

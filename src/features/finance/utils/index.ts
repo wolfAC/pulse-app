@@ -39,12 +39,12 @@ export const getLocalMonth = (date: Date) =>
 /**
  * Formats a date string to localized Indian format
  */
-export const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export const fmtDate = (d: string) => {
+  const date = new Date(d);
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${date.getFullYear()}`;
+};
 
 /**
  * Distributes a 0–100 progress value across 4 week buckets

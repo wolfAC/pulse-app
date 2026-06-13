@@ -165,7 +165,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         items.push({
           id: `evt-${e.id}`,
           title: e.title,
-          subtitle: `${new Date(e.startDate).toLocaleDateString()} · ${e.category}`,
+          subtitle: (() => { const d = new Date(e.startDate); return `${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()} · ${e.category}`; })(),
           category: "Events",
           badge: e.impactLevel > 3 ? "High Impact" : "Normal",
           badgeColor:
