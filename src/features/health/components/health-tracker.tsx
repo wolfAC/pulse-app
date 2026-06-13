@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAppLoading } from "@/hooks/use-app-loading";
@@ -26,8 +25,6 @@ export function HealthTracker() {
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
   const [activeTab, setActiveTab] = useState("overview");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-
   useEffect(() => {
     const tab = searchParams.get("tab");
     if (tab && ["overview", "logs", "workouts", "medicines"].includes(tab)) {
@@ -68,7 +65,7 @@ export function HealthTracker() {
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="p-4 lg:p-6">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -79,9 +76,6 @@ export function HealthTracker() {
               { value: "medicines", label: "Medicines" },
             ]}
           />
-          {isMobile === false && activeTab !== "medicines" && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
-          )}
         </div>
       </div>
 
@@ -101,7 +95,6 @@ export function HealthTracker() {
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <HealthOverview
-              viewMode={viewMode}
               userEmail={currentEmail}
               isLoading={isLoading}
             />

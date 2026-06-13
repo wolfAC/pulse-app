@@ -76,7 +76,7 @@ export const dbSchema = {
   healthMedicines: "id, userEmail, name, createdAt",
   healthMedicineLogs: "id, userEmail, medicineId, scheduledDate, takenAt",
   categories: "id, name, normalizedName, type, icon, color, parentId, userEmail",
-  analyticsCache: "id, period, data, windowStart, windowEnd, createdAt",
+  analyticsCache: "id, userEmail, period, data, windowStart, windowEnd, createdAt",
   aiInsightsCache: "id, insightType, content, severity, category, createdAt, userEmail",
   syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
   imports: "id, source, fileName, parsedData, status, createdAt",

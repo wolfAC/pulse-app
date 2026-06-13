@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -27,20 +28,11 @@ import { OnboardingFormData } from "../../types";
 
 export function FinanceStep() {
   const { control, setValue } = useFormContext<OnboardingFormData>();
-  const selectedCurrency = useWatch({
-    control,
-    name: "selectedCurrency",
-  });
-  const selectedBudgetCats =
-    useWatch({
-      control,
-      name: "selectedBudgetCats",
-    }) ?? [];
+  const selectedCurrency = useWatch({ control, name: "selectedCurrency" });
+  const selectedBudgetCats = useWatch({ control, name: "selectedBudgetCats" }) ?? [];
 
   const currencySymbol =
-    currencies
-      .find((c) => c.value === selectedCurrency)
-      ?.label.match(/\((.+)\)/)?.[1] ?? "₹";
+    currencies.find((c) => c.value === selectedCurrency)?.label.match(/\((.+)\)/)?.[1] ?? "₹";
 
   const toggleBudgetCat = (id: string) => {
     setValue(
@@ -64,9 +56,11 @@ export function FinanceStep() {
           <CardDescription>{ONBOARDING_MESSAGES.financeDesc}</CardDescription>
         </div>
       </CardHeader>
+
       <CardContent className="flex-1 flex flex-col justify-start space-y-4 py-4 overflow-y-auto">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Currency</label>
+        {/* Currency */}
+        <div className="space-y-1.5">
+          <Label>Currency</Label>
           <Controller
             control={control}
             name="selectedCurrency"
@@ -91,13 +85,12 @@ export function FinanceStep() {
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">
+        {/* Monthly Income */}
+        <div className="space-y-1.5">
+          <Label>
             Monthly Income{" "}
-            <span className="text-muted-foreground font-normal">
-              (optional)
-            </span>
-          </label>
+            <span className="text-muted-foreground font-normal">(optional)</span>
+          </Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
               {currencySymbol}
@@ -120,13 +113,12 @@ export function FinanceStep() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">
+        {/* Monthly Savings Goal */}
+        <div className="space-y-1.5">
+          <Label>
             Monthly Savings Goal{" "}
-            <span className="text-muted-foreground font-normal">
-              (optional)
-            </span>
-          </label>
+            <span className="text-muted-foreground font-normal">(optional)</span>
+          </Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
               {currencySymbol}
@@ -149,13 +141,12 @@ export function FinanceStep() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">
+        {/* Budget Categories */}
+        <div className="space-y-1.5">
+          <Label>
             Budget Categories{" "}
-            <span className="text-muted-foreground font-normal">
-              (pick what applies)
-            </span>
-          </label>
+            <span className="text-muted-foreground font-normal">(pick what applies)</span>
+          </Label>
           <div className="flex flex-wrap gap-2">
             {BUDGET_CATEGORIES.map((cat) => {
               const selected = selectedBudgetCats.includes(cat.id);
@@ -164,7 +155,7 @@ export function FinanceStep() {
                   key={cat.id}
                   type="button"
                   onClick={() => toggleBudgetCat(cat.id)}
-                  data-cy={`onboarding-budget-cat-\${cat.id}`}
+                  data-cy={`onboarding-budget-cat-${cat.id}`}
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-all w-fit",
                     selected

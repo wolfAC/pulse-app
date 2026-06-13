@@ -32,7 +32,6 @@ export interface WorkoutCardProps {
 }
 
 export interface HealthOverviewProps {
-  viewMode?: string;
   userEmail?: string;
   isLoading: boolean;
 }

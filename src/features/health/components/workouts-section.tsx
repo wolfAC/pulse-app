@@ -1,7 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Select,
   SelectContent,
@@ -9,20 +10,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { MONTHS } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/useHealth";
+import { formatDuration } from "@/features/health/utils";
 import { healthRepo } from "@/repositories/healthRepo";
-import { Clock, Dumbbell, Flame, TrendingUp } from "lucide-react";
+import { Clock, Dumbbell, Flame } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkoutCard } from "./workout-card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { formatDuration } from "@/features/health/utils";
 import { WorkoutsSectionProps } from "../types";
 
-export function WorkoutsSection({
-  userEmail,
-  isLoading,
-}: WorkoutsSectionProps) {
+export function WorkoutsSection({ userEmail, isLoading }: WorkoutsSectionProps) {
   const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
 
@@ -33,7 +31,6 @@ export function WorkoutsSection({
     new Date().getMonth().toString(),
   );
 
-  // Scope to current user only
   const workouts = useMemo(
     () =>
       allWorkouts.filter((w) => {
@@ -54,135 +51,122 @@ export function WorkoutsSection({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                <Dumbbell className="size-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{workouts.length}</p>
-                <p className="text-xs text-muted-foreground">Total workouts</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-orange-500/10">
-                <Flame className="size-5 text-orange-500" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {totalCalories.toLocaleString()}
+    <div className="space-y-4">
+      {/* Stats strip */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-3 divide-x divide-border">
+            {[
+              {
+                icon: Dumbbell,
+                label: "Workouts",
+                value: String(workouts.length),
+                bgColor: "bg-primary/10",
+                iconColor: "text-primary",
+                color: "text-foreground",
+              },
+              {
+                icon: Flame,
+                label: "Calories",
+                value: totalCalories.toLocaleString(),
+                bgColor: "bg-orange-500/10",
+                iconColor: "text-orange-500",
+                color: "text-orange-600",
+              },
+              {
+                icon: Clock,
+                label: "Duration",
+                value: formatDuration(totalDuration),
+                bgColor: "bg-emerald-500/10",
+                iconColor: "text-emerald-500",
+                color: "text-emerald-600",
+              },
+            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
                 </p>
-                <p className="text-xs text-muted-foreground">Calories burned</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex size-10 items-center justify-center rounded-lg bg-emerald-500/10">
-                <Clock className="size-5 text-emerald-500" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">
-                  {formatDuration(totalDuration)}
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
                 </p>
-                <p className="text-xs text-muted-foreground">Total duration</p>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4">
-          <CardTitle className="text-base font-medium flex justify-between gap-2">
-            <>
-              <TrendingUp className="size-4 text-muted-foreground" />
-              Recent Workouts
-            </>
-
-            <Badge variant="secondary" className="text-xs">
-              {workouts.length} workout{workouts.length !== 1 ? "s" : ""}
-            </Badge>
-          </CardTitle>
-          <div className="flex items-center gap-2">
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-24 h-8 text-xs">
-                <SelectValue placeholder="Year" />
-              </SelectTrigger>
-              <SelectContent>
-                {Array.from({ length: 5 }, (_, i) => {
-                  const year = new Date().getFullYear() - i;
-                  return (
-                    <SelectItem key={year} value={year.toString()}>
-                      {year}
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-32 h-8 text-xs">
-                <SelectValue placeholder="Month" />
-              </SelectTrigger>
-              <SelectContent>
-                {[
-                  "January",
-                  "February",
-                  "March",
-                  "April",
-                  "May",
-                  "June",
-                  "July",
-                  "August",
-                  "September",
-                  "October",
-                  "November",
-                  "December",
-                ].map((month, i) => (
-                  <SelectItem key={month} value={i.toString()}>
-                    {month}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            ))}
           </div>
-        </CardHeader>
-        <CardContent>
-          {workouts.length === 0 ? (
-            <EmptyState
-              icon={Dumbbell}
-              title="No workouts yet"
-              isLoading={isLoading}
-              description="Log your first workout to start monitoring your fitness activity."
-              action={{
-                label: "Add Entry",
-                onClick: () => router.push("/health/add"),
-              }}
-            />
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {workouts.map((workout) => (
-                <WorkoutCard
-                  key={workout.id}
-                  workout={workout}
-                  onDelete={handleDelete}
-                />
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
+
+      {/* Filters */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <Select
+          value={selectedYear}
+          onValueChange={setSelectedYear}
+        >
+          <SelectTrigger className="h-8 w-24 shrink-0 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Array.from({ length: 5 }, (_, i) => {
+              const year = new Date().getFullYear() - i;
+              return (
+                <SelectItem key={year} value={year.toString()}>
+                  {year}
+                </SelectItem>
+              );
+            })}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={selectedMonth}
+          onValueChange={setSelectedMonth}
+        >
+          <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {MONTHS.map((month, i) => (
+              <SelectItem key={month} value={i.toString()}>
+                {month}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Workout cards */}
+      {workouts.length === 0 ? (
+        <EmptyState
+          icon={Dumbbell}
+          title="No workouts yet"
+          isLoading={isLoading}
+          description="Log your first workout to start monitoring your fitness activity."
+          action={{
+            label: "Add Entry",
+            onClick: () => router.push("/health/add"),
+          }}
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {workouts.map((workout) => (
+            <WorkoutCard
+              key={workout.id}
+              workout={workout}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -7,17 +7,18 @@ import { useNotifications } from "@/features/notifications/hooks/useNotification
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Bell, Command, Search, Zap } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { getInitials } from "@/lib/utils";
+import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
 
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const isMobile = useIsMobile();
-  const { user } = useAuth();
+  const { user, currentEmail } = useAuth();
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -31,8 +32,11 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   }, [onSearchOpen]);
 
   const initials = getInitials(user?.name);
+  const isOnNotifications = pathname === "/notifications";
 
-  const { unreadCount } = useNotifications();
+  const { unreadCount } = useNotifications({
+    userEmail: currentEmail ?? undefined,
+  });
 
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 px-4 lg:px-6">
@@ -65,13 +69,13 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative overflow-visible"
+          className="relative overflow-visible hover:bg-primary/10 hover:text-primary"
           onClick={() => router.push("/notifications")}
         >
-          <Bell className="size-5" />
+          <Bell className={cn("size-5", isOnNotifications && "text-primary")} />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-1.5 -right-1.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
-              {unreadCount}
+            <Badge className="absolute -top-0.5 -right-0.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
+              {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
           <span className="sr-only">Notifications</span>

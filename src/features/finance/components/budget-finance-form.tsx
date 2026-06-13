@@ -1,8 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -23,11 +22,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
 
+interface BudgetFinanceFormProps extends Omit<BudgetDialogProps, "open"> {
+  onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
+}
+
 export function BudgetFinanceForm({
   budget,
   editingBudgetId = null,
   onSave,
-}: Omit<BudgetDialogProps, "open" | "onOpenChange">) {
+  onOpenChange,
+  onValidityChange,
+}: BudgetFinanceFormProps) {
   const currentEmail = useCurrentEmail();
   const { budgets } = useBudgets();
 
@@ -46,7 +51,8 @@ export function BudgetFinanceForm({
     control,
     handleSubmit,
     watch,
-    formState: { isValid, isSubmitting, errors },
+    trigger,
+    formState: { isValid, isSubmitting },
   } = useForm<BudgetSchemaType>({
     resolver: zodResolver(budgetSchema),
     defaultValues: editingBudget
@@ -62,6 +68,14 @@ export function BudgetFinanceForm({
         },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    trigger();
+  }, [trigger]);
+
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
 
   const selectedMonth = watch("month");
 
@@ -81,107 +95,73 @@ export function BudgetFinanceForm({
   const onSubmit = async (data: BudgetSchemaType) => {
     if (!currentEmail) return;
     if (onSave) {
-      onSave(data as BudgetFormData);
-    } else {
-      throw new Error("onSave handler is required for BudgetFinanceForm");
+      await onSave(data as BudgetFormData);
+      onOpenChange?.(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-        <div className="space-y-4 mt-2">
-          <div className="space-y-2">
-            <Label htmlFor="month">Month</Label>
-            <Controller
-              control={control}
-              name="month"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <Input {...field} id="month" type="month" />
-                  {errors.month && (
-                    <p className="text-xs text-destructive">
-                      {errors.month.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Controller
-              control={control}
-              name="category"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {isEditing &&
-                        editingBudget &&
-                        !availableCategories.includes(
-                          editingBudget.category,
-                        ) && (
-                          <SelectItem value={editingBudget.category}>
-                            {editingBudget.category}
-                          </SelectItem>
-                        )}
-                      {availableCategories.map((cat) => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.category && (
-                    <p className="text-xs text-destructive">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="limit">Budget Limit (₹)</Label>
-            <Controller
-              control={control}
-              name="limit"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <CurrencyInput
-                    id="limit"
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    placeholder="0.00"
-                    currency="INR"
-                  />
-                  {errors.limit && (
-                    <p className="text-xs text-destructive">
-                      {errors.limit.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-        </div>
+    <form
+      id="finance-budget-form"
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-4"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="month">Month</Label>
+        <Controller
+          control={control}
+          name="month"
+          render={({ field }) => (
+            <Input {...field} id="month" type="month" />
+          )}
+        />
       </div>
 
-      <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-        <Button
-          className="flex-1"
-          onClick={handleSubmit(onSubmit)}
-          disabled={!isValid || isSubmitting}
-        >
-          {isEditing ? "Update Budget" : "Create Budget"}
-        </Button>
-      </DialogFooter>
-    </div>
+      <div className="space-y-2">
+        <Label>Category</Label>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {isEditing &&
+                  editingBudget &&
+                  !availableCategories.includes(editingBudget.category) && (
+                    <SelectItem value={editingBudget.category}>
+                      {editingBudget.category}
+                    </SelectItem>
+                  )}
+                {availableCategories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="limit">Budget Limit (₹)</Label>
+        <Controller
+          control={control}
+          name="limit"
+          render={({ field }) => (
+            <CurrencyInput
+              id="limit"
+              value={field.value}
+              onValueChange={field.onChange}
+              placeholder="0.00"
+              currency="INR"
+            />
+          )}
+        />
+      </div>
+    </form>
   );
 }

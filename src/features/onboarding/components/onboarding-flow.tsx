@@ -10,7 +10,6 @@ import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { setCurrency } from "@/store/slices/app";
-import { login } from "@/store/slices/auth";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,7 +25,7 @@ import { WelcomeStep } from "./steps/welcome-step";
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { user, currentEmail } = useAuth();
+  const { user, currentEmail, setManualSession } = useAuth();
 
   const [firstUser, setFirstUser] = useState<User | null>(null);
 
@@ -66,6 +65,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }, [user, currentEmail, methods]);
 
   const { handleSubmit, watch, trigger } = methods;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [nameVal, emailVal, pinVal] = watch(["name", "email", "pin"]);
+  const isStep2Valid =
+    (nameVal?.trim().length ?? 0) >= 2 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal?.trim() ?? "") &&
+    (pinVal?.length ?? 0) === 6;
+
+  const isNextDisabled =
+    (currentStep === 2 && !isStep2Valid) ||
+    (currentStep === ONBOARDING_STEPS.length && isSubmitting);
 
   const validateStep2 = async () => {
     return await trigger(["name", "email", "pin"]);
@@ -78,31 +88,36 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       return;
     }
 
-    await handleSubmit(async (data) => {
-      dispatch(setCurrency(data.selectedCurrency));
+    setIsSubmitting(true);
+    try {
+      await handleSubmit(async (data) => {
+        dispatch(setCurrency(data.selectedCurrency));
 
-      const email = data.email.trim().toLowerCase();
-      await userRepo.updateProfile(email, {
-        name: data.name.trim(),
-        pin: data.pin,
-        selectedGoals: data.selectedGoals,
-      });
-
-      if (user) {
-        await firebaseUserRepo.syncProfile(user.id, {
+        const email = data.email.trim().toLowerCase();
+        await userRepo.updateProfile(email, {
           name: data.name.trim(),
-          email: email,
+          pin: data.pin,
           selectedGoals: data.selectedGoals,
-          selectedCurrency: data.selectedCurrency,
-          monthlyIncome: data.monthlyIncome,
-          selectedBudgetCats: data.selectedBudgetCats,
-          monthlySavingsGoal: data.monthlySavingsGoal,
         });
-      }
 
-      dispatch(login({ email }));
-      onComplete();
-    })();
+        if (user) {
+          await firebaseUserRepo.syncProfile(user.id, {
+            name: data.name.trim(),
+            email: email,
+            selectedGoals: data.selectedGoals,
+            selectedCurrency: data.selectedCurrency,
+            monthlyIncome: data.monthlyIncome,
+            selectedBudgetCats: data.selectedBudgetCats,
+            monthlySavingsGoal: data.monthlySavingsGoal,
+          });
+        }
+
+        await setManualSession(email);
+        onComplete();
+      })();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBack = () => {
@@ -204,6 +219,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 type="button"
                 size="lg"
                 onClick={handleNext}
+                disabled={isNextDisabled}
                 data-cy="onboarding-next-button"
                 className={cn(
                   "h-12 text-base",

@@ -405,36 +405,35 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     <ResponsiveDialog open={open} onOpenChange={onClose}>
       <ResponsiveDialogContent
         className="w-full flex flex-col overflow-hidden p-0 gap-0"
-        style={{ maxHeight: isMobile ? "85dvh" : "78dvh" }}
+        style={{ height: isMobile ? "155dvh" : "78dvh" }}
         showCloseButton={false}
       >
-        {isMobile && (
-          <div className="w-10 h-1 bg-muted-foreground/30 mx-auto mt-2 mb-1 rounded-full" />
-        )}
         {/* ── DialogHeader equivalent — search input ────────────────────── */}
         <DialogHeader className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-0">
-          <SearchField
-            ref={inputRef}
-            value={query}
-            onChange={(val) => {
-              setQuery(val);
-              setActiveIndex(0);
-            }}
-            placeholder="Search transactions, goals, workouts…"
-            className="border-none bg-transparent h-auto py-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus-visible:ring-0"
-            onClear={() => {
-              setQuery("");
-              setActiveIndex(0);
-            }}
-          />
-          {/* Close button — mirrors Dialog's X button */}
-          <button
-            onClick={onClose}
-            className="shrink-0 rounded-sm p-1 text-muted-foreground opacity-70 hover:opacity-100 transition-opacity ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-          >
-            <X className="size-4" />
-            <span className="sr-only">Close</span>
-          </button>
+          <div className={isMobile ? "w-full flex" : ""}>
+            <SearchField
+              ref={inputRef}
+              value={query}
+              onChange={(val) => {
+                setQuery(val);
+                setActiveIndex(0);
+              }}
+              placeholder="Search transactions, goals, workouts…"
+              className="border-none bg-transparent h-auto py-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus-visible:ring-0"
+              onClear={() => {
+                setQuery("");
+                setActiveIndex(0);
+              }}
+            />
+            {/* Close button — mirrors Dialog's X button */}
+            <button
+              onClick={onClose}
+              className="shrink-0 rounded-sm p-1 text-muted-foreground opacity-70 hover:opacity-100 transition-opacity ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+            >
+              <X className="size-4" />
+              <span className="sr-only">Close</span>
+            </button>
+          </div>
         </DialogHeader>
         {/* ── Body — results / empty states ─────────────────────────────── */}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
@@ -624,12 +623,14 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
               close
             </span>
           </div>
-          <span className="sm:hidden text-[10px] text-muted-foreground/60">
-            Tap a result to open
-          </span>
-          <span className="text-[10px] text-muted-foreground/60">
-            {results.length} result{results.length !== 1 ? "s" : ""}
-          </span>
+          <div className={isMobile ? "w-full flex justify-between" : ""}>
+            <span className="sm:hidden text-[10px] text-muted-foreground/60">
+              Tap a result to open
+            </span>
+            <span className="text-[10px] text-muted-foreground/60">
+              {results.length} result{results.length !== 1 ? "s" : ""}
+            </span>
+          </div>
         </DialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

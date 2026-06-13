@@ -1,8 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { useEffect } from "react";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,10 +23,16 @@ import { savingsGoalSchema, type SavingsGoal } from "@/lib/validation/schemas/go
 import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
 import { useToast } from "@/hooks/use-toast";
 
+interface SavingsFinanceFormProps extends Omit<SavingsGoalDialogProps, "open"> {
+  onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
+}
+
 export function SavingsFinanceForm({
   editingGoalId = null,
   onSave,
-}: Omit<SavingsGoalDialogProps, "open" | "onOpenChange">) {
+  onOpenChange,
+  onValidityChange,
+}: SavingsFinanceFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
@@ -46,11 +51,9 @@ export function SavingsFinanceForm({
     control,
     handleSubmit,
     watch,
-    formState: { isValid, isSubmitting, errors },
-  } = useForm<SavingsGoal & {
-    currency: string;
-    icon: string;
-  }>({
+    trigger,
+    formState: { isValid, isSubmitting },
+  } = useForm<SavingsGoal & { currency: string; icon: string }>({
     resolver: zodResolver(savingsGoalSchema),
     defaultValues: editingGoal
       ? {
@@ -72,12 +75,17 @@ export function SavingsFinanceForm({
     mode: "onChange",
   });
 
+  useEffect(() => {
+    trigger();
+  }, [trigger]);
+
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
+
   const selectedCurrency = watch("currency");
 
-  const onSubmit = async (data: SavingsGoal & {
-    currency: string;
-    icon: string;
-  }) => {
+  const onSubmit = async (data: SavingsGoal & { currency: string; icon: string }) => {
     if (!currentEmail) return;
 
     if (!isEditing) {
@@ -93,141 +101,82 @@ export function SavingsFinanceForm({
     }
 
     if (onSave) {
-      await onSave(data);
-    } else {
-      throw new Error("onSave handler is required for SavingsFinanceForm");
+      await onSave(data as SavingsGoalFormData);
+      onOpenChange?.(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-        <div className="space-y-2">
-          <Label htmlFor="title">Goal Name</Label>
-          <Controller
-            control={control}
-            name="title"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <Input
-                  {...field}
-                  id="title"
-                  placeholder="e.g. Emergency Fund"
-                />
-                {errors.title && (
-                  <p className="text-xs text-destructive">{errors.title.message}</p>
-                )}
-              </div>
-            )}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label>Icon</Label>
-          <Controller
-            control={control}
-            name="icon"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ICON_OPTIONS.map((opt) => {
-                      const Icon = ICON_MAP[opt.value];
-                      return (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          <div className="flex items-center gap-2">
-                            <Icon className="h-4 w-4" />
-                            {opt.label}
-                          </div>
-                        </SelectItem>
-                      );
-                    })}
-                  </SelectContent>
-                </Select>
-                {errors.icon && (
-                  <p className="text-xs text-destructive">{errors.icon.message}</p>
-                )}
-              </div>
-            )}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="target">Target Amount</Label>
-            <Controller
-              control={control}
-              name="targetAmount"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <CurrencyInput
-                    id="target"
-                    value={field.value}
-                    currency={selectedCurrency || defaultCurrency}
-                    onValueChange={field.onChange}
-                  />
-                  {errors.targetAmount && (
-                    <p className="text-xs text-destructive">{errors.targetAmount.message}</p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="current">Amount Saved</Label>
-            <Controller
-              control={control}
-              name="currentAmount"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <CurrencyInput
-                    id="current"
-                    value={field.value}
-                    currency={selectedCurrency || defaultCurrency}
-                    onValueChange={field.onChange}
-                  />
-                  {errors.currentAmount && (
-                    <p className="text-xs text-destructive">{errors.currentAmount.message}</p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="deadline">Target Date (optional)</Label>
-          <Controller
-            control={control}
-            name="deadline"
-            render={({ field }) => (
-              <div className="space-y-1">
-                <Input
-                  {...field}
-                  id="deadline"
-                  type="date"
-                />
-                {errors.deadline && (
-                  <p className="text-xs text-destructive">{errors.deadline.message}</p>
-                )}
-              </div>
-            )}
-          />
-        </div>
+    <form
+      id="finance-savings-form"
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-5"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="title">Goal Name</Label>
+        <Controller
+          control={control}
+          name="title"
+          render={({ field }) => (
+            <Input {...field} id="title" placeholder="e.g. Emergency Fund" />
+          )}
+        />
       </div>
 
-      <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-        <Button
-          className="flex-1"
-          onClick={handleSubmit(onSubmit)}
-          disabled={!isValid || isSubmitting}
-        >
-          {isEditing ? "Update Goal" : "Create Goal"}
-        </Button>
-      </DialogFooter>
-    </div>
+      <div className="space-y-2">
+        <Label>Icon</Label>
+        <Controller
+          control={control}
+          name="icon"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ICON_OPTIONS.map((opt) => {
+                  const Icon = ICON_MAP[opt.value];
+                  return (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      <div className="flex items-center gap-2">
+                        <Icon className="h-4 w-4" />
+                        {opt.label}
+                      </div>
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="target">Target Amount</Label>
+        <Controller
+          control={control}
+          name="targetAmount"
+          render={({ field }) => (
+            <CurrencyInput
+              id="target"
+              value={field.value}
+              currency={selectedCurrency || defaultCurrency}
+              onValueChange={field.onChange}
+            />
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="deadline">Target Date (optional)</Label>
+        <Controller
+          control={control}
+          name="deadline"
+          render={({ field }) => (
+            <Input {...field} id="deadline" type="date" />
+          )}
+        />
+      </div>
+    </form>
   );
 }

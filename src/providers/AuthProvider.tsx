@@ -130,18 +130,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setState((prev) => ({
             ...prev,
             user: null,
-            currentEmail: prev.currentEmail,
+            currentEmail: null,
             loading: false,
           }));
-          if (!state.currentEmail) {
-            dispatch(logout());
-          }
+          dispatch(logout());
         }
       }
     });
 
     return () => unsubscribe();
-  }, [dispatch, state.currentEmail]);
+  }, [dispatch, persistedEmail]);
 
   const isMobile = useIsMobile();
 
@@ -154,6 +152,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const { logout: firebaseLogout } = await import("@/lib/firebase/auth");
     await firebaseLogout();
+    setState((prev) => ({ ...prev, user: null, currentEmail: null, loading: false }));
+    dispatch(logout());
   };
 
   const setManualSession = async (email: string) => {

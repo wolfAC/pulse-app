@@ -9,7 +9,9 @@ import {
   setCurrency,
   setPrimaryColor,
   setTheme,
+  setUiScale,
   type Theme,
+  type UiScale,
 } from "@/store/slices/app";
 import { logout } from "@/store/slices/auth";
 import { useTheme } from "next-themes";
@@ -23,6 +25,7 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
+import { PreferencesSection } from "./sections/preferences-section";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -152,6 +155,12 @@ export function SettingsPage() {
     (state: RootState) => state.app.primaryColor,
   );
 
+  const uiScale = useSelector((state: RootState) => state.app.uiScale);
+
+  const handleUiScaleChange = (scale: UiScale) => {
+    dispatch(setUiScale(scale));
+  };
+
   const handleColorChange = (oklchValue: string) => {
     dispatch(setPrimaryColor(oklchValue));
     const root = document.documentElement;
@@ -193,6 +202,12 @@ export function SettingsPage() {
             onColorChange={handleColorChange}
             colorPresets={colorPresets}
             id="appearance"
+          />
+
+          <PreferencesSection
+            uiScale={uiScale ?? "comfortable"}
+            onUiScaleChange={handleUiScaleChange}
+            id="preferences"
           />
 
           <NotificationsSection

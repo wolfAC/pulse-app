@@ -59,6 +59,7 @@ export function TabbedCarousel<T extends string>({
       opts={{
         loop: false,
         dragFree: false,
+        watchDrag: tabs.length > 1,
       }}
       className={cn("h-full", className)}
     >

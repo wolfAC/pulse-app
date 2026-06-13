@@ -66,7 +66,8 @@
       "Bash(sed -n '33,42p' src/repositories/syncRepo.ts)",
       "Bash(sed -n '1,6p' src/lib/analytics/insights-engine.ts)",
       "Bash(sed -n '1,6p' src/repositories/learningRepo.ts)",
-      "Bash(sed -n '1,8p' src/repositories/syncRepo.ts)"
+      "Bash(sed -n '1,8p' src/repositories/syncRepo.ts)",
+      "Bash(xargs ls)"
     ]
   }
 }

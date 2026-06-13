@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   InputOTP,
   InputOTPGroup,
@@ -47,51 +48,45 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col justify-center space-y-4 py-4">
-        <div className="space-y-2">
-          <label htmlFor="name" className="text-sm font-medium">
-            Your Name
-          </label>
+        {/* Name */}
+        <div className="space-y-1.5">
+          <Label htmlFor="name">Your Name</Label>
           <Controller
             control={control}
             name="name"
             rules={{
               required: ONBOARDING_MESSAGES.nameRequired,
-              minLength: {
-                value: 2,
-                message: "Name must be at least 2 characters"
-              }
+              minLength: { value: 2, message: "Name must be at least 2 characters" },
             }}
             render={({ field }) => (
-              <Input
-                {...field}
-                id="name"
-                data-cy="onboarding-name-input"
-                placeholder="Enter your name"
-                className={cn(
-                  "h-11",
-                  errors.name &&
-                    "border-destructive focus-visible:ring-destructive",
+              <div className="space-y-1">
+                <Input
+                  {...field}
+                  id="name"
+                  data-cy="onboarding-name-input"
+                  placeholder="Enter your name"
+                  className={cn(
+                    "h-11",
+                    errors.name && "border-destructive focus-visible:ring-destructive",
+                  )}
+                />
+                {errors.name ? (
+                  <p className="text-xs text-destructive" data-cy="onboarding-name-error">
+                    {errors.name.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {ONBOARDING_MESSAGES.profileNameHint}
+                  </p>
                 )}
-              />
+              </div>
             )}
           />
-          {errors.name && (
-            <p
-              className="text-xs text-destructive"
-              data-cy="onboarding-name-error"
-            >
-              {errors.name.message}
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {ONBOARDING_MESSAGES.profileNameHint}
-          </p>
         </div>
 
-        <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium">
-            Email Address
-          </label>
+        {/* Email */}
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email Address</Label>
           <Controller
             control={control}
             name="email"
@@ -103,88 +98,79 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
               },
             }}
             render={({ field }) => (
-              <Input
-                {...field}
-                id="email" data-cy="onboarding-email-input"
-                type="email"
-                inputMode="email"
-                placeholder="you@example.com"
-                disabled={isEmailDisabled}
-                className={cn(
-                  "h-11",
-                  errors.email &&
-                    "border-destructive focus-visible:ring-destructive",
+              <div className="space-y-1">
+                <Input
+                  {...field}
+                  id="email"
+                  data-cy="onboarding-email-input"
+                  type="email"
+                  inputMode="email"
+                  placeholder="you@example.com"
+                  disabled={isEmailDisabled}
+                  className={cn(
+                    "h-11",
+                    errors.email && "border-destructive focus-visible:ring-destructive",
+                  )}
+                />
+                {errors.email ? (
+                  <p className="text-xs text-destructive" data-cy="onboarding-email-error">
+                    {errors.email.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {ONBOARDING_MESSAGES.profileEmailHint}
+                  </p>
                 )}
-              />
+              </div>
             )}
           />
-          {errors.email && (
-            <p
-              className="text-xs text-destructive"
-              data-cy="onboarding-email-error"
-            >
-              {errors.email.message}
-            </p>
-          )}
-          <p className="text-xs text-muted-foreground">
-            {ONBOARDING_MESSAGES.profileEmailHint}
-          </p>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">6-Digit PIN</label>
+        {/* PIN */}
+        <div className="space-y-1.5">
+          <Label>6-Digit PIN</Label>
           <Controller
             control={control}
             name="pin"
             rules={{
               required: ONBOARDING_MESSAGES.pinRequired,
-              minLength: {
-                value: 6,
-                message: ONBOARDING_MESSAGES.pinRequired,
-              },
-              maxLength: {
-                value: 6,
-                message: ONBOARDING_MESSAGES.pinRequired,
-              },
-              pattern: {
-                value: /^\d+$/,
-                message: ONBOARDING_MESSAGES.pinNumericOnly,
-              },
+              minLength: { value: 6, message: ONBOARDING_MESSAGES.pinRequired },
+              maxLength: { value: 6, message: ONBOARDING_MESSAGES.pinRequired },
+              pattern: { value: /^\d+$/, message: ONBOARDING_MESSAGES.pinNumericOnly },
             }}
             render={({ field }) => (
-              <InputOTP
-                maxLength={6}
-                value={field.value}
-                onChange={handlePinChange}
-                data-cy="onboarding-pin-input"
-              >
-                <InputOTPGroup>
-                  {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <InputOTPSlot
-                      key={i}
-                      index={i}
-                      className={cn(
-                        "h-11 w-11 text-base font-bold",
-                        errors.pin && "border-destructive",
-                      )}
-                    />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
+              <div className="space-y-1">
+                <InputOTP
+                  maxLength={6}
+                  value={field.value}
+                  onChange={handlePinChange}
+                  data-cy="onboarding-pin-input"
+                >
+                  <InputOTPGroup>
+                    {[0, 1, 2, 3, 4, 5].map((i) => (
+                      <InputOTPSlot
+                        key={i}
+                        index={i}
+                        className={cn(
+                          "h-11 w-11 text-base font-bold",
+                          errors.pin && "border-destructive",
+                        )}
+                      />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+                {errors.pin ? (
+                  <p className="text-xs text-destructive" data-cy="onboarding-pin-error">
+                    {errors.pin.message}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {ONBOARDING_MESSAGES.profilePinHint}
+                  </p>
+                )}
+              </div>
             )}
           />
-          {errors.pin ? (
-            <p
-              className="text-xs text-destructive"
-              data-cy="onboarding-pin-error"
-            >
-              {errors.pin.message}
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              {ONBOARDING_MESSAGES.profilePinHint}
-            </p>
-          )}
         </div>
       </CardContent>
     </div>

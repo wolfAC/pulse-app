@@ -1,10 +1,14 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -14,9 +18,8 @@ import { useEvents } from "../hooks/useEvents";
 import { Event, EventCategory } from "../types";
 import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
-import { eventsRepo } from "@/repositories/eventsRepo";
-import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { EmptyState } from "@/src/components/ui/empty-state";
+
+type EventTab = "upcoming" | "past" | "all";
 
 export default function EventTracker() {
   const dispatch = useDispatch();
@@ -25,36 +28,29 @@ export default function EventTracker() {
   const isLoading = useAppLoading();
   const currentEmail = useCurrentEmail();
   const { events } = useEvents({ userEmail: currentEmail });
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<
-    EventCategory | "all"
-  >("all");
-  const [selectedTag, setSelectedTag] = useState<string | "all">("all");
+  const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
+  const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
+  const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
     return events.filter((event: Event) => {
-      const matchesSearch =
-        event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        event.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        event.tags.some((t) =>
-          t.toLowerCase().includes(searchQuery.toLowerCase()),
-        );
-
       const matchesCategory =
         selectedCategory === "all" || event.category === selectedCategory;
-      const matchesTag =
-        selectedTag === "all" || event.tags.includes(selectedTag);
-
-      return matchesSearch && matchesCategory && matchesTag;
+      const matchesImpact =
+        selectedImpact === "all" || event.impactLevel === Number(selectedImpact);
+      return matchesCategory && matchesImpact;
     });
-  }, [events, searchQuery, selectedCategory, selectedTag]);
+  }, [events, selectedCategory, selectedImpact]);
 
-  const availableTags = useMemo(() => {
-    const tags = new Set<string>();
-    events?.forEach((e: Event) => e.tags.forEach((t) => tags.add(t)));
-    return Array.from(tags);
-  }, [events]);
+  const { upcomingEvents, pastEvents } = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    return {
+      upcomingEvents: filteredEvents.filter((e) => new Date(e.startDate) >= now),
+      pastEvents: filteredEvents.filter((e) => new Date(e.startDate) < now),
+    };
+  }, [filteredEvents]);
 
   const openCreateDialog = () => {
     dispatch(setLoading(true));
@@ -70,9 +66,24 @@ export default function EventTracker() {
     await eventsRepo.deleteEvent(id);
   };
 
+  const tabs = [
+    { value: "upcoming" as EventTab, label: `Upcoming (${upcomingEvents.length})` },
+    { value: "past" as EventTab, label: `Past (${pastEvents.length})` },
+    { value: "all" as EventTab, label: `All (${filteredEvents.length})` },
+  ];
+
+  const filters = (
+    <EventFilters
+      selectedCategory={selectedCategory}
+      onCategoryChange={setSelectedCategory}
+      selectedImpact={selectedImpact}
+      onImpactChange={setSelectedImpact}
+    />
+  );
+
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             title="Events Tracker"
@@ -86,7 +97,6 @@ export default function EventTracker() {
               }}
               disabled={isLoading}
               className="gap-2"
-              data-cy="goals-create-button"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
@@ -102,52 +112,82 @@ export default function EventTracker() {
             </Button>
           )}
         </div>
+
+        <div className="px-4 py-4 lg:px-6">
+          <NavTabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as EventTab)}
+            tabs={tabs}
+          />
+        </div>
       </div>
 
-      {/* Scrollable content */}
-      <div className="flex-1 overflow-hidden no-scrollbar pb-24">
+      <div
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+      >
         <TabbedCarousel
-          value={selectedCategory}
-          onValueChange={setSelectedCategory}
-          tabs={[
-            { value: "all", label: "All Events" },
-            { value: "personal", label: "Personal" },
-            { value: "career", label: "Career" },
-            { value: "finance", label: "Finance" },
-            { value: "health", label: "Health" },
-            { value: "productivity", label: "Productivity" },
-          ]}
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as EventTab)}
+          tabs={tabs}
         >
+          {/* Upcoming */}
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <EventFilters
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              selectedCategory={selectedCategory}
-              onCategoryChange={setSelectedCategory}
-              selectedTag={selectedTag}
-              onTagChange={setSelectedTag}
-              availableTags={availableTags}
-            />
-            <div className="pt-6">
-              {filteredEvents.length > 0 ? (
-                <EventTimeline
-                  events={filteredEvents}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteEvent}
-                />
-              ) : (
-                <EmptyState
-                  icon={Calendar}
-                  title="No events found"
-                  description="Try adjusting your filters or create your first event to start tracking your journey."
-                  isLoading={isLoading}
-                  action={{
-                    label: "Create Event",
-                    onClick: openCreateDialog,
-                  }}
-                />
-              )}
-            </div>
+            {filters}
+            {upcomingEvents.length > 0 ? (
+              <EventTimeline
+                events={upcomingEvents}
+                onEdit={openEditDialog}
+                onDelete={handleDeleteEvent}
+              />
+            ) : (
+              <EmptyState
+                icon={Calendar}
+                title="No upcoming events"
+                description="No events scheduled from today onwards. Add one to track what's ahead."
+                isLoading={isLoading}
+                action={{ label: "Add Event", onClick: openCreateDialog }}
+              />
+            )}
+          </div>
+
+          {/* Past */}
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {filters}
+            {pastEvents.length > 0 ? (
+              <EventTimeline
+                events={pastEvents}
+                onEdit={openEditDialog}
+                onDelete={handleDeleteEvent}
+              />
+            ) : (
+              <EmptyState
+                icon={Calendar}
+                title="No past events"
+                description="No events before today. Your history will appear here."
+                isLoading={isLoading}
+                action={{ label: "Add Event", onClick: openCreateDialog }}
+              />
+            )}
+          </div>
+
+          {/* All */}
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {filters}
+            {filteredEvents.length > 0 ? (
+              <EventTimeline
+                events={filteredEvents}
+                onEdit={openEditDialog}
+                onDelete={handleDeleteEvent}
+              />
+            ) : (
+              <EmptyState
+                icon={Calendar}
+                title="No events found"
+                description="Try adjusting your filters or create your first event to start tracking your journey."
+                isLoading={isLoading}
+                action={{ label: "Create Event", onClick: openCreateDialog }}
+              />
+            )}
           </div>
         </TabbedCarousel>
       </div>

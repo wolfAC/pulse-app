@@ -153,6 +153,41 @@
   }
 }
 
+/* UI Scale / Density */
+:root {
+  --ui-spacing-scale: 1;
+  --ui-font-scale: 1;
+}
+
+html.ui-scale-minimal {
+  --ui-spacing-scale: 0.70;
+  --ui-font-scale: 0.75;
+  font-size: 70%;
+}
+
+html.ui-scale-compact {
+  --ui-spacing-scale: 0.75;
+  --ui-font-scale: 0.82;
+  font-size: 82%;
+}
+
+html.ui-scale-comfortable {
+  --ui-spacing-scale: 0.85;
+  --ui-font-scale: 0.9;
+  font-size: 90%;
+}
+
+html.ui-scale-large {
+  --ui-spacing-scale: 1;
+  --ui-font-scale: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition: font-size 200ms ease;
+  }
+}
+
 @keyframes ripple {
   0% {
     transform: scale(0);

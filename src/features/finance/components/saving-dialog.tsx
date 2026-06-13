@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -11,7 +10,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -19,17 +21,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
+import {
+  savingsGoalSchema,
+  type SavingsGoal,
+} from "@/lib/validation/schemas/goal.schema";
 import type { RootState } from "@/store/index";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { savingsGoalSchema, type SavingsGoal } from "@/lib/validation/schemas/goal.schema";
-import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
-import { useToast } from "@/hooks/use-toast";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -40,7 +45,9 @@ function SavingsGoalDialogInner({
   onOpenChange,
   editingGoalId = null,
   onSave,
-}: SavingsGoalDialogProps & { onSave?: (data: SavingsGoalFormData) => Promise<void> }) {
+}: SavingsGoalDialogProps & {
+  onSave?: (data: SavingsGoalFormData) => Promise<void>;
+}) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
@@ -60,10 +67,12 @@ function SavingsGoalDialogInner({
     handleSubmit,
     watch,
     formState: { isValid, isSubmitting, errors },
-  } = useForm<SavingsGoal & {
-    currency: string;
-    icon: string;
-  }>({
+  } = useForm<
+    SavingsGoal & {
+      currency: string;
+      icon: string;
+    }
+  >({
     resolver: zodResolver(savingsGoalSchema),
     defaultValues: editingGoal
       ? {
@@ -89,10 +98,12 @@ function SavingsGoalDialogInner({
 
   const onReset = () => onOpenChange?.(false);
 
-  const onSubmit = async (data: SavingsGoal & {
-    currency: string;
-    icon: string;
-  }) => {
+  const onSubmit = async (
+    data: SavingsGoal & {
+      currency: string;
+      icon: string;
+    },
+  ) => {
     if (!currentEmail) return;
 
     if (!isEditing) {
@@ -143,7 +154,9 @@ function SavingsGoalDialogInner({
                     placeholder="e.g. Emergency Fund"
                   />
                   {errors.title && (
-                    <p className="text-xs text-destructive">{errors.title.message}</p>
+                    <p className="text-xs text-destructive">
+                      {errors.title.message}
+                    </p>
                   )}
                 </div>
               )}
@@ -177,7 +190,9 @@ function SavingsGoalDialogInner({
                     </SelectContent>
                   </Select>
                   {errors.icon && (
-                    <p className="text-xs text-destructive">{errors.icon.message}</p>
+                    <p className="text-xs text-destructive">
+                      {errors.icon.message}
+                    </p>
                   )}
                 </div>
               )}
@@ -200,7 +215,9 @@ function SavingsGoalDialogInner({
                       onValueChange={field.onChange}
                     />
                     {errors.targetAmount && (
-                      <p className="text-xs text-destructive">{errors.targetAmount.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.targetAmount.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -220,7 +237,9 @@ function SavingsGoalDialogInner({
                       onValueChange={field.onChange}
                     />
                     {errors.currentAmount && (
-                      <p className="text-xs text-destructive">{errors.currentAmount.message}</p>
+                      <p className="text-xs text-destructive">
+                        {errors.currentAmount.message}
+                      </p>
                     )}
                   </div>
                 )}
@@ -236,13 +255,11 @@ function SavingsGoalDialogInner({
               name="deadline"
               render={({ field }) => (
                 <div className="space-y-1">
-                  <Input
-                    {...field}
-                    id="deadline"
-                    type="date"
-                  />
+                  <Input {...field} id="deadline" type="date" />
                   {errors.deadline && (
-                    <p className="text-xs text-destructive">{errors.deadline.message}</p>
+                    <p className="text-xs text-destructive">
+                      {errors.deadline.message}
+                    </p>
                   )}
                 </div>
               )}

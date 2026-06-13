@@ -8,6 +8,7 @@ import {
   getHealthOverviewMetrics,
   getLatestByType,
 } from "@/features/health/utils";
+import { cn } from "@/lib/utils";
 import { TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
@@ -19,22 +20,15 @@ import {
   YAxis,
 } from "recharts";
 import { HealthOverviewProps } from "../types";
-import { MetricCard } from "./metric-card";
 
-export function HealthOverview({
-  viewMode = "grid",
-  userEmail,
-}: HealthOverviewProps) {
-  const { entries } = useHealth({
-    userEmail: userEmail,
-  });
+export function HealthOverview({ userEmail }: HealthOverviewProps) {
+  const { entries } = useHealth({ userEmail });
 
-  const [selectedMetric, setSelectedMetric] = useState<
-    (typeof METRICS)[number]
-  >(METRICS[0]);
+  const [selectedMetric, setSelectedMetric] = useState<(typeof METRICS)[number]>(
+    METRICS[0],
+  );
 
   const weeklyDataRaw = useMemo(() => buildWeeklyData(entries), [entries]);
-  // A single point can't draw a line/area — duplicate it so Recharts renders
   const weeklyData =
     weeklyDataRaw.length === 1
       ? [weeklyDataRaw[0], weeklyDataRaw[0]]
@@ -49,18 +43,38 @@ export function HealthOverview({
 
   return (
     <div className="space-y-6 pb-4">
-      <div
-        className={
-          viewMode === "grid"
-            ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-            : "flex flex-col gap-4"
-        }
-      >
-        {getHealthOverviewMetrics(latest).map((metric) => (
-          <MetricCard key={metric.title} {...metric} />
-        ))}
-      </div>
+      {/* Metrics strip */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-4 divide-x divide-border">
+            {getHealthOverviewMetrics(latest).map(
+              ({ title, value, icon: Icon, color, bgColor }) => (
+                <div
+                  key={title}
+                  className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+                >
+                  <div
+                    className={cn(
+                      "flex size-7 items-center justify-center rounded-lg",
+                      bgColor,
+                    )}
+                  >
+                    <Icon className={cn("size-3.5", color)} />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground leading-none">
+                    {title}
+                  </p>
+                  <p className={cn("text-base font-bold leading-tight", color)}>
+                    {value}
+                  </p>
+                </div>
+              ),
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
+      {/* Weekly Trends */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-base font-medium">Weekly Trends</CardTitle>
@@ -141,11 +155,12 @@ export function HealthOverview({
                   key={metric.key}
                   type="button"
                   onClick={() => setSelectedMetric(metric)}
-                  className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all ${
+                  className={cn(
+                    "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all",
                     active
                       ? "border-border bg-muted text-foreground"
-                      : "border-transparent text-muted-foreground hover:bg-muted/50"
-                  }`}
+                      : "border-transparent text-muted-foreground hover:bg-muted/50",
+                  )}
                 >
                   <div
                     className="size-3 rounded-full"

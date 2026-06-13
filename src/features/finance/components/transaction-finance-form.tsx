@@ -1,8 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,10 +31,16 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useSelector } from "react-redux";
 import { categories } from "../constants";
 
+interface TransactionFinanceFormProps extends Omit<TransactionDialogProps, "open"> {
+  onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
+}
+
 export function TransactionFinanceForm({
   transaction,
   onSave,
-}: Omit<TransactionDialogProps, "open" | "onOpenChange">) {
+  onOpenChange,
+  onValidityChange,
+}: TransactionFinanceFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
@@ -47,7 +53,8 @@ export function TransactionFinanceForm({
     setValue,
     register,
     watch,
-    formState: { isValid, isSubmitting, errors },
+    trigger,
+    formState: { isValid, isSubmitting },
   } = useForm<TransactionSchemaType>({
     resolver: zodResolver(transactionSchema),
     defaultValues: transaction
@@ -71,6 +78,14 @@ export function TransactionFinanceForm({
         },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    trigger();
+  }, [trigger]);
+
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
 
   const currentType = watch("type");
 
@@ -100,134 +115,111 @@ export function TransactionFinanceForm({
     }
 
     if (onSave) {
-      onSave(data as TransactionFormData);
-    } else {
-      throw new Error("onSave handler is required for TransactionFinanceForm");
+      await onSave(data as TransactionFormData);
+      onOpenChange?.(false);
     }
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant={currentType === "income" ? "default" : "outline"}
-            onClick={() => handleTypeChange("income")}
-            className="w-full"
-            disabled={isEditing}
-          >
-            <ArrowUpRight className="mr-2 h-4 w-4" />
-            Income
-          </Button>
-          <Button
-            type="button"
-            variant={currentType === "expense" ? "default" : "outline"}
-            onClick={() => handleTypeChange("expense")}
-            className="w-full"
-            disabled={isEditing}
-          >
-            <ArrowDownRight className="mr-2 h-4 w-4" />
-            Expense
-          </Button>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Category</Label>
-          <Controller
-            control={control}
-            name="category"
-            render={({ field }) => (
-              <>
-                <Select
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  disabled={isEditing}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories[currentType].map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {cat}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.category && (
-                  <p className="text-xs text-destructive">
-                    {errors.category.message}
-                  </p>
-                )}
-              </>
-            )}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="amount">Amount</Label>
-          <Controller
-            control={control}
-            name="amount"
-            render={({ field }) => (
-              <>
-                <CurrencyInput
-                  id="amount"
-                  value={field.value}
-                  currency={defaultCurrency}
-                  onValueChange={field.onChange}
-                  disabled={isEditing}
-                />
-                {errors.amount && (
-                  <p className="text-xs text-destructive">
-                    {errors.amount.message}
-                  </p>
-                )}
-              </>
-            )}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="counterParty">
-            {currentType === "income" ? "From" : "To / Merchant"}
-          </Label>
-          <Input
-            id="counterParty"
-            placeholder={
-              currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
-            }
-            {...register("counterParty")}
-            disabled={isEditing}
-          />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="note">Note (optional)</Label>
-          <Input id="note" placeholder="Add a note..." {...register("note")} />
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="date">Date</Label>
-          <Input
-            id="date"
-            type="date"
-            {...register("date")}
-            disabled={isEditing}
-          />
-        </div>
+    <form
+      id="finance-transaction-form"
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-5"
+    >
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant={currentType === "income" ? "default" : "outline"}
+          onClick={() => handleTypeChange("income")}
+          className="w-full"
+          disabled={isEditing}
+        >
+          <ArrowUpRight className="mr-2 h-4 w-4" />
+          Income
+        </Button>
+        <Button
+          type="button"
+          variant={currentType === "expense" ? "default" : "outline"}
+          onClick={() => handleTypeChange("expense")}
+          className="w-full"
+          disabled={isEditing}
+        >
+          <ArrowDownRight className="mr-2 h-4 w-4" />
+          Expense
+        </Button>
       </div>
 
-      <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm-gap-4">
-        <Button
-          className="flex-1"
-          onClick={handleSubmit(onSubmit)}
-          disabled={!isValid || isSubmitting}
-        >
-          {isEditing ? "Save Changes" : "Add Transaction"}
-        </Button>
-      </DialogFooter>
-    </div>
+      <div className="space-y-2">
+        <Label>Category</Label>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isEditing}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories[currentType].map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="amount">Amount</Label>
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field }) => (
+            <CurrencyInput
+              id="amount"
+              value={field.value}
+              currency={defaultCurrency}
+              onValueChange={field.onChange}
+              disabled={isEditing}
+            />
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="counterParty">
+          {currentType === "income" ? "From" : "To / Merchant"}
+        </Label>
+        <Input
+          id="counterParty"
+          placeholder={
+            currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
+          }
+          {...register("counterParty")}
+          disabled={isEditing}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="note">Note (optional)</Label>
+        <Input id="note" placeholder="Add a note..." {...register("note")} />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="date">Date</Label>
+        <Input
+          id="date"
+          type="date"
+          {...register("date")}
+          disabled={isEditing}
+        />
+      </div>
+    </form>
   );
 }

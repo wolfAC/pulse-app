@@ -14,11 +14,16 @@ export const signInWithGoogle = async (isMobile = false) => {
   try {
     if (isMobile) {
       await signInWithRedirect(auth, googleProvider);
-      return null; // Redirect will handle the rest
+      return null;
     }
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
-  } catch (error) {
+  } catch (error: unknown) {
+    const code = (error as { code?: string }).code;
+    if (code === "auth/popup-blocked" || code === "auth/popup-closed-by-user") {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    }
     console.error("Error signing in with Google:", error);
     throw error;
   }

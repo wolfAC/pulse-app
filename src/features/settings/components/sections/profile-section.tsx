@@ -66,9 +66,11 @@ export function ProfileSection({
             onChange={(e) => onEmailChange(e.target.value)}
           />
         </div>
-        <Button onClick={onSave} disabled={!canSave}>
-          Save Changes
-        </Button>
+        <div className="flex justify-end">
+          <Button onClick={onSave} disabled={!canSave}>
+            Save Changes
+          </Button>
+        </div>
       </div>
     </SettingsSection>
   );

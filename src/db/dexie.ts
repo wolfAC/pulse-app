@@ -13,6 +13,9 @@ export const typedDb = db as PulseDatabase;
 // Version 4: Added Learning Tracker module
 db.version(4).stores(dbSchema);
 
+// Version 5: Added userEmail index to analyticsCache
+db.version(5).stores(dbSchema);
+
 /**
  * Migration utility to convert timestamps from ISO 8601 strings to epoch numbers.
  * Should be run once per device.

@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export type Theme = "light" | "dark" | "system";
+export type UiScale = "minimal" | "compact" | "comfortable" | "large";
 
 interface AppState {
   theme: Theme;
@@ -13,6 +14,7 @@ interface AppState {
   deviceId: string | null;
   premiumPopupDismissedAt: number | null;
   preferences: Record<string, unknown>;
+  uiScale: UiScale;
 }
 
 const initialState: AppState = {
@@ -26,6 +28,7 @@ const initialState: AppState = {
   deviceId: null,
   premiumPopupDismissedAt: null,
   preferences: {},
+  uiScale: "comfortable",
 };
 
 const appSlice = createSlice({
@@ -69,6 +72,9 @@ const appSlice = createSlice({
     setPreferences(state, action: PayloadAction<Record<string, unknown>>) {
       state.preferences = { ...state.preferences, ...action.payload };
     },
+    setUiScale(state, action: PayloadAction<UiScale>) {
+      state.uiScale = action.payload;
+    },
   },
 });
 
@@ -85,6 +91,7 @@ export const {
   setDeviceId,
   setPremiumPopupDismissedAt,
   setPreferences,
+  setUiScale,
 } = appSlice.actions;
 
 export default appSlice.reducer;
