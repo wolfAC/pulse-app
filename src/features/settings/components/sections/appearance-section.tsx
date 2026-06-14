@@ -1,5 +1,9 @@
+"use client";
+
 import {
   AlignJustify,
+  ChevronDown,
+  ChevronUp,
   LayoutGrid,
   LayoutList,
   Palette,
@@ -15,20 +19,26 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 import { Theme, type UiScale } from "@/store/slices/app";
 import { currencies } from "@/features/finance/constants";
 import { cn } from "@/lib/utils";
+import type { NavItem } from "@/features/navigation/constants";
 
 interface AppearanceSectionProps {
   theme: Theme;
   currency: string;
   primaryColor: string;
   uiScale: UiScale;
+  navOrderedItems: NavItem[];
+  navShowLabels: boolean;
   onThemeChange: (value: Theme) => void;
   onCurrencyChange: (value: string) => void;
   onColorChange: (value: string) => void;
   onUiScaleChange: (scale: UiScale) => void;
+  onNavReorder: (hrefs: string[]) => void;
+  onNavShowLabelsChange: (val: boolean) => void;
   colorPresets: { label: string; value: string; ring: string }[];
   id?: string;
 }
@@ -69,18 +79,30 @@ export function AppearanceSection({
   currency,
   primaryColor,
   uiScale,
+  navOrderedItems,
+  navShowLabels,
   onThemeChange,
   onCurrencyChange,
   onColorChange,
   onUiScaleChange,
+  onNavReorder,
+  onNavShowLabelsChange,
   colorPresets,
   id,
 }: AppearanceSectionProps) {
+  const moveNavItem = (index: number, direction: -1 | 1) => {
+    const next = [...navOrderedItems];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    onNavReorder(next.map((i) => i.href));
+  };
+
   return (
     <SettingsSection
       icon={Palette}
       title="Appearance"
-      description="Customize the look, feel and display density"
+      description="Customize the look, feel, navigation and display density"
       id={id}
     >
       <SettingsRow label="Theme" hint="Select your preferred theme">
@@ -212,6 +234,56 @@ export function AppearanceSection({
                   )}
                 />
               </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <div>
+          <Label>Navigation</Label>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Reorder items and toggle labels for mobile nav and sidebar
+          </p>
+        </div>
+
+        <SettingsRow label="Show Labels" hint="Display item names below icons in the mobile nav bar">
+          <Switch checked={navShowLabels} onCheckedChange={onNavShowLabelsChange} />
+        </SettingsRow>
+
+        <div className="space-y-1">
+          {navOrderedItems.map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.href}
+                className="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5"
+              >
+                <Icon className="size-4 shrink-0 text-muted-foreground" />
+                <span className="flex-1 text-sm font-medium">{item.label}</span>
+                <div className="flex gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => moveNavItem(index, -1)}
+                    disabled={index === 0}
+                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                    aria-label={`Move ${item.label} up`}
+                  >
+                    <ChevronUp className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveNavItem(index, 1)}
+                    disabled={index === navOrderedItems.length - 1}
+                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                    aria-label={`Move ${item.label} down`}
+                  >
+                    <ChevronDown className="size-4" />
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>

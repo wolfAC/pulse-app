@@ -10,6 +10,8 @@ import {
   setPrimaryColor,
   setTheme,
   setUiScale,
+  setNavItemOrder,
+  setNavShowLabels,
   type Theme,
   type UiScale,
 } from "@/store/slices/app";
@@ -25,6 +27,7 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
+import { primaryNavItems } from "@/features/navigation/constants";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -162,6 +165,14 @@ export function SettingsPage() {
   );
 
   const uiScale = useSelector((state: RootState) => state.app.uiScale);
+  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
+  const navShowLabels = useSelector((state: RootState) => state.app.navShowLabels);
+
+  const orderedNavItems = navItemOrder?.length
+    ? navItemOrder
+        .map((href) => primaryNavItems.find((i) => i.href === href))
+        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
+    : primaryNavItems;
 
   const handleUiScaleChange = (scale: UiScale) => {
     dispatch(setUiScale(scale));
@@ -204,10 +215,14 @@ export function SettingsPage() {
             currency={currency}
             primaryColor={primaryColor}
             uiScale={uiScale ?? "comfortable"}
+            navOrderedItems={orderedNavItems}
+            navShowLabels={navShowLabels ?? true}
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => dispatch(setCurrency(v))}
             onColorChange={handleColorChange}
             onUiScaleChange={handleUiScaleChange}
+            onNavReorder={(hrefs) => dispatch(setNavItemOrder(hrefs))}
+            onNavShowLabelsChange={(val) => dispatch(setNavShowLabels(val))}
             colorPresets={colorPresets}
             id="appearance"
           />

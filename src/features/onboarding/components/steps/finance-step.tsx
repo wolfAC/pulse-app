@@ -23,16 +23,19 @@ import {
 import { cn } from "@/lib/utils";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { currencies } from "@/features/finance/constants";
-import { DollarSign, CheckCircle2 } from "lucide-react";
+import { DollarSign } from "lucide-react";
 import { OnboardingFormData } from "../../types";
 
 export function FinanceStep() {
   const { control, setValue } = useFormContext<OnboardingFormData>();
   const selectedCurrency = useWatch({ control, name: "selectedCurrency" });
-  const selectedBudgetCats = useWatch({ control, name: "selectedBudgetCats" }) ?? [];
+  const selectedBudgetCats =
+    useWatch({ control, name: "selectedBudgetCats" }) ?? [];
 
   const currencySymbol =
-    currencies.find((c) => c.value === selectedCurrency)?.label.match(/\((.+)\)/)?.[1] ?? "₹";
+    currencies
+      .find((c) => c.value === selectedCurrency)
+      ?.label.match(/\((.+)\)/)?.[1] ?? "₹";
 
   const toggleBudgetCat = (id: string) => {
     setValue(
@@ -70,7 +73,7 @@ export function FinanceStep() {
                 onValueChange={field.onChange}
                 data-cy="onboarding-currency-select"
               >
-                <SelectTrigger className="h-11">
+                <SelectTrigger className="h-11!">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -89,7 +92,9 @@ export function FinanceStep() {
         <div className="space-y-1.5">
           <Label>
             Monthly Income{" "}
-            <span className="text-muted-foreground font-normal">(optional)</span>
+            <span className="text-muted-foreground font-normal">
+              (optional)
+            </span>
           </Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -117,7 +122,9 @@ export function FinanceStep() {
         <div className="space-y-1.5">
           <Label>
             Monthly Savings Goal{" "}
-            <span className="text-muted-foreground font-normal">(optional)</span>
+            <span className="text-muted-foreground font-normal">
+              (optional)
+            </span>
           </Label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
@@ -145,9 +152,11 @@ export function FinanceStep() {
         <div className="space-y-1.5">
           <Label>
             Budget Categories{" "}
-            <span className="text-muted-foreground font-normal">(pick what applies)</span>
+            <span className="text-muted-foreground font-normal">
+              (pick what applies)
+            </span>
           </Label>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar">
             {BUDGET_CATEGORIES.map((cat) => {
               const selected = selectedBudgetCats.includes(cat.id);
               return (
@@ -157,17 +166,21 @@ export function FinanceStep() {
                   onClick={() => toggleBudgetCat(cat.id)}
                   data-cy={`onboarding-budget-cat-${cat.id}`}
                   className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-full border text-sm transition-all w-fit",
+                    "flex items-center gap-2.5 px-3 py-2.5 rounded-md border cursor-pointer transition-colors shrink-0 min-w-[40%]",
                     selected
-                      ? "border-primary bg-primary/10 text-primary font-medium"
-                      : "border-border bg-secondary/50 text-muted-foreground hover:border-primary/40 hover:text-foreground",
+                      ? "border-primary bg-primary/5 text-primary"
+                      : "border-border bg-secondary/30 text-muted-foreground hover:border-primary/40",
                   )}
                 >
-                  <cat.icon className="h-4 w-4" />
-                  <span className="text-xs whitespace-nowrap">{cat.label}</span>
-                  {selected && (
-                    <CheckCircle2 className="h-3 w-3 text-primary ml-1 shrink-0" />
-                  )}
+                  <cat.icon className="h-4 w-4 shrink-0" />
+                  <span
+                    className={cn(
+                      "text-xs truncate",
+                      selected && "font-medium text-foreground",
+                    )}
+                  >
+                    {cat.label}
+                  </span>
                 </button>
               );
             })}

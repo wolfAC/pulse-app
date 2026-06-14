@@ -3,8 +3,18 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Dialog, DialogContent, DialogHeader, DialogFooter } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerHeader, DrawerFooter } from "@/components/ui/drawer";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerFooter,
+} from "@/components/ui/drawer";
 
 const ResponsiveDialogContext = React.createContext<boolean>(false);
 
@@ -28,9 +38,12 @@ export function ResponsiveDialog({
   const handleOpenChange = (val: boolean) => {
     if (!val) {
       setInternalOpen(false);
-      setTimeout(() => {
-        onOpenChange?.(val);
-      }, isMobile ? 300 : 200);
+      setTimeout(
+        () => {
+          onOpenChange?.(val);
+        },
+        isMobile ? 300 : 200,
+      );
     } else {
       setInternalOpen(true);
       onOpenChange?.(val);
@@ -52,7 +65,9 @@ export function ResponsiveDialog({
   );
 }
 
-interface ResponsiveDialogContentProps extends React.ComponentProps<typeof DialogContent> {
+interface ResponsiveDialogContentProps extends React.ComponentProps<
+  typeof DialogContent
+> {
   children: React.ReactNode;
 }
 
@@ -67,10 +82,7 @@ export function ResponsiveDialogContent({
   if (isMobile) {
     return (
       <DrawerContent
-        className={cn(
-          "max-h-[85dvh] overflow-hidden p-0",
-          className
-        )}
+        className={cn("max-h-[100lvh] overflow-hidden p-0", className)}
         {...props}
       >
         {children}
@@ -79,13 +91,7 @@ export function ResponsiveDialogContent({
   }
 
   return (
-    <DialogContent
-      className={cn(
-        "sm:max-w-lg",
-        className
-      )}
-      {...props}
-    >
+    <DialogContent className={cn("sm:max-w-lg", className)} {...props}>
       {children}
     </DialogContent>
   );
@@ -98,7 +104,12 @@ export function ResponsiveDialogHeader({
   const isMobile = React.useContext(ResponsiveDialogContext);
 
   if (isMobile) {
-    return <DrawerHeader className={cn("text-left px-4 pt-2 pb-0", className)} {...props} />;
+    return (
+      <DrawerHeader
+        className={cn("text-left px-4 pt-2 pb-0", className)}
+        {...props}
+      />
+    );
   }
   return <DialogHeader className={className} {...props} />;
 }
@@ -110,7 +121,12 @@ export function ResponsiveDialogFooter({
   const isMobile = React.useContext(ResponsiveDialogContext);
 
   if (isMobile) {
-    return <DrawerFooter className={cn("px-4 pb-6 pt-2 flex flex-col gap-2 border-t", className)} {...props} />;
+    return (
+      <DrawerFooter
+        className={cn("px-4 pb-6 pt-2 flex flex-col gap-2 border-t", className)}
+        {...props}
+      />
+    );
   }
   return <DialogFooter className={className} {...props} />;
 }

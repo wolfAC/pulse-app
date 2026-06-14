@@ -15,6 +15,8 @@ interface AppState {
   premiumPopupDismissedAt: number | null;
   preferences: Record<string, unknown>;
   uiScale: UiScale;
+  navItemOrder: string[];
+  navShowLabels: boolean;
 }
 
 const initialState: AppState = {
@@ -29,6 +31,8 @@ const initialState: AppState = {
   premiumPopupDismissedAt: null,
   preferences: {},
   uiScale: "comfortable",
+  navItemOrder: [],
+  navShowLabels: true,
 };
 
 const appSlice = createSlice({
@@ -75,6 +79,12 @@ const appSlice = createSlice({
     setUiScale(state, action: PayloadAction<UiScale>) {
       state.uiScale = action.payload;
     },
+    setNavItemOrder(state, action: PayloadAction<string[]>) {
+      state.navItemOrder = action.payload;
+    },
+    setNavShowLabels(state, action: PayloadAction<boolean>) {
+      state.navShowLabels = action.payload;
+    },
   },
 });
 
@@ -92,6 +102,8 @@ export const {
   setPremiumPopupDismissedAt,
   setPreferences,
   setUiScale,
+  setNavItemOrder,
+  setNavShowLabels,
 } = appSlice.actions;
 
 export default appSlice.reducer;

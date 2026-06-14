@@ -1,6 +1,6 @@
 "use client";
 
-import { DialogHeader, DialogFooter } from "@/components/ui/dialog";
+import { DialogFooter } from "@/components/ui/dialog";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -27,7 +27,6 @@ import {
   Target,
   X,
 } from "lucide-react";
-import { SearchField } from "@/components/ui/search-field";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -165,7 +164,10 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         items.push({
           id: `evt-${e.id}`,
           title: e.title,
-          subtitle: (() => { const d = new Date(e.startDate); return `${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()} · ${e.category}`; })(),
+          subtitle: (() => {
+            const d = new Date(e.startDate);
+            return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()} · ${e.category}`;
+          })(),
           category: "Events",
           badge: e.impactLevel > 3 ? "High Impact" : "Normal",
           badgeColor:
@@ -405,39 +407,58 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     <ResponsiveDialog open={open} onOpenChange={onClose}>
       <ResponsiveDialogContent
         className="w-full flex flex-col overflow-hidden p-0 gap-0"
-        style={{ height: isMobile ? "155dvh" : "78dvh" }}
+        style={{ height: isMobile ? "100lvh" : "78dvh" }}
         showCloseButton={false}
       >
-        {/* ── DialogHeader equivalent — search input ────────────────────── */}
-        <DialogHeader className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-0">
-          <div className={isMobile ? "w-full flex" : ""}>
-            <SearchField
-              ref={inputRef}
-              value={query}
-              onChange={(val) => {
-                setQuery(val);
-                setActiveIndex(0);
-              }}
-              placeholder="Search transactions, goals, workouts…"
-              className="border-none bg-transparent h-auto py-3.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus-visible:ring-0"
-              onClear={() => {
+        {/* ── Search bar ─────────────────────────────────────────────────── */}
+        <div className="flex shrink-0 items-center gap-2 border-b border-border px-4">
+          <Search className="size-4 shrink-0 text-muted-foreground/40" />
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
+            placeholder={
+              isMobile ? "Search…" : "Search transactions, goals, workouts…"
+            }
+            className={cn(
+              "flex-1 bg-transparent text-foreground placeholder:text-muted-foreground/40 outline-none",
+              isMobile ? "h-14 text-base" : "h-12 text-sm",
+            )}
+          />
+          {query && (
+            <button
+              onClick={() => {
                 setQuery("");
                 setActiveIndex(0);
+                inputRef.current?.focus();
               }}
-            />
-            {/* Close button — mirrors Dialog's X button */}
+              className="shrink-0 rounded-full p-1 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+          {isMobile ? (
             <button
               onClick={onClose}
-              className="shrink-0 rounded-sm p-1 text-muted-foreground opacity-70 hover:opacity-100 transition-opacity ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="shrink-0 text-sm font-medium text-primary ml-1 px-1 py-1"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              onClick={onClose}
+              className="shrink-0 rounded-sm p-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
             >
               <X className="size-4" />
-              <span className="sr-only">Close</span>
             </button>
-          </div>
-        </DialogHeader>
+          )}
+        </div>
+
         {/* ── Body — results / empty states ─────────────────────────────── */}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
-          {/* Empty corpus */}
           {corpus.length === 0 && (
             <EmptyState
               icon={Search}
@@ -446,59 +467,67 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             />
           )}
 
-          {/* No match */}
           {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-              <EmptyState
-                icon={Search}
-                title="No results found"
-                description={`No results for &quot;${query}&quot;. Try a different search term.`}
-              />
-              <div className="mt-8 w-full max-w-xs space-y-3">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">
-                  Suggested Actions
+            <div className="flex flex-col items-center py-10 px-6 gap-6">
+              <div className="text-center space-y-1">
+                <p className="text-sm font-medium text-foreground">
+                  No results for &ldquo;{query}&rdquo;
                 </p>
-                <div className="grid grid-cols-1 gap-2">
-                  {[
-                    {
-                      label: "Add Transaction",
-                      path: "/finance/transaction/add",
-                      icon: DollarSign,
-                    },
-                    {
-                      label: "Create Event",
-                      path: "/events/event/add",
-                      icon: Target,
-                    },
-                    {
-                      label: "Set New Goal",
-                      path: "/goals/goal/add",
-                      icon: Star,
-                    },
-                  ].map((action) => (
-                    <button
-                      key={action.path}
-                      onClick={() => {
-                        router.replace(action.path);
-                        onClose();
-                      }}
-                      className="flex items-center gap-3 rounded-lg border border-border p-3 text-left text-sm transition-colors hover:bg-muted/50"
-                    >
-                      <action.icon className="size-4 text-muted-foreground" />
-                      <span className="flex-1 font-medium capitalize">
-                        {action.label}
-                      </span>
-                      <ArrowRight className="size-3.5 text-muted-foreground/30" />
-                    </button>
-                  ))}
-                </div>
+                <p className="text-xs text-muted-foreground">
+                  Try a different search term
+                </p>
+              </div>
+              <div
+                className={cn(
+                  "w-full gap-2",
+                  isMobile ? "grid grid-cols-3" : "grid grid-cols-1 max-w-xs",
+                )}
+              >
+                {[
+                  {
+                    label: "Add Transaction",
+                    path: "/finance/transaction/add",
+                    icon: DollarSign,
+                  },
+                  {
+                    label: "Create Event",
+                    path: "/events/event/add",
+                    icon: Target,
+                  },
+                  {
+                    label: "Set New Goal",
+                    path: "/goals/goal/add",
+                    icon: Star,
+                  },
+                ].map((action) => (
+                  <button
+                    key={action.path}
+                    onClick={() => {
+                      router.replace(action.path);
+                      onClose();
+                    }}
+                    className={cn(
+                      "rounded-xl border border-border transition-colors",
+                      isMobile
+                        ? "flex flex-col items-center gap-1.5 p-3 text-center active:bg-muted/60"
+                        : "flex items-center gap-3 p-3 text-left hover:bg-muted/50",
+                    )}
+                  >
+                    <action.icon className="size-4 text-muted-foreground" />
+                    <span className="text-xs font-medium text-foreground leading-tight">
+                      {action.label}
+                    </span>
+                    {!isMobile && (
+                      <ArrowRight className="ml-auto size-3.5 text-muted-foreground/30" />
+                    )}
+                  </button>
+                ))}
               </div>
             </div>
           )}
 
-          {/* Results */}
           {results.length > 0 && (
-            <div className="flex flex-col">
+            <div className="flex flex-col pb-2">
               {(
                 [
                   "History",
@@ -521,33 +550,87 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
                 return (
                   <div key={cat}>
-                    {/* Category header */}
-                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
-                      <div
-                        className={cn(
-                          "flex items-center justify-center rounded-md p-1",
-                          bg,
-                        )}
-                      >
-                        <Icon className={cn("size-3", color)} />
+                    {/* Category label */}
+                    {isMobile ? (
+                      <div className="flex items-center gap-1.5 px-4 pt-4 pb-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+                          {cat}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground/30">
+                          {allItems.length}
+                        </span>
                       </div>
-                      <span
-                        className={cn(
-                          "text-[10px] font-bold uppercase tracking-widest",
-                          color,
-                        )}
-                      >
-                        {cat}
-                      </span>
-                      <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                        {allItems.length}
-                      </span>
-                    </div>
+                    ) : (
+                      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
+                        <div
+                          className={cn(
+                            "flex items-center justify-center rounded-md p-1",
+                            bg,
+                          )}
+                        >
+                          <Icon className={cn("size-3", color)} />
+                        </div>
+                        <span
+                          className={cn(
+                            "text-[10px] font-bold uppercase tracking-widest",
+                            color,
+                          )}
+                        >
+                          {cat}
+                        </span>
+                        <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                          {allItems.length}
+                        </span>
+                      </div>
+                    )}
 
                     {/* Result rows */}
                     {items.map((item) => {
                       const idx = globalIdx++;
                       const isActive = idx === activeIndex;
+
+                      if (isMobile) {
+                        return (
+                          <button
+                            key={item.id}
+                            onClick={() => handleAction(item.id, item.category)}
+                            className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/60 transition-colors"
+                          >
+                            <div
+                              className={cn(
+                                "flex size-8 shrink-0 items-center justify-center rounded-xl",
+                                bg,
+                              )}
+                            >
+                              <Icon className={cn("size-3.5", color)} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-baseline gap-1.5 min-w-0">
+                                <p className="truncate text-sm font-medium text-foreground">
+                                  {item.title}
+                                </p>
+                                {item.badge && (
+                                  <span
+                                    className={cn(
+                                      "shrink-0 text-[10px]",
+                                      item.badgeColor ??
+                                        "text-muted-foreground/50",
+                                    )}
+                                  >
+                                    {item.badge}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="truncate text-xs text-muted-foreground/70 mt-0.5">
+                                {item.subtitle}
+                              </p>
+                            </div>
+                            {item.id === loadingId && (
+                              <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
+                            )}
+                          </button>
+                        );
+                      }
 
                       return (
                         <div
@@ -559,14 +642,12 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                             isActive ? "bg-accent/10" : "hover:bg-muted/40",
                           )}
                         >
-                          {/* Category dot */}
                           <div
                             className={cn(
                               "mt-1 size-1.5 shrink-0 self-start rounded-full",
                               bg.replace("/15", "/70"),
                             )}
                           />
-
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-foreground leading-snug">
                               {item.title}
@@ -575,19 +656,17 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                               {item.subtitle}
                             </p>
                           </div>
-
                           {item.badge && (
                             <Badge
                               variant="secondary"
                               className={cn(
-                                "hidden sm:inline-flex shrink-0 text-[10px] font-medium capitalize",
+                                "shrink-0 text-[10px] font-medium capitalize",
                                 item.badgeColor,
                               )}
                             >
                               {item.badge}
                             </Badge>
                           )}
-
                           {item.id === loadingId ? (
                             <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
                           ) : (
@@ -607,31 +686,33 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             </div>
           )}
         </div>
-        {/* ── DialogFooter equivalent ───────────────────────────────────── */}
-        <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
-          <div className="hidden sm:flex items-center gap-3 text-[10px] text-muted-foreground/60">
-            <span>
-              <kbd className="font-mono rounded bg-border px-1 py-0.5">↑↓</kbd>{" "}
-              navigate
-            </span>
-            <span>
-              <kbd className="font-mono rounded bg-border px-1 py-0.5">↵</kbd>{" "}
-              open
-            </span>
-            <span>
-              <kbd className="font-mono rounded bg-border px-1 py-0.5">ESC</kbd>{" "}
-              close
-            </span>
-          </div>
-          <div className={isMobile ? "w-full flex justify-between" : ""}>
-            <span className="sm:hidden text-[10px] text-muted-foreground/60">
-              Tap a result to open
-            </span>
+
+        {/* ── Footer — desktop only ──────────────────────────────────────── */}
+        {!isMobile && (
+          <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
+            <div className="flex items-center gap-3 text-[10px] text-muted-foreground/60">
+              <span>
+                <kbd className="font-mono rounded bg-border px-1 py-0.5">
+                  ↑↓
+                </kbd>{" "}
+                navigate
+              </span>
+              <span>
+                <kbd className="font-mono rounded bg-border px-1 py-0.5">↵</kbd>{" "}
+                open
+              </span>
+              <span>
+                <kbd className="font-mono rounded bg-border px-1 py-0.5">
+                  ESC
+                </kbd>{" "}
+                close
+              </span>
+            </div>
             <span className="text-[10px] text-muted-foreground/60">
               {results.length} result{results.length !== 1 ? "s" : ""}
             </span>
-          </div>
-        </DialogFooter>
+          </DialogFooter>
+        )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

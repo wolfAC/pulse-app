@@ -28,8 +28,9 @@ import { getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/providers/AuthProvider";
+import { RootState } from "@/store";
 import { AppSidebarProps } from "../types";
 import {
   primaryNavItems,
@@ -41,6 +42,13 @@ export function AppSidebar(_props: AppSidebarProps) {
   const dispatch = useDispatch();
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
+
+  const orderedPrimaryItems = navItemOrder?.length
+    ? navItemOrder
+        .map((href) => primaryNavItems.find((i) => i.href === href))
+        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
+    : primaryNavItems;
 
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
@@ -84,7 +92,7 @@ export function AppSidebar(_props: AppSidebarProps) {
 
             <SidebarGroupContent>
               <SidebarMenu>
-                {primaryNavItems.map((item) => {
+                {orderedPrimaryItems.map((item) => {
                   const isActive =
                     item.href === "/"
                       ? pathname === "/"

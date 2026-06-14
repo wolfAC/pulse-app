@@ -22,7 +22,11 @@ import { Controller, useFormContext } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
 import { User } from "lucide-react";
 
-export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) {
+export function ProfileStep({
+  isEmailDisabled,
+}: {
+  isEmailDisabled?: boolean;
+}) {
   const {
     control,
     setValue,
@@ -34,7 +38,7 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
   };
 
   return (
-    <div className={CARD_BODY_CLASS}>
+    <div className={cn(CARD_BODY_CLASS, "overflow-y-auto no-scrollbar")}>
       <CardHeader className="text-center space-y-3 pb-2 pt-6">
         <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
           <User className="h-8 w-8 text-primary" />
@@ -47,7 +51,7 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
         </div>
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col justify-center space-y-4 py-4">
+      <CardContent className="flex flex-col space-y-4 py-4">
         {/* Name */}
         <div className="space-y-1.5">
           <Label htmlFor="name">Your Name</Label>
@@ -56,7 +60,10 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
             name="name"
             rules={{
               required: ONBOARDING_MESSAGES.nameRequired,
-              minLength: { value: 2, message: "Name must be at least 2 characters" },
+              minLength: {
+                value: 2,
+                message: "Name must be at least 2 characters",
+              },
             }}
             render={({ field }) => (
               <div className="space-y-1">
@@ -67,11 +74,15 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
                   placeholder="Enter your name"
                   className={cn(
                     "h-11",
-                    errors.name && "border-destructive focus-visible:ring-destructive",
+                    errors.name &&
+                      "border-destructive focus-visible:ring-destructive",
                   )}
                 />
                 {errors.name ? (
-                  <p className="text-xs text-destructive" data-cy="onboarding-name-error">
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-name-error"
+                  >
                     {errors.name.message}
                   </p>
                 ) : (
@@ -109,11 +120,15 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
                   disabled={isEmailDisabled}
                   className={cn(
                     "h-11",
-                    errors.email && "border-destructive focus-visible:ring-destructive",
+                    errors.email &&
+                      "border-destructive focus-visible:ring-destructive",
                   )}
                 />
                 {errors.email ? (
-                  <p className="text-xs text-destructive" data-cy="onboarding-email-error">
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-email-error"
+                  >
                     {errors.email.message}
                   </p>
                 ) : (
@@ -136,7 +151,10 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
               required: ONBOARDING_MESSAGES.pinRequired,
               minLength: { value: 6, message: ONBOARDING_MESSAGES.pinRequired },
               maxLength: { value: 6, message: ONBOARDING_MESSAGES.pinRequired },
-              pattern: { value: /^\d+$/, message: ONBOARDING_MESSAGES.pinNumericOnly },
+              pattern: {
+                value: /^\d+$/,
+                message: ONBOARDING_MESSAGES.pinNumericOnly,
+              },
             }}
             render={({ field }) => (
               <div className="space-y-1">
@@ -145,14 +163,15 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
                   value={field.value}
                   onChange={handlePinChange}
                   data-cy="onboarding-pin-input"
+                  containerClassName="w-full h-11"
                 >
-                  <InputOTPGroup>
+                  <InputOTPGroup className="w-full h-full">
                     {[0, 1, 2, 3, 4, 5].map((i) => (
                       <InputOTPSlot
                         key={i}
                         index={i}
                         className={cn(
-                          "h-11 w-11 text-base font-bold",
+                          "flex-1 h-full text-base font-bold",
                           errors.pin && "border-destructive",
                         )}
                       />
@@ -160,7 +179,10 @@ export function ProfileStep({ isEmailDisabled }: { isEmailDisabled?: boolean }) 
                   </InputOTPGroup>
                 </InputOTP>
                 {errors.pin ? (
-                  <p className="text-xs text-destructive" data-cy="onboarding-pin-error">
+                  <p
+                    className="text-xs text-destructive"
+                    data-cy="onboarding-pin-error"
+                  >
                     {errors.pin.message}
                   </p>
                 ) : (

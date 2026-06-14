@@ -143,9 +143,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   return (
     <FormProvider {...methods}>
-      <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-4">
+      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center p-4 overflow-hidden">
         {/* Progress stepper */}
-        <div className="w-full max-w-md sm:max-w-lg lg:max-w-2xl mb-8">
+        <div className="w-full max-w-md sm:max-w-lg lg:max-w-2xl mb-4 shrink-0">
           <div className="flex items-start justify-between">
             {ONBOARDING_STEPS.map((step, index) => (
               <div
@@ -197,10 +197,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         </div>
 
-        <Card className="w-full max-w-md sm:max-w-lg lg:max-w-2xl flex flex-col">
-          {renderStep()}
+        <Card className="w-full max-w-md sm:max-w-lg lg:max-w-2xl flex flex-col min-h-0 flex-1">
+          <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
+            {renderStep()}
+          </div>
 
-          <CardContent className="pt-0 pb-6">
+          <CardContent className="pt-0 pb-6 shrink-0">
             <div className="flex gap-3">
               {currentStep > 1 && (
                 <Button
@@ -228,14 +230,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               >
                 {currentStep === ONBOARDING_STEPS.length ? (
                   <>
-                    Go to Dashboard
+                    Dashboard
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </>
                 ) : currentStep === 4 &&
                   watch("selectedGoals")?.length === 0 ? (
-                  "Skip"
-                ) : currentStep === 3 ? (
-                  "Continue"
+                  <>
+                    Skip
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </>
                 ) : (
                   <>
                     {currentStep === 1 ? "Get Started" : "Continue"}
@@ -246,24 +249,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
 
             {firstUser && (
-              <div className="flex items-center justify-between mt-4 px-3 py-2.5 rounded-lg border bg-secondary/50">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 text-base justify-between mt-4"
+                onClick={() => router.push("/login")}
+              >
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <UserCircle className="size-4 shrink-0" />
-                  <span>
-                    <span className="font-medium text-foreground">
-                      {firstUser.name}
-                    </span>{" "}
-                    is already set up on this device
+                  <span className="text-sm truncate">
+                    <span className="font-medium text-foreground">{firstUser.name}</span>{" "}
+                    is already set up
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => router.push("/login")}
-                  className="text-sm font-medium text-primary hover:underline flex items-center gap-1 shrink-0 ml-3"
-                >
+                <div className="flex items-center gap-1 text-primary text-sm font-medium shrink-0">
                   Sign in <ArrowRight className="size-3.5" />
-                </button>
-              </div>
+                </div>
+              </Button>
             )}
           </CardContent>
         </Card>
