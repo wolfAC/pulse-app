@@ -6,6 +6,8 @@ const CONFIG = {
   redirectUri: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/drive/callback`,
 };
 
+console.log("[DriveServer] NEXT_PUBLIC_APP_URL:", process.env.NEXT_PUBLIC_APP_URL, "| redirectUri:", CONFIG.redirectUri);
+
 export interface DriveToken {
   accessToken: string;
   refreshToken: string;
