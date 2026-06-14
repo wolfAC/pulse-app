@@ -12,6 +12,14 @@ export const eventSchema = z.object({
   impactLevel: z.coerce.number().pipe(z.literal(1).or(z.literal(2)).or(z.literal(3)).or(z.literal(4)).or(z.literal(5))),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
+}).superRefine((data, ctx) => {
+  if (data.endDate && data.startDate && data.endDate < data.startDate) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "End date cannot be before start date",
+      path: ["endDate"],
+    });
+  }
 });
 
 export type Event = z.infer<typeof eventSchema>;

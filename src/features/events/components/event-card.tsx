@@ -64,6 +64,7 @@ export const EventCard = React.memo(function EventCard({
                 className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent"
                 onClick={() => { setEditLoading(true); onEdit(event); }}
                 disabled={editLoading}
+                data-cy="event-edit-trigger"
               >
                 {editLoading
                   ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />

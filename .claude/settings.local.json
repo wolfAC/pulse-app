@@ -69,7 +69,21 @@
       "Bash(sed -n '1,8p' src/repositories/syncRepo.ts)",
       "Bash(xargs ls)",
       "Bash(xargs cat)",
-      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\)\")"
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\)\")",
+      "Bash(pnpm start *)",
+      "Bash(echo \"Start server PID: $!\")",
+      "Bash(echo \"exit: $?\")",
+      "Bash(pkill -f \"next dev\")",
+      "Bash(pkill -f \"next start\")",
+      "Bash(pnpm dev *)",
+      "Bash(echo \"PID: $!\")",
+      "Bash(echo \"Server PID: $!\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000)",
+      "Bash(pnpm cypress *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:3000/)",
+      "Bash(npx cypress *)",
+      "Bash(xargs ls -la)",
+      "Bash(pnpm cypress:run --spec \"cypress/e2e/login.cy.ts\")"
     ]
   }
 }

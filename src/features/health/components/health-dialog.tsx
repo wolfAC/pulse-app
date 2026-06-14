@@ -592,15 +592,13 @@ function HealthDialogInner({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => {
-              onReset();
-              onOpenChange(false);
-            }}
+            onClick={onReset}
             disabled={isSubmitting}
           >
             Cancel
           </Button>
           <Button
+            data-cy="health-submit-button"
             className="flex-1"
             onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}

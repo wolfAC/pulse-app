@@ -170,9 +170,8 @@ function EventDialogInner({
                     <Select
                       onValueChange={field.onChange}
                       value={field.value as string}
-                      data-cy="event-category-select"
                     >
-                      <SelectTrigger>
+                      <SelectTrigger data-cy="event-category-select">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -203,9 +202,8 @@ function EventDialogInner({
                     <Select
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
-                      data-cy="event-impact-select"
                     >
-                      <SelectTrigger>
+                      <SelectTrigger data-cy="event-impact-select">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -242,6 +240,7 @@ function EventDialogInner({
                       value={(field.value as string) ?? ""}
                       onChange={field.onChange}
                       variant="full"
+                      dataCy="event-start-date-input"
                     />
                     {errors.startDate && (
                       <p className="text-xs text-destructive">
@@ -264,6 +263,7 @@ function EventDialogInner({
                       value={(field.value as string) ?? ""}
                       onChange={field.onChange}
                       variant="full"
+                      dataCy="event-end-date-input"
                     />
                     {errors.endDate && (
                       <p className="text-xs text-destructive">

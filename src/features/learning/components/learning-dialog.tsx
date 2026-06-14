@@ -209,7 +209,10 @@ function LearningDialogInner({
                         <button
                           key={type}
                           type="button"
-                          onClick={() => setValue("type", type)}
+                          onClick={() => {
+                            setValue("type", type, { shouldValidate: true });
+                            setValue("status", LEARNING_DEFAULT_STATUS[type] as LearningItemInput["status"], { shouldValidate: true });
+                          }}
                           className={cn(
                             "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
                             isActive

@@ -6,7 +6,9 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",
-    "check": "tsc --noEmit && eslint . --ext .ts,.tsx,.js,.jsx"
+    "check": "tsc --noEmit && eslint . --ext .ts,.tsx,.js,.jsx",
+    "cypress": "cypress open",
+    "cypress:run": "cypress run"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

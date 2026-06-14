@@ -192,6 +192,7 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
                   size="icon"
                   className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   onClick={(e) => e.stopPropagation()}
+                  data-cy="learning-delete-trigger"
                 >
                   <Trash2 className="size-3.5" />
                   <span className="sr-only">Delete item</span>
@@ -209,6 +210,7 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
                   <AlertDialogAction
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     onClick={(e) => { e.stopPropagation(); onDelete(item.id); }}
+                    data-cy="learning-confirm-delete"
                   >
                     Delete
                   </AlertDialogAction>

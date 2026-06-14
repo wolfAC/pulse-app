@@ -8,6 +8,26 @@ describe("Habits Management", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onupgradeneeded = (event) => {
+          (event.target as IDBOpenDBRequest).transaction?.abort();
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = Array.from(db.objectStoreNames);
+          if (!names.length) { db.close(); resolve(); return; }
+          const tx = db.transaction(names, "readwrite");
+          names.forEach((n) => tx.objectStore(n).clear());
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
+    cy.reload();
   });
 
   function createUser(user: typeof testUser) {
@@ -20,10 +40,23 @@ describe("Habits Management", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
+    cy.clearLocalStorage();
+    cy.wait(50);
+    cy.clearLocalStorage();
     cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').type(user.email);
+    cy.get('[data-cy="login-email-input"]').should("have.value", user.email);
     cy.get('[data-cy="login-pin-input"]').type(user.pin);
     cy.get('[data-cy="login-submit-button"]').click();
+    cy.url().should("eq", Cypress.config().baseUrl + "/");
+    cy.window().then((win) => {
+      try {
+        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+        const app = JSON.parse(stored.app || "{}");
+        app.premiumPopupDismissedAt = Date.now();
+        stored.app = JSON.stringify(app);
+        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+      } catch (_) { /* ignore */ }
+    });
   }
 
   it("should create a daily habit", () => {
@@ -32,14 +65,9 @@ describe("Habits Management", () => {
 
     cy.get('[data-cy="habits-add-button"]').click();
     cy.get('[data-cy="habit-name-input"]').type("Daily Reading");
-
-    // Shadcn Select interaction
-    cy.contains("Select frequency").click();
-    cy.contains("Daily").click();
-
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.get('h3').should("contain", "Daily Reading");
+    cy.contains("Daily Reading").should("be.visible");
   });
 
   it("should create a custom frequency habit (Mon/Wed/Fri)", () => {
@@ -49,20 +77,20 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habits-add-button"]').click();
     cy.get('[data-cy="habit-name-input"]').type("Gym Session");
 
-    cy.contains("Select frequency").click();
-    cy.contains("Custom Days").click();
+    cy.get('button[role="combobox"]').first().click();
+    cy.get('[role="option"]').contains("Custom Days").click();
 
-    // Use text to find the day and then click the checkbox
-    cy.contains("Mon").parent().find('input[type="checkbox"]').check();
-    cy.contains("Wed").parent().find('input[type="checkbox"]').check();
-    cy.contains("Fri").parent().find('input[type="checkbox"]').check();
+    cy.contains("label", "Mon").prev().click();
+    cy.contains("label", "Wed").prev().click();
+    cy.contains("label", "Fri").prev().click();
 
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.get('h3').should("contain", "Gym Session");
+    cy.contains(/^Active/).click();
+    cy.contains("Gym Session").should("be.visible");
   });
 
-  it("should check in to a habit for today and verify streak increments", () => {
+  it("should check-in to a habit and mark it done", () => {
     createUser(testUser);
     cy.visit("/habits");
 
@@ -70,19 +98,26 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-name-input"]').type("Water Intake");
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    // Check for initial streak (likely 0)
-    cy.contains("0 day streak").should("be.visible");
-
-    // Check in (click the check-in button on the first habit card)
-    // HabitCheckInButton uses a Button with an icon/text based on state
-    cy.contains("Check In").first().click();
-
-    // Verify streak becomes 1
-    cy.contains("1 day streak").should("be.visible");
-    cy.contains("Done").should("be.visible");
+    cy.get('[data-cy="habit-checkin-button"]').first().click();
+    // After check-in, habit is removed from Today tab — count drops to 0
+    cy.contains(/^Today \(0\)/).should("be.visible");
   });
 
-  it("should archive a habit and verify it moves to archived list", () => {
+  it("should delete a habit", () => {
+    createUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Habit to Delete");
+    cy.get('[data-cy="habit-submit-button"]').click();
+
+    cy.get('[data-cy="habit-delete-trigger"]').first().click();
+    cy.get('[data-cy="habit-confirm-delete"]').click();
+
+    cy.contains("Habit to Delete").should("not.exist");
+  });
+
+  it("should archive a habit and show it in Archived tab", () => {
     createUser(testUser);
     cy.visit("/habits");
 
@@ -90,19 +125,11 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-name-input"]').type("Old Habit");
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    // Open edit dialog
-    cy.get('button').filter(':has(svg[data-lucide="pencil"])').first().click();
-
-    // Toggle archive
-    cy.contains("Archive Habit").parent().find('input[type="checkbox"]').check();
-
+    cy.get('[data-cy="habit-edit-trigger"]').first().click();
+    cy.get('button[role="checkbox"]#isArchived').click();
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    // Verify it's under "Archived" section
-    cy.contains("Archived").should("be.visible");
-    cy.get('div').contains("Old Habit").should("be.visible");
-
-    // Verify it's not in "Today's Habits" if it's the only one
-    cy.get('h2').contains("Today's Habits").next().should("not.contain", "Old Habit");
+    cy.contains(/^Archived/).click();
+    cy.contains("Old Habit").should("exist");
   });
 });

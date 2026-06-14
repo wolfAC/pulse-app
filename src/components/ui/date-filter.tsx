@@ -23,6 +23,7 @@ interface DateFilterProps {
   onChange: (value: string) => void;
   variant?: "full" | "month";
   disabled?: boolean;
+  dataCy?: string;
 }
 
 function formatDisplay(value: string, variant: "full" | "month"): string {
@@ -40,6 +41,7 @@ export function DateFilter({
   onChange,
   variant = "full",
   disabled = false,
+  dataCy,
 }: DateFilterProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
@@ -62,6 +64,7 @@ export function DateFilter({
         className="absolute inset-0 opacity-0 pointer-events-none"
         tabIndex={-1}
         disabled={disabled}
+        data-cy={dataCy}
       />
     </div>
   );

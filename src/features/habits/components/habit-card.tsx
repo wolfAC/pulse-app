@@ -75,6 +75,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
               className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
               onClick={(e) => { e.stopPropagation(); setEditLoading(true); onEdit(habit); }}
               disabled={editLoading}
+              data-cy="habit-edit-trigger"
             >
               {editLoading
                 ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -88,6 +89,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                   size="icon"
                   className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   onClick={(e) => e.stopPropagation()}
+                  data-cy="habit-delete-trigger"
                 >
                   <Trash2 className="size-3.5" />
                   <span className="sr-only">Delete habit</span>
@@ -105,6 +107,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                   <AlertDialogAction
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     onClick={(e) => { e.stopPropagation(); onDelete(habit.id); }}
+                    data-cy="habit-confirm-delete"
                   >
                     Delete
                   </AlertDialogAction>

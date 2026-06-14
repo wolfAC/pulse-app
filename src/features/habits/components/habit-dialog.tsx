@@ -253,7 +253,7 @@ function HabitDialogInner({
                         const next = checked
                           ? [...frequencyDays, i]
                           : frequencyDays.filter((d) => d !== i);
-                        setValue("frequencyDays", next);
+                        setValue("frequencyDays", next, { shouldValidate: true });
                       }}
                     />
                     <label

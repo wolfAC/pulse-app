@@ -225,6 +225,11 @@ export function Login() {
                   </span>
                 </p>
               )}
+            {errors.email && (
+              <p className="text-sm text-destructive" data-cy="login-email-error">
+                {errors.email}
+              </p>
+            )}
           </div>
 
           {/* PIN */}

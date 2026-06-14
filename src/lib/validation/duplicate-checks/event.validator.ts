@@ -7,7 +7,7 @@ export function generateEventKey(title: string, date: string): string {
 
 export async function isDuplicateEvent(title: string, date: string, userEmail: string): Promise<boolean> {
   const key = generateEventKey(title, date);
-  const existing = await typedDb.events.where("normalizedTitle").equals(key).first();
+  const existing = await typedDb.events.where("eventKey").equals(key).first();
 
   if (!existing) return false;
   return existing.userEmail === userEmail && existing.startDate === date;
