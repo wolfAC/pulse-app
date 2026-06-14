@@ -67,7 +67,9 @@
       "Bash(sed -n '1,6p' src/lib/analytics/insights-engine.ts)",
       "Bash(sed -n '1,6p' src/repositories/learningRepo.ts)",
       "Bash(sed -n '1,8p' src/repositories/syncRepo.ts)",
-      "Bash(xargs ls)"
+      "Bash(xargs ls)",
+      "Bash(xargs cat)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(json.dumps\\(d.get\\('scripts',{}\\), indent=2\\)\\)\")"
     ]
   }
 }
