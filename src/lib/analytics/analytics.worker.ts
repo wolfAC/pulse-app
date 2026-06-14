@@ -8,7 +8,6 @@ import {
   HealthWorkout,
   Goal,
   Review,
-  AIInsight
 } from "@/db/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
 
@@ -25,12 +24,6 @@ type AnalyticsRequest =
       reviews: Review[];
     } }
   | { type: "GENERATE_INSIGHTS"; requestId: string; payload: { userEmail: string; stats: AnalyticsResult } };
-
-type AnalyticsResponse =
-  | { type: "RESULT"; requestId: string; payload: AnalyticsResult }
-  | { type: "INSIGHTS_GENERATED"; requestId: string; payload: AIInsight[] }
-  | { type: "ERROR"; requestId: string; message: string }
-  | { type: "PROGRESS"; requestId: string; percent: number };
 
 self.onmessage = async (e: MessageEvent<AnalyticsRequest>) => {
   const request = e.data;

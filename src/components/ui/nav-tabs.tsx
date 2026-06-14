@@ -1,10 +1,11 @@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 import { ReactNode } from "react";
 
 interface Tab<T extends string> {
   value: T;
-  label: ReactNode; // ← ReactNode instead of string to support counts
+  label: ReactNode;
 }
 
 interface NavTabsProps<T extends string> {
@@ -25,15 +26,54 @@ export function NavTabs<T extends string>({
   return (
     <Tabs value={value} onValueChange={(v) => onValueChange(v as T)}>
       <TabsList
-        className={`h-auto bg-transparent p-1 ${
-          fullWidthOnMobile && isMobile ? "w-full" : ""
-        }`}
+        className={cn(
+          "h-auto bg-transparent p-0 gap-0",
+          "border border-border rounded-md overflow-hidden",
+          "isolate",
+          fullWidthOnMobile && isMobile ? "w-full" : "",
+        )}
       >
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.value}
             value={tab.value}
-            className="px-3 py-1.5 data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:shadow-none transition-all"
+            className={cn(
+              // Base layout
+              "relative z-0 px-3 py-1.5",
+              "rounded-md",
+              "border border-transparent",
+              "text-muted-foreground",
+              "bg-transparent",
+              "shadow-none",
+
+              // Smooth transition
+              "transition-all duration-300 ease-in-out",
+
+              // Animated active border
+              "after:absolute after:inset-0",
+              "after:rounded-md",
+              "after:border after:border-primary",
+              "after:opacity-0",
+              "after:scale-95",
+              "after:transition-all",
+              "after:duration-300",
+              "after:ease-out",
+              "after:pointer-events-none",
+
+              // Active state
+              "data-[state=active]:z-10",
+              "data-[state=active]:text-primary",
+              "data-[state=active]:bg-primary/10!",
+              "data-[state=active]:after:opacity-100",
+              "data-[state=active]:after:scale-100",
+
+              // Hover
+              "hover:bg-muted/50",
+
+              // Remove default focus flash
+              "focus-visible:ring-0",
+              "focus-visible:ring-offset-0",
+            )}
           >
             {tab.label}
           </TabsTrigger>

@@ -110,7 +110,7 @@ export function WorkoutsSection({
           description="Log your first workout to start monitoring your fitness activity."
           action={{
             label: "Add Entry",
-            onClick: () => router.push("/health/add"),
+            onClick: () => router.push("/health/workout/add"),
           }}
         />
       ) : (

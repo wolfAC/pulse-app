@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DateFilter } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -237,11 +238,10 @@ function EventDialogInner({
                 name="startDate"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <Input
-                      {...field}
-                      type="date"
-                      value={field.value as string || ""}
-                      data-cy="event-start-date-input"
+                    <DateFilter
+                      value={(field.value as string) ?? ""}
+                      onChange={field.onChange}
+                      variant="full"
                     />
                     {errors.startDate && (
                       <p className="text-xs text-destructive">
@@ -260,11 +260,10 @@ function EventDialogInner({
                 name="endDate"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <Input
-                      {...field}
-                      type="date"
-                      value={field.value as string || ""}
-                      data-cy="event-end-date-input"
+                    <DateFilter
+                      value={(field.value as string) ?? ""}
+                      onChange={field.onChange}
+                      variant="full"
                     />
                     {errors.endDate && (
                       <p className="text-xs text-destructive">

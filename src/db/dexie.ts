@@ -16,13 +16,8 @@ db.version(4).stores(dbSchema);
 // Version 5: Added userEmail index to analyticsCache
 db.version(5).stores(dbSchema);
 
-/**
- * Migration utility to convert timestamps from ISO 8601 strings to epoch numbers.
- * Should be run once per device.
- */
-interface BaseEntity {
-  id: string | number;
-}
+// Version 6: Ensure learningItems table exists for all clients
+db.version(6).stores(dbSchema);
 
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";
@@ -31,7 +26,7 @@ export async function migrateTimestampsToEpoch() {
     const cache = await typedDb.appCache.get(CACHE_KEY);
     if (cache) return;
 
-    console.log("[Migration] Starting timestamp migration to epoch ms...");
+    console.warn("[Migration] Starting timestamp migration to epoch ms...");
 
     const tables = Object.keys(dbSchema);
     for (const tableName of tables) {
@@ -64,7 +59,7 @@ export async function migrateTimestampsToEpoch() {
         }
       }
       if (modifiedCount > 0) {
-        console.log(`[Migration] Updated ${modifiedCount} records in ${tableName}`);
+        console.warn(`[Migration] Updated ${modifiedCount} records in ${tableName}`);
       }
     }
 
@@ -75,7 +70,7 @@ export async function migrateTimestampsToEpoch() {
       expiresAt: 0, // Permanent
     });
 
-    console.log("[Migration] Timestamp migration completed successfully.");
+    console.warn("[Migration] Timestamp migration completed successfully.");
   } catch (error) {
     console.error("[Migration] Timestamp migration failed:", error);
   }

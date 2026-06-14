@@ -32,29 +32,8 @@ describe("Data Import Validation", () => {
     cy.contains("Data Management").click();
     cy.contains("Import Backup").click();
 
-    // Create a mock backup file with some invalid records and some duplicates
-    const mockBackup = {
-      version: "1.0.0",
-      exportedAt: new Date().toISOString(),
-      data: {
-        goals: [
-          { title: "Valid Goal", description: "Valid", category: "Personal", priority: "medium", status: "active", dueDate: "2026-12-31" },
-          { title: "", description: "Invalid Goal", category: "Personal", priority: "medium", status: "active" }, // Invalid
-        ],
-        savingsGoals: [],
-        transactions: [],
-        budgets: [],
-        wallets: [],
-        events: [],
-        healthEntries: [],
-        healthWorkouts: [],
-        healthMedicines: [],
-        healthMedicineLogs: [],
-        performance: [],
-        users: [],
-        categories: [],
-      },
-    };
+    // TODO: Upload mock backup file to test import pipeline with Zod validation.
+    // Mock data shape: { version: "1.0.0", data: { goals: [...], ... } }
 
     // In a real E2E test, we would upload a file.
     // Since we're simulating, we'll check if the summary is returned.

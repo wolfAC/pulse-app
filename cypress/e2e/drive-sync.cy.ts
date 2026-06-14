@@ -34,9 +34,11 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/payments/upgrade?plan=premium-monthly", {
       onBeforeLoad(win) {
-        (win as any).Razorpay = class {
-          public options: any;
-          constructor(options: any) { this.options = options; }
+        type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+        type RazorpayOpts = { handler?: (r: RazorpayResponse) => void };
+        (win as unknown as { Razorpay: unknown }).Razorpay = class {
+          private options: RazorpayOpts;
+          constructor(options: RazorpayOpts) { this.options = options; }
           open() {
             if (this.options?.handler) {
               this.options.handler({

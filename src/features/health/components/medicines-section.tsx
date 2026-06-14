@@ -1,10 +1,20 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { HealthDialog } from "@/features/health/components/health-dialog";
 import { FREQUENCY_LABELS } from "@/features/health/constants";
 import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
 import { getDateLogMap, getStreakData } from "@/features/health/utils";
@@ -83,22 +93,40 @@ function MedicineCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
             onClick={() => onEdit(medicine.id)}
           >
             <Pencil className="size-3.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-destructive"
-            onClick={async () => {
-              if (!medicine.id) return;
-              await healthRepo.deleteMedicine(medicine.id);
-            }}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete medicine?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  &quot;{medicine.name}&quot; will be permanently removed from your medicine list.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => onDelete(medicine.id)}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </CardContent>
     </Card>
@@ -110,14 +138,6 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
-
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | undefined>();
-
-  const openEdit = (id: string) => {
-    setEditingId(id);
-    setDialogOpen(true);
-  };
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
@@ -284,7 +304,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
           description="Use the add entry button to set up your medications and track your intake."
           action={{
             label: "Add Medicine",
-            onClick: () => router.push("/health/add"),
+            onClick: () => router.push("/health/medicine/add"),
           }}
         />
       ) : (
@@ -295,18 +315,13 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
               medicine={medicine}
               taken={dateLogMap.get(medicine.id) ?? false}
               onToggle={handleToggle}
-              onEdit={openEdit}
+              onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
               onDelete={async (id) => await healthRepo.deleteMedicine(id)}
             />
           ))}
         </div>
       )}
 
-      <HealthDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        medicineId={editingId}
-      />
     </div>
   );
 }

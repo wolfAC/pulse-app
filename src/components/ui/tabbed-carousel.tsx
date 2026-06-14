@@ -26,6 +26,12 @@ export function TabbedCarousel<T extends string>({
 }: TabbedCarouselProps<T>) {
   const [api, setApi] = React.useState<CarouselApi>();
 
+  // Reinit Embla when slide count changes so it discovers added/removed slides
+  React.useEffect(() => {
+    if (!api) return;
+    api.reInit();
+  }, [api, tabs.length]);
+
   // Sync React state -> Carousel
   React.useEffect(() => {
     if (!api) return;

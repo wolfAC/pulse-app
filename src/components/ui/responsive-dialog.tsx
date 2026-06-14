@@ -26,12 +26,13 @@ export function ResponsiveDialog({
   }, [open]);
 
   const handleOpenChange = (val: boolean) => {
-    if (isMobile && !val) {
+    if (!val) {
       setInternalOpen(false);
       setTimeout(() => {
         onOpenChange?.(val);
-      }, 300);
+      }, isMobile ? 300 : 200);
     } else {
+      setInternalOpen(true);
       onOpenChange?.(val);
     }
   };
@@ -43,7 +44,7 @@ export function ResponsiveDialog({
           {children}
         </Drawer>
       ) : (
-        <Dialog open={open} onOpenChange={onOpenChange} {...props}>
+        <Dialog open={internalOpen} onOpenChange={handleOpenChange} {...props}>
           {children}
         </Dialog>
       )}
@@ -58,7 +59,7 @@ interface ResponsiveDialogContentProps extends React.ComponentProps<typeof Dialo
 export function ResponsiveDialogContent({
   children,
   className,
-  showCloseButton,
+  showCloseButton: _showCloseButton,
   ...props
 }: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);

@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { habitsRepo } from "@/repositories/habitsRepo";
 import { typedDb } from "@/db/dexie";
-import { Habit, HabitCheckIn } from "../types";
+import { Habit } from "../types";
 
 export function useHabits() {
   const habits = useLiveQuery(async () => {

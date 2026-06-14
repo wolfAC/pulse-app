@@ -1,5 +1,3 @@
-import { HealthEntry, Review } from "@/db/types";
-
 export interface FinanceAnalytics {
   currentMonth: {
     totalIncome: number;

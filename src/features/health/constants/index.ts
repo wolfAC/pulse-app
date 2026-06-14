@@ -204,7 +204,7 @@ export const emptyForm = {
 };
 
 export const tabs = [
-  { value: "metric" as const, label: "Health Metric" },
+  { value: "metric" as const, label: "Vital" },
   { value: "workout" as const, label: "Workout" },
   { value: "medicine" as const, label: "Medicine" },
 ];

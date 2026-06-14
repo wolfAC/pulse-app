@@ -51,10 +51,10 @@ export default function EditLearningPage() {
     try {
       await learningRepo.update(item.id, data);
       toast.success("Learning item updated successfully");
-      setOpen(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to update learning item";
       toast.error(message);
+      throw error;
     }
   };
 

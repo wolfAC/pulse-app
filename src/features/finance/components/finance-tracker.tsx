@@ -36,17 +36,16 @@ export function FinanceTracker() {
   const handleAdd = () => {
     dispatch(setLoading(true));
     if (activeTab === "overview") router.push("/finance/budget/add");
-    else if (activeTab === "transactions")
-      router.push("/finance/transaction/add");
-    else router.push("/finance/savings/add");
+    else if (activeTab === "savings") router.push("/finance/savings/add");
+    else router.push("/finance/transaction/add");
   };
 
   const addLabel =
     activeTab === "overview"
       ? "Add Budget"
-      : activeTab === "transactions"
-        ? "Add Transaction"
-        : "Add Goal";
+      : activeTab === "savings"
+        ? "Add Goal"
+        : "Add Transaction";
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
@@ -87,8 +86,8 @@ export function FinanceTracker() {
             data-cy="finance-tabs"
             tabs={[
               { value: "overview", label: "Budgets" },
-              { value: "transactions", label: "Transactions" },
               { value: "savings", label: "Savings" },
+              { value: "transactions", label: "Transactions" },
               { value: "analytics", label: "Analytics" },
             ]}
           />
@@ -108,8 +107,8 @@ export function FinanceTracker() {
           onValueChange={setActiveTab}
           tabs={[
             { value: "overview", label: "Budgets" },
-            { value: "transactions", label: "Transactions" },
             { value: "savings", label: "Savings" },
+            { value: "transactions", label: "Transactions" },
             { value: "analytics", label: "Analytics" },
           ]}
         >
@@ -121,18 +120,18 @@ export function FinanceTracker() {
             />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <SavingsSection
+              viewMode={viewMode}
+              currentEmail={currentEmail}
+              onAddSavingsGoal={handleAdd}
+            />
+          </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
             <TransactionsSection
               viewMode={viewMode}
               currentEmail={currentEmail}
               onImportTransaction={() => setStDialogOpen(true)}
               onAddTransaction={handleAdd}
-            />
-          </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <SavingsSection
-              viewMode={viewMode}
-              currentEmail={currentEmail}
-              onAddSavingsGoal={handleAdd}
             />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">

@@ -1,17 +1,22 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { DateFilter } from "@/components/ui/date-filter";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NavTabs } from "@/components/ui/nav-tabs";
 import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -19,12 +24,7 @@ import {
   ReviewFormData,
   ReviewMetrics,
 } from "@/features/performance/types";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import {
-  generateReviewKey,
-  isDuplicateReview,
-} from "@/lib/validation/duplicate-checks/review.validator";
 import { reviewSchema } from "@/lib/validation/schemas/review.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
@@ -40,7 +40,9 @@ const ItemInput = ({
   items,
   onRemove,
   type,
-  colorClass,
+  labelClass,
+  chipClass,
+  inputClass,
 }: {
   label: string;
   value: string;
@@ -49,41 +51,42 @@ const ItemInput = ({
   items: string[];
   onRemove: (index: number) => void;
   type: string;
-  colorClass: string;
+  labelClass: string;
+  chipClass: string;
+  inputClass: string;
 }) => (
   <div className="space-y-2">
-    <Label className={colorClass}>{label}</Label>
+    <Label className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
     <div className="flex gap-2">
-      <Input
+      <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Add ${type}...`}
         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-        className="flex-1"
+        className={cn(
+          "flex-1 h-9 rounded-md border bg-background px-3 text-sm outline-none focus:ring-1 transition-colors",
+          inputClass,
+        )}
       />
       <Button type="button" size="icon" variant="outline" onClick={onAdd}>
         <Plus className="h-4 w-4" />
       </Button>
     </div>
     {items.length > 0 && (
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {items.map((item, idx) => (
           <span
             key={idx}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs",
-              colorClass === "text-accent"
-                ? "bg-accent/20"
-                : colorClass === "text-destructive"
-                  ? "bg-destructive/20"
-                  : "bg-primary/20",
+              "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+              chipClass,
             )}
           >
             {item}
             <button
               type="button"
               onClick={() => onRemove(idx)}
-              className="hover:text-foreground"
+              className="opacity-60 hover:opacity-100 transition-opacity"
             >
               <X className="h-3 w-3" />
             </button>
@@ -101,7 +104,6 @@ function ReviewDialogInner({
   onSave,
   currentEmail,
 }: ReviewDialogProps) {
-  const { toast } = useToast();
   const isEditing = !!review;
 
   const {
@@ -211,23 +213,18 @@ function ReviewDialogInner({
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
+          {/* Date + Period — single row */}
+          <div className="flex items-end gap-3">
+            <div className="space-y-2 flex-1">
               <Label>Date</Label>
               <Controller
                 control={control}
                 name="createdAt"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <Input
-                      {...field}
-                      data-cy="review-date-input"
-                      className="h-11.25"
-                      type="date"
+                    <DateFilter
                       value={new Date(field.value).toISOString().split("T")[0]}
-                      onChange={(e) =>
-                        field.onChange(new Date(e.target.value).getTime())
-                      }
+                      onChange={(v) => field.onChange(new Date(v).getTime())}
                     />
                     {errors.createdAt && (
                       <p className="text-xs text-destructive">
@@ -238,20 +235,25 @@ function ReviewDialogInner({
                 )}
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 w-36">
               <Label>Period</Label>
               <Controller
                 control={control}
                 name="period"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <NavTabs
-                      data-cy="review-period-tabs"
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      tabs={periodTabs}
-                      fullWidthOnMobile
-                    />
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger data-cy="review-period-select" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {periodTabs.map((p) => (
+                          <SelectItem key={p.value} value={p.value}>
+                            {p.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     {errors.period && (
                       <p className="text-xs text-destructive">
                         {errors.period.message}
@@ -263,58 +265,63 @@ function ReviewDialogInner({
             </div>
           </div>
 
-          <div className="space-y-4">
+          {/* Performance Metrics */}
+          <div className="space-y-3">
             <Label>Performance Metrics</Label>
-            {(Object.keys(metricLabels) as Array<keyof ReviewMetrics>).map(
-              (key) => {
-                const Icon = metricIcons[key];
-                return (
-                  <div key={key} className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Icon className="h-4 w-4 text-muted-foreground" />
-                        {metricLabels[key]}
-                      </div>
-                      <Controller
-                        control={control}
-                        name={`metrics.${key}`}
-                        render={({ field }) => (
-                          <span className="text-sm font-medium">
-                            {field.value}%
+            {(Object.keys(metricLabels) as Array<keyof ReviewMetrics>).map((key) => {
+              const Icon = metricIcons[key];
+              return (
+                <Controller
+                  key={key}
+                  control={control}
+                  name={`metrics.${key}`}
+                  render={({ field }) => {
+                    const score = field.value;
+                    const scoreColor =
+                      score >= 80
+                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                        : score >= 60
+                          ? "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20"
+                          : "text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/20";
+                    return (
+                      <div className="rounded-lg border bg-muted/30 px-3 py-2.5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-sm font-medium">
+                            <div className="flex size-6 items-center justify-center rounded-md bg-background border">
+                              <Icon className="size-3.5 text-muted-foreground" />
+                            </div>
+                            {metricLabels[key]}
+                          </div>
+                          <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full border", scoreColor)}>
+                            {score}%
                           </span>
-                        )}
-                      />
-                    </div>
-                    <Controller
-                      control={control}
-                      name={`metrics.${key}`}
-                      render={({ field }) => (
+                        </div>
                         <Slider
-                          value={[field.value]}
-                          onValueChange={([value]) => field.onChange(value)}
+                          value={[score]}
+                          onValueChange={([v]) => field.onChange(v)}
                           max={100}
                           step={5}
                           className="w-full"
                         />
-                      )}
-                    />
-                  </div>
-                );
-              },
-            )}
+                      </div>
+                    );
+                  }}
+                />
+              );
+            })}
           </div>
 
           <ItemInput
             label="Highlights"
             value={newHighlight}
             onChange={setNewHighlight}
-            onAdd={() =>
-              handleAddItem("highlight", newHighlight, setNewHighlight)
-            }
+            onAdd={() => handleAddItem("highlight", newHighlight, setNewHighlight)}
             items={highlights}
             onRemove={(idx) => handleRemoveItem("highlight", idx)}
             type="highlight"
-            colorClass="text-accent"
+            labelClass="text-emerald-600 dark:text-emerald-400"
+            chipClass="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
+            inputClass="border-emerald-500/30 focus:ring-emerald-500/40"
           />
 
           <ItemInput
@@ -325,20 +332,22 @@ function ReviewDialogInner({
             items={blockers}
             onRemove={(idx) => handleRemoveItem("blocker", idx)}
             type="blocker"
-            colorClass="text-destructive"
+            labelClass="text-red-600 dark:text-red-400"
+            chipClass="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25"
+            inputClass="border-red-500/30 focus:ring-red-500/40"
           />
 
           <ItemInput
             label="Areas for Improvement"
             value={newImprovement}
             onChange={setNewImprovement}
-            onAdd={() =>
-              handleAddItem("improvement", newImprovement, setNewImprovement)
-            }
+            onAdd={() => handleAddItem("improvement", newImprovement, setNewImprovement)}
             items={improvements}
             onRemove={(idx) => handleRemoveItem("improvement", idx)}
             type="improvement"
-            colorClass="text-primary"
+            labelClass="text-amber-600 dark:text-amber-400"
+            chipClass="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+            inputClass="border-amber-500/30 focus:ring-amber-500/40"
           />
 
           <div className="space-y-2">

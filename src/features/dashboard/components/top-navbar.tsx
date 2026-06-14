@@ -70,12 +70,12 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         <Button
           variant="ghost"
           size="icon"
-          className="relative overflow-visible hover:bg-primary/10 hover:text-primary"
+          className="relative overflow-visible hover:bg-transparent! hover:text-primary"
           onClick={() => router.push("/notifications")}
         >
           <Bell className={cn("size-5", isOnNotifications && "text-primary")} />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-0.5 -right-0.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[9px] bg-primary pointer-events-none">
+            <Badge className="absolute -top-0.5 -right-0.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[6px] bg-primary pointer-events-none">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
@@ -87,7 +87,8 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
             variant="ghost"
             className={cn(
               "relative size-9 rounded-full",
-              isOnSettings && "ring-2 ring-primary ring-offset-1 ring-offset-background",
+              isOnSettings &&
+                "ring-2 ring-primary ring-offset-1 ring-offset-background",
             )}
             onClick={() => router.push("/settings")}
           >

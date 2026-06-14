@@ -39,9 +39,11 @@ describe("Premium Payment Flow", () => {
 
     cy.visit("/payments/upgrade?plan=premium-monthly", {
       onBeforeLoad(win) {
-        (win as any).Razorpay = class {
-          public options: any;
-          constructor(options: any) {
+        type RazorpayResponse = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+        type RazorpayOpts = { handler?: (r: RazorpayResponse) => void };
+        (win as unknown as { Razorpay: unknown }).Razorpay = class {
+          private options: RazorpayOpts;
+          constructor(options: RazorpayOpts) {
             this.options = options;
           }
           on() {

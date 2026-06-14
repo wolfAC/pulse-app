@@ -3,7 +3,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useHealthStats } from "@/features/health/hooks/useHealthStats";
 import { Droplets, Flame, Footprints, Heart, Moon } from "lucide-react";
-import { useMemo } from "react";
 import { HealthSummaryProps } from "../types";
 
 export function HealthSummary({ currentEmail }: HealthSummaryProps) {

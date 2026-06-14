@@ -21,10 +21,10 @@ export default function AddLearningPage() {
     try {
       await learningRepo.add(data);
       toast.success("Learning item added successfully");
-      setOpen(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to add learning item";
       toast.error(message);
+      throw error;
     }
   };
 

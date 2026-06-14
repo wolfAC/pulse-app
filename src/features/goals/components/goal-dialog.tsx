@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DateFilter } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
@@ -34,7 +35,7 @@ import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.
 import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2, Flag, ListTodo } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
@@ -59,6 +60,7 @@ function GoalDialogInner({
     handleSubmit,
     watch,
     setValue,
+    trigger,
     formState: { isValid, isSubmitting, errors },
   } = useForm<
     Goal & {
@@ -86,6 +88,10 @@ function GoalDialogInner({
         },
     mode: "onChange",
   });
+
+  useEffect(() => {
+    trigger();
+  }, [trigger]);
 
   const progress = (() => {
     const milestones = watch("milestones") ?? [];
@@ -154,12 +160,7 @@ function GoalDialogInner({
     );
   };
 
-  const onSubmit = async (
-    data: Goal & {
-      milestones: { id: string; title: string; completed: boolean }[];
-      tasks: { id: string; title: string; completed: boolean }[];
-    },
-  ) => {
+  const onSubmit = async (data: Goal) => {
     if (!currentEmail) return;
 
     if (!isEditing) {
@@ -179,6 +180,8 @@ function GoalDialogInner({
     await onSave({
       ...(goal && { id: goal.id }),
       ...data,
+      milestones: watch("milestones") ?? [],
+      tasks: watch("tasks") ?? [],
       progress,
       status,
     });
@@ -314,11 +317,10 @@ function GoalDialogInner({
                     name="dueDate"
                     render={({ field }) => (
                       <div className="space-y-1">
-                        <Input
-                          {...field}
-                          id="dueDate"
-                          data-cy="goal-due-date-input"
-                          type="date"
+                        <DateFilter
+                          value={field.value ?? ""}
+                          onChange={field.onChange}
+                          variant="full"
                         />
                         {errors.dueDate && (
                           <p className="text-xs text-destructive">

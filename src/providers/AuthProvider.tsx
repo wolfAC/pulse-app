@@ -139,6 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, persistedEmail]);
 
   const isMobile = useIsMobile();

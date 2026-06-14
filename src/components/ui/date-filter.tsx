@@ -22,6 +22,7 @@ interface DateFilterProps {
   value: string;
   onChange: (value: string) => void;
   variant?: "full" | "month";
+  disabled?: boolean;
 }
 
 function formatDisplay(value: string, variant: "full" | "month"): string {
@@ -38,19 +39,21 @@ export function DateFilter({
   value,
   onChange,
   variant = "full",
+  disabled = false,
 }: DateFilterProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
-    <div className="relative inline-flex items-center">
-      <CalendarDays className="pointer-events-none absolute left-2.5 size-3.5 text-muted-foreground z-10" />
+    <div className="relative w-full">
       <button
         type="button"
-        onClick={() => inputRef.current?.showPicker()}
-        className="h-9 w-36 rounded-md border border-input bg-background pl-8 pr-7 text-xs text-foreground text-left outline-none"
+        onClick={() => !disabled && inputRef.current?.showPicker()}
+        disabled={disabled}
+        className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
-        {formatDisplay(value, variant)}
+        <CalendarDays className="size-3.5 text-muted-foreground shrink-0" />
+        <span className="flex-1">{formatDisplay(value, variant)}</span>
+        <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
       </button>
-      <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground z-10" />
       <input
         ref={inputRef}
         type={variant === "month" ? "month" : "date"}
@@ -58,6 +61,7 @@ export function DateFilter({
         onChange={(e) => onChange(e.target.value)}
         className="absolute inset-0 opacity-0 pointer-events-none"
         tabIndex={-1}
+        disabled={disabled}
       />
     </div>
   );

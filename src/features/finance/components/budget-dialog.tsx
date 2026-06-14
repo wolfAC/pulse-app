@@ -2,16 +2,18 @@
 
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { DateFilter } from "@/components/ui/date-filter";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -26,21 +28,36 @@ import {
   budgetSchema,
   type Budget as BudgetSchemaType,
 } from "@/lib/validation/schemas/finance.schema";
+import type { Budget } from "@/db/types";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
-// Inner component (remounts on key change)
+// Shared form — reused by BudgetDialog and FinanceDialog
 // ---------------------------------------------------------------------------
 
-function BudgetDialogInner({
-  open,
-  onOpenChange,
-  budget,
+export interface BudgetFormProps {
+  formId: string;
+  editingBudgetId?: string | null;
+  budget?: Budget | null;
+  onSave?: (data: BudgetFormData) => void | Promise<void>;
+  onDone?: () => void;
+  onValidityChange?: (state: {
+    isValid: boolean;
+    isSubmitting: boolean;
+  }) => void;
+}
+
+function BudgetFormInner({
+  formId,
   editingBudgetId = null,
+  budget,
   onSave,
-}: BudgetDialogProps) {
+  onDone,
+  onValidityChange,
+}: BudgetFormProps) {
   const currentEmail = useCurrentEmail();
   const { budgets } = useBudgets();
 
@@ -53,7 +70,6 @@ function BudgetDialogInner({
             editingBudgetId,
         )
       : null);
-  const isEditing = Boolean(editingBudget);
 
   const {
     control,
@@ -76,9 +92,11 @@ function BudgetDialogInner({
     mode: "onChange",
   });
 
-  const selectedMonth = watch("month");
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
 
-  const onReset = () => onOpenChange?.(false);
+  const selectedMonth = watch("month");
 
   const usedCategories = budgets
     .filter(
@@ -95,19 +113,120 @@ function BudgetDialogInner({
 
   const onSubmit = async (data: BudgetSchemaType) => {
     if (!currentEmail) return;
-
-    if (onSave) {
-      onSave(data as BudgetFormData);
-    } else {
-      throw new Error("onSave handler is required for BudgetDialog");
-    }
-
-    onReset();
+    await onSave?.(data as BudgetFormData);
+    onDone?.();
   };
 
   return (
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div className="space-y-2">
+        <Label>Month</Label>
+        <Controller
+          control={control}
+          name="month"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <DateFilter
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                variant="month"
+              />
+              {errors.month && (
+                <p className="text-xs text-destructive">
+                  {errors.month.message}
+                </p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label>Category</Label>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {editingBudget &&
+                    !availableCategories.includes(editingBudget.category) && (
+                      <SelectItem value={editingBudget.category}>
+                        {editingBudget.category}
+                      </SelectItem>
+                    )}
+                  {availableCategories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.category && (
+                <p className="text-xs text-destructive">
+                  {errors.category.message}
+                </p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`${formId}-limit`}>Budget Limit (₹)</Label>
+        <Controller
+          control={control}
+          name="limit"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <CurrencyInput
+                id={`${formId}-limit`}
+                value={field.value}
+                onValueChange={field.onChange}
+                placeholder="0.00"
+                currency="INR"
+              />
+              {errors.limit && (
+                <p className="text-xs text-destructive">
+                  {errors.limit.message}
+                </p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+    </form>
+  );
+}
+
+export function BudgetForm(props: BudgetFormProps) {
+  return <BudgetFormInner key={props.editingBudgetId ?? "new"} {...props} />;
+}
+
+// ---------------------------------------------------------------------------
+// Standalone dialog wrapper
+// ---------------------------------------------------------------------------
+
+function BudgetDialogInner({
+  open,
+  onOpenChange,
+  budget,
+  editingBudgetId = null,
+  onSave,
+}: BudgetDialogProps) {
+  const [saveState, setSaveState] = useState({
+    isValid: false,
+    isSubmitting: false,
+  });
+  const isEditing = !!editingBudgetId || !!budget;
+
+  return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col  h-[90vh] p-0 gap-0">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Budget" : "Create Budget"}
@@ -116,101 +235,29 @@ function BudgetDialogInner({
             Set a monthly spending limit for a category to stay on track.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex-1 overflow-y-auto  px-6 py-4 space-y-5">
-          <div className="space-y-4 mt-2">
-            {/* Month */}
-            <div className="space-y-2">
-              <Label htmlFor="month">Month</Label>
-              <Controller
-                control={control}
-                name="month"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <Input {...field} id="month" type="month" />
-                    {errors.month && (
-                      <p className="text-xs text-destructive">
-                        {errors.month.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-
-            {/* Category */}
-            <div className="space-y-2">
-              <Label>Category</Label>
-              <Controller
-                control={control}
-                name="category"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {isEditing &&
-                          editingBudget &&
-                          !availableCategories.includes(
-                            editingBudget.category,
-                          ) && (
-                            <SelectItem value={editingBudget.category}>
-                              {editingBudget.category}
-                            </SelectItem>
-                          )}
-                        {availableCategories.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.category && (
-                      <p className="text-xs text-destructive">
-                        {errors.category.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-
-            {/* Limit */}
-            <div className="space-y-2">
-              <Label htmlFor="limit">Budget Limit (₹)</Label>
-              <Controller
-                control={control}
-                name="limit"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <CurrencyInput
-                      id="limit"
-                      value={field.value}
-                      onValueChange={field.onChange}
-                      placeholder="0.00"
-                      currency="INR"
-                    />
-                    {errors.limit && (
-                      <p className="text-xs text-destructive">
-                        {errors.limit.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
+        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 mt-2">
+          <BudgetForm
+            formId="budget-standalone-form"
+            editingBudgetId={editingBudgetId}
+            budget={budget}
+            onSave={onSave}
+            onDone={() => onOpenChange?.(false)}
+            onValidityChange={setSaveState}
+          />
         </div>
-
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={onReset}>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => onOpenChange?.(false)}
+          >
             Cancel
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting}
+            form="budget-standalone-form"
+            type="submit"
+            disabled={!saveState.isValid || saveState.isSubmitting}
           >
             {isEditing ? "Update Budget" : "Create Budget"}
           </Button>
@@ -219,10 +266,6 @@ function BudgetDialogInner({
     </ResponsiveDialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Exported wrapper — key forces full remount per budget / new
-// ---------------------------------------------------------------------------
 
 export function BudgetDialog(props: BudgetDialogProps) {
   return <BudgetDialogInner key={props.editingBudgetId ?? "new"} {...props} />;

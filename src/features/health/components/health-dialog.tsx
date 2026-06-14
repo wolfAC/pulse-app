@@ -1,8 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { DateFilter } from "@/components/ui/date-filter";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -11,7 +11,10 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -35,7 +38,6 @@ import type {
 import { HealthMetricType, WorkoutType } from "@/features/health/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import {
   generateHealthKey,
   isDuplicateHealthEntry,
@@ -60,6 +62,7 @@ function HealthDialogInner({
   open,
   onOpenChange,
   medicineId,
+  defaultTab,
   onSave,
 }: AddEntryDialogProps) {
   const { toast } = useToast();
@@ -97,7 +100,7 @@ function HealthDialogInner({
           notes: existingMedicine.notes ?? "",
         }
       : {
-          tab: "metric",
+          tab: defaultTab ?? "metric",
           date: new Date().toISOString().split("T")[0],
           metricType: HealthMetricType.Steps,
           metricValue: "",
@@ -188,12 +191,24 @@ function HealthDialogInner({
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
-            {isEdit ? "Edit Medicine" : "Add Health Entry"}
+            {currentTab === "medicine"
+              ? isEdit
+                ? "Edit Medicine"
+                : "Add Medicine"
+              : currentTab === "workout"
+                ? "Add Workout"
+                : isEdit
+                  ? "Edit Vital"
+                  : "Add Vital"}
           </DialogTitle>
           <DialogDescription>
-            {isEdit
-              ? "Update the details of your medicine."
-              : "Track your health metrics or log a workout session."}
+            {currentTab === "medicine"
+              ? isEdit
+                ? "Update the details of your medicine."
+                : "Set up a new medicine to track your intake."
+              : currentTab === "workout"
+                ? "Log a workout session and track your fitness activity."
+                : "Track your daily health metrics and vitals."}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
@@ -203,65 +218,69 @@ function HealthDialogInner({
             tabs={tabs}
             fullWidthOnMobile
           />
-
           {currentTab === "metric" && (
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
-                <Field>
-                  <FieldLabel>Date</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="date"
-                    render={({ field }) => (
-                      <div className="space-y-1">
-                        <Input type="date" {...field} />
-                        {errors.date && (
-                          <p className="text-xs text-destructive">
-                            {errors.date.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>Metric Type</FieldLabel>
-                  <div className="grid grid-cols-3 gap-2">
-                    {metricTypes.map((metric) => {
-                      const Icon = metric.icon;
-                      return (
-                        <Button
-                          key={metric.type}
-                          type="button"
-                          variant={
-                            selectedMetric === metric.type
-                              ? "default"
-                              : "outline"
-                          }
-                          className={cn(
-                            "h-auto py-3 flex flex-col gap-1",
-                            selectedMetric === metric.type &&
-                              "ring-2 ring-primary",
+                <div className="grid grid-cols-2 gap-4">
+                  <Field>
+                    <FieldLabel>Metric Type</FieldLabel>
+                    <Controller
+                      control={control}
+                      name="metricType"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {metricTypes.map((metric) => (
+                                <SelectItem
+                                  key={metric.type}
+                                  value={metric.type}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <metric.icon className="size-4" />
+                                    {metric.label}
+                                  </div>
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.metricType && (
+                            <p className="text-xs text-destructive">
+                              {errors.metricType.message}
+                            </p>
                           )}
-                          onClick={() =>
-                            setValue(
-                              "metricType",
-                              metric.type as HealthMetricType,
-                            )
-                          }
-                        >
-                          <Icon className="size-5" />
-                          <span className="text-xs">{metric.label}</span>
-                        </Button>
-                      );
-                    })}
-                  </div>
-                  {errors.metricType && (
-                    <p className="text-xs text-destructive mt-1">
-                      {errors.metricType.message}
-                    </p>
-                  )}
-                </Field>
+                        </div>
+                      )}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel>Date</FieldLabel>
+                    <Controller
+                      control={control}
+                      name="date"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <DateFilter
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            variant="full"
+                          />
+                          {errors.date && (
+                            <p className="text-xs text-destructive">
+                              {errors.date.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </Field>
+                </div>
                 <Field>
                   <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
                   <Controller
@@ -312,7 +331,11 @@ function HealthDialogInner({
                       name="date"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input type="date" {...field} />
+                          <DateFilter
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            variant="full"
+                          />
                           {errors.date && (
                             <p className="text-xs text-destructive">
                               {errors.date.message}
@@ -465,7 +488,7 @@ function HealthDialogInner({
                     )}
                   />
                 </Field>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-3 gap-4">
                   <Field>
                     <FieldLabel>Dose</FieldLabel>
                     <Controller
@@ -514,38 +537,38 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
+                  <Field>
+                    <FieldLabel>Frequency</FieldLabel>
+                    <Controller
+                      control={control}
+                      name="medFrequency"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {FREQUENCIES.map((f) => (
+                                <SelectItem key={f.value} value={f.value}>
+                                  {f.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {errors.medFrequency && (
+                            <p className="text-xs text-destructive">
+                              {errors.medFrequency.message}
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </Field>
                 </div>
-                <Field>
-                  <FieldLabel>Frequency</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="medFrequency"
-                    render={({ field }) => (
-                      <div className="space-y-1">
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {FREQUENCIES.map((f) => (
-                              <SelectItem key={f.value} value={f.value}>
-                                {f.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {errors.medFrequency && (
-                          <p className="text-xs text-destructive">
-                            {errors.medFrequency.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </Field>
                 <Field>
                   <FieldLabel>Notes (optional)</FieldLabel>
                   <Controller

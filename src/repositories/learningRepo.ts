@@ -7,13 +7,6 @@ import {
 } from "@/features/learning/types";
 import { generateId } from "@/lib/utils";
 
-async function sha256(message: string): Promise<string> {
-  const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 function buildLearningKey(item: NewLearningItem): string {
   const i = item as LearningItem;
   const base = `${i.type}::${(i.title || "").toLowerCase().trim()}`;
@@ -46,12 +39,9 @@ function buildLearningKey(item: NewLearningItem): string {
   return `${base}::${qualifier}`;
 }
 
-// Since sha256 is async, we'll handle the hashing at the repository level before calling add()
-// but the key itself can be stored as the generated hash.
 export const learningRepo = {
   async add(item: NewLearningItem): Promise<string> {
-    const rawKey = buildLearningKey(item);
-    const learningKey = await sha256(rawKey);
+    const learningKey = buildLearningKey(item);
 
     const existing = await typedDb.learningItems
       .where("learningKey")
@@ -66,7 +56,7 @@ export const learningRepo = {
     const id = generateId();
     const now = Date.now();
 
-    await typedDb.learningItems.add({
+    const record = {
       ...item,
       id,
       learningKey,
@@ -75,7 +65,9 @@ export const learningRepo = {
       deleted: false,
       sourceDevice: "web",
       syncVersion: 1,
-    } as LearningItem);
+    } as LearningItem;
+
+    await typedDb.learningItems.add(record);
 
     return id;
   },
@@ -98,7 +90,8 @@ export const learningRepo = {
   },
 
   async getAll(): Promise<LearningItem[]> {
-    return await typedDb.learningItems.filter((i) => !i.deleted).toArray();
+    const all = await typedDb.learningItems.toArray();
+    return all.filter((i) => !i.deleted);
   },
 
   async getById(id: string): Promise<LearningItem | undefined> {

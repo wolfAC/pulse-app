@@ -1,12 +1,18 @@
 import { z } from "zod";
 
 export const reviewSchema = z.object({
-  period: z.enum(["daily", "weekly", "monthly", "quarterly", "yearly"]),
-  date: z.string().min(1, "Date is required"),
-  overallScore: z.number().min(0).max(10),
-  notes: z.string().trim().max(2000, "Notes too long").optional(),
-  createdAt: z.number().optional(),
-  updatedAt: z.number().optional(),
+  createdAt: z.number(),
+  period: z.enum(["daily", "weekly", "monthly"]),
+  metrics: z.object({
+    productivity: z.number().min(0).max(100),
+    quality: z.number().min(0).max(100),
+    communication: z.number().min(0).max(100),
+    learning: z.number().min(0).max(100),
+  }),
+  highlights: z.array(z.string()),
+  blockers: z.array(z.string()),
+  improvements: z.array(z.string()),
+  notes: z.string().max(2000).optional(),
 });
 
-export type Review = z.infer<typeof reviewSchema>;
+export type ReviewFormData = z.infer<typeof reviewSchema>;

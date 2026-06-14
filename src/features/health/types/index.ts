@@ -40,6 +40,7 @@ export interface AddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   medicineId?: string;
+  defaultTab?: HealthTab;
   onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void>;
 }
 

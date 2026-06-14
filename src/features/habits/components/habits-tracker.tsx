@@ -9,6 +9,7 @@ import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { habitsRepo } from "@/repositories/habitsRepo";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
@@ -42,6 +43,10 @@ export function HabitsTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     await undoCheckIn(habitId, today.getTime());
+  };
+
+  const handleDelete = async (habitId: string) => {
+    await habitsRepo.softDelete(habitId);
   };
 
   const filteredHabits = useMemo(() => {
@@ -183,8 +188,8 @@ export function HabitsTracker() {
                 <div
                   className={
                     viewMode === "grid"
-                      ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-4"
-                      : "flex flex-col gap-4 p-4"
+                      ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                      : "flex flex-col gap-4"
                   }
                 >
                   {filteredHabits.map((habit) => (
@@ -196,6 +201,7 @@ export function HabitsTracker() {
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}
                       onEdit={() => router.push(`/habits/edit/${habit.id}`)}
+                      onDelete={handleDelete}
                     />
                   ))}
                 </div>
