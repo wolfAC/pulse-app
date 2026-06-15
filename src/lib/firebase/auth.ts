@@ -22,7 +22,7 @@ export const signInWithGoogle = async () => {
       return null; // user dismissed — not an error
     }
     if (code === "auth/popup-blocked") {
-      throw new Error("Sign-in popup was blocked. Please allow popups for this site and try again.");
+      throw error; // rethrow original so callers can check .code === "auth/popup-blocked"
     }
     console.error("Error signing in with Google:", error);
     throw error;

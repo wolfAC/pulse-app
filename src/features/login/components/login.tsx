@@ -75,6 +75,8 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
+  const [googleError, setGoogleError] = useState<"popup-blocked" | "generic" | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (registeredEmails.length > 0 && !email) {
@@ -86,6 +88,24 @@ export function Login() {
     const numericValue = value.replace(/\D/g, "").slice(0, 6);
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
+  };
+
+  const handleGoogleLogin = async () => {
+    setGoogleError(null);
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (error: unknown) {
+      const code = (error as { code?: string }).code;
+      if (code === "auth/popup-blocked") {
+        setGoogleError("popup-blocked");
+      } else {
+        setGoogleError("generic");
+        console.error("Google sign-in error:", error);
+      }
+    } finally {
+      setGoogleLoading(false);
+    }
   };
 
   const handleLocalLogin = async () => {
@@ -302,11 +322,42 @@ export function Login() {
           <Button
             variant="outline"
             className="w-full gap-2 h-12 text-base"
-            onClick={signInWithGoogle}
+            onClick={handleGoogleLogin}
+            disabled={googleLoading}
           >
-            <GoogleIcon />
+            {googleLoading ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <GoogleIcon />
+            )}
             Sign in with Google
           </Button>
+
+          {googleError === "popup-blocked" && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 p-3 space-y-2">
+              <p className="text-xs text-amber-800 dark:text-amber-300 font-medium">
+                Popup blocked by your browser
+              </p>
+              <p className="text-xs text-amber-700 dark:text-amber-400">
+                Look for the blocked popup icon in your address bar, click it, and choose <span className="font-semibold">Always allow popups</span> for this site — then try again.
+              </p>
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full h-8 text-xs border-amber-300 dark:border-amber-700"
+                onClick={handleGoogleLogin}
+                disabled={googleLoading}
+              >
+                Try Again
+              </Button>
+            </div>
+          )}
+
+          {googleError === "generic" && (
+            <p className="text-sm text-destructive text-center">
+              Google sign-in failed. Please try again.
+            </p>
+          )}
 
           <Button
             variant="outline"
