@@ -30,6 +30,7 @@ class AnalyticsWorkerManager {
   private worker: Worker | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private pendingRequests = new Map<string, { resolve: (value: any) => void; reject: (reason?: any) => void; timeout: ReturnType<typeof setTimeout> }>();
+  private refreshInFlight = new Map<string, Promise<AnalyticsResult>>();
 
   init() {
     if (this.worker) return;
@@ -83,7 +84,18 @@ class AnalyticsWorkerManager {
     });
   }
 
-  async refreshStats(userEmail: string) {
+  async refreshStats(userEmail: string): Promise<AnalyticsResult> {
+    const inFlight = this.refreshInFlight.get(userEmail);
+    if (inFlight) return inFlight;
+
+    const promise = this._doRefreshStats(userEmail).finally(() => {
+      this.refreshInFlight.delete(userEmail);
+    });
+    this.refreshInFlight.set(userEmail, promise);
+    return promise;
+  }
+
+  private async _doRefreshStats(userEmail: string) {
     try {
       const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews] = await Promise.all([
         typedDb.transactions.where("userEmail").equals(userEmail).toArray(),
@@ -174,6 +186,7 @@ class AnalyticsWorkerManager {
           }
         }
 
+        await typedDb.aiInsightsCache.where("userEmail").equals(userEmail).delete();
         await typedDb.aiInsightsCache.bulkPut(insights);
       }
 

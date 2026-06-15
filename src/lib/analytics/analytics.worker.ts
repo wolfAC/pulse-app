@@ -57,7 +57,7 @@ self.onmessage = async (e: MessageEvent<AnalyticsRequest>) => {
     self.postMessage({
       type: "ERROR",
       requestId,
-      message: error instanceof Error ? error.message : "An unknown error occurred",
+      payload: { error: error instanceof Error ? error.message : "An unknown error occurred" },
     });
   }
 };

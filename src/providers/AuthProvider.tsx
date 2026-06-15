@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { onAuthStateChanged, getRedirectResult } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
 import { firestoreUtils } from "@/lib/firebase/firestore";
 import { AuthState, UserModel } from "@/features/login/types";
@@ -9,7 +9,6 @@ import { useDispatch, useSelector } from "react-redux";
 import { login, logout } from "@/store/slices/auth";
 import { RootState } from "../store";
 import { userRepo } from "@/repositories/userRepo";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 interface AuthContextType extends AuthState {
   isAuthenticated: boolean;
@@ -34,16 +33,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    // Handle Google OAuth redirect result
-    const handleRedirect = async () => {
-      try {
-        await getRedirectResult(auth);
-      } catch (error) {
-        console.error("Error during Google redirect result handling:", error);
-      }
-    };
-    handleRedirect();
-
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
@@ -142,12 +131,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, persistedEmail]);
 
-  const isMobile = useIsMobile();
-
   const signInWithGoogle = async () => {
     const { signInWithGoogle: firebaseSignIn } =
       await import("@/lib/firebase/auth");
-    await firebaseSignIn(isMobile);
+    await firebaseSignIn();
   };
 
   const signOut = async () => {

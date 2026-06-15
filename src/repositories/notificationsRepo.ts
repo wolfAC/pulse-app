@@ -29,11 +29,29 @@ export const notificationsRepo = {
   async createNotification(
     notification: Omit<DbNotification, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const id = generateId();
     const now = Date.now();
+    const windowStart = now - 24 * 60 * 60 * 1000;
+    const normalizedTitle = notification.title.toLowerCase().trim();
+
+    // Dedup within a 24h window: prefer sourceId match, fall back to title+category.
+    const existing = await typedDb.notifications
+      .where("userEmail")
+      .equals(notification.userEmail)
+      .filter((n) =>
+        n.createdAt > windowStart &&
+        (notification.sourceId
+          ? n.sourceId === notification.sourceId
+          : n.normalizedTitle === normalizedTitle && n.category === notification.category),
+      )
+      .first();
+
+    if (existing) return existing.id;
+
+    const id = generateId();
     await typedDb.notifications.add({
       ...notification,
       id,
+      normalizedTitle,
       createdAt: now,
       updatedAt: now,
       deleted: false,
