@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
+import { signInWithGoogle as firebaseSignInWithGoogle } from "@/lib/firebase/auth";
 import { firestoreUtils } from "@/lib/firebase/firestore";
 import { AuthState, UserModel } from "@/features/login/types";
 import { useDispatch, useSelector } from "react-redux";
@@ -132,9 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [dispatch, persistedEmail]);
 
   const signInWithGoogle = async () => {
-    const { signInWithGoogle: firebaseSignIn } =
-      await import("@/lib/firebase/auth");
-    await firebaseSignIn();
+    await firebaseSignInWithGoogle();
   };
 
   const signOut = async () => {
