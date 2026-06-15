@@ -22,10 +22,6 @@ export default withSentryConfig(nextConfig, {
   // Only print upload logs in CI builds.
   silent: !process.env.CI,
 
-  // Route browser events through this same-origin path so ad-blockers and
-  // privacy extensions don't drop client-side error reports.
-  tunnelRoute: "/monitoring",
-
   // Upload source maps for the whole client bundle, then strip them from the
   // deployed assets so they aren't publicly served.
   widenClientFileUpload: true,

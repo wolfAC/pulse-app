@@ -82,7 +82,7 @@ export function ResponsiveDialogContent({
   if (isMobile) {
     return (
       <DrawerContent
-        className={cn("max-h-[100lvh] overflow-hidden p-0", className)}
+        className={cn("max-h-lvh overflow-hidden p-0", className)}
         {...props}
       >
         {children}

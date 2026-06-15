@@ -29,8 +29,12 @@ export function NotificationsTracker() {
   const { isMobile } = useMobileContext();
 
   const [activeTab, setActiveTab] = useState<NotifTab>("all");
-  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory | "all">("all");
-  const [selectedPriority, setSelectedPriority] = useState<NotificationPriority | "all">("all");
+  const [selectedCategory, setSelectedCategory] = useState<
+    NotificationCategory | "all"
+  >("all");
+  const [selectedPriority, setSelectedPriority] = useState<
+    NotificationPriority | "all"
+  >("all");
 
   const markAsRead = async (id: string) => {
     await notificationsRepo.markAsRead(id);
@@ -81,7 +85,10 @@ export function NotificationsTracker() {
 
   const tabs = [
     { value: "all" as NotifTab, label: `All (${allNotifications.length})` },
-    { value: "unread" as NotifTab, label: `Unread (${unreadNotifications.length})` },
+    {
+      value: "unread" as NotifTab,
+      label: `Unread (${unreadNotifications.length})`,
+    },
     { value: "read" as NotifTab, label: `Read (${readNotifications.length})` },
   ];
 
@@ -95,8 +102,8 @@ export function NotificationsTracker() {
   );
 
   return (
-    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6 h-full overflow-hidden relative">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col h-full overflow-hidden relative">
+      <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6">
         <div className="flex items-start justify-between gap-2">
           <PageHeader
             title={
