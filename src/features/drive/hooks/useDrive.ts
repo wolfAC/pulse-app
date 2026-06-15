@@ -95,9 +95,13 @@ export function useDrive() {
       const backup = await backupWorker.createBackup(deviceId, lastSyncAt);
       const content = JSON.stringify(backup);
 
+      const authToken = await driveService.getAuthToken();
       const response = await fetch("/api/drive/upload-backup", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${authToken}`,
+        },
         body: JSON.stringify({ content }),
       });
 
@@ -116,7 +120,10 @@ export function useDrive() {
   const restoreNow = async (uid: string) => {
     try {
       setIsSyncing(true);
-      const response = await fetch("/api/drive/download-backup");
+      const authToken = await driveService.getAuthToken();
+      const response = await fetch("/api/drive/download-backup", {
+        headers: { "Authorization": `Bearer ${authToken}` },
+      });
 
       if (!response.ok) throw new Error("Failed to download backup");
       const { content } = await response.json();
@@ -144,7 +151,10 @@ export function useDrive() {
       const deviceId = await syncRepo.getDeviceId();
 
       // 1. Get remote data
-      const response = await fetch("/api/drive/download-backup");
+      const authToken = await driveService.getAuthToken();
+      const response = await fetch("/api/drive/download-backup", {
+        headers: { "Authorization": `Bearer ${authToken}` },
+      });
       if (!response.ok) throw new Error("Failed to download remote backup");
       const { content } = await response.json();
       const remoteBackup: BackupFile = JSON.parse(content);
@@ -247,9 +257,13 @@ export function useDrive() {
       state?.lastSyncAt || 0,
     );
 
+    const authToken = await driveService.getAuthToken();
     await fetch("/api/drive/upload-backup", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${authToken}`,
+      },
       body: JSON.stringify({ content: JSON.stringify(finalBackup) }),
     });
 
