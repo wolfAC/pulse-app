@@ -2,7 +2,8 @@ import { auth } from "./firebase";
 import {
   GoogleAuthProvider,
   signInWithPopup,
-  signOut as firebaseSignOut
+  signInWithCredential,
+  signOut as firebaseSignOut,
 } from "firebase/auth";
 
 export { auth };
@@ -27,6 +28,12 @@ export const signInWithGoogle = async () => {
     console.error("Error signing in with Google:", error);
     throw error;
   }
+};
+
+export const signInWithGoogleCredential = async (accessToken: string) => {
+  const credential = GoogleAuthProvider.credential(null, accessToken);
+  const result = await signInWithCredential(auth, credential);
+  return result.user;
 };
 
 export const logout = async () => {

@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
+import { useGoogleLogin } from "@react-oauth/google";
+import { signInWithGoogleCredential } from "@/lib/firebase/auth";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
 import { userRepo } from "@/repositories/userRepo";
@@ -55,7 +57,7 @@ const GoogleIcon = () => (
 
 export function Login() {
   const router = useRouter();
-  const { signInWithGoogle, setManualSession, isAuthenticated } = useAuth();
+  const { setManualSession, isAuthenticated } = useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
 
   const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
@@ -75,7 +77,9 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
-  const [googleError, setGoogleError] = useState<"popup-blocked" | "generic" | null>(null);
+  const [googleError, setGoogleError] = useState<
+    "popup-blocked" | "generic" | null
+  >(null);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
@@ -90,22 +94,34 @@ export function Login() {
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
-  const handleGoogleLogin = async () => {
-    setGoogleError(null);
-    setGoogleLoading(true);
-    try {
-      await signInWithGoogle();
-    } catch (error: unknown) {
-      const code = (error as { code?: string }).code;
-      if (code === "auth/popup-blocked") {
-        setGoogleError("popup-blocked");
-      } else {
+  const googleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      try {
+        await signInWithGoogleCredential(tokenResponse.access_token);
+      } catch (error) {
         setGoogleError("generic");
         console.error("Google sign-in error:", error);
+        setGoogleLoading(false);
       }
-    } finally {
+    },
+    onError: () => {
+      setGoogleError("generic");
       setGoogleLoading(false);
-    }
+    },
+    onNonOAuthError: (error) => {
+      if (error.type === "popup_failed_to_open") {
+        setGoogleError("popup-blocked");
+      } else if (error.type !== "popup_closed") {
+        setGoogleError("generic");
+      }
+      setGoogleLoading(false);
+    },
+  });
+
+  const handleGoogleLogin = () => {
+    setGoogleError(null);
+    setGoogleLoading(true);
+    googleLogin();
   };
 
   const handleLocalLogin = async () => {
@@ -247,7 +263,10 @@ export function Login() {
                 </p>
               )}
             {errors.email && (
-              <p className="text-sm text-destructive" data-cy="login-email-error">
+              <p
+                className="text-sm text-destructive"
+                data-cy="login-email-error"
+              >
                 {errors.email}
               </p>
             )}
@@ -339,7 +358,10 @@ export function Login() {
                 Popup blocked by your browser
               </p>
               <p className="text-xs text-amber-700 dark:text-amber-400">
-                Look for the blocked popup icon in your address bar, click it, and choose <span className="font-semibold">Always allow popups</span> for this site — then try again.
+                Look for the blocked popup icon in your address bar, click it,
+                and choose{" "}
+                <span className="font-semibold">Always allow popups</span> for
+                this site — then try again.
               </p>
               <Button
                 size="sm"
