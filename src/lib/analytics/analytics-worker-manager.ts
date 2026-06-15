@@ -4,6 +4,7 @@ import { typedDb } from "@/db/dexie";
 import { ReminderEngine } from "@/lib/notifications/reminder-engine";
 import { Transaction, Budget, Category, HealthEntry, HealthWorkout, Goal, Review } from "@/db/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
+import { generateId } from "@/lib/utils";
 
 type WorkerRequest =
   | { type: "COMPUTE_ALL"; requestId: string; payload: {
@@ -64,7 +65,7 @@ class AnalyticsWorkerManager {
 
   private async sendRequest<T>(type: WorkerRequest["type"], payload: unknown): Promise<T> {
     this.ensureInitialized();
-    const requestId = crypto.randomUUID();
+    const requestId = generateId();
 
     return new Promise((resolve, reject) => {
       const timeout = setTimeout(() => {

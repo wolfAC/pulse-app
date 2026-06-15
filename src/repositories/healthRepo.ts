@@ -80,7 +80,9 @@ export const healthRepo = {
     const id = generateId();
     const now = Date.now();
 
-    const workoutKey = `${workout.name}_${new Date((workout.createdAt as number) || now).toISOString().split("T")[0]}`;
+    const { generateWorkoutKey } = await import("@/lib/validation/duplicate-checks/workout.validator");
+    const workoutDate = new Date((workout.createdAt as number) || now).toISOString().split("T")[0];
+    const workoutKey = generateWorkoutKey(workoutDate, workout.type as string, workout.name);
     const existing = await typedDb.healthWorkouts.where("workoutKey").equals(workoutKey).first();
 
     if (existing) {

@@ -1,5 +1,6 @@
 allowBuilds:
   '@firebase/util': true
+  '@sentry/cli': true
   cypress: false
   protobufjs: true
   sharp: false

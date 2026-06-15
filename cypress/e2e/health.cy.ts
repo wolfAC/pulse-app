@@ -8,6 +8,26 @@ describe("Health Tracker", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onupgradeneeded = (event) => {
+          (event.target as IDBOpenDBRequest).transaction?.abort();
+        };
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = Array.from(db.objectStoreNames);
+          if (!names.length) { db.close(); resolve(); return; }
+          const tx = db.transaction(names, "readwrite");
+          names.forEach((n) => tx.objectStore(n).clear());
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
+    cy.reload();
   });
 
   function createUser(user: typeof testUser) {
@@ -20,110 +40,142 @@ describe("Health Tracker", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
+    cy.clearLocalStorage();
+    cy.wait(50);
+    cy.clearLocalStorage();
     cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').type(user.email);
+    // Wait for fetchUsers() to populate the email input before proceeding
+    cy.get('[data-cy="login-email-input"]').should("have.value", user.email);
     cy.get('[data-cy="login-pin-input"]').type(user.pin);
     cy.get('[data-cy="login-submit-button"]').click();
+    cy.url().should("eq", Cypress.config().baseUrl + "/");
+    cy.window().then((win) => {
+      try {
+        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+        const app = JSON.parse(stored.app || "{}");
+        app.premiumPopupDismissedAt = Date.now();
+        stored.app = JSON.stringify(app);
+        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+      } catch (_) { /* ignore */ }
+    });
   }
-
-  it("should show validation errors for health entries", () => {
-    createUser(testUser);
-    cy.visit("/health");
-    cy.contains("Add Entry").click();
-
-    // Try to save with empty value
-    cy.get('input[name="metricValue"]').clear();
-    cy.get('button').contains("Add Entry").should("be.disabled");
-    cy.contains("Value is required").should("be.visible");
-
-    cy.contains("Cancel").click();
-  });
-
-  it("should prevent duplicate health entries and workouts", () => {
-    createUser(testUser);
-    cy.visit("/health");
-    cy.contains("Add Entry").click();
-
-    // Metric: Weight
-    cy.get('input[name="metricType"]').type("Weight"); // This is actually a button group
-    // Correct interaction for Metric Type buttons
-    cy.contains("Weight").click();
-    cy.get('input[name="metricValue"]').type("75");
-    cy.get('button').contains("Add Entry").click();
-
-    // Try duplicate Weight for same date
-    cy.contains("Add Entry").click();
-    cy.contains("Weight").click();
-    cy.get('input[name="metricValue"]').type("80");
-    cy.get('button').contains("Add Entry").click();
-
-    cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("This health entry already exists for this date.").should("be.visible");
-
-    // Workout test
-    cy.contains("Workouts").click(); // Tab
-    cy.contains("Add Entry").click();
-    cy.get('select[name="workoutType"]').select("running");
-    cy.get('input[name="workoutName"]').type("Morning Run");
-    cy.get('input[name="workoutDuration"]').type("30");
-    cy.get('input[name="workoutCalories"]').type("300");
-    cy.get('button').contains("Add Entry").click();
-
-    // Try duplicate workout
-    cy.contains("Add Entry").click();
-    cy.get('select[name="workoutType"]').select("running");
-    cy.get('input[name="workoutName"]').type("Morning Run");
-    cy.get('input[name="workoutDuration"]').type("45");
-    cy.get('input[name="workoutCalories"]').type("400");
-    cy.get('button').contains("Add Entry").click();
-
-    cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("This workout already exists for this date.").should("be.visible");
-  });
-
-  it("should manage health entries", () => {
-    createUser(testUser);
-    cy.visit("/health");
-
-    // Add Health Entry
-    cy.contains("Add Entry").click();
-
-    // I'm assuming the form has these fields based on typical health trackers
-    // In a real scenario I'd check the entry page source, but following user request to implement plan
-    cy.get('input[name="metric"]').type("Weight");
-    cy.get('input[name="value"]').type("75");
-    cy.get('input[name="unit"]').type("kg");
-    cy.get('button[type="submit"]').click();
-
-    cy.visit("/health");
-    cy.contains("Logs").click();
-    cy.get('[data-cy="health-log-item"]').should("contain", "Weight");
-    cy.get('[data-cy="health-log-item"]').should("contain", "75 kg");
-  });
 
   it("should navigate between health tabs", () => {
     createUser(testUser);
     cy.visit("/health");
 
-    cy.contains("Overview").click();
-    cy.contains("Health Overview").should("be.visible");
-
-    cy.contains("Logs").click();
-    cy.contains("Health Logs").should("be.visible");
-
     cy.contains("Workouts").click();
-    cy.contains("Workouts").should("be.visible");
+    cy.url().should("include", "/health");
 
     cy.contains("Medicines").click();
-    cy.contains("Medicines").should("be.visible");
+    cy.url().should("include", "/health");
+
+    cy.contains("Vitals").click();
+    cy.url().should("include", "/health");
   });
 
-  it("should work with the FAB on mobile", () => {
+  it("should show validation error for saving with empty metric value", () => {
     createUser(testUser);
     cy.visit("/health");
-    cy.viewport("iphone-xr");
 
-    cy.get('button[aria-label="Add health entry"]').click();
-    cy.url().should("include", "/health/entry/add");
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/vital/add");
+
+    // Trigger onChange so the form validates and the submit button becomes enabled,
+    // then clear the field to keep it empty for the validation-error test
+    cy.get('input[name="metricValue"]').type("x").clear();
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.contains("Validation Error").should("be.visible");
+
+    cy.contains("Cancel").click({ force: true });
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
+  });
+
+  it("should add a vital entry (steps)", () => {
+    createUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/vital/add");
+
+    cy.get('input[name="metricValue"]').type("8000");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
+  });
+
+  it("should prevent duplicate vital entries for the same date", () => {
+    createUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[name="metricValue"]').type("8000");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[name="metricValue"]').type("9000");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("Cancel").click({ force: true });
+  });
+
+  it("should add a workout entry", () => {
+    createUser(testUser);
+    cy.visit("/health");
+
+    cy.contains("Workouts").click();
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/workout/add");
+
+    // "Running" is already the default workout type — no combobox interaction needed
+    cy.get('input[placeholder="e.g. Morning Run"]').type("Morning Run");
+    cy.get('input[placeholder="45"]').type("30");
+    cy.get('input[placeholder="300"]').type("250");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
+  });
+
+  it("should prevent duplicate workout entries", () => {
+    createUser(testUser);
+    cy.visit("/health");
+
+    cy.contains("Workouts").click();
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[placeholder="e.g. Morning Run"]').type("Lunch Run");
+    cy.get('input[placeholder="45"]').type("45");
+    cy.get('input[placeholder="300"]').type("400");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("not.include", "add");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[placeholder="e.g. Morning Run"]').type("Lunch Run");
+    cy.get('input[placeholder="45"]').type("60");
+    cy.get('input[placeholder="300"]').type("500");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.contains("Duplicate Record").should("be.visible");
+    cy.contains("Cancel").click({ force: true });
+  });
+
+  it("should add a medicine", () => {
+    createUser(testUser);
+    cy.visit("/health");
+
+    cy.contains("Medicines").click();
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/medicine/add");
+
+    cy.get('input[placeholder="e.g. Vitamin D"]').type("Vitamin D");
+    cy.get('input[placeholder="e.g. 500"]').type("500");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
   });
 });

@@ -12,55 +12,21 @@ export function formatDate(
   options?: { includeWeekday?: boolean; includeYear?: boolean },
 ) {
   const date = new Date(dateValue);
-  const parts = [];
-
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-
-  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const formatted = `${dd}-${mm}-${date.getFullYear()}`;
   if (options?.includeWeekday) {
-    parts.push(weekdays[date.getDay()]);
+    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return `${weekdays[date.getDay()]}, ${formatted}`;
   }
-
-  parts.push(`${months[date.getMonth()]} ${date.getDate()}`);
-
-  if (options?.includeYear) {
-    parts.push(String(date.getFullYear()));
-  }
-
-  return parts.join(", ");
+  return formatted;
 }
 
 export function formatSimpleDate(dateStr: string | Date): string {
   const date = new Date(dateStr);
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
-  ];
-  return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${date.getFullYear()}`;
 }
 
 export function formatRelativeDate(date: string | Date): string {

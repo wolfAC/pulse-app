@@ -2,13 +2,13 @@
 
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useBudget } from "@/features/finance/hooks/useBudgets";
-import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import { BudgetFormData } from "@/features/finance/types";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { Budget } from "@/lib/validation/schemas";
+import { setLoading } from "@/store/slices/app";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 
 export default function EditBudgetPage() {
   const router = useRouter();
@@ -25,26 +25,19 @@ export default function EditBudgetPage() {
     await budgetsRepo.update(budget.id, data as Partial<Budget>);
   };
 
-  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("budget");
-
   if (!budget || isFetching) return null;
 
   return (
     <FinanceDialog
       open={true}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
+      defaultTab="budget"
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      budgetProps={{
-        budget: budget,
-        editingBudgetId: id,
-        onSave: handleSave,
-      }}
+      budgetProps={{ budget, editingBudgetId: id, onSave: handleSave }}
     />
   );
 }

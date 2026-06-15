@@ -3,7 +3,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFinanceStats } from "@/features/finance/hooks/useFinanceStats";
 import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
-import { useMemo } from "react";
 import { FinanceScoreCardProps } from "../types";
 
 export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {

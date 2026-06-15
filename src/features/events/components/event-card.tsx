@@ -1,8 +1,20 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, Pencil, Trash2 } from "lucide-react";
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { EVENT_CATEGORIES } from "../constants";
 import { formatEventRange } from "../lib/event-utils";
 import { Event } from "../types";
@@ -18,7 +30,13 @@ export const EventCard = React.memo(function EventCard({
   onEdit,
   onDelete,
 }: EventCardProps) {
+  const [editLoading, setEditLoading] = useState(false);
+  const pathname = usePathname();
   const category = EVENT_CATEGORIES.find((c) => c.value === event.category);
+
+  useEffect(() => {
+    setEditLoading(false);
+  }, [pathname]);
 
   return (
     <Card className="group relative overflow-hidden transition-all hover:ring-2 hover:ring-primary/20">
@@ -26,14 +44,10 @@ export const EventCard = React.memo(function EventCard({
         {/* ── Date column ── */}
         <div className="flex flex-col items-center pt-0.5 w-10 shrink-0">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {new Date(event.startDate).toLocaleDateString("en-US", {
-              month: "short",
-            })}
+            {new Date(event.startDate).toLocaleDateString("en-US", { month: "short" })}
           </p>
           <p className="text-2xl font-bold leading-none tabular-nums">
-            {new Date(event.startDate).toLocaleDateString("en-US", {
-              day: "numeric",
-            })}
+            {new Date(event.startDate).toLocaleDateString("en-US", { day: "numeric" })}
           </p>
           <div className="mt-2 flex-1 w-px bg-border group-hover:bg-primary/30 transition-colors" />
         </div>
@@ -42,26 +56,50 @@ export const EventCard = React.memo(function EventCard({
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           {/* Row 1: title + actions */}
           <div className="flex items-start justify-between gap-2">
-            <h4 className="font-semibold text-sm leading-snug">
-              {event.title}
-            </h4>
+            <h4 className="font-semibold text-sm leading-snug">{event.title}</h4>
             <div className="flex items-center gap-0.5 shrink-0">
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-7 text-muted-foreground hover:text-foreground"
-                onClick={() => onEdit(event)}
+                className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent"
+                onClick={() => { setEditLoading(true); onEdit(event); }}
+                disabled={editLoading}
+                data-cy="event-edit-trigger"
               >
-                <Pencil className="size-3.5" />
+                {editLoading
+                  ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  : <Pencil className="size-3.5" />}
+                <span className="sr-only">Edit event</span>
               </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-7 text-muted-foreground hover:text-destructive"
-                onClick={() => onDelete(event.id)}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                  >
+                    <Trash2 className="size-3.5" />
+                    <span className="sr-only">Delete event</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete event?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      &quot;{event.title}&quot; will be permanently deleted.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter className="flex-row justify-end">
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      onClick={() => onDelete(event.id)}
+                    >
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             </div>
           </div>
 

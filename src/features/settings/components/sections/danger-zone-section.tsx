@@ -35,7 +35,7 @@ export function DangerZoneSection({
       description="Irreversible actions"
       className="border-destructive/50"
     >
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex gap-3">
         {/* Sign Out Dialog */}
         <Dialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
           <DialogTrigger asChild>
@@ -51,7 +51,7 @@ export function DangerZoneSection({
                 will be lost.
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter>
+            <DialogFooter className="flex-row gap-2 justify-end">
               <Button
                 variant="outline"
                 onClick={() => setSignOutDialogOpen(false)}
@@ -81,7 +81,7 @@ export function DangerZoneSection({
                 be undone.
               </DialogDescription>
             </DialogHeader>
-            <DialogFooter>
+            <DialogFooter className="flex-row gap-2 justify-end">
               <Button
                 variant="outline"
                 onClick={() => setDeleteDialogOpen(false)}

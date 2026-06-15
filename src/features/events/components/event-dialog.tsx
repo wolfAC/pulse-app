@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DateFilter } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -169,9 +170,8 @@ function EventDialogInner({
                     <Select
                       onValueChange={field.onChange}
                       value={field.value as string}
-                      data-cy="event-category-select"
                     >
-                      <SelectTrigger>
+                      <SelectTrigger data-cy="event-category-select">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -202,9 +202,8 @@ function EventDialogInner({
                     <Select
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
-                      data-cy="event-impact-select"
                     >
-                      <SelectTrigger>
+                      <SelectTrigger data-cy="event-impact-select">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -237,11 +236,11 @@ function EventDialogInner({
                 name="startDate"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <Input
-                      {...field}
-                      type="date"
-                      value={field.value as string || ""}
-                      data-cy="event-start-date-input"
+                    <DateFilter
+                      value={(field.value as string) ?? ""}
+                      onChange={field.onChange}
+                      variant="full"
+                      dataCy="event-start-date-input"
                     />
                     {errors.startDate && (
                       <p className="text-xs text-destructive">
@@ -260,11 +259,11 @@ function EventDialogInner({
                 name="endDate"
                 render={({ field }) => (
                   <div className="space-y-1">
-                    <Input
-                      {...field}
-                      type="date"
-                      value={field.value as string || ""}
-                      data-cy="event-end-date-input"
+                    <DateFilter
+                      value={(field.value as string) ?? ""}
+                      onChange={field.onChange}
+                      variant="full"
+                      dataCy="event-end-date-input"
                     />
                     {errors.endDate && (
                       <p className="text-xs text-destructive">

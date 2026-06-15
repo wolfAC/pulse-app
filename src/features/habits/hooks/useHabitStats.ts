@@ -1,6 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { habitsRepo } from "@/repositories/habitsRepo";
-import { Habit } from "../types";
 
 export function useHabitStats(habitId: string | undefined) {
   const stats = useLiveQuery(async () => {

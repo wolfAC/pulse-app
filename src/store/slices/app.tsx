@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export type Theme = "light" | "dark" | "system";
+export type UiScale = "minimal" | "compact" | "comfortable" | "large";
 
 interface AppState {
   theme: Theme;
@@ -13,6 +14,9 @@ interface AppState {
   deviceId: string | null;
   premiumPopupDismissedAt: number | null;
   preferences: Record<string, unknown>;
+  uiScale: UiScale;
+  navItemOrder: string[];
+  navShowLabels: boolean;
 }
 
 const initialState: AppState = {
@@ -26,6 +30,9 @@ const initialState: AppState = {
   deviceId: null,
   premiumPopupDismissedAt: null,
   preferences: {},
+  uiScale: "comfortable",
+  navItemOrder: [],
+  navShowLabels: true,
 };
 
 const appSlice = createSlice({
@@ -69,6 +76,15 @@ const appSlice = createSlice({
     setPreferences(state, action: PayloadAction<Record<string, unknown>>) {
       state.preferences = { ...state.preferences, ...action.payload };
     },
+    setUiScale(state, action: PayloadAction<UiScale>) {
+      state.uiScale = action.payload;
+    },
+    setNavItemOrder(state, action: PayloadAction<string[]>) {
+      state.navItemOrder = action.payload;
+    },
+    setNavShowLabels(state, action: PayloadAction<boolean>) {
+      state.navShowLabels = action.payload;
+    },
   },
 });
 
@@ -85,6 +101,9 @@ export const {
   setDeviceId,
   setPremiumPopupDismissedAt,
   setPreferences,
+  setUiScale,
+  setNavItemOrder,
+  setNavShowLabels,
 } = appSlice.actions;
 
 export default appSlice.reducer;

@@ -56,7 +56,7 @@
   --accent-foreground: oklch(0.98 0 0);
   --destructive: oklch(0.55 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.30 0 0);
+  --border: oklch(0.3 0 0);
   --input: oklch(0.28 0 0);
   --ring: oklch(0.65 0.2 250);
   --chart-1: oklch(0.65 0.2 250);
@@ -125,7 +125,9 @@
     user-select: none;
   }
 
-  input, textarea, [contenteditable="true"] {
+  input,
+  textarea,
+  [contenteditable="true"] {
     -webkit-user-select: text;
     -moz-user-select: text;
     -ms-user-select: text;
@@ -150,6 +152,88 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+/* UI Scale / Density */
+:root {
+  --ui-spacing-scale: 1;
+  --ui-font-scale: 1;
+}
+
+/* ---------- MOBILE (base = your current values) ---------- */
+html.ui-scale-minimal {
+  --ui-spacing-scale: 0.7;
+  --ui-font-scale: 0.75;
+  font-size: 70%;
+}
+html.ui-scale-compact {
+  --ui-spacing-scale: 0.75;
+  --ui-font-scale: 0.82;
+  font-size: 82%;
+}
+html.ui-scale-comfortable {
+  --ui-spacing-scale: 0.85;
+  --ui-font-scale: 0.9;
+  font-size: 100%;
+}
+html.ui-scale-large {
+  --ui-spacing-scale: 1;
+  --ui-font-scale: 1;
+  font-size: 112%;
+}
+
+/* ---------- TABLET (768px – 1023px) ---------- */
+@media (min-width: 768px) {
+  html.ui-scale-minimal {
+    --ui-spacing-scale: 0.78;
+    --ui-font-scale: 0.82;
+    font-size: 80%;
+  }
+  html.ui-scale-compact {
+    --ui-spacing-scale: 0.85;
+    --ui-font-scale: 0.88;
+    font-size: 88%;
+  }
+  html.ui-scale-comfortable {
+    --ui-spacing-scale: 0.92;
+    --ui-font-scale: 0.95;
+    font-size: 95%;
+  }
+  html.ui-scale-large {
+    --ui-spacing-scale: 1.05;
+    --ui-font-scale: 1.05;
+    font-size: 106%;
+  }
+}
+
+/* ---------- PC / DESKTOP (1024px and up) ---------- */
+@media (min-width: 1024px) {
+  html.ui-scale-minimal {
+    --ui-spacing-scale: 0.85;
+    --ui-font-scale: 0.88;
+    font-size: 88%;
+  }
+  html.ui-scale-compact {
+    --ui-spacing-scale: 0.92;
+    --ui-font-scale: 0.92;
+    font-size: 94%;
+  }
+  html.ui-scale-comfortable {
+    --ui-spacing-scale: 1;
+    --ui-font-scale: 1;
+    font-size: 105%;
+  }
+  html.ui-scale-large {
+    --ui-spacing-scale: 1.12;
+    --ui-font-scale: 1.12;
+    font-size: 112%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition: font-size 200ms ease;
   }
 }
 

@@ -1,8 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { useAppContext } from "@/contexts/app-context";
+import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import { useAuth } from "@/providers/AuthProvider";
 import { NotificationEmptyState } from "@/features/notifications/components/notification-empty-state";
 import { NotificationFilters } from "@/features/notifications/components/notification-filter";
 import { NotificationList } from "@/features/notifications/components/notification-list";
@@ -13,24 +16,21 @@ import {
 } from "@/features/notifications/types";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
 import { useMobileContext } from "@/src/contexts/mobile-context";
-import { CheckCheck } from "lucide-react";
+import { Bell, CheckCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 
+type NotifTab = "all" | "unread" | "read";
+
 export function NotificationsTracker() {
-  const { currentEmail } = useAppContext();
+  const { currentEmail } = useAuth();
   const { notifications, unreadCount, isLoading } = useNotifications({
-    userEmail: currentEmail,
+    userEmail: currentEmail ?? undefined,
   });
   const { isMobile } = useMobileContext();
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<
-    NotificationCategory | "all"
-  >("all");
-  const [selectedPriority, setSelectedPriority] = useState<
-    NotificationPriority | "all"
-  >("all");
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState<NotifTab>("all");
+  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory | "all">("all");
+  const [selectedPriority, setSelectedPriority] = useState<NotificationPriority | "all">("all");
 
   const markAsRead = async (id: string) => {
     await notificationsRepo.markAsRead(id);
@@ -58,35 +58,46 @@ export function NotificationsTracker() {
     });
   };
 
-  const filteredNotifications = useMemo(() => {
+  const baseFiltered = useMemo(() => {
     if (!notifications) return [];
     return notifications.filter((n) => {
-      const matchesSearch =
-        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        n.message.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory =
         selectedCategory === "all" || n.category === selectedCategory;
       const matchesPriority =
         selectedPriority === "all" || n.priority === selectedPriority;
-      const matchesUnread = !unreadOnly || !n.read;
-
-      return (
-        matchesSearch && matchesCategory && matchesPriority && matchesUnread
-      );
+      return matchesCategory && matchesPriority;
     });
-  }, [
-    notifications,
-    searchQuery,
-    selectedCategory,
-    selectedPriority,
-    unreadOnly,
-  ]);
+  }, [notifications, selectedCategory, selectedPriority]);
+
+  const allNotifications = baseFiltered;
+  const unreadNotifications = useMemo(
+    () => baseFiltered.filter((n) => !n.read),
+    [baseFiltered],
+  );
+  const readNotifications = useMemo(
+    () => baseFiltered.filter((n) => n.read),
+    [baseFiltered],
+  );
+
+  const tabs = [
+    { value: "all" as NotifTab, label: `All (${allNotifications.length})` },
+    { value: "unread" as NotifTab, label: `Unread (${unreadNotifications.length})` },
+    { value: "read" as NotifTab, label: `Read (${readNotifications.length})` },
+  ];
+
+  const filters = (
+    <NotificationFilters
+      selectedCategory={selectedCategory}
+      onCategoryChange={setSelectedCategory}
+      selectedPriority={selectedPriority}
+      onPriorityChange={setSelectedPriority}
+    />
+  );
 
   return (
-    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6  h-full overflow-hidden relative">
+    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6 h-full overflow-hidden relative">
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
-          {/* Title + description + badge */}
           <PageHeader
             title={
               <div className="flex items-center gap-2 flex-wrap">
@@ -101,7 +112,6 @@ export function NotificationsTracker() {
             description="Manage your alerts and system reminders."
           />
 
-          {/* Icon on mobile, text on desktop */}
           <Button
             variant="ghost"
             size={isMobile ? "icon" : "default"}
@@ -113,32 +123,77 @@ export function NotificationsTracker() {
             {isMobile ? <CheckCheck className="w-4 h-4" /> : "Mark all as read"}
           </Button>
         </div>
+
+        <NavTabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as NotifTab)}
+          tabs={tabs}
+        />
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-        <NotificationFilters
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          selectedCategory={selectedCategory}
-          onCategoryChange={setSelectedCategory}
-          selectedPriority={selectedPriority}
-          onPriorityChange={setSelectedPriority}
-          unreadOnly={unreadOnly}
-          onUnreadToggle={setUnreadOnly}
-        />
-
+      <div className="flex-1 overflow-hidden no-scrollbar mt-4">
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           </div>
-        ) : filteredNotifications.length > 0 ? (
-          <NotificationList
-            notifications={filteredNotifications}
-            onMarkRead={markAsRead}
-            onDelete={deleteNotification}
-          />
         ) : (
-          <NotificationEmptyState onCreate={handleTestNotification} />
+          <TabbedCarousel
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as NotifTab)}
+            tabs={tabs}
+          >
+            {/* All */}
+            <div className="h-full w-full overflow-y-auto no-scrollbar">
+              {filters}
+              {allNotifications.length > 0 ? (
+                <NotificationList
+                  notifications={allNotifications}
+                  onMarkRead={markAsRead}
+                  onDelete={deleteNotification}
+                />
+              ) : (
+                <NotificationEmptyState onCreate={handleTestNotification} />
+              )}
+            </div>
+
+            {/* Unread */}
+            <div className="h-full w-full overflow-y-auto no-scrollbar">
+              {filters}
+              {unreadNotifications.length > 0 ? (
+                <NotificationList
+                  notifications={unreadNotifications}
+                  onMarkRead={markAsRead}
+                  onDelete={deleteNotification}
+                />
+              ) : (
+                <EmptyState
+                  icon={Bell}
+                  title="No unread notifications"
+                  description="You're all caught up!"
+                  isLoading={false}
+                />
+              )}
+            </div>
+
+            {/* Read */}
+            <div className="h-full w-full overflow-y-auto no-scrollbar">
+              {filters}
+              {readNotifications.length > 0 ? (
+                <NotificationList
+                  notifications={readNotifications}
+                  onMarkRead={markAsRead}
+                  onDelete={deleteNotification}
+                />
+              ) : (
+                <EmptyState
+                  icon={Bell}
+                  title="No read notifications"
+                  description="Notifications you've read will appear here."
+                  isLoading={false}
+                />
+              )}
+            </div>
+          </TabbedCarousel>
         )}
       </div>
     </div>

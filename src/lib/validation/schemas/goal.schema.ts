@@ -5,11 +5,7 @@ export const goalSchema = z.object({
   description: z.string().trim().max(1000, "Description too long").optional(),
   priority: z.enum(["low", "medium", "high"]),
   status: z.enum(["active", "completed", "abandoned"]).optional(),
-  dueDate: z.string().refine((date) => {
-    if (!date) return true;
-    const today = new Date().toISOString().split("T")[0];
-    return date >= today;
-  }, "Due date cannot be in the past").optional(),
+  dueDate: z.string().optional(),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
 });

@@ -72,7 +72,7 @@ export const NotificationCard = React.memo(function NotificationCard({
   return (
     <Card
       className={cn(
-        "group relative overflow-hidden transition-all hover:bg-accent/50",
+        "relative overflow-hidden transition-all hover:shadow-sm hover:border-border/80",
         !notification.read && "ring-1 ring-primary/20 bg-primary/5",
       )}
     >
@@ -80,13 +80,12 @@ export const NotificationCard = React.memo(function NotificationCard({
         <div className="flex flex-col items-center gap-2 min-w-12">
           <div
             className={cn(
-              "size-10 rounded-full flex items-center justify-center",
+              "size-10 rounded-full flex items-center justify-center shrink-0",
               config.bg,
             )}
           >
             <Icon className={cn("size-5", config.color)} />
           </div>
-          <div className="flex-1 w-px bg-border group-hover:bg-primary/30 transition-colors" />
         </div>
 
         <div className="flex-1 space-y-2">

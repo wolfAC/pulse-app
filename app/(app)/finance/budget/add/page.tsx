@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
-import { setLoading } from "@/store/slices/app";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { BudgetFormData } from "@/features/finance/types";
 import { useAppContext } from "@/contexts/app-context";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
+import { setLoading } from "@/store/slices/app";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { useDispatch } from "react-redux";
 
 export default function AddBudgetPage() {
   const router = useRouter();
@@ -20,29 +20,20 @@ export default function AddBudgetPage() {
 
   const handleSave = async (data: BudgetFormData) => {
     if (!currentEmail) return;
-
-    await budgetsRepo.create({
-      ...data,
-      userEmail: currentEmail,
-    });
+    await budgetsRepo.create({ ...data, userEmail: currentEmail });
   };
-
-  const [activeTab, setActiveTab] = useState<"budget" | "savings" | "transaction">("budget");
 
   return (
     <FinanceDialog
       open={true}
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
+      defaultTab="budget"
       onOpenChange={(open) => {
         if (!open) {
           dispatch(setLoading(false));
           router.back();
         }
       }}
-      budgetProps={{
-        onSave: handleSave,
-      }}
+      budgetProps={{ onSave: handleSave }}
     />
   );
 }

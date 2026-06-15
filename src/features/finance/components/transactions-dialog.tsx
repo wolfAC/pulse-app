@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { DateFilter } from "@/components/ui/date-filter";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -24,6 +24,7 @@ import {
   TransactionFormData,
   TransactionType,
 } from "@/features/finance/types";
+import type { Transaction } from "@/db/types";
 import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
@@ -35,26 +36,35 @@ import {
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
-// Inner component (remounts on key change)
+// Shared form — reused by TransactionDialog and FinanceDialog
 // ---------------------------------------------------------------------------
 
-function TransactionDialogInner({
-  open,
-  onOpenChange,
+export interface TransactionFormProps {
+  formId: string;
+  transaction?: Transaction;
+  onSave?: (data: TransactionFormData) => void | Promise<void>;
+  onDone?: () => void;
+  onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
+}
+
+function TransactionFormInner({
+  formId,
   transaction,
   onSave,
-}: TransactionDialogProps) {
+  onDone,
+  onValidityChange,
+}: TransactionFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
 
   const isEditing = !!transaction;
 
-  // Initialize form with current values
   const {
     control,
     handleSubmit,
@@ -69,7 +79,7 @@ function TransactionDialogInner({
           type: transaction.type,
           category: transaction.category,
           amount: transaction.amount,
-          currency: transaction?.currency || defaultCurrency,
+          currency: transaction.currency || defaultCurrency,
           note: transaction.note ?? "",
           date: new Date(transaction.createdAt).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
@@ -86,6 +96,10 @@ function TransactionDialogInner({
     mode: "onChange",
   });
 
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
+
   const currentType = watch("type");
 
   const handleTypeChange = (type: TransactionType) => {
@@ -93,7 +107,6 @@ function TransactionDialogInner({
     setValue("category", "");
   };
 
-  const onReset = () => onOpenChange?.(false);
   const onSubmit = async (data: TransactionSchemaType) => {
     if (!currentEmail) return;
 
@@ -114,14 +127,146 @@ function TransactionDialogInner({
       }
     }
 
-    if (onSave) {
-      onSave(data as TransactionFormData);
-    } else {
-      throw new Error("onSave handler is required for TransactionDialog");
-    }
-
-    onReset();
+    await onSave?.(data as TransactionFormData);
+    onDone?.();
   };
+
+  return (
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          type="button"
+          variant={currentType === "income" ? "default" : "outline"}
+          onClick={() => handleTypeChange("income")}
+          className="w-full"
+          disabled={isEditing}
+        >
+          <ArrowUpRight className="mr-2 h-4 w-4" />
+          Income
+        </Button>
+        <Button
+          type="button"
+          variant={currentType === "expense" ? "default" : "outline"}
+          onClick={() => handleTypeChange("expense")}
+          className="w-full"
+          disabled={isEditing}
+        >
+          <ArrowDownRight className="mr-2 h-4 w-4" />
+          Expense
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Category</Label>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <>
+              <Select
+                value={field.value}
+                onValueChange={field.onChange}
+                disabled={isEditing}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category" />
+                </SelectTrigger>
+                <SelectContent>
+                  {categories[currentType].map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {errors.category && (
+                <p className="text-xs text-destructive">{errors.category.message}</p>
+              )}
+            </>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`${formId}-amount`}>Amount</Label>
+        <Controller
+          control={control}
+          name="amount"
+          render={({ field }) => (
+            <>
+              <CurrencyInput
+                id={`${formId}-amount`}
+                value={field.value}
+                currency={defaultCurrency}
+                onValueChange={field.onChange}
+                disabled={isEditing}
+              />
+              {errors.amount && (
+                <p className="text-xs text-destructive">{errors.amount.message}</p>
+              )}
+            </>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`${formId}-counterParty`}>
+          {currentType === "income" ? "From" : "To / Merchant"}
+        </Label>
+        <Input
+          id={`${formId}-counterParty`}
+          placeholder={currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"}
+          {...register("counterParty")}
+          disabled={isEditing}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={`${formId}-note`}>Note (optional)</Label>
+        <Input
+          id={`${formId}-note`}
+          placeholder="Add a note..."
+          {...register("note")}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label>Date</Label>
+        <Controller
+          control={control}
+          name="date"
+          render={({ field }) => (
+            <DateFilter
+              value={field.value ?? ""}
+              onChange={field.onChange}
+              variant="full"
+              disabled={isEditing}
+            />
+          )}
+        />
+      </div>
+    </form>
+  );
+}
+
+export function TransactionForm(props: TransactionFormProps) {
+  return (
+    <TransactionFormInner key={props.transaction?.id ?? "new"} {...props} />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Standalone dialog wrapper
+// ---------------------------------------------------------------------------
+
+function TransactionDialogInner({
+  open,
+  onOpenChange,
+  transaction,
+  onSave,
+}: TransactionDialogProps) {
+  const [saveState, setSaveState] = useState({ isValid: false, isSubmitting: false });
+  const isEditing = !!transaction;
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -136,136 +281,24 @@ function TransactionDialogInner({
               : "Record a new income or expense transaction."}
           </DialogDescription>
         </DialogHeader>
-
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          {/* Type toggle */}
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              variant={currentType === "income" ? "default" : "outline"}
-              onClick={() => handleTypeChange("income")}
-              className="w-full"
-              disabled={isEditing}
-            >
-              <ArrowUpRight className="mr-2 h-4 w-4" />
-              Income
-            </Button>
-            <Button
-              type="button"
-              variant={currentType === "expense" ? "default" : "outline"}
-              onClick={() => handleTypeChange("expense")}
-              className="w-full"
-              disabled={isEditing}
-            >
-              <ArrowDownRight className="mr-2 h-4 w-4" />
-              Expense
-            </Button>
-          </div>
-
-          {/* Category */}
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Controller
-              control={control}
-              name="category"
-              render={({ field }) => (
-                <>
-                  <Select
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    disabled={isEditing}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories[currentType].map((cat) => (
-                        <SelectItem key={cat} value={cat}>
-                          {cat}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.category && (
-                    <p className="text-xs text-destructive">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </>
-              )}
-            />
-          </div>
-
-          {/* Amount */}
-          <div className="space-y-2">
-            <Label htmlFor="amount">Amount</Label>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field }) => (
-                <>
-                  <CurrencyInput
-                    id="amount"
-                    value={field.value}
-                    currency={defaultCurrency}
-                    onValueChange={field.onChange}
-                    disabled={isEditing}
-                  />
-                  {errors.amount && (
-                    <p className="text-xs text-destructive">
-                      {errors.amount.message}
-                    </p>
-                  )}
-                </>
-              )}
-            />
-          </div>
-
-          {/* Counter Party */}
-          <div className="space-y-2">
-            <Label htmlFor="counterParty">
-              {currentType === "income" ? "From" : "To / Merchant"}
-            </Label>
-            <Input
-              id="counterParty"
-              placeholder={
-                currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"
-              }
-              {...register("counterParty")}
-              disabled={isEditing}
-            />
-          </div>
-
-          {/* Note */}
-          <div className="space-y-2">
-            <Label htmlFor="note">Note (optional)</Label>
-            <Input
-              id="note"
-              placeholder="Add a note..."
-              {...register("note")}
-            />
-          </div>
-
-          {/* Date */}
-          <div className="space-y-2">
-            <Label htmlFor="date">Date</Label>
-            <Input
-              id="date"
-              type="date"
-              {...register("date")}
-              disabled={isEditing}
-            />
-          </div>
+        <div className="flex-1 overflow-y-auto px-6 py-4">
+          <TransactionForm
+            formId="transaction-standalone-form"
+            transaction={transaction}
+            onSave={onSave}
+            onDone={() => onOpenChange?.(false)}
+            onValidityChange={setSaveState}
+          />
         </div>
-
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={onReset}>
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting}
+            form="transaction-standalone-form"
+            type="submit"
+            disabled={!saveState.isValid || saveState.isSubmitting}
           >
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>
@@ -274,10 +307,6 @@ function TransactionDialogInner({
     </ResponsiveDialog>
   );
 }
-
-// ---------------------------------------------------------------------------
-// Exported wrapper — key forces full remount per transaction / new
-// ---------------------------------------------------------------------------
 
 export function TransactionDialog(props: TransactionDialogProps) {
   return (

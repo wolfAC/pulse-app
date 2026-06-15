@@ -22,6 +22,12 @@ export interface DriveIntegration {
 
 export class DriveServer {
   static async getAuthUrl() {
+    console.log(
+      "[DriveServer] NEXT_PUBLIC_APP_URL:",
+      process.env.NEXT_PUBLIC_APP_URL,
+      "| redirectUri:",
+      CONFIG.redirectUri,
+    );
     const scope = [
       "https://www.googleapis.com/auth/drive.file",
       "https://www.googleapis.com/auth/drive.metadata.readonly",
@@ -98,7 +104,7 @@ export class DriveServer {
       `https://www.googleapis.com/drive/v3/files?q=name='pulse-backup.json'+and+'appDataFolder' in parents&fields=files(id, name, modifiedTime)`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
-      }
+      },
     );
 
     if (!response.ok) throw new Error("Failed to search for backup file");
@@ -151,7 +157,7 @@ export class DriveServer {
       `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
-      }
+      },
     );
 
     if (!response.ok) throw new Error("Drive download failed");

@@ -22,7 +22,7 @@ export function ChipInput({
   label,
   className,
 }: ChipInputProps) {
-  const [isExpanded, setIsExpanded] = React.useState(true);
+  const [isExpanded, setIsExpanded] = React.useState(false);
 
   // If the value matches a suggestion, we might want to keep it expanded or show a highlight
   const isMatching = suggestions.some((s) => s.toLowerCase() === value.toLowerCase());

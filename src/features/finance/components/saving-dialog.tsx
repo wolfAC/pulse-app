@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { DateFilter } from "@/components/ui/date-filter";
 import {
-  Dialog,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -11,7 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -19,28 +22,41 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
+import {
+  savingsGoalSchema,
+  type SavingsGoal,
+} from "@/lib/validation/schemas/goal.schema";
 import type { RootState } from "@/store/index";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useSelector } from "react-redux";
 import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { savingsGoalSchema, type SavingsGoal } from "@/lib/validation/schemas/goal.schema";
-import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
-import { useToast } from "@/hooks/use-toast";
 
 // ---------------------------------------------------------------------------
-// Inner component (remounts on key change)
+// Shared form — reused by SavingsGoalDialog and FinanceDialog
 // ---------------------------------------------------------------------------
 
-function SavingsGoalDialogInner({
-  open,
-  onOpenChange,
+export interface SavingsFormProps {
+  formId: string;
+  editingGoalId?: string | null;
+  onSave?: (data: SavingsGoalFormData) => Promise<void>;
+  onDone?: () => void;
+  onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
+}
+
+function SavingsFormInner({
+  formId,
   editingGoalId = null,
   onSave,
-}: SavingsGoalDialogProps & { onSave?: (data: SavingsGoalFormData) => Promise<void> }) {
+  onDone,
+  onValidityChange,
+}: SavingsFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
@@ -60,10 +76,7 @@ function SavingsGoalDialogInner({
     handleSubmit,
     watch,
     formState: { isValid, isSubmitting, errors },
-  } = useForm<SavingsGoal & {
-    currency: string;
-    icon: string;
-  }>({
+  } = useForm<SavingsGoal & { currency: string; icon: string }>({
     resolver: zodResolver(savingsGoalSchema),
     defaultValues: editingGoal
       ? {
@@ -85,14 +98,15 @@ function SavingsGoalDialogInner({
     mode: "onChange",
   });
 
+  useEffect(() => {
+    onValidityChange?.({ isValid, isSubmitting });
+  }, [isValid, isSubmitting, onValidityChange]);
+
   const selectedCurrency = watch("currency");
 
-  const onReset = () => onOpenChange?.(false);
-
-  const onSubmit = async (data: SavingsGoal & {
-    currency: string;
-    icon: string;
-  }) => {
+  const onSubmit = async (
+    data: SavingsGoal & { currency: string; icon: string },
+  ) => {
     if (!currentEmail) return;
 
     if (!isEditing) {
@@ -107,14 +121,153 @@ function SavingsGoalDialogInner({
       }
     }
 
-    if (onSave) {
-      await onSave(data);
-    } else {
-      throw new Error("onSave handler is required for SavingsGoalDialog");
-    }
-
-    onReset();
+    await onSave?.(data as SavingsGoalFormData);
+    onDone?.();
   };
+
+  return (
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      <div className="space-y-2">
+        <Label htmlFor={`${formId}-title`}>Goal Name</Label>
+        <Controller
+          control={control}
+          name="title"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <Input
+                {...field}
+                id={`${formId}-title`}
+                placeholder="e.g. Emergency Fund"
+              />
+              {errors.title && (
+                <p className="text-xs text-destructive">{errors.title.message}</p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <Label>Icon</Label>
+        <Controller
+          control={control}
+          name="icon"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ICON_OPTIONS.map((opt) => {
+                    const Icon = ICON_MAP[opt.value];
+                    return (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        <div className="flex items-center gap-2">
+                          <Icon className="h-4 w-4" />
+                          {opt.label}
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              {errors.icon && (
+                <p className="text-xs text-destructive">{errors.icon.message}</p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor={`${formId}-target`}>Target Amount</Label>
+          <Controller
+            control={control}
+            name="targetAmount"
+            render={({ field }) => (
+              <div className="space-y-1">
+                <CurrencyInput
+                  id={`${formId}-target`}
+                  value={field.value}
+                  currency={selectedCurrency || defaultCurrency}
+                  onValueChange={field.onChange}
+                />
+                {errors.targetAmount && (
+                  <p className="text-xs text-destructive">
+                    {errors.targetAmount.message}
+                  </p>
+                )}
+              </div>
+            )}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${formId}-current`}>Amount Saved</Label>
+          <Controller
+            control={control}
+            name="currentAmount"
+            render={({ field }) => (
+              <div className="space-y-1">
+                <CurrencyInput
+                  id={`${formId}-current`}
+                  value={field.value}
+                  currency={selectedCurrency || defaultCurrency}
+                  onValueChange={field.onChange}
+                />
+                {errors.currentAmount && (
+                  <p className="text-xs text-destructive">
+                    {errors.currentAmount.message}
+                  </p>
+                )}
+              </div>
+            )}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label>Target Date (optional)</Label>
+        <Controller
+          control={control}
+          name="deadline"
+          render={({ field }) => (
+            <div className="space-y-1">
+              <DateFilter
+                value={field.value ?? ""}
+                onChange={field.onChange}
+                variant="full"
+              />
+              {errors.deadline && (
+                <p className="text-xs text-destructive">{errors.deadline.message}</p>
+              )}
+            </div>
+          )}
+        />
+      </div>
+    </form>
+  );
+}
+
+export function SavingsForm(props: SavingsFormProps) {
+  return <SavingsFormInner key={props.editingGoalId ?? "new"} {...props} />;
+}
+
+// ---------------------------------------------------------------------------
+// Standalone dialog wrapper
+// ---------------------------------------------------------------------------
+
+function SavingsGoalDialogInner({
+  open,
+  onOpenChange,
+  editingGoalId = null,
+  onSave,
+}: SavingsGoalDialogProps & {
+  onSave?: (data: SavingsGoalFormData) => Promise<void>;
+}) {
+  const [saveState, setSaveState] = useState({ isValid: false, isSubmitting: false });
+  const isEditing = !!editingGoalId;
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
@@ -127,137 +280,24 @@ function SavingsGoalDialogInner({
             Set a target amount and track your progress.
           </DialogDescription>
         </DialogHeader>
-
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          {/* Title */}
-          <div className="space-y-2">
-            <Label htmlFor="title">Goal Name</Label>
-            <Controller
-              control={control}
-              name="title"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <Input
-                    {...field}
-                    id="title"
-                    placeholder="e.g. Emergency Fund"
-                  />
-                  {errors.title && (
-                    <p className="text-xs text-destructive">{errors.title.message}</p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-
-          {/* Icon */}
-          <div className="space-y-2">
-            <Label>Icon</Label>
-            <Controller
-              control={control}
-              name="icon"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ICON_OPTIONS.map((opt) => {
-                        const Icon = ICON_MAP[opt.value];
-                        return (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            <div className="flex items-center gap-2">
-                              <Icon className="h-4 w-4" />
-                              {opt.label}
-                            </div>
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {errors.icon && (
-                    <p className="text-xs text-destructive">{errors.icon.message}</p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-
-          {/* Amounts */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="target">Target Amount</Label>
-              <Controller
-                control={control}
-                name="targetAmount"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <CurrencyInput
-                      id="target"
-                      value={field.value}
-                      currency={selectedCurrency || defaultCurrency}
-                      onValueChange={field.onChange}
-                    />
-                    {errors.targetAmount && (
-                      <p className="text-xs text-destructive">{errors.targetAmount.message}</p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="current">Amount Saved</Label>
-              <Controller
-                control={control}
-                name="currentAmount"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <CurrencyInput
-                      id="current"
-                      value={field.value}
-                      currency={selectedCurrency || defaultCurrency}
-                      onValueChange={field.onChange}
-                    />
-                    {errors.currentAmount && (
-                      <p className="text-xs text-destructive">{errors.currentAmount.message}</p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Deadline */}
-          <div className="space-y-2">
-            <Label htmlFor="deadline">Target Date (optional)</Label>
-            <Controller
-              control={control}
-              name="deadline"
-              render={({ field }) => (
-                <div className="space-y-1">
-                  <Input
-                    {...field}
-                    id="deadline"
-                    type="date"
-                  />
-                  {errors.deadline && (
-                    <p className="text-xs text-destructive">{errors.deadline.message}</p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
+        <div className="flex-1 overflow-y-auto px-6 py-4">
+          <SavingsForm
+            formId="savings-standalone-form"
+            editingGoalId={editingGoalId}
+            onSave={onSave}
+            onDone={() => onOpenChange?.(false)}
+            onValidityChange={setSaveState}
+          />
         </div>
-
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={onReset}>
+          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting}
+            form="savings-standalone-form"
+            type="submit"
+            disabled={!saveState.isValid || saveState.isSubmitting}
           >
             {isEditing ? "Update Goal" : "Create Goal"}
           </Button>

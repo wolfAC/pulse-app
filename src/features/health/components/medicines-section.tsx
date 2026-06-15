@@ -1,66 +1,156 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { HealthDialog } from "@/features/health/components/health-dialog";
+import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FREQUENCY_LABELS } from "@/features/health/constants";
 import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
-import {
-  formatDateLabel,
-  getDateLogMap,
-  getStreakData,
-  shiftDate,
-  toDateStr,
-} from "@/features/health/utils";
+import { getDateLogMap, getStreakData } from "@/features/health/utils";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { cn } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  Pencil,
-  Pill,
-  Trash2,
-} from "lucide-react";
-import { EmptyState } from "@/components/ui/empty-state";
+import { DateFilter } from "@/components/ui/date-filter";
+import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function MedicinesSection({
-  userEmail,
-  isLoading,
-}: MedicinesSectionProps) {
+interface MedicineCardProps {
+  medicine: Medicine;
+  taken: boolean;
+  onToggle: (medicine: Medicine) => void;
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
+}
+
+function MedicineCard({
+  medicine,
+  taken,
+  onToggle,
+  onEdit,
+  onDelete,
+}: MedicineCardProps) {
+  return (
+    <Card
+      className={cn(
+        "transition-colors",
+        taken
+          ? "border-emerald-500/30 bg-emerald-500/5"
+          : "hover:border-primary/30",
+      )}
+    >
+      <CardContent className="flex items-center gap-3 p-3">
+        <button
+          type="button"
+          onClick={() => onToggle(medicine)}
+          className={cn(
+            "size-8 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all",
+            taken
+              ? "bg-emerald-500 border-emerald-500 text-white"
+              : "border-border hover:border-emerald-500/60",
+          )}
+          aria-label={taken ? "Mark as not taken" : "Mark as taken"}
+        >
+          {taken && <Check className="size-4" />}
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <p className={cn("text-sm font-medium", taken && "opacity-50")}>
+            {medicine.name}
+          </p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {medicine.dose} {medicine.unit} ·{" "}
+            {FREQUENCY_LABELS[medicine.frequency as keyof typeof FREQUENCY_LABELS]}
+          </p>
+          {medicine.notes && (
+            <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
+              {medicine.notes}
+            </p>
+          )}
+        </div>
+
+        {taken && (
+          <Badge
+            variant="secondary"
+            className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0"
+          >
+            Taken
+          </Badge>
+        )}
+
+        <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            onClick={() => onEdit(medicine.id)}
+          >
+            <Pencil className="size-3.5" />
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete medicine?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  &quot;{medicine.name}&quot; will be permanently removed from your medicine list.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => onDelete(medicine.id)}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps) {
   const router = useRouter();
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
 
-  // dialog state
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | undefined>();
-
-  const openEdit = (id: string) => {
-    setEditingId(id);
-    setDialogOpen(true);
-  };
-
-  // date navigation
-  const [selectedDate, setSelectedDate] = useState(toDateStr(new Date()));
-  const today = toDateStr(new Date());
-  const isToday = selectedDate === today;
-
-  const navigateDate = (dir: -1 | 1) => {
-    setSelectedDate(shiftDate(selectedDate, dir));
-  };
-
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+  // ── Derived data ─────────────────────────────────────────────────────────────
   const dateLogMap = useMemo(
     () => getDateLogMap(medicineLogs, selectedDate),
     [medicineLogs, selectedDate],
   );
 
   const takenCount = medicines.filter((m) => dateLogMap.get(m.id)).length;
+  const missedCount = medicines.length - takenCount;
 
   const streakData = useMemo(
     () => getStreakData(medicines.length, medicineLogs),
@@ -84,6 +174,63 @@ export function MedicinesSection({
 
   return (
     <div className="space-y-4">
+      {/* Summary strip */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <div className="grid grid-cols-3 divide-x divide-border">
+            {[
+              {
+                icon: Pill,
+                label: "Set Up",
+                value: String(medicines.length),
+                bgColor: "bg-violet-500/10",
+                iconColor: "text-violet-500",
+                color: "text-violet-600",
+              },
+              {
+                icon: Check,
+                label: "Taken",
+                value: String(takenCount),
+                bgColor: "bg-emerald-500/10",
+                iconColor: "text-emerald-500",
+                color: "text-emerald-600",
+              },
+              {
+                icon: X,
+                label: "Missed",
+                value: String(missedCount),
+                bgColor: missedCount > 0 ? "bg-amber-500/10" : "bg-emerald-500/10",
+                iconColor: missedCount > 0 ? "text-amber-500" : "text-emerald-500",
+                color: missedCount > 0 ? "text-amber-600" : "text-emerald-600",
+              },
+            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+              <div
+                key={label}
+                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              >
+                <div
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-lg",
+                    bgColor,
+                  )}
+                >
+                  <Icon className={cn("size-3.5", iconColor)} />
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-none">
+                  {label}
+                </p>
+                <p className={cn("text-base font-bold leading-tight", color)}>
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Filter */}
+      <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" />
+
       {/* 7-day streak strip */}
       {medicines.length > 0 && (
         <Card>
@@ -95,8 +242,7 @@ export function MedicinesSection({
               <div className="flex items-center gap-1.5 text-muted-foreground">
                 <Pill className="size-3" />
                 <span className="text-[10px] font-medium">
-                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""}{" "}
-                  set up
+                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
                 </span>
               </div>
             </div>
@@ -113,10 +259,9 @@ export function MedicinesSection({
                     className="flex flex-col items-center gap-1"
                   >
                     <span className="text-[10px] text-muted-foreground">
-                      {new Date(date + "T12:00:00").toLocaleDateString(
-                        "en-US",
-                        { weekday: "narrow" },
-                      )}
+                      {new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+                        weekday: "narrow",
+                      })}
                     </span>
                     <div
                       className={cn(
@@ -150,152 +295,33 @@ export function MedicinesSection({
         </Card>
       )}
 
-      {/* Daily checklist */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => navigateDate(-1)}
-                className="size-7 flex items-center justify-center rounded-md hover:bg-muted transition-colors"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-              <CardTitle className="text-base font-medium">
-                {formatDateLabel(selectedDate)}
-              </CardTitle>
-              <button
-                type="button"
-                onClick={() => navigateDate(1)}
-                disabled={isToday}
-                className="size-7 flex items-center justify-center rounded-md hover:bg-muted transition-colors disabled:opacity-30 disabled:pointer-events-none"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            </div>
-            {medicines.length > 0 && (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  "text-xs",
-                  takenCount === medicines.length &&
-                    "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-                )}
-              >
-                {takenCount}/{medicines.length} taken
-              </Badge>
-            )}
-          </div>
-        </CardHeader>
+      {/* Medicine cards */}
+      {medicines.length === 0 ? (
+        <EmptyState
+          icon={Pill}
+          title="No medicines set up yet"
+          isLoading={isLoading}
+          description="Use the add entry button to set up your medications and track your intake."
+          action={{
+            label: "Add Medicine",
+            onClick: () => router.push("/health/medicine/add"),
+          }}
+        />
+      ) : (
+        <div className="space-y-2">
+          {medicines.map((medicine) => (
+            <MedicineCard
+              key={medicine.id}
+              medicine={medicine}
+              taken={dateLogMap.get(medicine.id) ?? false}
+              onToggle={handleToggle}
+              onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
+              onDelete={async (id) => await healthRepo.deleteMedicine(id)}
+            />
+          ))}
+        </div>
+      )}
 
-        <CardContent className="p-0">
-          {medicines.length === 0 ? (
-            <div className="px-6">
-              <EmptyState
-                icon={Pill}
-                title="No medicines set up yet"
-                isLoading={isLoading}
-                description="Use the add entry button to set up your medications and track your intake."
-                action={{
-                  label: "Add Medicine",
-                  onClick: () => router.push("/health/add"),
-                }}
-              />
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {medicines.map((medicine) => {
-                const taken = dateLogMap.get(medicine.id) ?? false;
-                return (
-                  <div
-                    key={medicine.id}
-                    className={cn(
-                      "flex items-center gap-4 px-5 py-4 transition-colors",
-                      taken ? "bg-emerald-500/5" : "hover:bg-muted/30",
-                    )}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleToggle(medicine)}
-                      className={cn(
-                        "size-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all",
-                        taken
-                          ? "bg-emerald-500 border-emerald-500 text-white"
-                          : "border-border hover:border-emerald-500/60",
-                      )}
-                      aria-label={taken ? "Mark as not taken" : "Mark as taken"}
-                    >
-                      {taken && <Check className="size-3.5" />}
-                    </button>
-
-                    <div className="flex-1 min-w-0">
-                      <p
-                        className={cn(
-                          "text-sm font-medium",
-                          taken && "line-through text-muted-foreground",
-                        )}
-                      >
-                        {medicine.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {medicine.dose} {medicine.unit} ·{" "}
-                        {
-                          FREQUENCY_LABELS[
-                            medicine.frequency as keyof typeof FREQUENCY_LABELS
-                          ]
-                        }
-                      </p>
-                      {medicine.notes && (
-                        <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
-                          {medicine.notes}
-                        </p>
-                      )}
-                    </div>
-
-                    {taken && (
-                      <Badge
-                        variant="secondary"
-                        className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0"
-                      >
-                        Taken
-                      </Badge>
-                    )}
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-muted-foreground hover:text-foreground"
-                        onClick={() => openEdit(medicine.id)}
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-muted-foreground hover:text-destructive"
-                        onClick={async () => {
-                          if (!medicine.id) return;
-                          await healthRepo.deleteMedicine(medicine.id);
-                        }}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <HealthDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        medicineId={editingId}
-      />
     </div>
   );
 }

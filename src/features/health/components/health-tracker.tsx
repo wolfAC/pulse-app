@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAppLoading } from "@/hooks/use-app-loading";
@@ -17,6 +16,8 @@ import { HealthOverview } from "./health-overview";
 import { MedicinesSection } from "./medicines-section";
 import { WorkoutsSection } from "./workouts-section";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { PREMIUM_FEATURES } from "@/lib/premium";
 
 export function HealthTracker() {
   const dispatch = useDispatch();
@@ -25,12 +26,10 @@ export function HealthTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
-  const [activeTab, setActiveTab] = useState("overview");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-
+  const [activeTab, setActiveTab] = useState("vitals");
   useEffect(() => {
     const tab = searchParams.get("tab");
-    if (tab && ["overview", "logs", "workouts", "medicines"].includes(tab)) {
+    if (tab && ["vitals", "workouts", "medicines", "analytics"].includes(tab)) {
       setActiveTab(tab);
     }
   }, [searchParams]);
@@ -44,11 +43,13 @@ export function HealthTracker() {
             title="Health Tracker"
             description="Monitor your daily health metrics and workouts"
           />
-          {isMobile === false && (
+          {isMobile === false && activeTab !== "analytics" && (
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
-                router.push("/health/add");
+                if (activeTab === "vitals") router.push("/health/vital/add");
+                else if (activeTab === "workouts") router.push("/health/workout/add");
+                else if (activeTab === "medicines") router.push("/health/medicine/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -62,26 +63,27 @@ export function HealthTracker() {
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  Add Entry
+                  {activeTab === "workouts"
+                    ? "Add Workout"
+                    : activeTab === "medicines"
+                      ? "Add Medicine"
+                      : "Add Vital"}
                 </>
               )}
             </Button>
           )}
         </div>
-        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="p-4 lg:p-6">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
             tabs={[
-              { value: "overview", label: "Overview" },
-              { value: "logs", label: "Logs" },
+              { value: "vitals", label: "Vitals" },
               { value: "workouts", label: "Workouts" },
               { value: "medicines", label: "Medicines" },
+              { value: "analytics", label: "Analytics" },
             ]}
           />
-          {isMobile === false && activeTab !== "medicines" && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
-          )}
         </div>
       </div>
 
@@ -93,19 +95,12 @@ export function HealthTracker() {
           value={activeTab}
           onValueChange={setActiveTab}
           tabs={[
-            { value: "overview", label: "Overview" },
-            { value: "logs", label: "Logs" },
+            { value: "vitals", label: "Vitals" },
             { value: "workouts", label: "Workouts" },
             { value: "medicines", label: "Medicines" },
+            { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
-            <HealthOverview
-              viewMode={viewMode}
-              userEmail={currentEmail}
-              isLoading={isLoading}
-            />
-          </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
@@ -115,15 +110,22 @@ export function HealthTracker() {
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
+              <HealthOverview userEmail={currentEmail} isLoading={isLoading} />
+            </FeatureGate>
+          </div>
         </TabbedCarousel>
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile === true && (
+      {isMobile === true && activeTab !== "analytics" && (
         <Button
           onClick={() => {
             dispatch(setLoading(true));
-            router.push("/health/add");
+            if (activeTab === "vitals") router.push("/health/vital/add");
+            else if (activeTab === "workouts") router.push("/health/workout/add");
+            else if (activeTab === "medicines") router.push("/health/medicine/add");
           }}
           disabled={isLoading}
           size="icon"

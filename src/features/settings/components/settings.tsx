@@ -9,7 +9,11 @@ import {
   setCurrency,
   setPrimaryColor,
   setTheme,
+  setUiScale,
+  setNavItemOrder,
+  setNavShowLabels,
   type Theme,
+  type UiScale,
 } from "@/store/slices/app";
 import { logout } from "@/store/slices/auth";
 import { useTheme } from "next-themes";
@@ -23,6 +27,7 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
+import { primaryNavItems } from "@/features/navigation/constants";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useToast } from "@/hooks/use-toast";
 
@@ -48,6 +53,11 @@ export function SettingsPage() {
   const [pinError, setPinError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+
+  const savedName = useRef(user?.name ?? "");
+  const savedEmail = useRef(currentEmail ?? "");
+  const isProfileDirty =
+    name !== savedName.current || email !== savedEmail.current;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -78,6 +88,8 @@ export function SettingsPage() {
   const handleSaveProfile = async () => {
     if (!currentEmail) return;
     await userRepo.updateProfile(currentEmail, { name });
+    savedName.current = name;
+    savedEmail.current = email;
     flash();
   };
 
@@ -152,6 +164,20 @@ export function SettingsPage() {
     (state: RootState) => state.app.primaryColor,
   );
 
+  const uiScale = useSelector((state: RootState) => state.app.uiScale);
+  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
+  const navShowLabels = useSelector((state: RootState) => state.app.navShowLabels);
+
+  const orderedNavItems = navItemOrder?.length
+    ? navItemOrder
+        .map((href) => primaryNavItems.find((i) => i.href === href))
+        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
+    : primaryNavItems;
+
+  const handleUiScaleChange = (scale: UiScale) => {
+    dispatch(setUiScale(scale));
+  };
+
   const handleColorChange = (oklchValue: string) => {
     dispatch(setPrimaryColor(oklchValue));
     const root = document.documentElement;
@@ -180,7 +206,7 @@ export function SettingsPage() {
             onNameChange={setName}
             onEmailChange={setEmail}
             onSave={handleSaveProfile}
-            canSave={!!currentEmail}
+            canSave={!!currentEmail && isProfileDirty}
             id="profile"
           />
 
@@ -188,9 +214,15 @@ export function SettingsPage() {
             theme={theme}
             currency={currency}
             primaryColor={primaryColor}
+            uiScale={uiScale ?? "comfortable"}
+            navOrderedItems={orderedNavItems}
+            navShowLabels={navShowLabels ?? true}
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => dispatch(setCurrency(v))}
             onColorChange={handleColorChange}
+            onUiScaleChange={handleUiScaleChange}
+            onNavReorder={(hrefs) => dispatch(setNavItemOrder(hrefs))}
+            onNavShowLabelsChange={(val) => dispatch(setNavShowLabels(val))}
             colorPresets={colorPresets}
             id="appearance"
           />

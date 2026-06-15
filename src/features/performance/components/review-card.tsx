@@ -33,7 +33,8 @@ import {
   Trash2,
   TrendingUp,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { RadialScore } from "./radial-score";
 import {
   metricIcons,
@@ -44,6 +45,12 @@ import {
 
 export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const [editLoading, setEditLoading] = useState(false);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setEditLoading(false);
+  }, [pathname]);
 
   const styles = periodStyles[review.period] ?? {
     period: "bg-secondary text-secondary-foreground border-border",
@@ -70,24 +77,16 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <Badge
-                    variant="outline"
-                    className={cn("text-xs", styles.period)}
-                  >
+                  <Badge variant="outline" className={cn("text-xs", styles.period)}>
                     {periodLabels[review.period]}
                   </Badge>
-                  <Badge
-                    variant="outline"
-                    className={cn("text-xs", styles.score)}
-                  >
+                  <Badge variant="outline" className={cn("text-xs", styles.score)}>
                     Score: {review.overallScore}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-1.5 text-sm text-muted-foreground min-w-0">
                   <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate text-xs">
-                    {formatReviewDate(review.createdAt)}
-                  </span>
+                  <span className="truncate text-xs">{formatReviewDate(review.createdAt)}</span>
                 </div>
               </div>
             </div>
@@ -97,10 +96,13 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                 data-cy="review-edit-button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                onClick={() => onEdit(review)}
+                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+                onClick={() => { setEditLoading(true); onEdit(review); }}
+                disabled={editLoading}
               >
-                <Pencil className="h-3.5 w-3.5" />
+                {editLoading
+                  ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  : <Pencil className="h-3.5 w-3.5" />}
                 <span className="sr-only">Edit review</span>
               </Button>
 
@@ -109,7 +111,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span className="sr-only">Delete review</span>
@@ -119,12 +121,11 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Delete review?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This {periodLabels[review.period].toLowerCase()} review
-                      from {formatReviewDate(review.createdAt)} will be
-                      permanently deleted.
+                      This {periodLabels[review.period].toLowerCase()} review from{" "}
+                      {formatReviewDate(review.createdAt)} will be permanently deleted.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
-                  <AlertDialogFooter>
+                  <AlertDialogFooter className="flex-row justify-end">
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
@@ -137,12 +138,8 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
               </AlertDialog>
 
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  {isExpanded ? (
-                    <ChevronUp className="h-4 w-4" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )}
+                <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-transparent">
+                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 </Button>
               </CollapsibleTrigger>
             </div>
@@ -150,11 +147,9 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pl-1 pt-4 border-t border-border" />
 
-          {/* Metrics — 2 cols on mobile, 4 on sm+ */}
+          {/* Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-1">
-            {(
-              Object.keys(review.metrics) as Array<keyof typeof review.metrics>
-            ).map((key) => {
+            {(Object.keys(review.metrics) as Array<keyof typeof review.metrics>).map((key) => {
               const Icon = metricIcons[key];
               const value = review.metrics[key];
               return (
@@ -163,10 +158,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{metricLabels[key]}</span>
                   </div>
-                  <Progress
-                    value={value}
-                    className={cn("h-1.5", styles.progressColor)}
-                  />
+                  <Progress value={value} className={cn("h-1.5", styles.progressColor)} />
                   <span className="text-xs font-medium">{value}%</span>
                 </div>
               );
@@ -187,18 +179,12 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   Highlights
                 </div>
                 <ul className="space-y-1 pl-6">
-                  {review.highlights.map((item, idx) => (
-                    <li
-                      key={idx}
-                      className="text-sm text-muted-foreground list-disc"
-                    >
-                      {item}
-                    </li>
+                  {review.highlights.map((h, idx) => (
+                    <li key={idx} className="text-sm text-muted-foreground list-disc">{h}</li>
                   ))}
                 </ul>
               </div>
             )}
-
             {review.blockers.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium text-destructive">
@@ -206,18 +192,12 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   Blockers
                 </div>
                 <ul className="space-y-1 pl-6">
-                  {review.blockers.map((item, idx) => (
-                    <li
-                      key={idx}
-                      className="text-sm text-muted-foreground list-disc"
-                    >
-                      {item}
-                    </li>
+                  {review.blockers.map((b, idx) => (
+                    <li key={idx} className="text-sm text-muted-foreground list-disc">{b}</li>
                   ))}
                 </ul>
               </div>
             )}
-
             {review.improvements.length > 0 && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm font-medium text-primary">
@@ -225,18 +205,12 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   Areas for Improvement
                 </div>
                 <ul className="space-y-1 pl-6">
-                  {review.improvements.map((item, idx) => (
-                    <li
-                      key={idx}
-                      className="text-sm text-muted-foreground list-disc"
-                    >
-                      {item}
-                    </li>
+                  {review.improvements.map((imp, idx) => (
+                    <li key={idx} className="text-sm text-muted-foreground list-disc">{imp}</li>
                   ))}
                 </ul>
               </div>
             )}
-
             {review.notes && (
               <div className="rounded-lg bg-muted/30 p-3 text-sm text-muted-foreground">
                 {review.notes}

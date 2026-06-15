@@ -4,7 +4,11 @@ import { Button } from "@/components/ui/button";
 import { PremiumDialog } from "@/features/premium/components/premium-dialog";
 import { usePricing } from "@/features/premium/hooks/usePricing";
 import { premiumService } from "@/features/premium/services/premium.service";
-import { RazorpayOptions, RazorpayResponse } from "@/features/premium/types";
+import {
+  RazorpayFailure,
+  RazorpayOptions,
+  RazorpayResponse,
+} from "@/features/premium/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,7 +48,7 @@ export default function UpgradePage() {
       const response = await fetch("/api/payment/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId, userId: user.id }),
+        body: JSON.stringify({ planId }),
       });
 
       const orderData = await response.json();
@@ -66,25 +70,32 @@ export default function UpgradePage() {
         description: `Upgrade to ${plan.name}`,
         order_id: orderData.orderId,
         async handler(response: RazorpayResponse) {
-          // 3. Secure Verification
-          const verifyRes = await fetch("/api/payment/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-            }),
-          });
+          // 3. Secure Verification. The server derives the plan from the order
+          //    notes, so we only forward the Razorpay-signed fields.
+          try {
+            const verifyRes = await fetch("/api/payment/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              }),
+            });
 
-          if (verifyRes.ok) {
-            // Sync local state and refresh auth profile
-            await premiumService.syncPremiumStatus();
-            await refreshProfile();
-            setShowSuccess(true);
-            return;
+            if (verifyRes.ok) {
+              // Sync local state and refresh auth profile
+              await premiumService.syncPremiumStatus();
+              await refreshProfile();
+              setShowSuccess(true);
+              return;
+            }
+            setError("Payment verification failed. Please contact support.");
+          } catch {
+            setError(
+              "Could not confirm your payment. If you were charged, contact support.",
+            );
           }
-          alert("Payment verification failed. Please contact support.");
         },
         prefill: {
           email: user.email,
@@ -92,9 +103,21 @@ export default function UpgradePage() {
         theme: {
           color: "#3b82f6",
         },
+        modal: {
+          // User closed the checkout without paying — not an error.
+          ondismiss() {
+            setError("Payment cancelled. You can try again anytime.");
+          },
+        },
       };
 
       const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", (response: RazorpayFailure) => {
+        setError(
+          response.error?.description ||
+            "Payment failed. Please try another method.",
+        );
+      });
       rzp.open();
     } catch (err: unknown) {
       setError(

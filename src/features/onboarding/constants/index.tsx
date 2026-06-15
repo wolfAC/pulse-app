@@ -1,5 +1,4 @@
-export const CARD_BODY_CLASS =
-  "h-[560px] sm:h-[600px] lg:h-[640px] flex flex-col";
+export const CARD_BODY_CLASS = "flex flex-col flex-1 min-h-0";
 
 import {
   BarChart3,
@@ -126,32 +125,38 @@ export const ONBOARDING_STEPS = [
 export const ONBOARDING_FEATURES = [
   {
     icon: <Wallet className="h-5 w-5 text-emerald-500" />,
+    iconBg: "bg-emerald-500/10",
     title: "Track your spending",
     description: "Log expenses and see where your money goes each month",
   },
   {
     icon: <Target className="h-5 w-5 text-primary" />,
+    iconBg: "bg-primary/10",
     title: "Hit your goals",
     description: "Set targets with due dates and tick off milestones as you go",
   },
   {
     icon: <Zap className="h-5 w-5 text-amber-500" />,
+    iconBg: "bg-amber-500/10",
     title: "Build daily habits",
     description:
       "Track streaks for things like reading, exercise, or hydration",
   },
   {
     icon: <Heart className="h-5 w-5 text-rose-500" />,
+    iconBg: "bg-rose-500/10",
     title: "Monitor your health",
     description: "Log sleep, steps, water, and workouts in one place",
   },
   {
     icon: <BarChart3 className="h-5 w-5 text-violet-500" />,
+    iconBg: "bg-violet-500/10",
     title: "Review your performance",
     description: "Rate your day or week and spot patterns over time",
   },
   {
     icon: <PiggyBank className="h-5 w-5 text-amber-500" />,
+    iconBg: "bg-amber-500/10",
     title: "Save toward dreams",
     description: "Set savings targets and watch your progress grow",
   },

@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { TimeFilter } from "@/components/ui/time-filter";
 import {
   Select,
   SelectContent,
@@ -22,6 +23,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Habit, type HabitInput } from "../types";
+
+const HABIT_COLORS = [
+  { label: "Blue",   value: "#3b82f6" },
+  { label: "Violet", value: "#8b5cf6" },
+  { label: "Emerald",value: "#10b981" },
+  { label: "Amber",  value: "#f59e0b" },
+  { label: "Rose",   value: "#f43f5e" },
+];
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { habitSchema } from "@/lib/validation/schemas/habit.schema";
@@ -129,34 +138,100 @@ function HabitDialogInner({
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Frequency</Label>
-              <Controller
-                control={control}
-                name="frequency"
-                render={({ field }) => (
-                  <div className="space-y-1">
-                    <Select
-                      value={field.value as string}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select frequency" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="daily">Daily</SelectItem>
-                        <SelectItem value="weekly">Weekly</SelectItem>
-                        <SelectItem value="custom">Custom Days</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {errors.frequency && (
-                      <p className="text-xs text-destructive">
-                        {errors.frequency.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>Frequency</Label>
+                <Controller
+                  control={control}
+                  name="frequency"
+                  render={({ field }) => (
+                    <div className="space-y-1">
+                      <Select
+                        value={field.value as string}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select frequency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="daily">Daily</SelectItem>
+                          <SelectItem value="weekly">Weekly</SelectItem>
+                          <SelectItem value="custom">Custom Days</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {errors.frequency && (
+                        <p className="text-xs text-destructive">
+                          {errors.frequency.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="reminderTime">Reminder</Label>
+                <Controller
+                  control={control}
+                  name="reminderTime"
+                  render={({ field }) => (
+                    <div className="space-y-1">
+                      <TimeFilter
+                        value={(field.value as string) || ""}
+                        onChange={field.onChange}
+                      />
+                      {errors.reminderTime && (
+                        <p className="text-xs text-destructive">
+                          {errors.reminderTime.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="color">Color</Label>
+                <Controller
+                  control={control}
+                  name="color"
+                  render={({ field }) => (
+                    <div className="space-y-1">
+                      <Select
+                        value={(field.value as string) || HABIT_COLORS[0].value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue>
+                            {(() => {
+                              const c = HABIT_COLORS.find((c) => c.value === field.value);
+                              return c ? (
+                                <span className="flex items-center gap-2">
+                                  <span className="size-3 rounded-full shrink-0" style={{ background: c.value }} />
+                                  {c.label}
+                                </span>
+                              ) : null;
+                            })()}
+                          </SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          {HABIT_COLORS.map((c) => (
+                            <SelectItem key={c.value} value={c.value}>
+                              <span className="flex items-center gap-2">
+                                <span className="size-3 rounded-full shrink-0" style={{ background: c.value }} />
+                                {c.label}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {errors.color && (
+                        <p className="text-xs text-destructive">
+                          {errors.color.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
             </div>
 
             {frequency === "custom" && (
@@ -178,7 +253,7 @@ function HabitDialogInner({
                         const next = checked
                           ? [...frequencyDays, i]
                           : frequencyDays.filter((d) => d !== i);
-                        setValue("frequencyDays", next);
+                        setValue("frequencyDays", next, { shouldValidate: true });
                       }}
                     />
                     <label
@@ -191,59 +266,6 @@ function HabitDialogInner({
                 ))}
               </div>
             )}
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="reminderTime">Reminder</Label>
-                <Controller
-                  control={control}
-                  name="reminderTime"
-                  render={({ field }) => (
-                    <div className="space-y-1">
-                      <Input
-                        type="time"
-                        {...field}
-                        value={(field.value as string) || ""}
-                        id="reminderTime"
-                      />
-                      {errors.reminderTime && (
-                        <p className="text-xs text-destructive">
-                          {errors.reminderTime.message}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="color">Color</Label>
-                <Controller
-                  control={control}
-                  name="color"
-                  render={({ field }) => (
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Input
-                          type="color"
-                          className="w-10 p-0 h-8"
-                          {...field}
-                          value={(field.value as string) || "#3b82f6"}
-                        />
-                        <Input
-                          {...field}
-                          value={(field.value as string) || "#3b82f6"}
-                        />
-                      </div>
-                      {errors.color && (
-                        <p className="text-xs text-destructive">
-                          {errors.color.message}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                />
-              </div>
-            </div>
 
             <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/40">
               <Checkbox

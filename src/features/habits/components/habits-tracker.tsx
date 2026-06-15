@@ -1,6 +1,5 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
@@ -8,16 +7,16 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
-import { HabitCard } from "./habit-card";
-import { Flame } from "lucide-react";
+import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { habitsRepo } from "@/repositories/habitsRepo";
 import { useAppLoading } from "@/hooks/use-app-loading";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
-import { Plus } from "lucide-react";
+import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
+import { HabitCard } from "./habit-card";
 
 type TabValue = "today" | "active" | "archived" | "all";
 
@@ -25,7 +24,6 @@ export function HabitsTracker() {
   const dispatch = useDispatch();
   const router = useRouter();
   const { isMobile } = useMobileContext();
-  const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
 
   const { habits, isLoading: habitsLoading } = useHabits();
@@ -47,6 +45,10 @@ export function HabitsTracker() {
     await undoCheckIn(habitId, today.getTime());
   };
 
+  const handleDelete = async (habitId: string) => {
+    await habitsRepo.softDelete(habitId);
+  };
+
   const filteredHabits = useMemo(() => {
     if (!habits) return [];
 
@@ -59,7 +61,8 @@ export function HabitsTracker() {
       if (activeTab === "today") {
         const isDueToday =
           h.frequency === "daily" ||
-          (h.frequency === "custom" && h.frequencyDays?.includes(todayDayIndex));
+          (h.frequency === "custom" &&
+            h.frequencyDays?.includes(todayDayIndex));
 
         return !h.isArchived && isDueToday && !checkInIds.has(h.id);
       }
@@ -75,31 +78,32 @@ export function HabitsTracker() {
     );
   }
 
-  const tabs = [
-    { value: "today" as TabValue, label: `Today (${filteredHabits.filter(h => activeTab === 'today' ? true : false).length})` }, // This label logic is slightly wrong in the loop, I'll fix below
-  ];
-
   // Correct tab labels based on counts
   const tabConfigs = [
     {
       value: "today" as TabValue,
-      label: `Today (${habits.filter(h => {
-        const todayDayIndex = new Date().getDay();
-        const isDueToday = h.frequency === "daily" || (h.frequency === "custom" && h.frequencyDays?.includes(todayDayIndex));
-        return !h.isArchived && isDueToday && !checkInIds.has(h.id);
-      }).length})`
+      label: `Today (${
+        habits.filter((h) => {
+          const todayDayIndex = new Date().getDay();
+          const isDueToday =
+            h.frequency === "daily" ||
+            (h.frequency === "custom" &&
+              h.frequencyDays?.includes(todayDayIndex));
+          return !h.isArchived && isDueToday && !checkInIds.has(h.id);
+        }).length
+      })`,
     },
     {
       value: "active" as TabValue,
-      label: `Active (${habits.filter(h => !h.isArchived).length})`
+      label: `Active (${habits.filter((h) => !h.isArchived).length})`,
     },
     {
       value: "archived" as TabValue,
-      label: `Archived (${habits.filter(h => h.isArchived).length})`
+      label: `Archived (${habits.filter((h) => h.isArchived).length})`,
     },
     {
       value: "all" as TabValue,
-      label: `All (${habits.length})`
+      label: `All (${habits.length})`,
     },
   ];
 
@@ -158,7 +162,10 @@ export function HabitsTracker() {
           tabs={tabConfigs}
         >
           {tabConfigs.map((tab) => (
-            <div key={tab.value} className="h-full w-full overflow-y-auto no-scrollbar">
+            <div
+              key={tab.value}
+              className="h-full w-full overflow-y-auto no-scrollbar"
+            >
               {activeTab === tab.value && filteredHabits.length === 0 ? (
                 <EmptyState
                   icon={Flame}
@@ -181,8 +188,8 @@ export function HabitsTracker() {
                 <div
                   className={
                     viewMode === "grid"
-                      ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 p-4"
-                      : "flex flex-col gap-4 p-4"
+                      ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                      : "flex flex-col gap-4"
                   }
                 >
                   {filteredHabits.map((habit) => (
@@ -194,6 +201,7 @@ export function HabitsTracker() {
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}
                       onEdit={() => router.push(`/habits/edit/${habit.id}`)}
+                      onDelete={handleDelete}
                     />
                   ))}
                 </div>

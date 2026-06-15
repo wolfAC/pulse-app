@@ -102,8 +102,8 @@ function LearningDialogInner({
   onSave,
 }: LearningDialogProps) {
   const [activeTab, setActiveTab] = useState<"details" | "progress">("details");
+  const [showAllTypes, setShowAllTypes] = useState(false);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const {
     control,
     handleSubmit,
@@ -134,8 +134,13 @@ function LearningDialogInner({
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit: SubmitHandler<any> = async (data) => {
-    await onSave(data);
-    onOpenChange?.(false);
+    try {
+      await onSave(data);
+      setShowAllTypes(false);
+      onOpenChange?.(false);
+    } catch {
+      // Error already toasted by the save handler; keep dialog open
+    }
   };
 
   const tabs = [
@@ -169,32 +174,6 @@ function LearningDialogInner({
 
           {activeTab === "details" && (
             <div className="mt-4 space-y-4">
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-                {(Object.keys(TYPE_CONFIG) as LearningItemType[]).map(
-                  (type) => {
-                    const Icon = TYPE_CONFIG[type].icon;
-                    return (
-                      <button
-                        key={type}
-                        type="button"
-                        onClick={() => setValue("type", type)}
-                        className={cn(
-                          "flex flex-col items-center justify-center p-2 rounded-lg border-2 transition-all",
-                          currentType === type
-                            ? "border-primary bg-primary/10 text-primary"
-                            : "border-transparent bg-secondary text-muted-foreground hover:bg-accent",
-                        )}
-                      >
-                        <Icon className="size-4 mb-1" />
-                        <span className="text-[10px] font-medium uppercase tracking-wider truncate w-full text-center">
-                          {TYPE_CONFIG[type].label}
-                        </span>
-                      </button>
-                    );
-                  },
-                )}
-              </div>
-
               <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
                 <Controller
@@ -216,6 +195,51 @@ function LearningDialogInner({
                     </div>
                   )}
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Category</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(Object.keys(TYPE_CONFIG) as LearningItemType[])
+                    .slice(0, showAllTypes ? undefined : 6)
+                    .map((type) => {
+                      const Icon = TYPE_CONFIG[type].icon;
+                      const isActive = currentType === type;
+                      return (
+                        <button
+                          key={type}
+                          type="button"
+                          onClick={() => {
+                            setValue("type", type, { shouldValidate: true });
+                            setValue("status", LEARNING_DEFAULT_STATUS[type] as LearningItemInput["status"], { shouldValidate: true });
+                          }}
+                          className={cn(
+                            "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                            isActive
+                              ? "border-primary bg-primary/5 text-primary"
+                              : "border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/30",
+                          )}
+                        >
+                          <div className={cn(
+                            "flex size-6 shrink-0 items-center justify-center rounded-md",
+                            isActive ? "bg-primary/10" : "bg-muted",
+                          )}>
+                            <Icon className="size-3.5" />
+                          </div>
+                          <span className="text-xs font-medium truncate">
+                            {TYPE_CONFIG[type].label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllTypes((v) => !v)}
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showAllTypes ? "Show less" : `View more (${Object.keys(TYPE_CONFIG).length - 6} more)`}
+                </button>
               </div>
 
               {/* Dynamic Fields based on type */}

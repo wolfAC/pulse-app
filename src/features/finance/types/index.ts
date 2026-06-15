@@ -5,7 +5,6 @@ import { useStatementParser } from "../hooks/use-statement-parser";
 import { PROVIDERS } from "../constants";
 
 export interface BudgetsOverviewProps {
-  isMobile: boolean;
   viewMode: string;
   currentEmail: string;
   onAddBudget: () => void;

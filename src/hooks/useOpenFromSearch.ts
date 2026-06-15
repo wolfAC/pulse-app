@@ -1,12 +1,11 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 
 export function useOpenFromSearch(modalPath: (id: string) => string) {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const pathname = usePathname()
 
   useEffect(() => {
     const openId = searchParams.get('open')

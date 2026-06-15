@@ -29,6 +29,15 @@ export interface RazorpayResponse {
   razorpay_signature: string;
 }
 
+export interface RazorpayFailure {
+  error: {
+    code: string;
+    description: string;
+    reason?: string;
+    metadata?: { order_id?: string; payment_id?: string };
+  };
+}
+
 export interface RazorpayOptions {
   key: string | undefined;
   amount: number;
@@ -43,8 +52,12 @@ export interface RazorpayOptions {
   theme: {
     color: string;
   };
+  modal?: {
+    ondismiss?: () => void;
+  };
 }
 
 export interface RazorpayInstance {
   open: () => void;
+  on: (event: "payment.failed", handler: (response: RazorpayFailure) => void) => void;
 }

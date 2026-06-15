@@ -39,7 +39,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
             icon={Target}
             title="No goals yet"
             description="Create a goal to start tracking your progress and achieving milestones."
-            className="py-10 h-48"
+            className="py-4 h-82"
           />
         ) : (
           goals.map((goal) => (

@@ -5,6 +5,7 @@ import { PersistGate } from "redux-persist/integration/react";
 
 import { persistor, store } from "@/store";
 import { ThemeProvider } from "./theme";
+import { UiScaleApplicator } from "./ui-scale-applicator";
 
 export function StoreProvider({ children }) {
   return (
@@ -16,6 +17,7 @@ export function StoreProvider({ children }) {
           enableSystem
           disableTransitionOnChange
         >
+          <UiScaleApplicator />
           {children}
         </ThemeProvider>
       </PersistGate>

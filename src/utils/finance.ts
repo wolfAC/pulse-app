@@ -40,9 +40,9 @@ export function computeWeeklyBars(filtered: Transaction[]): WeeklyBars {
  * Finance-specific formatters
  */
 
-export const formatFinanceDate = (d: number | string) =>
-  new Date(d).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+export const formatFinanceDate = (d: number | string) => {
+  const date = new Date(d);
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${date.getFullYear()}`;
+};

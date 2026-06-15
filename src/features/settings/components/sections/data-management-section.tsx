@@ -27,7 +27,7 @@ export function DataManagementSection({
           <DriveConnectionCard />
         </FeatureGate>
 
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex gap-3">
           <Button variant="outline" onClick={onExport} className="flex-1 gap-2">
             <Upload className="h-4 w-4" />
             Export Data

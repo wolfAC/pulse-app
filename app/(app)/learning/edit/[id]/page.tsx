@@ -19,6 +19,10 @@ export default function EditLearningPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    dispatch(setLoading(false));
+  }, [dispatch]);
+
+  useEffect(() => {
     const loadItem = async () => {
       const id = params.id as string;
       if (!id) return;
@@ -45,15 +49,12 @@ export default function EditLearningPage() {
   const handleSave = async (data: LearningItemInput) => {
     if (!item) return;
     try {
-      dispatch(setLoading(true));
       await learningRepo.update(item.id, data);
       toast.success("Learning item updated successfully");
-      setOpen(false);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to update learning item";
       toast.error(message);
-    } finally {
-      dispatch(setLoading(false));
+      throw error;
     }
   };
 

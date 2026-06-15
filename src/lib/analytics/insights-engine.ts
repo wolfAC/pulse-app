@@ -1,5 +1,6 @@
 import { AnalyticsResult } from "./types";
 import { AIInsight } from "@/db/types";
+import { generateId } from "@/lib/utils";
 
 export interface InsightRule {
   id: string;
@@ -99,7 +100,7 @@ export const InsightsEngine = {
       const content = rule.evaluate(result);
       if (content) {
         insights.push({
-          id: crypto.randomUUID(),
+          id: generateId(),
           insightType: rule.id,
           content,
           severity: rule.severity,

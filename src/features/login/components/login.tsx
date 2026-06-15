@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   InputOTP,
   InputOTPGroup,
@@ -171,7 +172,7 @@ export function Login() {
         <CardContent className="space-y-6 pt-6">
           {/* Account selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">{AUTH_LABELS.account}</label>
+            <Label>{AUTH_LABELS.account}</Label>
             {registeredEmails.length > 1 ? (
               <div className="relative">
                 <select
@@ -182,6 +183,7 @@ export function Login() {
                     setErrors({});
                   }}
                   className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
+                  data-cy="login-email-select"
                 >
                   {registeredEmails.map((e) => {
                     const user = registeredUsers.find((u) => u.email === e);
@@ -206,6 +208,7 @@ export function Login() {
                   setErrors({});
                 }}
                 className="h-12 text-base"
+                data-cy="login-email-input"
               />
             )}
             {email &&
@@ -223,16 +226,16 @@ export function Login() {
                   </span>
                 </p>
               )}
+            {errors.email && (
+              <p className="text-sm text-destructive" data-cy="login-email-error">
+                {errors.email}
+              </p>
+            )}
           </div>
 
           {/* PIN */}
           <div className="space-y-2">
-            <label
-              htmlFor="pin"
-              className="text-sm font-medium flex items-center gap-1.5"
-            >
-              {AUTH_LABELS.pin}
-            </label>
+            <Label htmlFor="pin">{AUTH_LABELS.pin}</Label>
             <div className="w-full">
               <InputOTP
                 id="pin"
@@ -241,6 +244,7 @@ export function Login() {
                 onChange={handlePinChange}
                 autoFocus
                 containerClassName="w-full"
+                data-cy="login-pin-input"
               >
                 <InputOTPGroup className="w-full">
                   {[0, 1, 2, 3, 4, 5].map((index) => (
@@ -258,7 +262,9 @@ export function Login() {
               </InputOTP>
             </div>
             {errors.pin && (
-              <p className="text-sm text-destructive">{errors.pin}</p>
+              <p className="text-sm text-destructive" data-cy="login-pin-error">
+                {errors.pin}
+              </p>
             )}
             <p className="text-xs text-muted-foreground">
               {AUTH_LABELS.pinHint}
@@ -266,10 +272,10 @@ export function Login() {
           </div>
 
           <Button
-            size="lg"
-            className="h-14 w-full text-base"
+            className="h-12 w-full text-base"
             onClick={handleLocalLogin}
             disabled={pin.length < 6 || isLoading}
+            data-cy="login-submit-button"
           >
             {isLoading ? (
               <span className="flex items-center gap-2">
@@ -302,20 +308,20 @@ export function Login() {
             Sign in with Google
           </Button>
 
-          {/* Create account banner */}
-          <div className="flex items-center justify-between px-3 py-2.5 rounded-lg border bg-secondary/50">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Button
+            variant="outline"
+            className="w-full h-12 text-base justify-between"
+            onClick={() => router.push("/onboarding")}
+            data-cy="login-create-account-button"
+          >
+            <div className="flex items-center gap-2 text-muted-foreground">
               <UserPlus className="size-4 shrink-0" />
-              <span>{AUTH_LABELS.newToPulse}</span>
+              <span className="text-sm">{AUTH_LABELS.newToPulse}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push("/onboarding")}
-              className="text-sm font-medium text-primary hover:underline flex items-center gap-1 shrink-0 ml-3"
-            >
+            <div className="flex items-center gap-1 text-primary text-sm font-medium">
               {AUTH_LABELS.createAccount} <ArrowRight className="size-3.5" />
-            </button>
-          </div>
+            </div>
+          </Button>
         </CardContent>
       </Card>
     </div>

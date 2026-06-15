@@ -48,14 +48,27 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Plan not found" }, { status: 404 });
     }
 
-    const amount =
-      (planData.offerEnabled ? planData.offerPrice : planData.actualPrice) *
-      100; // Razorpay expects paise
+    const price = (
+      planData.offerEnabled ? planData.offerPrice : planData.actualPrice
+    ) as number;
+    const amount = Math.round(price * 100); // Razorpay expects an integer in paise
+
+    // Razorpay rejects orders below 100 paise (₹1); fail fast with a clear error.
+    if (!Number.isFinite(amount) || amount < 100) {
+      return NextResponse.json(
+        { error: "Plan amount is below the minimum of 100 paise" },
+        { status: 400 },
+      );
+    }
 
     const options = {
       amount,
-      currency: planData.currency || "INR",
-      receipt: `receipt_${Date.now()}_${userId}`,
+      currency: (planData.currency as string) || "INR",
+      // Razorpay caps receipt at 40 chars; Firebase UIDs are ~28 chars
+      receipt: `r_${Date.now()}_${userId}`.slice(0, 40),
+      // Bind the plan and buyer to the order so verification can trust them
+      // instead of the client request body.
+      notes: { planId, userId },
     };
 
     const order = await razorpay.orders.create(options);

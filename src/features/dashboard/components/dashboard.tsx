@@ -6,6 +6,7 @@ import { ProductivityScoreCard } from "@/features/dashboard/components/productiv
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { InsightsDashboardSection } from "@/features/insights/components/InsightsDashboardSection";
+import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import dynamic from "next/dynamic";
 import { FinanceScoreCard } from "./finance-score-card";
 import { LearningSnapshot } from "./LearningSnapshot";
@@ -65,7 +66,9 @@ export function Dashboard() {
           <SpendingTrendChart currentEmail={currentEmail} />
         </div>
 
-        <InsightsDashboardSection />
+        <SectionErrorBoundary>
+          <InsightsDashboardSection />
+        </SectionErrorBoundary>
       </div>
     </div>
   );

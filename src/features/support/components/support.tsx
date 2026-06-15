@@ -82,10 +82,13 @@ export default function SupportPage() {
             data.subject ||
             `${SUBJECTS[data.category]} from ${userName || data.replyTo || "Pulse User"}`,
           message: data.message,
-          time: new Date().toLocaleString("en-IN", {
-            dateStyle: "medium",
-            timeStyle: "short",
-          }),
+          time: (() => {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, "0");
+            const mm = String(now.getMonth() + 1).padStart(2, "0");
+            const t = now.toLocaleTimeString("en-IN", { timeStyle: "short" });
+            return `${dd}-${mm}-${now.getFullYear()}, ${t}`;
+          })(),
         },
         EMAILJS_PUBLIC_KEY,
       );

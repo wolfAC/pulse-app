@@ -10,7 +10,6 @@ import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { setCurrency } from "@/store/slices/app";
-import { login } from "@/store/slices/auth";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -26,7 +25,7 @@ import { WelcomeStep } from "./steps/welcome-step";
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { user, currentEmail } = useAuth();
+  const { user, currentEmail, setManualSession } = useAuth();
 
   const [firstUser, setFirstUser] = useState<User | null>(null);
 
@@ -66,6 +65,17 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }, [user, currentEmail, methods]);
 
   const { handleSubmit, watch, trigger } = methods;
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [nameVal, emailVal, pinVal] = watch(["name", "email", "pin"]);
+  const isStep2Valid =
+    (nameVal?.trim().length ?? 0) >= 2 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal?.trim() ?? "") &&
+    (pinVal?.length ?? 0) === 6;
+
+  const isNextDisabled =
+    (currentStep === 2 && !isStep2Valid) ||
+    (currentStep === ONBOARDING_STEPS.length && isSubmitting);
 
   const validateStep2 = async () => {
     return await trigger(["name", "email", "pin"]);
@@ -78,31 +88,36 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       return;
     }
 
-    await handleSubmit(async (data) => {
-      dispatch(setCurrency(data.selectedCurrency));
+    setIsSubmitting(true);
+    try {
+      await handleSubmit(async (data) => {
+        dispatch(setCurrency(data.selectedCurrency));
 
-      const email = data.email.trim().toLowerCase();
-      await userRepo.updateProfile(email, {
-        name: data.name.trim(),
-        pin: data.pin,
-        selectedGoals: data.selectedGoals,
-      });
-
-      if (user) {
-        await firebaseUserRepo.syncProfile(user.id, {
+        const email = data.email.trim().toLowerCase();
+        await userRepo.updateProfile(email, {
           name: data.name.trim(),
-          email: email,
+          pin: data.pin,
           selectedGoals: data.selectedGoals,
-          selectedCurrency: data.selectedCurrency,
-          monthlyIncome: data.monthlyIncome,
-          selectedBudgetCats: data.selectedBudgetCats,
-          monthlySavingsGoal: data.monthlySavingsGoal,
         });
-      }
 
-      dispatch(login({ email }));
-      onComplete();
-    })();
+        if (user) {
+          await firebaseUserRepo.syncProfile(user.id, {
+            name: data.name.trim(),
+            email: email,
+            selectedGoals: data.selectedGoals,
+            selectedCurrency: data.selectedCurrency,
+            monthlyIncome: data.monthlyIncome,
+            selectedBudgetCats: data.selectedBudgetCats,
+            monthlySavingsGoal: data.monthlySavingsGoal,
+          });
+        }
+
+        await setManualSession(email);
+        onComplete();
+      })();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleBack = () => {
@@ -128,9 +143,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   return (
     <FormProvider {...methods}>
-      <div className="min-h-screen w-full bg-background flex flex-col items-center justify-center p-4">
+      <div className="fixed inset-0 bg-background flex flex-col items-center justify-center p-4 overflow-hidden">
         {/* Progress stepper */}
-        <div className="w-full max-w-md sm:max-w-lg lg:max-w-2xl mb-8">
+        <div className="w-full max-w-md sm:max-w-lg lg:max-w-2xl mb-4 shrink-0">
           <div className="flex items-start justify-between">
             {ONBOARDING_STEPS.map((step, index) => (
               <div
@@ -182,10 +197,12 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
           </div>
         </div>
 
-        <Card className="w-full max-w-md sm:max-w-lg lg:max-w-2xl flex flex-col">
-          {renderStep()}
+        <Card className="w-full max-w-md sm:max-w-lg lg:max-w-2xl flex flex-col min-h-0 flex-1">
+          <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
+            {renderStep()}
+          </div>
 
-          <CardContent className="pt-0 pb-6">
+          <CardContent className="pt-0 pb-6 shrink-0">
             <div className="flex gap-3">
               {currentStep > 1 && (
                 <Button
@@ -204,6 +221,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 type="button"
                 size="lg"
                 onClick={handleNext}
+                disabled={isNextDisabled}
                 data-cy="onboarding-next-button"
                 className={cn(
                   "h-12 text-base",
@@ -212,14 +230,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               >
                 {currentStep === ONBOARDING_STEPS.length ? (
                   <>
-                    Go to Dashboard
+                    Dashboard
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </>
                 ) : currentStep === 4 &&
                   watch("selectedGoals")?.length === 0 ? (
-                  "Skip"
-                ) : currentStep === 3 ? (
-                  "Continue"
+                  <>
+                    Skip
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </>
                 ) : (
                   <>
                     {currentStep === 1 ? "Get Started" : "Continue"}
@@ -230,24 +249,23 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             </div>
 
             {firstUser && (
-              <div className="flex items-center justify-between mt-4 px-3 py-2.5 rounded-lg border bg-secondary/50">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 text-base justify-between mt-4"
+                onClick={() => router.push("/login")}
+              >
+                <div className="flex items-center gap-2 text-muted-foreground">
                   <UserCircle className="size-4 shrink-0" />
-                  <span>
-                    <span className="font-medium text-foreground">
-                      {firstUser.name}
-                    </span>{" "}
-                    is already set up on this device
+                  <span className="text-sm truncate">
+                    <span className="font-medium text-foreground">{firstUser.name}</span>{" "}
+                    is already set up
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => router.push("/login")}
-                  className="text-sm font-medium text-primary hover:underline flex items-center gap-1 shrink-0 ml-3"
-                >
+                <div className="flex items-center gap-1 text-primary text-sm font-medium shrink-0">
                   Sign in <ArrowRight className="size-3.5" />
-                </button>
-              </div>
+                </div>
+              </Button>
             )}
           </CardContent>
         </Card>
