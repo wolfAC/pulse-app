@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase/firebase";
-import { signInWithGoogle as firebaseSignInWithGoogle } from "@/lib/firebase/auth";
 import { firestoreUtils } from "@/lib/firebase/firestore";
 import { AuthState, UserModel } from "@/features/login/types";
 import { useDispatch, useSelector } from "react-redux";
@@ -13,7 +12,6 @@ import { userRepo } from "@/repositories/userRepo";
 
 interface AuthContextType extends AuthState {
   isAuthenticated: boolean;
-  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   setManualSession: (email: string) => void;
   refreshProfile: () => Promise<void>;
@@ -132,10 +130,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, persistedEmail]);
 
-  const signInWithGoogle = async () => {
-    await firebaseSignInWithGoogle();
-  };
-
   const signOut = async () => {
     const { logout: firebaseLogout } = await import("@/lib/firebase/auth");
     await firebaseLogout();
@@ -203,7 +197,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         ...state,
         isAuthenticated: !!state.currentEmail,
-        signInWithGoogle,
         signOut,
         setManualSession,
         refreshProfile,

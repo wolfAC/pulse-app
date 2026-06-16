@@ -84,7 +84,8 @@
       "Bash(npx cypress *)",
       "Bash(xargs ls -la)",
       "Bash(pnpm cypress:run --spec \"cypress/e2e/login.cy.ts\")",
-      "Bash(pnpm add *)"
+      "Bash(pnpm add *)",
+      "Bash(pnpm remove *)"
     ]
   }
 }

@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { useGoogleLogin } from "@react-oauth/google";
 import { signInWithGoogleCredential } from "@/lib/firebase/auth";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
@@ -77,9 +76,7 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
-  const [googleError, setGoogleError] = useState<
-    "popup-blocked" | "generic" | null
-  >(null);
+  const [googleError, setGoogleError] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
@@ -88,40 +85,64 @@ export function Login() {
     }
   }, [registeredEmails, email]);
 
+  useEffect(() => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "GOOGLE_AUTH_SUCCESS") {
+        try {
+          await signInWithGoogleCredential(event.data.accessToken);
+        } catch (error) {
+          console.error("Google sign-in error:", error);
+          setGoogleError(true);
+          setGoogleLoading(false);
+        }
+      } else if (event.data?.type === "GOOGLE_AUTH_ERROR") {
+        setGoogleError(true);
+        setGoogleLoading(false);
+      }
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
   const handlePinChange = (value: string) => {
     const numericValue = value.replace(/\D/g, "").slice(0, 6);
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
-  const googleLogin = useGoogleLogin({
-    onSuccess: async (tokenResponse) => {
-      try {
-        await signInWithGoogleCredential(tokenResponse.access_token);
-      } catch (error) {
-        setGoogleError("generic");
-        console.error("Google sign-in error:", error);
+  const handleGoogleLogin = () => {
+    setGoogleError(false);
+    setGoogleLoading(true);
+
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    const redirectUri = `${window.location.origin}/login/callback`;
+    const params = new URLSearchParams({
+      client_id: clientId!,
+      redirect_uri: redirectUri,
+      response_type: "token",
+      scope: "openid profile email",
+      prompt: "select_account",
+    });
+
+    const popup = window.open(
+      `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+      "google-oauth",
+      "width=500,height=600,scrollbars=yes,resizable=yes",
+    );
+
+    if (!popup) {
+      setGoogleError(true);
+      setGoogleLoading(false);
+      return;
+    }
+
+    const checkClosed = setInterval(() => {
+      if (popup.closed) {
+        clearInterval(checkClosed);
         setGoogleLoading(false);
       }
-    },
-    onError: () => {
-      setGoogleError("generic");
-      setGoogleLoading(false);
-    },
-    onNonOAuthError: (error) => {
-      if (error.type === "popup_failed_to_open") {
-        setGoogleError("popup-blocked");
-      } else if (error.type !== "popup_closed") {
-        setGoogleError("generic");
-      }
-      setGoogleLoading(false);
-    },
-  });
-
-  const handleGoogleLogin = () => {
-    setGoogleError(null);
-    setGoogleLoading(true);
-    googleLogin();
+    }, 500);
   };
 
   const handleLocalLogin = async () => {
@@ -352,30 +373,7 @@ export function Login() {
             Sign in with Google
           </Button>
 
-          {googleError === "popup-blocked" && (
-            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 p-3 space-y-2">
-              <p className="text-xs text-amber-800 dark:text-amber-300 font-medium">
-                Popup blocked by your browser
-              </p>
-              <p className="text-xs text-amber-700 dark:text-amber-400">
-                Look for the blocked popup icon in your address bar, click it,
-                and choose{" "}
-                <span className="font-semibold">Always allow popups</span> for
-                this site — then try again.
-              </p>
-              <Button
-                size="sm"
-                variant="outline"
-                className="w-full h-8 text-xs border-amber-300 dark:border-amber-700"
-                onClick={handleGoogleLogin}
-                disabled={googleLoading}
-              >
-                Try Again
-              </Button>
-            </div>
-          )}
-
-          {googleError === "generic" && (
+          {googleError && (
             <p className="text-sm text-destructive text-center">
               Google sign-in failed. Please try again.
             </p>

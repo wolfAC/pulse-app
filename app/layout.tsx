@@ -1,5 +1,4 @@
 import { AuthProvider } from "@/providers/AuthProvider";
-import { GoogleOAuthWrapper } from "@/providers/google-oauth-wrapper";
 import { AppContextProvider } from "@/providers/app-context-provider";
 import { AuthGuard } from "@/providers/auth-guard";
 import { StoreProvider } from "@/providers/store";
@@ -60,7 +59,6 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground font-sans antialiased">
-        <GoogleOAuthWrapper>
         <StoreProvider>
           <MobileProvider>
             <AppContextProvider>
@@ -74,7 +72,6 @@ export default function RootLayout({
             </AppContextProvider>
           </MobileProvider>
         </StoreProvider>
-        </GoogleOAuthWrapper>
       </body>
     </html>
   );
