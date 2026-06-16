@@ -32,10 +32,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
+    let active = true;
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         try {
           const profile = await firestoreUtils.getUserProfile(firebaseUser.uid);
+          if (!active) return;
 
           if (profile) {
             setState((prev) => ({
@@ -55,7 +57,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               dispatch(login({ email: firebaseUser.email }));
             }
           } else {
-            // Create initial profile in Firestore
             const newUser = {
               displayName: firebaseUser.displayName,
               email: firebaseUser.email,
@@ -65,6 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               updatedAt: Date.now(),
             };
             await firestoreUtils.setUserProfile(firebaseUser.uid, newUser);
+            if (!active) return;
 
             setState((prev) => ({
               ...prev,
@@ -84,15 +86,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         } catch (error) {
+          if (!active) return;
           console.error("Error fetching user profile:", error);
           setState((prev) => ({ ...prev, loading: false }));
         }
       } else {
-        // Handle local session restoration
         const email = persistedEmail || state.currentEmail;
         if (email) {
           try {
             const userProfile = await userRepo.getUser(email);
+            if (!active) return;
             setState((prev) => ({
               ...prev,
               user: userProfile ? {
@@ -111,10 +114,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               loading: false,
             }));
           } catch (error) {
+            if (!active) return;
             console.error("Error restoring local session profile:", error);
             setState((prev) => ({ ...prev, loading: false }));
           }
         } else {
+          if (!active) return;
           setState((prev) => ({
             ...prev,
             user: null,
@@ -126,7 +131,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, persistedEmail]);
 
