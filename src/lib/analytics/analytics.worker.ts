@@ -10,6 +10,7 @@ import {
   Review,
 } from "@/db/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
+import { LearningItem } from "@/features/learning/types";
 
 type AnalyticsRequest =
   | { type: "COMPUTE_ALL"; requestId: string; payload: {
@@ -22,6 +23,7 @@ type AnalyticsRequest =
       habitCheckIns: HabitCheckIn[];
       goals: Goal[];
       reviews: Review[];
+      learningItems: LearningItem[];
     } }
   | { type: "GENERATE_INSIGHTS"; requestId: string; payload: { userEmail: string; stats: AnalyticsResult } };
 
@@ -37,6 +39,7 @@ self.onmessage = async (e: MessageEvent<AnalyticsRequest>) => {
         habits: computeHabits(payload),
         goals: computeGoals(payload),
         performance: computePerformance(payload),
+        learning: computeLearning(payload.learningItems),
         updatedAt: Date.now(),
       };
 
@@ -291,6 +294,62 @@ function computeGoals(payload: {
     completionRate: total > 0 ? (completed / total) * 100 : 0,
     nearingDeadline,
     insights: insights.slice(0, 3),
+  };
+}
+
+function computeLearning(learningItems: LearningItem[]) {
+  const active = learningItems.filter((i) => !i.deleted);
+
+  const courseItems = active.filter((i) => i.type === "course" || i.type === "certification");
+  const activeCount = courseItems.filter((i) => i.status === "in-progress").length;
+  const completedCount = courseItems.filter((i) => i.status === "completed").length;
+  const completionRate = courseItems.length > 0
+    ? Math.round((completedCount / courseItems.length) * 100)
+    : 0;
+
+  const lcItems = active.filter((i) => i.type === "problem-solving" && i.status === "completed");
+  const easy = lcItems.filter((i) => i.difficulty === "easy").length;
+  const medium = lcItems.filter((i) => i.difficulty === "medium").length;
+  const hard = lcItems.filter((i) => i.difficulty === "hard").length;
+
+  const bookItems = active.filter((i) => i.type === "book");
+  const readingNow = bookItems.filter((i) => i.status === "in-progress").length;
+  const currentYear = new Date().getFullYear();
+  const yearToDateCount = bookItems.filter(
+    (i) => i.status === "completed" && i.completedDate != null &&
+      new Date(i.completedDate).getFullYear() === currentYear,
+  ).length;
+  const catCounts: Record<string, number> = {};
+  bookItems.forEach((i) => {
+    const cat = i.category ?? "Uncategorized";
+    catCounts[cat] = (catCounts[cat] ?? 0) + 1;
+  });
+  const topCategory = Object.entries(catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "None";
+
+  const totalHoursCalculated = Math.round(
+    active.reduce((sum, i) => {
+      if (i.completedHours) return sum + i.completedHours;
+      if (i.studyHours) return sum + i.studyHours;
+      if (i.timeSpentMins) return sum + i.timeSpentMins / 60;
+      if (i.watchedMins) return sum + i.watchedMins / 60;
+      return sum;
+    }, 0) * 10,
+  ) / 10;
+
+  const insights: string[] = [];
+  if (activeCount > 3) {
+    insights.push("Juggling multiple active courses — focus down one path to prevent fatigue.");
+  }
+  if (easy > 8 && medium === 0 && hard === 0) {
+    insights.push("Algorithmic foundations look solid. Try moving up to a Medium challenge.");
+  }
+
+  return {
+    courses: { activeCount, completedCount, completionRate },
+    leetcode: { totalSolved: easy + medium + hard, easy, medium, hard },
+    books: { readingNow, yearToDateCount, topCategory },
+    totalHoursCalculated,
+    insights,
   };
 }
 

@@ -65,11 +65,33 @@ export interface PerformanceAnalytics {
   insights: string[];
 }
 
+export interface LearningAnalytics {
+  courses: {
+    activeCount: number;
+    completedCount: number;
+    completionRate: number;
+  };
+  leetcode: {
+    totalSolved: number;
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+  books: {
+    readingNow: number;
+    yearToDateCount: number;
+    topCategory: string;
+  };
+  totalHoursCalculated: number;
+  insights: string[];
+}
+
 export interface AnalyticsResult {
   finance: FinanceAnalytics;
   health: HealthAnalytics;
   habits: HabitsAnalytics;
   goals: GoalsAnalytics;
   performance: PerformanceAnalytics;
+  learning: LearningAnalytics;
   updatedAt: number;
 }
