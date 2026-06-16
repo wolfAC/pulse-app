@@ -24,6 +24,7 @@ export function useDrive() {
   const [isConnecting, setIsConnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [activeConflict, setActiveConflict] = useState<SyncConflict | null>(
     null,
   );
@@ -63,13 +64,17 @@ export function useDrive() {
   };
 
   const disconnectDrive = async () => {
+    setIsDisconnecting(true);
     try {
       await driveService.revokeToken();
       setDriveToken(null);
       setIsConnected(false);
+      toast.success("Google Drive disconnected.");
     } catch (error) {
       console.error("Drive disconnection failed:", error);
-      throw error;
+      toast.error(error instanceof Error ? error.message : "Failed to disconnect Drive");
+    } finally {
+      setIsDisconnecting(false);
     }
   };
 
@@ -276,6 +281,7 @@ export function useDrive() {
     isConnecting,
     isConnected,
     isSyncing,
+    isDisconnecting,
     activeConflict,
     setActiveConflict,
     syncSummary,

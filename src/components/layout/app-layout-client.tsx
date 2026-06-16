@@ -13,6 +13,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
 import { setLoading } from "@/store/slices/app";
+import { PageTransition } from "@/components/layout/page-transition";
 
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const dispatch = useDispatch();
@@ -56,7 +57,9 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               currentEmail={currentEmail}
             />
             <main className="flex-1 overflow-hidden pb-0 md:pb-0">
-              <div className="h-full container mx-auto">{children}</div>
+              <div className="h-full container mx-auto">
+                <PageTransition>{children}</PageTransition>
+              </div>
             </main>
           </SidebarInset>
           <BottomNav />

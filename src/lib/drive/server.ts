@@ -29,8 +29,7 @@ export class DriveServer {
       CONFIG.redirectUri,
     );
     const scope = [
-      "https://www.googleapis.com/auth/drive.file",
-      "https://www.googleapis.com/auth/drive.metadata.readonly",
+      "https://www.googleapis.com/auth/drive.appdata",
     ].join(" ");
 
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -101,13 +100,16 @@ export class DriveServer {
 
   static async findBackupFile(accessToken: string) {
     const response = await fetch(
-      `https://www.googleapis.com/drive/v3/files?q=name='pulse-backup.json'+and+'appDataFolder' in parents&fields=files(id, name, modifiedTime)`,
+      `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'pulse-backup.json'&fields=files(id,name,modifiedTime)`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
       },
     );
 
-    if (!response.ok) throw new Error("Failed to search for backup file");
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(`Failed to search for backup file: ${err?.error?.message || response.statusText}`);
+    }
     const data = await response.json();
     return data.files?.[0] || null;
   }

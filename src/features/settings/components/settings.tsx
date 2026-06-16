@@ -18,7 +18,9 @@ import {
 import { logout } from "@/store/slices/auth";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
+import { setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
+import { auth } from "@/lib/firebase/firebase";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/providers/AuthProvider";
 import { ProfileSection } from "./sections/profile-section";
@@ -49,10 +51,23 @@ export function SettingsPage() {
   const [email, setEmail] = useState(currentEmail ?? "");
   const [newPin, setNewPin] = useState("");
   const [notifications, setNotifications] = useState(true);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("rememberMe") !== "false"
+      : true,
+  );
   const [pinError, setPinError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+
+  useEffect(() => {
+    setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+  }, [rememberMe]);
+
+  const handleRememberMeChange = (val: boolean) => {
+    localStorage.setItem("rememberMe", String(val));
+    setRememberMe(val);
+  };
 
   const savedName = useRef(user?.name ?? "");
   const savedEmail = useRef(currentEmail ?? "");
@@ -231,7 +246,7 @@ export function SettingsPage() {
             notifications={notifications}
             rememberMe={rememberMe}
             onNotificationsChange={setNotifications}
-            onRememberMeChange={setRememberMe}
+            onRememberMeChange={handleRememberMeChange}
           />
 
           <SecuritySection

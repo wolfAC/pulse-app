@@ -1,9 +1,12 @@
-import { Download } from "lucide-react";
+"use client";
+
+import { Upload, Download, HardDrive } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { DriveConnectionCard } from "@/features/drive/components/drive-connection-card";
-import { SettingsSection } from "../settings-ui";
+import { SettingsSection, SettingsRow } from "../settings-ui";
 
 interface DataManagementSectionProps {
   onExport: () => void;
@@ -17,28 +20,40 @@ export function DataManagementSection({
   fileInputRef,
 }: DataManagementSectionProps) {
   return (
-    <SettingsSection
-      icon={Download}
-      title="Data Management"
-      description="Export or import your financial data"
-    >
-      <div className="space-y-6">
-        <FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC}>
+    <>
+      <FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC}>
+        <SettingsSection
+          icon={HardDrive}
+          title="Google Drive"
+          description="Back up and sync your app data across devices"
+        >
           <DriveConnectionCard />
-        </FeatureGate>
+        </SettingsSection>
+      </FeatureGate>
 
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={onExport} className="flex-1 gap-2">
-            <Upload className="h-4 w-4" />
-            Export Data
+      <SettingsSection
+        icon={Download}
+        title="Export &amp; Import"
+        description="Download or restore a local JSON backup of your data"
+      >
+        <SettingsRow label="Export Data" hint="Download a full JSON backup of all your data">
+          <Button variant="outline" size="sm" className="gap-2 shrink-0" onClick={onExport}>
+            <Upload className="size-3.5" />
+            Export
           </Button>
+        </SettingsRow>
+
+        <Separator />
+
+        <SettingsRow label="Import Data" hint="Merge a JSON backup file into your existing data">
           <Button
             variant="outline"
-            className="flex-1 gap-2"
+            size="sm"
+            className="gap-2 shrink-0"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Download className="h-4 w-4" />
-            Import Data
+            <Download className="size-3.5" />
+            Import
           </Button>
           <input
             ref={fileInputRef}
@@ -47,14 +62,8 @@ export function DataManagementSection({
             className="hidden"
             onChange={onImport}
           />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Export creates a JSON backup of all your data. Import will merge with
-          existing data.
-        </p>
-      </div>
-    </SettingsSection>
+        </SettingsRow>
+      </SettingsSection>
+    </>
   );
 }
-
-import { Upload } from "lucide-react"; // Fixed import

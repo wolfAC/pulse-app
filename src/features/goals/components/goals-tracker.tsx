@@ -41,7 +41,7 @@ export function GoalsTracker() {
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col ">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -134,8 +134,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals
@@ -170,8 +170,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals
@@ -206,8 +206,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals.map((goal) => (

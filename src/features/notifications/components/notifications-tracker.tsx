@@ -105,7 +105,7 @@ export function NotificationsTracker() {
   if (isLoading) return <NotificationsTrackerSkeleton />;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6">
         <div className="flex items-start justify-between gap-2">
           <PageHeader
