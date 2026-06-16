@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
+import { GoalsTrackerSkeleton } from "./goals-tracker-skeleton";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
@@ -24,9 +25,11 @@ export function GoalsTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
-  const { goals } = useGoals({ userEmail: currentEmail });
+  const { goals, isLoading: goalsLoading } = useGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  if (goalsLoading) return <GoalsTrackerSkeleton />;
 
   const handleEditGoal = (goal: Goal) => {
     dispatch(setLoading(true));

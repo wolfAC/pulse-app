@@ -17,6 +17,7 @@ import {
 import { notificationsRepo } from "@/repositories/notificationsRepo";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { Bell, CheckCheck } from "lucide-react";
+import { NotificationsTrackerSkeleton } from "./notifications-tracker-skeleton";
 import { useMemo, useState } from "react";
 
 type NotifTab = "all" | "unread" | "read";
@@ -101,6 +102,8 @@ export function NotificationsTracker() {
     />
   );
 
+  if (isLoading) return <NotificationsTrackerSkeleton />;
+
   return (
     <div className="flex flex-col h-full overflow-hidden relative">
       <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6">
@@ -139,16 +142,11 @@ export function NotificationsTracker() {
       </div>
 
       <div className="flex-1 overflow-hidden no-scrollbar mt-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          </div>
-        ) : (
-          <TabbedCarousel
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as NotifTab)}
-            tabs={tabs}
-          >
+        <TabbedCarousel
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as NotifTab)}
+          tabs={tabs}
+        >
             {/* All */}
             <div className="h-full w-full overflow-y-auto no-scrollbar">
               {filters}
@@ -201,7 +199,6 @@ export function NotificationsTracker() {
               )}
             </div>
           </TabbedCarousel>
-        )}
       </div>
     </div>
   );

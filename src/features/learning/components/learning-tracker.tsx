@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
+import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
 import { useAppLoading } from "@/hooks/use-app-loading";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -66,6 +67,8 @@ export function LearningTracker() {
       })),
     ];
   }, [items]);
+
+  if (items === undefined) return <LearningTrackerSkeleton />;
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative">

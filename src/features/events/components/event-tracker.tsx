@@ -18,6 +18,7 @@ import { useEvents } from "../hooks/useEvents";
 import { Event, EventCategory } from "../types";
 import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
+import { EventTrackerSkeleton } from "./event-tracker-skeleton";
 
 type EventTab = "upcoming" | "past" | "all";
 
@@ -27,7 +28,7 @@ export default function EventTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
   const currentEmail = useCurrentEmail();
-  const { events } = useEvents({ userEmail: currentEmail });
+  const { events, isLoading: eventsLoading } = useEvents({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
   const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
@@ -51,6 +52,8 @@ export default function EventTracker() {
       pastEvents: filteredEvents.filter((e) => new Date(e.startDate) < now),
     };
   }, [filteredEvents]);
+
+  if (eventsLoading) return <EventTrackerSkeleton />;
 
   const openCreateDialog = () => {
     dispatch(setLoading(true));

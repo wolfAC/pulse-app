@@ -20,6 +20,8 @@ import { StatementImportDialog } from "./statement-import-dialog";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
 export function FinanceTracker() {
   const dispatch = useDispatch();
@@ -31,7 +33,11 @@ export function FinanceTracker() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
 
+  const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
+
   const router = useRouter();
+
+  if (dataLoading) return <FinanceTrackerSkeleton />;
 
   const handleAdd = () => {
     dispatch(setLoading(true));

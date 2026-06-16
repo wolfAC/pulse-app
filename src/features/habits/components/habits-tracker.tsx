@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { HabitCard } from "./habit-card";
+import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
 type TabValue = "today" | "active" | "archived" | "all";
 
@@ -71,11 +72,7 @@ export function HabitsTracker() {
   }, [habits, activeTab, checkInIds]);
 
   if (habitsLoading) {
-    return (
-      <div className="flex items-center justify-center h-full py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <HabitsTrackerSkeleton />;
   }
 
   // Correct tab labels based on counts

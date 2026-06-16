@@ -19,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { ReviewCard } from "./review-card";
+import { PerformanceTrackerSkeleton } from "./performance-tracker-skeleton";
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
@@ -27,10 +28,12 @@ export function PerformanceTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
-  const { reviews } = usePerformance({ userEmail: currentEmail });
+  const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  if (reviewsLoading) return <PerformanceTrackerSkeleton />;
 
   const handleEdit = (review: Review) => {
     dispatch(setLoading(true));
