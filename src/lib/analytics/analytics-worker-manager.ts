@@ -101,16 +101,16 @@ class AnalyticsWorkerManager {
   private async _doRefreshStats(userEmail: string) {
     try {
       const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews, learningItems] = await Promise.all([
-        typedDb.transactions.where("userEmail").equals(userEmail).toArray(),
-        typedDb.budgets.where("userEmail").equals(userEmail).toArray(),
+        typedDb.transactions.where("userEmail").equals(userEmail).filter((t) => !t.deleted).toArray(),
+        typedDb.budgets.where("userEmail").equals(userEmail).filter((b) => !b.deleted).toArray(),
         typedDb.categories.where("userEmail").equals(userEmail).toArray(),
-        typedDb.healthEntries.where("userEmail").equals(userEmail).toArray(),
-        typedDb.healthWorkouts.where("userEmail").equals(userEmail).toArray(),
-        typedDb.habits.where("userEmail").equals(userEmail).toArray(),
-        typedDb.habitCheckIns.where("userEmail").equals(userEmail).toArray(),
-        typedDb.goals.where("userEmail").equals(userEmail).toArray(),
-        typedDb.reviews.where("userEmail").equals(userEmail).toArray(),
-        typedDb.learningItems.filter((i) => !i.deleted).toArray(),
+        typedDb.healthEntries.where("userEmail").equals(userEmail).filter((e) => !e.deleted).toArray(),
+        typedDb.healthWorkouts.where("userEmail").equals(userEmail).filter((w) => !w.deleted).toArray(),
+        typedDb.habits.where("userEmail").equals(userEmail).filter((h) => !h.deleted).toArray(),
+        typedDb.habitCheckIns.where("userEmail").equals(userEmail).filter((c) => !c.deleted).toArray(),
+        typedDb.goals.where("userEmail").equals(userEmail).filter((g) => !g.deleted).toArray(),
+        typedDb.reviews.where("userEmail").equals(userEmail).filter((r) => !r.deleted).toArray(),
+        typedDb.learningItems.where("userEmail").equals(userEmail).filter((i) => !i.deleted).toArray(),
       ]);
 
       const result = await this.sendRequest<AnalyticsResult>("COMPUTE_ALL", {

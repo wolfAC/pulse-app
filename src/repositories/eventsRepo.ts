@@ -9,9 +9,13 @@ import { generateId } from "../lib/utils";
 export const eventsRepo = {
   async getEvents(userEmail?: string): Promise<DbEvent[]> {
     if (userEmail) {
-      return await typedDb.events.where("userEmail").equals(userEmail).toArray();
+      return await typedDb.events
+        .where("userEmail")
+        .equals(userEmail)
+        .filter((e) => !e.deleted)
+        .toArray();
     }
-    return await typedDb.events.toArray();
+    return await typedDb.events.filter((e) => !e.deleted).toArray();
   },
 
   async getEventById(id: string): Promise<DbEvent | undefined> {
@@ -63,6 +67,14 @@ export const eventsRepo = {
   },
 
   async deleteEvent(id: string): Promise<void> {
-    return await typedDb.events.delete(id);
+    const record = await typedDb.events.get(id);
+    if (!record) return;
+    await typedDb.events.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
   },
 };

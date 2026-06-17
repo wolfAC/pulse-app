@@ -11,6 +11,7 @@ import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
 import { habitsRepo } from "@/repositories/habitsRepo";
 import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -27,7 +28,8 @@ export function HabitsTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
 
-  const { habits, isLoading: habitsLoading } = useHabits();
+  const currentEmail = useCurrentEmail();
+  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
   const { checkInIds } = useTodayCheckIns();
   const { checkIn, undoCheckIn } = useHabitCheckIn();
 

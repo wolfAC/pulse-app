@@ -5,9 +5,11 @@ import { Flame } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { useHabits } from "@/features/habits/hooks/useHabits";
 import { useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 
 export function HabitStreakSummary() {
-  const { habits, isLoading: habitsLoading } = useHabits();
+  const currentEmail = useCurrentEmail();
+  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
   const { checkInIds, isLoading: checkInsLoading } = useTodayCheckIns();
 
   if (habitsLoading || checkInsLoading) {

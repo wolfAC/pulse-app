@@ -6,8 +6,15 @@ import { generateId } from "../lib/utils";
  * Budgets Repository
  */
 export const budgetsRepo = {
-  async getAllBudgets(): Promise<Budget[]> {
-    return await typedDb.budgets.toArray();
+  async getAllBudgets(userEmail?: string): Promise<Budget[]> {
+    if (userEmail) {
+      return await typedDb.budgets
+        .where("userEmail")
+        .equals(userEmail)
+        .filter((b) => !b.deleted)
+        .toArray();
+    }
+    return await typedDb.budgets.filter((b) => !b.deleted).toArray();
   },
 
   async getBudgetsByMonth(month: string, walletId: string): Promise<Budget[]> {
@@ -44,6 +51,21 @@ export const budgetsRepo = {
   },
 
   async delete(id: string): Promise<void> {
+    const record = await typedDb.budgets.get(id);
+    if (!record) return;
+    await typedDb.budgets.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+  },
+
+  /**
+   * Permanently remove a budget (use only for purge/admin flows)
+   */
+  async hardDelete(id: string): Promise<void> {
     return await typedDb.budgets.delete(id);
   },
 };

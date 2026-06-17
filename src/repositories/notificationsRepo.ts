@@ -12,17 +12,18 @@ export const notificationsRepo = {
       return await typedDb.notifications
         .where("userEmail")
         .equals(userEmail)
+        .filter((n) => !n.deleted)
         .reverse()
         .toArray();
     }
-    return await typedDb.notifications.toArray();
+    return await typedDb.notifications.filter((n) => !n.deleted).toArray();
   },
 
   async getUnreadCount(userEmail: string): Promise<number> {
     return await typedDb.notifications
       .where("userEmail")
       .equals(userEmail)
-      .filter((n) => !n.read)
+      .filter((n) => !n.deleted && !n.read)
       .count();
   },
 
@@ -31,12 +32,12 @@ export const notificationsRepo = {
   ): Promise<string> {
     const now = Date.now();
     const windowStart = now - 24 * 60 * 60 * 1000;
-    const normalizedTitle = notification.title.toLowerCase().trim();
+    const normalizedTitle = (notification.title as string).toLowerCase().trim();
 
     // Dedup within a 24h window: prefer sourceId match, fall back to title+category.
     const existing = await typedDb.notifications
       .where("userEmail")
-      .equals(notification.userEmail)
+      .equals(notification.userEmail as string)
       .filter((n) =>
         n.createdAt > windowStart &&
         (notification.sourceId

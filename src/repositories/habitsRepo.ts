@@ -46,7 +46,14 @@ export const habitsRepo = {
     await this.update(id, { isArchived: true });
   },
 
-  async getAll(): Promise<Habit[]> {
+  async getAll(userEmail?: string): Promise<Habit[]> {
+    if (userEmail) {
+      return await typedDb.habits
+        .where("userEmail")
+        .equals(userEmail)
+        .filter((h) => !h.deleted)
+        .toArray();
+    }
     const results = await typedDb.habits.filter((h) => !h.deleted).toArray();
     return results;
   },

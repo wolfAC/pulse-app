@@ -4,6 +4,7 @@ export type HabitFrequency = 'daily' | 'weekly' | 'custom';
 
 export interface Habit extends SyncableEntity {
   id: string;
+  userEmail: string;
   name: string;
   description?: string;
   frequency: HabitFrequency;

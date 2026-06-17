@@ -72,13 +72,17 @@ function computeFinance(payload: {
 }) {
   const { transactions, budgets, categories } = payload;
   const now = new Date();
-  const currentMonthStr = now.toISOString().slice(0, 7);
-  const prevMonthDate = new Date(new Date().setMonth(now.getMonth() - 1));
-  const prevMonthStr = prevMonthDate.toISOString().slice(0, 7);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const currentMonthStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+  const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const prevMonthStr = `${prevMonthDate.getFullYear()}-${pad(prevMonthDate.getMonth() + 1)}`;
 
-  const monthTx = (month: string) => transactions.filter((tx) =>
-    new Date(tx.createdAt).toISOString().slice(0, 7) === month
-  );
+  const monthTx = (month: string) => transactions.filter((tx) => {
+    const key = tx.transactionDate
+      ? tx.transactionDate.slice(0, 7)
+      : new Date(tx.createdAt).toISOString().slice(0, 7);
+    return key === month;
+  });
 
   const currTxs = monthTx(currentMonthStr);
   const prevTxs = monthTx(prevMonthStr);
@@ -213,6 +217,30 @@ function computeHealth(payload: {
   });
   const mostFrequent = Object.entries(workoutTypes).sort((a, b) => b[1] - a[1])[0]?.[0] || "None";
 
+  const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+  const fourteenDaysAgo = now - 14 * 24 * 60 * 60 * 1000;
+
+  const current7Days = healthEntries.filter((e) => e.createdAt > sevenDaysAgo);
+  const prior7Days = healthEntries.filter((e) => e.createdAt > fourteenDaysAgo && e.createdAt <= sevenDaysAgo);
+
+  const periodAvg = (entries: HealthEntry[], type: string) => {
+    const typed = entries.filter((e) => e.type === type);
+    if (typed.length === 0) return null;
+    return typed.reduce((s, e) => s + e.value, 0) / typed.length;
+  };
+
+  const currSleep = periodAvg(current7Days, "sleep");
+  const prevSleep = periodAvg(prior7Days, "sleep");
+  const sleepDelta = currSleep !== null && prevSleep !== null
+    ? Math.round((currSleep - prevSleep) * 10) / 10
+    : 0;
+
+  const currSteps = periodAvg(current7Days, "steps");
+  const prevSteps = periodAvg(prior7Days, "steps");
+  const stepsDelta = currSteps !== null && prevSteps !== null
+    ? Math.round((currSteps - prevSteps) * 10) / 10
+    : 0;
+
   const insights: string[] = [];
   if (averages.sleep < 6) insights.push(`Averaging ${averages.sleep.toFixed(1)}h sleep — below 7h target`);
   if (averages.steps < 5000) insights.push(`Averaging ${Math.round(averages.steps)} steps — below 8k daily target`);
@@ -226,7 +254,7 @@ function computeHealth(payload: {
       totalCaloriesBurned: totalCalories,
       mostFrequentType: mostFrequent,
     },
-    trends: { sleepDelta: 0, stepsDelta: 0 },
+    trends: { sleepDelta, stepsDelta },
     insights: insights.slice(0, 3),
   };
 }
@@ -237,12 +265,82 @@ function computeHabits(payload: {
 }) {
   const { habits, habitCheckIns } = payload;
   const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  // Start of today (local midnight)
+  const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDayOfWeek = todayLocal.getDay(); // 0=Sun, 1=Mon,...
+  // Monday as start of week: days since Monday (Mon=1 → offset 1, Sun=0 → offset 6)
+  const daysSinceMonday = (todayDayOfWeek + 6) % 7;
+  const weekStart = new Date(todayLocal.getTime() - daysSinceMonday * 24 * 60 * 60 * 1000);
+
+  const localDateStr = (ts: number) => {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const todayStr = localDateStr(todayLocal.getTime());
 
   const activeHabits = habits.filter((h) => !h.isArchived && !h.deleted);
   const completedToday = habitCheckIns.filter((c) =>
-    new Date(c.date).toISOString().split("T")[0] === todayStr
+    localDateStr(c.date) === todayStr
   ).length;
+
+  // Build a Set of check-in date strings per habit for fast lookup
+  const checkInDates: Record<string, Set<string>> = {};
+  habitCheckIns.forEach((c) => {
+    if (!checkInDates[c.habitId]) checkInDates[c.habitId] = new Set();
+    checkInDates[c.habitId].add(localDateStr(c.date));
+  });
+
+  // completionRateThisWeek
+  let totalExpected = 0;
+  let totalActual = 0;
+  activeHabits.forEach((h) => {
+    const dates = checkInDates[h.id] ?? new Set<string>();
+    if (h.frequency === "daily") {
+      // Expected: Mon through today inclusive = daysSinceMonday + 1 days
+      const expectedDays = daysSinceMonday + 1;
+      totalExpected += expectedDays;
+      for (let i = 0; i <= daysSinceMonday; i++) {
+        const d = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000);
+        if (dates.has(localDateStr(d.getTime()))) totalActual += 1;
+      }
+    } else if (h.frequency === "weekly") {
+      // Expected: once per week (1 check-in any day this week)
+      totalExpected += 1;
+      for (let i = 0; i <= daysSinceMonday; i++) {
+        const d = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000);
+        if (dates.has(localDateStr(d.getTime()))) { totalActual += 1; break; }
+      }
+    } else if (h.frequency === "custom" && h.frequencyDays && h.frequencyDays.length > 0) {
+      // frequencyDays: array of day numbers 0-6 where 0=Sunday
+      // Count how many of those days have passed (Mon..today) this week
+      for (let i = 0; i <= daysSinceMonday; i++) {
+        const d = new Date(weekStart.getTime() + i * 24 * 60 * 60 * 1000);
+        const dow = d.getDay();
+        if (h.frequencyDays.includes(dow)) {
+          totalExpected += 1;
+          if (dates.has(localDateStr(d.getTime()))) totalActual += 1;
+        }
+      }
+    }
+  });
+  const completionRateThisWeek = totalExpected > 0
+    ? Math.min(100, Math.round((totalActual / totalExpected) * 100))
+    : 0;
+
+  // longestCurrentStreak: for daily habits only, consecutive days ending today
+  let longestCurrentStreak = 0;
+  activeHabits.forEach((h) => {
+    if (h.frequency !== "daily") return;
+    const dates = checkInDates[h.id] ?? new Set<string>();
+    let streak = 0;
+    let cursor = new Date(todayLocal);
+    while (dates.has(localDateStr(cursor.getTime()))) {
+      streak += 1;
+      cursor = new Date(cursor.getTime() - 24 * 60 * 60 * 1000);
+    }
+    if (streak > longestCurrentStreak) longestCurrentStreak = streak;
+  });
 
   const atRisk: string[] = [];
   activeHabits.forEach((h) => {
@@ -260,8 +358,8 @@ function computeHabits(payload: {
   return {
     totalActive: activeHabits.length,
     completedToday,
-    completionRateThisWeek: 0,
-    longestCurrentStreak: 0,
+    completionRateThisWeek,
+    longestCurrentStreak,
     atRiskHabits: atRisk,
     insights: insights.slice(0, 3),
   };
@@ -273,13 +371,25 @@ function computeGoals(payload: {
   const { goals } = payload;
   const now = Date.now();
 
+  const parseLocalEndOfDay = (dateStr: string): number => {
+    const [y, m, d] = dateStr.split("-").map(Number);
+    return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+  };
+
   const total = goals.length;
   const completed = goals.filter((g) => g.status === "completed").length;
   const inProgress = goals.filter((g) => g.status === "active").length;
-  const overdue = goals.filter((g) => g.dueDate && new Date(g.dueDate).getTime() < now && g.status !== "completed").length;
+  const overdue = goals.filter((g) => {
+    if (!g.dueDate || g.status === "completed") return false;
+    return parseLocalEndOfDay(g.dueDate) < now;
+  }).length;
 
   const nearingDeadline: string[] = goals
-    .filter((g) => g.dueDate && (new Date(g.dueDate).getTime() - now < 7 * 24 * 60 * 60 * 1000) && g.status !== "completed")
+    .filter((g) => {
+      if (!g.dueDate || g.status === "completed") return false;
+      const endOfDay = parseLocalEndOfDay(g.dueDate);
+      return endOfDay >= now && endOfDay - now < 7 * 24 * 60 * 60 * 1000;
+    })
     .map((g) => g.title);
 
   const insights: string[] = [];
@@ -301,13 +411,17 @@ function computeLearning(learningItems: LearningItem[]) {
   const active = learningItems.filter((i) => !i.deleted);
 
   const courseItems = active.filter((i) => i.type === "course" || i.type === "certification");
-  const activeCount = courseItems.filter((i) => i.status === "in-progress").length;
-  const completedCount = courseItems.filter((i) => i.status === "completed").length;
+  const activeCount = courseItems.filter((i) =>
+    i.status === "in-progress" || i.status === "studying"
+  ).length;
+  const completedCount = courseItems.filter((i) =>
+    i.status === "completed" || i.status === "passed"
+  ).length;
   const completionRate = courseItems.length > 0
     ? Math.round((completedCount / courseItems.length) * 100)
     : 0;
 
-  const lcItems = active.filter((i) => i.type === "problem-solving" && i.status === "completed");
+  const lcItems = active.filter((i) => i.type === "problem-solving" && i.status === "solved");
   const easy = lcItems.filter((i) => i.difficulty === "easy").length;
   const medium = lcItems.filter((i) => i.difficulty === "medium").length;
   const hard = lcItems.filter((i) => i.difficulty === "hard").length;

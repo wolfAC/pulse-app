@@ -28,7 +28,7 @@ export default function AddHabitPage() {
     }
 
     try {
-      await habitsRepo.add(habitData);
+      await habitsRepo.add({ ...habitData, userEmail: currentEmail });
       toast({
         title: "Habit Created",
         description: "Your new habit has been added successfully.",
