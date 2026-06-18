@@ -120,7 +120,6 @@ export const CurrencyInput = React.memo(function CurrencyInput({
       placeholder={placeholder}
       value={displayValue}
       onChange={handleInputChange}
-      data-cy="currency-input"
     />
   );
 });

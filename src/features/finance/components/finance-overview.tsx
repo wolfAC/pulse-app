@@ -378,6 +378,7 @@ export function BudgetsOverview({
             return (
               <Card
                 key={b.id}
+                data-cy="budget-item"
                 className={cn(
                   "transition-colors",
                   over && "border-destructive/50",
@@ -409,6 +410,7 @@ export function BudgetsOverview({
                       <Button
                         variant="ghost"
                         size="icon"
+                        data-cy="budget-edit-button"
                         className="h-8 w-8 text-muted-foreground hover:text-primary"
                         onClick={() => {
                           dispatch(setAppLoading(true));
@@ -425,6 +427,7 @@ export function BudgetsOverview({
                       <Button
                         variant="ghost"
                         size="icon"
+                        data-cy="budget-delete-button"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         onClick={async () => {
                           await budgetsRepo.delete(String(b.id));

@@ -184,11 +184,10 @@ export function TransactionsSection({
             variant="month"
           />
           <Select
-            data-cy="finance-category-filter"
             value={categoryFilter}
             onValueChange={setCategoryFilter}
           >
-            <SelectTrigger className="h-8 flex-1 text-xs min-w-30">
+            <SelectTrigger data-cy="finance-category-filter" className="h-8 flex-1 text-xs min-w-30">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -201,11 +200,10 @@ export function TransactionsSection({
             </SelectContent>
           </Select>
           <Select
-            data-cy="finance-type-filter"
             value={typeFilter}
             onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
           >
-            <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+            <SelectTrigger data-cy="finance-type-filter" className="h-8 w-32 shrink-0 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

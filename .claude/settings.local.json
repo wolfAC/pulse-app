@@ -85,7 +85,16 @@
       "Bash(xargs ls -la)",
       "Bash(pnpm cypress:run --spec \"cypress/e2e/login.cy.ts\")",
       "Bash(pnpm add *)",
-      "Bash(pnpm remove *)"
+      "Bash(pnpm remove *)",
+      "Bash(echo \"Cypress PID: $!\")",
+      "Bash(echo \"Exit code: $?\")",
+      "Bash(awk '{print $5, $9}')",
+      "Bash(timeout 30 bash -c 'until curl -s http://localhost:3000 > /dev/null; do sleep 1; done')",
+      "Bash(kill 2131496)",
+      "Bash(awk '{print $1, $2, $11}')",
+      "Bash(kill 2131894 2131957)",
+      "Bash(pkill -f \"cypress run\")",
+      "Bash(echo \"EXIT: $?\")"
     ]
   }
 }

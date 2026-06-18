@@ -1,3 +1,4 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
 describe("Events Management", () => {
   const testUser = {
     email: "events-test@example.com",
@@ -8,56 +9,9 @@ describe("Events Management", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
-    cy.window().then((win) => {
-      return new Cypress.Promise<void>((resolve) => {
-        const req = win.indexedDB.open("PulseFinanceDB");
-        req.onupgradeneeded = (event) => {
-          (event.target as IDBOpenDBRequest).transaction?.abort();
-        };
-        req.onsuccess = () => {
-          const db = req.result;
-          const names = Array.from(db.objectStoreNames);
-          if (!names.length) { db.close(); resolve(); return; }
-          const tx = db.transaction(names, "readwrite");
-          names.forEach((n) => tx.objectStore(n).clear());
-          tx.oncomplete = () => { db.close(); resolve(); };
-          tx.onerror = () => { db.close(); resolve(); };
-        };
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
-      });
-    });
+    clearIDB();
     cy.reload();
   });
-
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.clearLocalStorage();
-    cy.wait(50);
-    cy.clearLocalStorage();
-    cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').should("have.value", user.email);
-    cy.get('[data-cy="login-pin-input"]').type(user.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
-    cy.window().then((win) => {
-      try {
-        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-        const app = JSON.parse(stored.app || "{}");
-        app.premiumPopupDismissedAt = Date.now();
-        stored.app = JSON.stringify(app);
-        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      } catch (_) { /* ignore */ }
-    });
-  }
 
   function setDateInput(dataCy: string, value: string) {
     cy.get(`[data-cy="${dataCy}"]`).then(($el) => {
@@ -76,7 +30,7 @@ describe("Events Management", () => {
   }
 
   it("should prevent creating duplicate events", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
@@ -94,7 +48,7 @@ describe("Events Management", () => {
   });
 
   it("should create a new event with valid details", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
@@ -116,7 +70,7 @@ describe("Events Management", () => {
   });
 
   it("should disable save button and show errors when required fields are missing", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
@@ -128,7 +82,7 @@ describe("Events Management", () => {
   });
 
   it("should show error when end date is before start date", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
@@ -141,7 +95,7 @@ describe("Events Management", () => {
   });
 
   it("should edit an existing event", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
@@ -161,7 +115,7 @@ describe("Events Management", () => {
   });
 
   it("should cancel adding an event", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();

@@ -55,6 +55,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         <Button
           variant="outline"
           onClick={onSearchOpen}
+          data-cy="global-search-trigger"
           className="relative h-9 w-full max-w-sm justify-start text-sm text-muted-foreground sm:w-64 md:w-80"
         >
           <Search className="mr-2 size-4" />

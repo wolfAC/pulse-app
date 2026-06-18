@@ -39,6 +39,9 @@ describe("Google Drive Sync Flow", () => {
         (win as unknown as { Razorpay: unknown }).Razorpay = class {
           private options: RazorpayOpts;
           constructor(options: RazorpayOpts) { this.options = options; }
+          on() {
+            // No-op: the real SDK registers payment.failed listeners here.
+          }
           open() {
             if (this.options?.handler) {
               this.options.handler({
@@ -75,90 +78,72 @@ describe("Google Drive Sync Flow", () => {
     createUser(testUser);
     upgradeToPremium();
 
+    // Mock the connection check to return 200 so isConnected becomes true
+    // and the Backup/Restore buttons are rendered.
     cy.intercept("GET", "**/api/drive/access-token", {
       statusCode: 200,
       body: { accessToken: "mock_access_token", expiry: 3600 },
     }).as("checkConnection");
 
-    cy.intercept("POST", "**/oauth2.googleapis.com/token", {
+    // Mock the internal upload-backup API route used by backupNow()
+    cy.intercept("POST", "**/api/drive/upload-backup", {
       statusCode: 200,
-      body: {
-        access_token: "mock_access_token",
-        expires_in: 3600,
-        scope: "https://www.googleapis.com/auth/drive.file",
-        token_type: "Bearer",
-      },
-    }).as("googleToken");
-
-    cy.intercept("GET", "**/drive/v3/files?*", {
-      statusCode: 200,
-      body: {
-        files: [],
-      },
-    }).as("searchBackup");
-
-    cy.intercept("POST", "**/upload/drive/v3/files*", {
-      statusCode: 200,
-      body: {
-        id: "mock_file_id",
-        name: "pulse-backup.json",
-      },
+      body: { success: true },
     }).as("uploadBackup");
 
     cy.visit("/settings");
-    cy.wait("@checkConnection");
-    cy.get('button').contains("Backup").click();
+    // Wait for the Drive section to show connected state before clicking
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    // Payment dialog may leave scroll-lock on body after client-side nav; force click
+    cy.get('button').contains("Backup").click({ force: true });
 
-    cy.wait("@googleToken");
-    cy.wait("@searchBackup");
     cy.wait("@uploadBackup");
 
-    cy.contains("Backup successful").should("be.visible");
+    cy.contains("Backup uploaded successfully").should("be.visible");
   });
 
   it("should successfully restore data from Google Drive", () => {
     createUser(testUser);
     upgradeToPremium();
 
+    // Mock the connection check to return 200 so isConnected becomes true
+    // and the Backup/Restore buttons are rendered.
     cy.intercept("GET", "**/api/drive/access-token", {
       statusCode: 200,
       body: { accessToken: "mock_access_token", expiry: 3600 },
     }).as("checkConnection");
 
-    cy.intercept("POST", "**/oauth2.googleapis.com/token", {
+    // Mock the internal download-backup API route used by restoreNow()
+    cy.intercept("GET", "**/api/drive/download-backup", {
       statusCode: 200,
       body: {
-        access_token: "mock_access_token",
-        expires_in: 3600,
-        token_type: "Bearer",
+        content: JSON.stringify({
+          version: "1.0",
+          exportedAt: 0,
+          metadata: { lastSyncAt: 0, deviceId: "mock_device", appVersion: "1.0.0" },
+          data: {
+            goals: [{ id: "goal_1", title: "Restored Goal", status: "active", createdAt: 0, updatedAt: 0, deletedAt: null }],
+            reviews: [],
+            healthEntries: [],
+            healthWorkouts: [],
+            transactions: [],
+            budgets: [],
+            savingsGoals: [],
+            events: [],
+            notifications: [],
+          },
+        }),
       },
-    }).as("googleToken");
-
-    cy.intercept("GET", "**/drive/v3/files?*", {
-      statusCode: 200,
-      body: {
-        files: [{ id: "mock_file_id", name: "pulse-backup.json" }],
-      },
-    }).as("searchBackup");
-
-    cy.intercept("GET", "**/drive/v3/files/mock_file_id?alt=media", {
-      statusCode: 200,
-      body: JSON.stringify({
-        version: "1.0.0",
-        data: {
-          goals: [{ title: "Restored Goal", status: "active" }],
-        },
-      }),
     }).as("downloadBackup");
 
     cy.visit("/settings");
-    cy.wait("@checkConnection");
-    cy.get('button').contains("Restore").click();
+    // Wait for the Drive section to show connected state before clicking
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    // Payment dialog may leave scroll-lock on body after client-side nav; force click
+    cy.get('button').contains("Restore").click({ force: true });
 
-    cy.wait("@googleToken");
-    cy.wait("@searchBackup");
     cy.wait("@downloadBackup");
 
-    cy.contains("Restore successful").should("be.visible");
+    cy.contains("Restored").should("be.visible");
   });
 });

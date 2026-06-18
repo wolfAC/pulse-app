@@ -86,17 +86,18 @@ export function FinanceTracker() {
 
         {/* Tabs + View toggle */}
         <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <NavTabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            data-cy="finance-tabs"
-            tabs={[
-              { value: "overview", label: "Budgets" },
-              { value: "savings", label: "Savings" },
-              { value: "transactions", label: "Transactions" },
-              { value: "analytics", label: "Analytics" },
-            ]}
-          />
+          <div data-cy="finance-tabs">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={[
+                { value: "overview", label: "Budgets" },
+                { value: "savings", label: "Savings" },
+                { value: "transactions", label: "Transactions" },
+                { value: "analytics", label: "Analytics" },
+              ]}
+            />
+          </div>
 
           {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />

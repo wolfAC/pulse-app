@@ -79,26 +79,27 @@ export function PerformanceTracker() {
         </div>
 
         <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <NavTabs
-            value={filter}
-            onValueChange={setFilter}
-            data-cy="performance-filter-tabs"
-            tabs={[
-              { value: "all", label: `All (${reviews.length})` },
-              {
-                value: "daily",
-                label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
-              },
-              {
-                value: "weekly",
-                label: `Weekly (${reviews.filter((r) => r.period === "weekly").length})`,
-              },
-              {
-                value: "monthly",
-                label: `Monthly (${reviews.filter((r) => r.period === "monthly").length})`,
-              },
-            ]}
-          />
+          <div data-cy="performance-filter-tabs">
+            <NavTabs
+              value={filter}
+              onValueChange={setFilter}
+              tabs={[
+                { value: "all", label: `All (${reviews.length})` },
+                {
+                  value: "daily",
+                  label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
+                },
+                {
+                  value: "weekly",
+                  label: `Weekly (${reviews.filter((r) => r.period === "weekly").length})`,
+                },
+                {
+                  value: "monthly",
+                  label: `Monthly (${reviews.filter((r) => r.period === "monthly").length})`,
+                },
+              ]}
+            />
+          </div>
 
           {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
@@ -298,6 +299,7 @@ export function PerformanceTracker() {
           size="icon"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
           aria-label="Create review"
+          data-cy="performance-fab-button"
         >
           {isLoading ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

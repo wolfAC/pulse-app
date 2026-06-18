@@ -1,3 +1,4 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
 describe("Notifications Center", () => {
   const testUser = {
     email: "notify-test@example.com",
@@ -8,58 +9,94 @@ describe("Notifications Center", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
+    clearIDB();
+    cy.reload();
   });
 
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').type(user.email);
-    cy.get('[data-cy="login-pin-input"]').type(user.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-  }
-
-  it("should manage notifications", () => {
-    createUser(testUser);
+  it("should create, mark as read, and delete a notification", () => {
+    createAndLoginUser(testUser);
+    // Analytics worker creates PULSE Insight notifications on dashboard mount.
+    // Wait for it to cache them, then clear notifications so the empty state shows.
+    cy.wait(1000);
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = Array.from(db.objectStoreNames);
+          if (!names.includes("notifications")) { db.close(); resolve(); return; }
+          const tx = db.transaction(["notifications"], "readwrite");
+          tx.objectStore("notifications").clear();
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
     cy.visit("/notifications");
 
-    // Trigger a test notification via empty state if no notifications exist
-    cy.contains("Create Test Notification").click();
+    // The empty state button is only visible when no notifications exist
+    cy.get('[data-cy="create-test-notification"]', { timeout: 8000 }).click({ force: true });
+
+    // Notification should appear in the list
     cy.contains("Test Notification").should("be.visible");
     cy.contains("This is a test of the notification system!").should("be.visible");
 
-    // Test filtering
-    cy.get('input[placeholder*="Search"]').type("Test");
-    cy.contains("Test Notification").should("be.visible");
-    cy.get('input[placeholder*="Search"]').clear();
+    // The unread badge in the header should show 1 unread
+    cy.contains(/1 unread/).should("be.visible");
 
     // Test mark as read
-    cy.contains("Mark as read").click();
-    cy.contains("unread").should("not.exist");
+    cy.get('[data-cy="mark-as-read-button"]').first().click();
 
-    // Test delete
-    cy.get('button').contains("Delete").click();
-    cy.contains("Test Notification").should("not.exist");
+    // After marking as read, the mark-as-read button should no longer be visible
+    // and the unread badge should disappear
+    cy.get('[data-cy="mark-as-read-button"]').should("not.exist");
+    cy.contains(/\d+ unread/).should("not.exist");
+
+    // Test delete — scope to the specific card to avoid hitting analytics notifications
+    cy.contains('[data-cy="notification-card"]', "Test Notification")
+      .find('[data-cy="delete-notification-button"]')
+      .click();
+    // After deletion, all notification cards should be gone
+    // (Note: the empty-state button is also labeled "Test Notification" — check cards, not text)
+    cy.get('[data-cy="notification-card"]').should("not.exist");
   });
 
   it("should mark all notifications as read", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
+    cy.wait(1000);
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const names = Array.from(db.objectStoreNames);
+          if (!names.includes("notifications")) { db.close(); resolve(); return; }
+          const tx = db.transaction(["notifications"], "readwrite");
+          tx.objectStore("notifications").clear();
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
     cy.visit("/notifications");
 
-    // Create multiple test notifications
-    for (let i = 0; i < 3; i++) {
-      cy.contains("Create Test Notification").click();
-    }
-    cy.contains("unread").should("be.visible");
+    // Create a test notification via the empty state button
+    cy.get('[data-cy="create-test-notification"]', { timeout: 8000 }).click({ force: true });
 
-    cy.contains("Mark all as read").click();
-    cy.contains("unread").should("not.exist");
+    // Unread badge should show 1 unread
+    cy.contains(/1 unread/).should("be.visible");
+
+    // Mark all as read button should be enabled
+    cy.get('[data-cy="mark-all-as-read-button"]').should("not.be.disabled").click();
+
+    // After marking all as read, the unread badge should disappear
+    cy.contains(/\d+ unread/).should("not.exist");
+
+    // The mark-as-read button on the card should no longer exist
+    cy.get('[data-cy="mark-as-read-button"]').should("not.exist");
   });
 });

@@ -39,7 +39,6 @@ export default function EditReviewPage() {
       ...reviewData,
       overallScore,
     });
-    setOpen(false);
   };
 
   if (!review || isFetching) {

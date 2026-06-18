@@ -34,7 +34,7 @@ export function ProfileStep({
   } = useFormContext<OnboardingFormData>();
 
   const handlePinChange = (value: string) => {
-    setValue("pin", value.replace(/\D/g, "").slice(0, 6));
+    setValue("pin", value.replace(/\D/g, "").slice(0, 6), { shouldValidate: true });
   };
 
   return (

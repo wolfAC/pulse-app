@@ -43,6 +43,7 @@ const ItemInput = ({
   labelClass,
   chipClass,
   inputClass,
+  dataCy,
 }: {
   label: string;
   value: string;
@@ -54,8 +55,9 @@ const ItemInput = ({
   labelClass: string;
   chipClass: string;
   inputClass: string;
+  dataCy?: string;
 }) => (
-  <div className="space-y-2">
+  <div className="space-y-2" data-cy={dataCy}>
     <Label className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
     <div className="flex gap-2">
       <input
@@ -225,6 +227,7 @@ function ReviewDialogInner({
                     <DateFilter
                       value={new Date(field.value).toISOString().split("T")[0]}
                       onChange={(v) => field.onChange(new Date(v).getTime())}
+                      dataCy="review-date-input"
                     />
                     {errors.createdAt && (
                       <p className="text-xs text-destructive">
@@ -243,7 +246,7 @@ function ReviewDialogInner({
                 render={({ field }) => (
                   <div className="space-y-1">
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-cy="review-period-select" className="w-full">
+                      <SelectTrigger data-cy="review-period-tabs" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -322,6 +325,7 @@ function ReviewDialogInner({
             labelClass="text-emerald-600 dark:text-emerald-400"
             chipClass="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
             inputClass="border-emerald-500/30 focus:ring-emerald-500/40"
+            dataCy="review-highlight-section"
           />
 
           <ItemInput
@@ -335,6 +339,7 @@ function ReviewDialogInner({
             labelClass="text-red-600 dark:text-red-400"
             chipClass="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25"
             inputClass="border-red-500/30 focus:ring-red-500/40"
+            dataCy="review-blocker-section"
           />
 
           <ItemInput
@@ -348,6 +353,7 @@ function ReviewDialogInner({
             labelClass="text-amber-600 dark:text-amber-400"
             chipClass="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
             inputClass="border-amber-500/30 focus:ring-amber-500/40"
+            dataCy="review-improvement-section"
           />
 
           <div className="space-y-2">
@@ -361,6 +367,7 @@ function ReviewDialogInner({
                     {...field}
                     placeholder="Any additional notes..."
                     rows={3}
+                    data-cy="review-notes-input"
                   />
                   {errors.notes && (
                     <p className="text-xs text-destructive">

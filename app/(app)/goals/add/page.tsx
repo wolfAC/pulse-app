@@ -7,13 +7,11 @@ import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Goal } from "@/features/goals/types";
 import { useAppContext } from "@/contexts/app-context";
-import { useToast } from "@/hooks/use-toast";
 
 export default function AddGoalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
-  const { toast } = useToast();
   const [open, setOpen] = useState(true);
 
   useEffect(() => {
@@ -23,24 +21,17 @@ export default function AddGoalPage() {
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!currentEmail) return;
 
-    const result = await goalsRepo.createGoal({
+    await goalsRepo.createGoal({
       userEmail: currentEmail,
       title: goalData.title || "",
       description: goalData.description || "",
       priority: goalData.priority || "medium",
-      status: "active",
+      status: goalData.status || "active",
       dueDate: goalData.dueDate || "",
-      milestones: [],
-      tasks: [],
+      milestones: goalData.milestones ?? [],
+      tasks: goalData.tasks ?? [],
+      progress: goalData.progress ?? 0,
     });
-
-    if (result.isDuplicate) {
-      toast({
-        variant: "default",
-        title: "Record Updated",
-        description: `A goal with this title already existed and was updated.`,
-      });
-    }
     setOpen(false);
   };
 

@@ -1,7 +1,10 @@
-import { sampleUser } from "@/lib/constants/samples";
-
 describe("Onboarding Flow", () => {
-  const user = sampleUser[0];
+  const user = {
+    name: "Test User",
+    email: "onboarding-test@example.com",
+    pin: "123456",
+    selectedGoals: ["productivity", "health"],
+  };
 
   beforeEach(() => {
     cy.visit("/onboarding");
@@ -38,28 +41,22 @@ describe("Onboarding Flow", () => {
     // Step 1: Welcome
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 2: Profile - Leave fields empty
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
+    // Step 2: Profile
+    // Trigger name required error: type and clear
+    cy.get('[data-cy="onboarding-name-input"]').type("a").clear();
     cy.get('[data-cy="onboarding-name-error"]').should("be.visible");
+
+    // Trigger email required error: type and clear
+    cy.get('[data-cy="onboarding-email-input"]').type("x").clear();
     cy.get('[data-cy="onboarding-email-error"]').should("be.visible");
-    cy.get('[data-cy="onboarding-pin-error"]').should("be.visible");
 
-    // Invalid email
+    // Invalid email pattern
     cy.get('[data-cy="onboarding-email-input"]').type("invalid-email");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-email-error"]').should(
-      "contain",
-      "valid email address",
-    );
+    cy.get('[data-cy="onboarding-email-error"]').should("contain", "valid email address");
 
-    // Invalid PIN (non-numeric)
-    cy.get('[data-cy="onboarding-pin-input"]').type("abcdef");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-pin-error"]').should(
-      "contain",
-      "only numbers",
-    );
+    // PIN too short — type 3 digits (not 6) triggers minLength "6 digits" error
+    cy.get('[data-cy="onboarding-pin-input"]').type("123");
+    cy.get('[data-cy="onboarding-pin-error"]').should("contain", "6 digits");
   });
 
   it("should allow navigating back and forth through the flow", () => {

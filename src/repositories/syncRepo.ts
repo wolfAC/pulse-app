@@ -17,18 +17,26 @@ export interface SyncState {
  */
 export const syncRepo = {
   async getSyncState(uid: string): Promise<SyncState | null> {
-    const docRef = doc(db, "users", uid, "settings", "sync");
-    const docSnap = await getDoc(docRef);
-    if (!docSnap.exists()) return null;
-    return docSnap.data() as SyncState;
+    try {
+      const docRef = doc(db, "users", uid, "settings", "sync");
+      const docSnap = await getDoc(docRef);
+      if (!docSnap.exists()) return null;
+      return docSnap.data() as SyncState;
+    } catch {
+      return null;
+    }
   },
 
   async updateSyncState(uid: string, state: Partial<SyncState>) {
-    const docRef = doc(db, "users", uid, "settings", "sync");
-    await setDoc(docRef, {
-      ...state,
-      updatedAt: Date.now(),
-    }, { merge: true });
+    try {
+      const docRef = doc(db, "users", uid, "settings", "sync");
+      await setDoc(docRef, {
+        ...state,
+        updatedAt: Date.now(),
+      }, { merge: true });
+    } catch (error) {
+      console.warn("Failed to persist sync state to Firestore:", error);
+    }
   },
 
   async getDeviceId(): Promise<string> {

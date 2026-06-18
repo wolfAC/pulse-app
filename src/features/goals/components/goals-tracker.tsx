@@ -74,22 +74,23 @@ export function GoalsTracker() {
           )}
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            data-cy="goals-tabs"
-            tabs={[
-              {
-                value: "active",
-                label: `Active (${goals.filter((g) => g.status === "active").length})`,
-              },
-              {
-                value: "completed",
-                label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
-              },
-              { value: "all", label: `All (${goals.length})` },
-            ]}
-          />
+          <div data-cy="goals-tabs">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={[
+                {
+                  value: "active",
+                  label: `Active (${goals.filter((g) => g.status === "active").length})`,
+                },
+                {
+                  value: "completed",
+                  label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
+                },
+                { value: "all", label: `All (${goals.length})` },
+              ]}
+            />
+          </div>
           {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}

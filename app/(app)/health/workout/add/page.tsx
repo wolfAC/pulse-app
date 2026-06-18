@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { HealthDialog } from "@/features/health/components/health-dialog";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { setLoading } from "@/store/slices/app";
 import { useAppContext } from "@/contexts/app-context";
@@ -14,8 +14,6 @@ export default function AddWorkoutPage() {
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const { toast } = useToast();
-  const [open, setOpen] = useState(true);
-
   useEffect(() => { dispatch(setLoading(false)); }, [dispatch]);
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
@@ -38,8 +36,8 @@ export default function AddWorkoutPage() {
 
   return (
     <HealthDialog
-      open={open}
-      onOpenChange={(isOpen) => { setOpen(isOpen); if (!isOpen) router.back(); }}
+      open={true}
+      onOpenChange={(isOpen) => { if (!isOpen) router.back(); }}
       defaultTab="workout"
       onSave={handleSave}
     />

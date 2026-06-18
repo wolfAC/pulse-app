@@ -10,6 +10,7 @@ interface EmptyStateProps {
     label: string;
     onClick: () => void;
     variant?: "outline" | "default" | "secondary" | "ghost" | "link";
+    dataCy?: string;
   };
   isLoading?: boolean;
   className?: string;
@@ -44,6 +45,7 @@ export function EmptyState({
           variant={action.variant || "outline"}
           onClick={action.onClick}
           disabled={isLoading}
+          data-cy={action.dataCy}
         >
           {isLoading ? (
             <span className="flex items-center gap-2">

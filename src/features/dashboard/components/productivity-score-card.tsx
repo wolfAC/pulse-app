@@ -38,7 +38,7 @@ export function ProductivityScoreCard({
   const trendPositive = trend > 0;
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card data-cy="productivity-score-card" className="relative overflow-hidden">
       <div className="absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -50,7 +50,7 @@ export function ProductivityScoreCard({
       </CardHeader>
       <CardContent className="relative">
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-bold tracking-tight">{score}</span>
+          <span data-cy="productivity-score" className="text-4xl font-bold tracking-tight">{score}</span>
           <span className="text-lg text-muted-foreground">/100</span>
         </div>
         <div className="mt-3 flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
 describe("Goals Management", () => {
   const testUser = {
     email: "goals-test@example.com",
@@ -8,26 +9,12 @@ describe("Goals Management", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
+    clearIDB();
+    cy.reload();
   });
 
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').type(user.email);
-    cy.get('[data-cy="login-pin-input"]').type(user.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-  }
-
   it("should show validation errors when required fields are missing", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
@@ -41,31 +28,33 @@ describe("Goals Management", () => {
   });
 
   it("should prevent creating duplicate goals (case-insensitive)", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     // Create first goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Try to create duplicate goal with different casing
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("LEARN TYPESCRIPT");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Verify duplicate toast appears
     cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("This entry already exists.").should("be.visible");
+    cy.contains("A goal with this title already exists.").should("be.visible");
 
-    // Verify it wasn't created (should still only have 1)
-    cy.get('[data-cy="goal-card"]').should("have.length", 1);
+    // Close the dialog (it stays open after duplicate rejection), then verify count
+    cy.contains("Cancel").click();
+    // TabbedCarousel renders all tabs in DOM; 1 active goal = 2 goal-card elements (active + all)
+    cy.get('[data-cy="goals-tabs"]').should("contain", "Active (1)");
   });
 
   it("should create a new goal with details, milestones, and tasks", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
@@ -74,11 +63,13 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
     cy.get('[data-cy="goal-priority-select"]').click();
     cy.contains("High").click();
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+
+    // Switch to Progress tab to access milestone and task inputs
+    cy.contains("Progress").click();
 
     // Add a milestone
     cy.get('[data-cy="goal-milestone-input"]').type("Read Docs{enter}");
-    cy.get('[data-cy="goal-milestone-add-button"]').click(); // Testing double add or just ensure it works
 
     // Add a task
     cy.get('[data-cy="goal-task-input"]').type("Write first test{enter}");
@@ -90,13 +81,13 @@ describe("Goals Management", () => {
   });
 
   it("should edit an existing goal", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     // Create first to edit
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Original Title");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Edit
@@ -108,29 +99,29 @@ describe("Goals Management", () => {
   });
 
   it("should delete a goal", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     // Create first
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("To Be Deleted");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.get('[data-cy="goal-delete-trigger"]').first().click();
     cy.get('[data-cy="goal-confirm-delete"]').click();
 
-    cy.get('[data-cy="goal-card"]').should("not.contain", "To Be Deleted");
+    cy.contains("To Be Deleted").should("not.exist");
   });
 
   it("should filter goals by status", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     // Create an active goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Active Goal");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Filter by active
@@ -139,16 +130,16 @@ describe("Goals Management", () => {
 
     // Filter by completed (should be empty)
     cy.get('[data-cy="goals-tabs"]').contains("Completed").click();
-    cy.get('[data-cy="goal-card"]').should("not.exist");
+    cy.get('[data-cy="goal-card"]:visible').should("not.exist");
   });
 
   it("should disable save button when milestones or tasks are pending", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Pending Item Goal");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
 
     cy.contains("Progress").click();
 
@@ -170,27 +161,29 @@ describe("Goals Management", () => {
   });
 
   it("should update progress when a milestone is completed", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Progress Goal");
-    cy.get('[data-cy="goal-due-date-input"]').type("2026-12-31");
+    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
 
     // Use the "Progress" tab to add milestone
-    cy.contains("Progress").click();
+    cy.get('[role="dialog"]').contains("Progress").click();
     cy.get('[data-cy="goal-milestone-input"]').type("Milestone 1{enter}");
-    cy.get('[data-cy="goal-save-button"]').click();
+    // Wait for milestone to be added (milestoneInput cleared → save button enabled)
+    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled").click();
 
     // Verify 0% progress
     cy.get('[data-cy="goal-card"]').should("contain", "0%");
 
     // Edit to complete milestone
     cy.get('[data-cy="goal-edit-button"]').first().click();
-    cy.contains("Progress").click();
+    // Use scoped selector: GoalCard also has "Progress" text, must scope to dialog
+    cy.get('[role="dialog"]').contains("Progress").click();
 
-    // Find the checkbox for "Milestone 1"
-    cy.contains("Milestone 1").parent().find('input[type="checkbox"]').check();
+    // Radix Checkbox renders as <button role="checkbox">, not <input type="checkbox">
+    cy.contains("Milestone 1").parent().find('[role="checkbox"]').click();
 
     cy.get('[data-cy="goal-save-button"]').click();
 

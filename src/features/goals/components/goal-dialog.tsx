@@ -291,7 +291,7 @@ function GoalDialogInner({
                           value={field.value}
                           onValueChange={field.onChange}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger data-cy="goal-priority-select">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -321,6 +321,7 @@ function GoalDialogInner({
                           value={field.value ?? ""}
                           onChange={field.onChange}
                           variant="full"
+                          dataCy="goal-due-date-input"
                         />
                         {errors.dueDate && (
                           <p className="text-xs text-destructive">

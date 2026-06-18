@@ -328,6 +328,7 @@ export function SavingsSection({
                           <Button
                             variant="outline"
                             className="w-full"
+                            data-cy="savings-open-contribution-button"
                             onClick={() =>
                               setContributionGoalId(String(goal.id))
                             }

@@ -57,7 +57,7 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
   ];
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card data-cy="health-summary-card" className="relative overflow-hidden">
       <div className="absolute inset-0 bg-linear-to-br from-destructive/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
