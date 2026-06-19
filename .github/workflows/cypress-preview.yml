@@ -48,8 +48,20 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: cypress-${{ runner.os }}-
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # pnpm does not run dependencies' postinstall scripts by default, so the
+      # Cypress binary download is skipped during install — fetch it explicitly.
+      - name: Install Cypress binary
+        run: pnpm exec cypress install
 
       - name: Run Cypress
         env:
