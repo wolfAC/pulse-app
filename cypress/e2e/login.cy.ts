@@ -29,22 +29,19 @@ describe("Login Screen", () => {
   function createUser(user: typeof testUser) {
     cy.visit("/onboarding");
 
-    // Step 1: Welcome
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
-    // Step 2: Profile
+    // Step 1: Profile
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
     cy.get('[data-cy="onboarding-email-input"]').type(user.email);
     cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 3: Finance
+    // Step 2: Finance
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 4: Goals
+    // Step 3: Goals
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 5: Finish — triggers setManualSession and navigates to /
+    // Step 4: Finish — triggers setManualSession and navigates to /
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     // Wait for onboarding to complete and redirect to dashboard

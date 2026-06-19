@@ -115,11 +115,10 @@ export const BUDGET_CATEGORIES = [
 ];
 
 export const ONBOARDING_STEPS = [
-  { id: 1, title: "Welcome" },
-  { id: 2, title: "Profile" },
-  { id: 3, title: "Finance" },
-  { id: 4, title: "Goals" },
-  { id: 5, title: "Finish" },
+  { id: 1, title: "Profile" },
+  { id: 2, title: "Finance" },
+  { id: 3, title: "Goals" },
+  { id: 4, title: "Finish" },
 ];
 
 export const ONBOARDING_FEATURES = [

@@ -13,7 +13,6 @@ describe("Premium Payment Flow", () => {
 
   function createUser(user: { email: string; name: string; pin: string }) {
     cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
     cy.get('[data-cy="onboarding-email-input"]').type(user.email);
     cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Zap, ArrowRight, ChevronDown, UserPlus } from "lucide-react";
 import { useSelector } from "react-redux";
 
+import { AuthBrand } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -206,20 +207,21 @@ export function Login() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-8 w-full max-w-md mx-auto">
-      {/* App brand */}
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Zap className="size-5" />
-        </div>
-        <div className="flex flex-col leading-none">
-          <span className="font-semibold text-base">Pulse</span>
-          <span className="text-xs text-muted-foreground">Dashboard</span>
-        </div>
+    <div className="w-full max-w-lg flex flex-col h-full max-h-215 min-h-0 mx-auto">
+      {/* App brand — mobile only (desktop branding lives in the side panel) */}
+      <div className="lg:hidden mb-4 shrink-0">
+        <AuthBrand />
       </div>
 
-      <Card className="w-full">
-        <CardHeader className="space-y-2 pb-2 text-center">
+      <Card className="w-full flex-1 flex flex-col min-h-0 overflow-hidden gap-0 py-0">
+        {/* Centered, scrollable content region */}
+        <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto overflow-x-hidden">
+        <CardHeader className="space-y-2 pt-6 pb-2 text-center">
+          <div className="flex justify-center pb-2">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Zap className="size-6" />
+            </div>
+          </div>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription className="text-base">
             Enter your PIN to unlock your dashboard.
@@ -346,7 +348,11 @@ export function Login() {
               AUTH_MESSAGES.unlockDashboard
             )}
           </Button>
+        </CardContent>
+        </div>
 
+        {/* Pinned bottom actions — align with the onboarding card's bottom button */}
+        <CardContent className="pt-4 pb-6 shrink-0 space-y-6">
           {/* Social Login Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">

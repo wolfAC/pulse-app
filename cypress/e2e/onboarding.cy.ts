@@ -11,26 +11,23 @@ describe("Onboarding Flow", () => {
   });
 
   it("should complete the full onboarding flow successfully", () => {
-    // Step 1: Welcome
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
-    // Step 2: Profile
+    // Step 1: Profile
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
     cy.get('[data-cy="onboarding-email-input"]').type(user.email);
     cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 3: Finance
+    // Step 2: Finance
     // Currency is default INR, can be skipped or changed. Let's keep default.
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 4: Goals
+    // Step 3: Goals
     user.selectedGoals.forEach((goalId) => {
       cy.get(`[data-cy="onboarding-goal-${goalId}"]`).click();
     });
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 5: Finish
+    // Step 4: Finish
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     // Should redirect to dashboard
@@ -38,10 +35,7 @@ describe("Onboarding Flow", () => {
   });
 
   it("should show validation errors for invalid profile data", () => {
-    // Step 1: Welcome
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
-    // Step 2: Profile
+    // Step 1: Profile
     // Trigger name required error: type and clear
     cy.get('[data-cy="onboarding-name-input"]').type("a").clear();
     cy.get('[data-cy="onboarding-name-error"]').should("be.visible");
@@ -60,46 +54,44 @@ describe("Onboarding Flow", () => {
   });
 
   it("should allow navigating back and forth through the flow", () => {
-    // Step 1 -> 2
-    cy.get('[data-cy="onboarding-next-button"]').click();
+    // Step 1: Profile
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
     cy.get('[data-cy="onboarding-email-input"]').type(user.email);
     cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 2 -> 3
+    // Step 2 -> back to 1
     cy.get('[data-cy="onboarding-back-button"]').click();
     cy.get('[data-cy="onboarding-name-input"]').should("have.value", user.name);
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 3 -> 4
+    // Step 2 -> 3 -> back to 2
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.get('[data-cy="onboarding-back-button"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
   });
 
   it("should handle optional finance fields and goal selection", () => {
-    // Get to Step 3
-    cy.get('[data-cy="onboarding-next-button"]').click();
+    // Step 1: Profile
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
     cy.get('[data-cy="onboarding-email-input"]').type(user.email);
     cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 3: Finance
+    // Step 2: Finance
     cy.get('[data-cy="onboarding-income-input"]').type("50000");
     cy.get('[data-cy="onboarding-savings-input"]').type("10000");
     cy.get('[data-cy="onboarding-budget-cat-food"]').click();
     cy.get('[data-cy="onboarding-budget-cat-transport"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 4: Goals
+    // Step 3: Goals
     cy.get('[data-cy="onboarding-goal-productivity"]').click();
     cy.get('[data-cy="onboarding-goal-productivity"]').click(); // Deselect
     cy.get('[data-cy="onboarding-goal-health"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Step 5: Finish
+    // Step 4: Finish
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.url().should("eq", Cypress.config("baseUrl") + "/");
   });
