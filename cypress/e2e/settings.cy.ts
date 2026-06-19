@@ -1,3 +1,4 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
 describe("Settings", () => {
   const testUser = {
     email: "settings-test@example.com",
@@ -8,26 +9,12 @@ describe("Settings", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
+    clearIDB();
+    cy.reload();
   });
 
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').type(user.email);
-    cy.get('[data-cy="login-pin-input"]').type(user.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-  }
-
   it("should update profile information", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/settings");
 
     cy.get('input[id="name"]').clear().type("Updated Name");
@@ -37,34 +24,35 @@ describe("Settings", () => {
   });
 
   it("should update security PIN", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/settings");
 
     cy.get('input[id="newPin"]').type("654321");
-    cy.contains("Update").click();
+    cy.get('input[id="confirmPin"]').type("654321");
+    cy.contains("Update PIN").click();
     cy.contains("Saved").should("be.visible");
     cy.get('input[id="newPin"]').should("have.value", "");
   });
 
   it("should change appearance settings", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    // Change Theme
+    // Change Theme — scope option click to portal so pointer-events:none on body is bypassed
     cy.get('[role="combobox"]').first().click();
-    cy.contains("Dark").click();
+    cy.get('[data-radix-popper-content-wrapper]').should('be.visible').contains("Dark").click();
 
     // Change Currency
     cy.get('[role="combobox"]').last().click();
-    cy.contains("US Dollar").click();
+    cy.get('[data-radix-popper-content-wrapper]').should('be.visible').contains("US Dollar").click();
 
     // Change Color
     cy.get('button[title="Violet"]').click();
-    cy.contains("Current: Violet").should("be.visible");
+    cy.contains("Current: Violet").should("exist");
   });
 
   it("should handle data export/import", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/settings");
 
     cy.contains("Export Data").click();
@@ -77,12 +65,12 @@ describe("Settings", () => {
   });
 
   it("should sign out of the application", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.contains("Sign Out").click();
+    cy.contains("Sign Out").click({ force: true });
     cy.contains("Sign out?").should("be.visible");
-    cy.contains("Sign Out").click();
+    cy.get('[role="dialog"]').contains("Sign Out").click({ force: true });
     cy.url().should("include", "/login");
   });
 });

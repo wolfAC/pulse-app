@@ -7,6 +7,7 @@ import { setLoading } from "@/store/slices/app";
 import { useAppContext } from "@/contexts/app-context";
 import { healthRepo } from "@/repositories/healthRepo";
 import { HealthFormData, HealthTab } from "@/features/health/types";
+import { toast } from "@/hooks/use-toast";
 
 export default function AddMedicinePage() {
   const router = useRouter();
@@ -19,14 +20,20 @@ export default function AddMedicinePage() {
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail || tab !== "medicine") return;
     if (!data.medName.trim() || !data.medDose.trim()) return;
-    await healthRepo.createMedicine({
-      userEmail: currentEmail,
-      name: data.medName.trim(),
-      dose: data.medDose.trim(),
-      unit: data.medUnit,
-      frequency: data.medFrequency,
-      notes: data.notes.trim() || undefined,
-    });
+    try {
+      await healthRepo.createMedicine({
+        userEmail: currentEmail,
+        name: data.medName.trim(),
+        dose: data.medDose.trim(),
+        unit: data.medUnit,
+        frequency: data.medFrequency,
+        notes: data.notes.trim() || undefined,
+      });
+      toast({ title: "Medicine added", description: "Your medicine has been added to your list." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to add medicine", description: error instanceof Error ? error.message : "Could not add the medicine. Please try again." });
+      throw error;
+    }
   };
 
   return (

@@ -104,6 +104,11 @@ export interface HealthMedicine {
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
   createdAt: number;
+  updatedAt?: number;
+  deleted?: boolean;
+  deletedAt?: number;
+  syncVersion?: number;
+  syncStatus?: string;
 }
 
 export interface HealthMedicineLog extends SyncableEntity {

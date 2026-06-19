@@ -24,7 +24,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const { goals } = useGoals({ userEmail: currentEmail });
 
   return (
-    <Card>
+    <Card data-cy="goals-progress-card">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           Goals Progress

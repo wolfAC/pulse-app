@@ -8,6 +8,7 @@ import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
@@ -18,6 +19,7 @@ import { useEvents } from "../hooks/useEvents";
 import { Event, EventCategory } from "../types";
 import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
+import { EventTrackerSkeleton } from "./event-tracker-skeleton";
 
 type EventTab = "upcoming" | "past" | "all";
 
@@ -27,7 +29,8 @@ export default function EventTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
   const currentEmail = useCurrentEmail();
-  const { events } = useEvents({ userEmail: currentEmail });
+  const { toast } = useToast();
+  const { events, isLoading: eventsLoading } = useEvents({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
   const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
@@ -52,6 +55,8 @@ export default function EventTracker() {
     };
   }, [filteredEvents]);
 
+  if (eventsLoading) return <EventTrackerSkeleton />;
+
   const openCreateDialog = () => {
     dispatch(setLoading(true));
     router.push("/events/add");
@@ -63,7 +68,19 @@ export default function EventTracker() {
   };
 
   const handleDeleteEvent = async (id: string) => {
-    await eventsRepo.deleteEvent(id);
+    try {
+      await eventsRepo.deleteEvent(id);
+      toast({
+        title: "Event deleted",
+        description: "The event has been removed from your timeline.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete event",
+        description: error instanceof Error ? error.message : "Something went wrong while deleting the event.",
+      });
+    }
   };
 
   const tabs = [
@@ -82,7 +99,7 @@ export default function EventTracker() {
   );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader

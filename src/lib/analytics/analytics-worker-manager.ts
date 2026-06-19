@@ -1,10 +1,12 @@
-import { AnalyticsResult, FinanceAnalytics, HealthAnalytics, HabitsAnalytics, GoalsAnalytics, PerformanceAnalytics } from "./types";
+import { AnalyticsResult, FinanceAnalytics, HealthAnalytics, HabitsAnalytics, GoalsAnalytics, PerformanceAnalytics, LearningAnalytics } from "./types";
 import { AIInsight, AnalyticsCache } from "@/db/types";
 import { typedDb } from "@/db/dexie";
 import { ReminderEngine } from "@/lib/notifications/reminder-engine";
 import { Transaction, Budget, Category, HealthEntry, HealthWorkout, Goal, Review } from "@/db/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
 import { generateId } from "@/lib/utils";
+
+import { LearningItem } from "@/features/learning/types";
 
 type WorkerRequest =
   | { type: "COMPUTE_ALL"; requestId: string; payload: {
@@ -17,6 +19,7 @@ type WorkerRequest =
       habitCheckIns: HabitCheckIn[];
       goals: Goal[];
       reviews: Review[];
+      learningItems: LearningItem[];
     } }
   | { type: "GENERATE_INSIGHTS"; requestId: string; payload: { userEmail: string; stats: AnalyticsResult } };
 
@@ -30,6 +33,7 @@ class AnalyticsWorkerManager {
   private worker: Worker | null = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private pendingRequests = new Map<string, { resolve: (value: any) => void; reject: (reason?: any) => void; timeout: ReturnType<typeof setTimeout> }>();
+  private refreshInFlight = new Map<string, Promise<AnalyticsResult>>();
 
   init() {
     if (this.worker) return;
@@ -83,18 +87,30 @@ class AnalyticsWorkerManager {
     });
   }
 
-  async refreshStats(userEmail: string) {
+  async refreshStats(userEmail: string): Promise<AnalyticsResult> {
+    const inFlight = this.refreshInFlight.get(userEmail);
+    if (inFlight) return inFlight;
+
+    const promise = this._doRefreshStats(userEmail).finally(() => {
+      this.refreshInFlight.delete(userEmail);
+    });
+    this.refreshInFlight.set(userEmail, promise);
+    return promise;
+  }
+
+  private async _doRefreshStats(userEmail: string) {
     try {
-      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews] = await Promise.all([
-        typedDb.transactions.where("userEmail").equals(userEmail).toArray(),
-        typedDb.budgets.where("userEmail").equals(userEmail).toArray(),
+      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews, learningItems] = await Promise.all([
+        typedDb.transactions.where("userEmail").equals(userEmail).filter((t) => !t.deleted).toArray(),
+        typedDb.budgets.where("userEmail").equals(userEmail).filter((b) => !b.deleted).toArray(),
         typedDb.categories.where("userEmail").equals(userEmail).toArray(),
-        typedDb.healthEntries.where("userEmail").equals(userEmail).toArray(),
-        typedDb.healthWorkouts.where("userEmail").equals(userEmail).toArray(),
-        typedDb.habits.where("userEmail").equals(userEmail).toArray(),
-        typedDb.habitCheckIns.where("userEmail").equals(userEmail).toArray(),
-        typedDb.goals.where("userEmail").equals(userEmail).toArray(),
-        typedDb.reviews.where("userEmail").equals(userEmail).toArray(),
+        typedDb.healthEntries.where("userEmail").equals(userEmail).filter((e) => !e.deleted).toArray(),
+        typedDb.healthWorkouts.where("userEmail").equals(userEmail).filter((w) => !w.deleted).toArray(),
+        typedDb.habits.where("userEmail").equals(userEmail).filter((h) => !h.deleted).toArray(),
+        typedDb.habitCheckIns.where("userEmail").equals(userEmail).filter((c) => !c.deleted).toArray(),
+        typedDb.goals.where("userEmail").equals(userEmail).filter((g) => !g.deleted).toArray(),
+        typedDb.reviews.where("userEmail").equals(userEmail).filter((r) => !r.deleted).toArray(),
+        typedDb.learningItems.where("userEmail").equals(userEmail).filter((i) => !i.deleted).toArray(),
       ]);
 
       const result = await this.sendRequest<AnalyticsResult>("COMPUTE_ALL", {
@@ -107,6 +123,7 @@ class AnalyticsWorkerManager {
         habitCheckIns,
         goals,
         reviews,
+        learningItems,
       });
 
       const now = Date.now();
@@ -116,6 +133,7 @@ class AnalyticsWorkerManager {
         { id: `hab_${userEmail}`, period: "daily", data: result.habits, userEmail, windowStart: now - 7 * 24 * 60 * 60 * 1000, windowEnd: now, createdAt: now },
         { id: `gol_${userEmail}`, period: "monthly", data: result.goals, userEmail, windowStart: now - 30 * 24 * 60 * 60 * 1000, windowEnd: now, createdAt: now },
         { id: `per_${userEmail}`, period: "monthly", data: result.performance, userEmail, windowStart: now - 30 * 24 * 60 * 60 * 1000, windowEnd: now, createdAt: now },
+        { id: `lea_${userEmail}`, period: "monthly", data: result.learning, userEmail, windowStart: now - 30 * 24 * 60 * 60 * 1000, windowEnd: now, createdAt: now },
       ];
 
       await typedDb.analyticsCache.bulkPut(cacheUpdates);
@@ -135,12 +153,13 @@ class AnalyticsWorkerManager {
 
   async generateInsights(userEmail: string) {
     try {
-      const [finC, helC, habC, golC, perC] = await Promise.all([
+      const [finC, helC, habC, golC, perC, leaC] = await Promise.all([
         typedDb.analyticsCache.get(`fin_${userEmail}`),
         typedDb.analyticsCache.get(`hel_${userEmail}`),
         typedDb.analyticsCache.get(`hab_${userEmail}`),
         typedDb.analyticsCache.get(`gol_${userEmail}`),
         typedDb.analyticsCache.get(`per_${userEmail}`),
+        typedDb.analyticsCache.get(`lea_${userEmail}`),
       ]);
 
       const stats: AnalyticsResult = {
@@ -149,6 +168,7 @@ class AnalyticsWorkerManager {
         habits: habC?.data as HabitsAnalytics,
         goals: golC?.data as GoalsAnalytics,
         performance: perC?.data as PerformanceAnalytics,
+        learning: leaC?.data as LearningAnalytics,
         updatedAt: Date.now(),
       };
 
@@ -174,6 +194,7 @@ class AnalyticsWorkerManager {
           }
         }
 
+        await typedDb.aiInsightsCache.where("userEmail").equals(userEmail).delete();
         await typedDb.aiInsightsCache.bulkPut(insights);
       }
 

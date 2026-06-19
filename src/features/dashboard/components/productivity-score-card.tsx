@@ -2,6 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePerformanceStats } from "@/features/performance/hooks/usePerformanceStats";
 import { TrendingUp, Zap } from "lucide-react";
 import { ProductivityScoreCardProps } from "../types";
@@ -11,7 +12,25 @@ export function ProductivityScoreCard({
 }: ProductivityScoreCardProps) {
   const { stats, isLoading } = usePerformanceStats(currentEmail);
 
-  if (isLoading) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
+  if (isLoading) return (
+    <Card className="relative overflow-hidden">
+      <CardHeader className="relative flex flex-row items-center justify-between pb-2">
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="size-9 rounded-lg shrink-0" />
+      </CardHeader>
+      <CardContent className="relative space-y-3">
+        <div className="flex items-baseline gap-2">
+          <Skeleton className="h-10 w-16" />
+          <Skeleton className="h-6 w-12" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-5 w-16 rounded-full" />
+          <Skeleton className="h-4 w-24" />
+        </div>
+        <Skeleton className="h-4 w-48" />
+      </CardContent>
+    </Card>
+  );
   if (!stats) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">No data available.</div></Card>;
 
   const score = stats.latestScore;
@@ -19,7 +38,7 @@ export function ProductivityScoreCard({
   const trendPositive = trend > 0;
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card data-cy="productivity-score-card" className="relative overflow-hidden">
       <div className="absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -31,7 +50,7 @@ export function ProductivityScoreCard({
       </CardHeader>
       <CardContent className="relative">
         <div className="flex items-baseline gap-2">
-          <span className="text-4xl font-bold tracking-tight">{score}</span>
+          <span data-cy="productivity-score" className="text-4xl font-bold tracking-tight">{score}</span>
           <span className="text-lg text-muted-foreground">/100</span>
         </div>
         <div className="mt-3 flex items-center gap-2">

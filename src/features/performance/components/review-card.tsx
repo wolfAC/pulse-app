@@ -109,6 +109,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
+                    data-cy="review-delete-trigger"
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
@@ -128,6 +129,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   <AlertDialogFooter className="flex-row justify-end">
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
+                      data-cy="review-confirm-delete"
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       onClick={() => onDelete(review.id)}
                     >

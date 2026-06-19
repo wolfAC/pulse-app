@@ -10,6 +10,7 @@ import { useGoals } from "@/features/goals/hooks/useGoals";
 import { Goal, TabValue } from "@/features/goals/types";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { toast } from "@/hooks/use-toast";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Plus, Target } from "lucide-react";
@@ -17,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { GoalCard } from "./goal-card";
+import { GoalsTrackerSkeleton } from "./goals-tracker-skeleton";
 
 export function GoalsTracker() {
   const dispatch = useDispatch();
@@ -24,9 +26,11 @@ export function GoalsTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
-  const { goals } = useGoals({ userEmail: currentEmail });
+  const { goals, isLoading: goalsLoading } = useGoals({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  if (goalsLoading) return <GoalsTrackerSkeleton />;
 
   const handleEditGoal = (goal: Goal) => {
     dispatch(setLoading(true));
@@ -34,11 +38,26 @@ export function GoalsTracker() {
   };
 
   const handleDeleteGoal = async (id: string) => {
-    await goalsRepo.deleteGoal(id);
+    try {
+      await goalsRepo.deleteGoal(id);
+      toast({
+        title: "Goal deleted",
+        description: "Your goal has been deleted successfully.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete goal",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while deleting your goal.",
+      });
+    }
   };
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col ">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -71,22 +90,23 @@ export function GoalsTracker() {
           )}
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            data-cy="goals-tabs"
-            tabs={[
-              {
-                value: "active",
-                label: `Active (${goals.filter((g) => g.status === "active").length})`,
-              },
-              {
-                value: "completed",
-                label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
-              },
-              { value: "all", label: `All (${goals.length})` },
-            ]}
-          />
+          <div data-cy="goals-tabs">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={[
+                {
+                  value: "active",
+                  label: `Active (${goals.filter((g) => g.status === "active").length})`,
+                },
+                {
+                  value: "completed",
+                  label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
+                },
+                { value: "all", label: `All (${goals.length})` },
+              ]}
+            />
+          </div>
           {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
@@ -131,8 +151,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals
@@ -167,8 +187,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals
@@ -203,8 +223,8 @@ export function GoalsTracker() {
               <div
                 className={
                   viewMode === "grid"
-                    ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "flex flex-col gap-4"
+                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                    : "stagger-grid flex flex-col gap-4"
                 }
               >
                 {goals.map((goal) => (

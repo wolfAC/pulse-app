@@ -190,6 +190,7 @@ function SavingsFormInner({
               <div className="space-y-1">
                 <CurrencyInput
                   id={`${formId}-target`}
+                  data-cy="savings-target-amount-input"
                   value={field.value}
                   currency={selectedCurrency || defaultCurrency}
                   onValueChange={field.onChange}

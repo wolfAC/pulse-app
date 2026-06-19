@@ -32,19 +32,35 @@ export default function AddReviewPage() {
         4,
     );
     if (!currentEmail) return;
-    const { isDuplicate } = await performanceRepo.createReview({
-      ...reviewData,
-      userEmail: currentEmail,
-      overallScore,
-    });
-    if (isDuplicate) {
-      toast({
-        variant: "default",
-        title: "Record Updated",
-        description: "A review for this period already existed and was updated.",
+    try {
+      const { isDuplicate } = await performanceRepo.createReview({
+        ...reviewData,
+        userEmail: currentEmail,
+        overallScore,
       });
+      if (isDuplicate) {
+        toast({
+          variant: "default",
+          title: "Duplicate Record",
+          description: "A review for this period and date already exists.",
+        });
+      } else {
+        toast({
+          title: "Review Added",
+          description: "Your performance review has been saved.",
+        });
+      }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Save Failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not save your performance review.",
+      });
+      throw error;
     }
-    setOpen(false);
   };
 
   return (

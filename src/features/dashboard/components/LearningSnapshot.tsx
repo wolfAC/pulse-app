@@ -1,21 +1,24 @@
 "use client";
-import * as React from "react";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GraduationCap, BookOpen, Award, BrainCircuit } from "lucide-react";
+import { GraduationCap, BookOpen, Clock, BrainCircuit } from "lucide-react";
 import { useLearningStats } from "@/features/learning/hooks/useLearningStats";
-import { LearningStats } from "@/features/learning/types";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { cn } from "@/lib/utils";
 
 export function LearningSnapshot() {
-  const { items, fetchStats } = useLearningStats();
-  const [stats, setStats] = React.useState<LearningStats | null>(null);
+  const currentEmail = useCurrentEmail();
+  const stats = useLearningStats(currentEmail);
 
-  React.useEffect(() => {
-    fetchStats().then(setStats);
-  }, [items, fetchStats]);
+  const isEmpty =
+    !stats ||
+    (stats.courses.activeCount === 0 &&
+      stats.courses.completedCount === 0 &&
+      stats.books.readingNow === 0 &&
+      stats.leetcode.totalSolved === 0);
 
-  if (!items || items.length === 0) {
+  if (isEmpty) {
     return (
       <Card className="h-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -38,32 +41,30 @@ export function LearningSnapshot() {
     );
   }
 
-  if (!stats) return null;
-
   const metrics = [
     {
       label: "In Progress",
-      value: stats.inProgressItems,
+      value: stats.courses.activeCount,
       icon: BrainCircuit,
       color: "text-blue-500",
     },
     {
-      label: "Books Read",
-      value: stats.booksRead,
+      label: "Completed",
+      value: stats.courses.completedCount,
+      icon: GraduationCap,
+      color: "text-purple-500",
+    },
+    {
+      label: "Books YTD",
+      value: stats.books.yearToDateCount,
       icon: BookOpen,
       color: "text-green-500",
     },
     {
-      label: "Certs Passed",
-      value: stats.certsPassed,
-      icon: Award,
+      label: "Hours",
+      value: stats.totalHoursCalculated,
+      icon: Clock,
       color: "text-yellow-500",
-    },
-    {
-      label: "Skills Active",
-      value: stats.skillsActive,
-      icon: GraduationCap,
-      color: "text-purple-500",
     },
   ];
 
@@ -87,9 +88,7 @@ export function LearningSnapshot() {
               <m.icon className="size-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-xs text-muted-foreground font-medium">
-                {m.label}
-              </p>
+              <p className="text-xs text-muted-foreground font-medium">{m.label}</p>
               <p className="text-sm font-bold">{m.value}</p>
             </div>
           </div>

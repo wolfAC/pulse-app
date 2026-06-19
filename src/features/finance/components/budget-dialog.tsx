@@ -149,7 +149,7 @@ function BudgetFormInner({
           render={({ field }) => (
             <div className="space-y-1">
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>
+                <SelectTrigger data-cy="budget-category-select">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>

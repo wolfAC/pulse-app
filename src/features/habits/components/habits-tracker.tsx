@@ -10,13 +10,16 @@ import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
 import { habitsRepo } from "@/repositories/habitsRepo";
+import { toast } from "@/hooks/use-toast";
 import { useAppLoading } from "@/hooks/use-app-loading";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { HabitCard } from "./habit-card";
+import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
 type TabValue = "today" | "active" | "archived" | "all";
 
@@ -26,7 +29,8 @@ export function HabitsTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
 
-  const { habits, isLoading: habitsLoading } = useHabits();
+  const currentEmail = useCurrentEmail();
+  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
   const { checkInIds } = useTodayCheckIns();
   const { checkIn, undoCheckIn } = useHabitCheckIn();
 
@@ -36,17 +40,44 @@ export function HabitsTracker() {
   const handleCheckInToday = async (habitId: string) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    await checkIn(habitId, today.getTime());
+    try {
+      await checkIn(habitId, today.getTime());
+      toast({ title: "Checked in", description: "Nice work — your habit is marked done for today." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Check-in failed",
+        description: error instanceof Error ? error.message : "Could not check in for this habit.",
+      });
+    }
   };
 
   const handleUndoToday = async (habitId: string) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    await undoCheckIn(habitId, today.getTime());
+    try {
+      await undoCheckIn(habitId, today.getTime());
+      toast({ title: "Check-in undone", description: "Today's check-in has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to undo check-in",
+        description: error instanceof Error ? error.message : "Could not undo the check-in.",
+      });
+    }
   };
 
   const handleDelete = async (habitId: string) => {
-    await habitsRepo.softDelete(habitId);
+    try {
+      await habitsRepo.softDelete(habitId);
+      toast({ title: "Habit deleted", description: "The habit has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete habit",
+        description: error instanceof Error ? error.message : "Could not delete the habit.",
+      });
+    }
   };
 
   const filteredHabits = useMemo(() => {
@@ -71,11 +102,7 @@ export function HabitsTracker() {
   }, [habits, activeTab, checkInIds]);
 
   if (habitsLoading) {
-    return (
-      <div className="flex items-center justify-center h-full py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      </div>
-    );
+    return <HabitsTrackerSkeleton />;
   }
 
   // Correct tab labels based on counts
@@ -108,7 +135,7 @@ export function HabitsTracker() {
   ];
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -188,8 +215,8 @@ export function HabitsTracker() {
                 <div
                   className={
                     viewMode === "grid"
-                      ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                      : "flex flex-col gap-4"
+                      ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                      : "stagger-grid flex flex-col gap-4"
                   }
                 >
                   {filteredHabits.map((habit) => (

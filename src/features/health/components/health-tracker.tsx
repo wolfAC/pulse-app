@@ -18,6 +18,8 @@ import { WorkoutsSection } from "./workouts-section";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
+import { useHealth } from "@/features/health/hooks/useHealth";
+import { HealthTrackerSkeleton } from "./health-tracker-skeleton";
 
 export function HealthTracker() {
   const dispatch = useDispatch();
@@ -27,6 +29,7 @@ export function HealthTracker() {
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
   const [activeTab, setActiveTab] = useState("vitals");
+  const { isLoading: healthLoading } = useHealth({ userEmail: currentEmail });
   useEffect(() => {
     const tab = searchParams.get("tab");
     if (tab && ["vitals", "workouts", "medicines", "analytics"].includes(tab)) {
@@ -34,8 +37,10 @@ export function HealthTracker() {
     }
   }, [searchParams]);
 
+  if (healthLoading) return <HealthTrackerSkeleton />;
+
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">

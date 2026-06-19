@@ -16,6 +16,7 @@ import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { RootState } from "@/store/index";
 import { getLocalMonthKey } from "@/utils/date";
@@ -184,11 +185,10 @@ export function TransactionsSection({
             variant="month"
           />
           <Select
-            data-cy="finance-category-filter"
             value={categoryFilter}
             onValueChange={setCategoryFilter}
           >
-            <SelectTrigger className="h-8 flex-1 text-xs min-w-30">
+            <SelectTrigger data-cy="finance-category-filter" className="h-8 flex-1 text-xs min-w-30">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -201,11 +201,10 @@ export function TransactionsSection({
             </SelectContent>
           </Select>
           <Select
-            data-cy="finance-type-filter"
             value={typeFilter}
             onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
           >
-            <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+            <SelectTrigger data-cy="finance-type-filter" className="h-8 w-32 shrink-0 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -311,7 +310,23 @@ export function TransactionsSection({
                           data-cy="transaction-delete-button"
                           onClick={async () => {
                             if (!tx.id) return;
-                            await transactionsRepo.delete(tx.id);
+                            try {
+                              await transactionsRepo.delete(tx.id);
+                              toast({
+                                title: "Transaction deleted",
+                                description:
+                                  "The transaction has been removed.",
+                              });
+                            } catch (error) {
+                              toast({
+                                variant: "destructive",
+                                title: "Failed to delete transaction",
+                                description:
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Something went wrong while deleting the transaction.",
+                              });
+                            }
                           }}
                         >
                           <Trash2 className="size-3.5" />

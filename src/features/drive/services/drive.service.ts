@@ -87,7 +87,7 @@ export const driveService = {
   async getAuthToken() {
     const { auth } = await import("@/lib/firebase/firebase");
     const user = auth.currentUser;
-    if (!user) throw new Error("User must be signed in");
+    if (!user) return "";
     return await user.getIdToken();
   },
 };

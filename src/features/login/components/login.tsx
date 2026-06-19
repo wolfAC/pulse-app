@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Zap, ArrowRight, ChevronDown, UserPlus } from "lucide-react";
 import { useSelector } from "react-redux";
 
+import { AuthBrand } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
+import { signInWithGoogleCredential } from "@/lib/firebase/auth";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
 import { userRepo } from "@/repositories/userRepo";
@@ -55,7 +57,7 @@ const GoogleIcon = () => (
 
 export function Login() {
   const router = useRouter();
-  const { signInWithGoogle, setManualSession, isAuthenticated } = useAuth();
+  const { setManualSession, isAuthenticated } = useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
 
   const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
@@ -75,6 +77,8 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
+  const [googleError, setGoogleError] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
     if (registeredEmails.length > 0 && !email) {
@@ -82,10 +86,64 @@ export function Login() {
     }
   }, [registeredEmails, email]);
 
+  useEffect(() => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "GOOGLE_AUTH_SUCCESS") {
+        try {
+          await signInWithGoogleCredential(event.data.accessToken);
+        } catch (error) {
+          console.error("Google sign-in error:", error);
+          setGoogleError(true);
+          setGoogleLoading(false);
+        }
+      } else if (event.data?.type === "GOOGLE_AUTH_ERROR") {
+        setGoogleError(true);
+        setGoogleLoading(false);
+      }
+    };
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
+
   const handlePinChange = (value: string) => {
     const numericValue = value.replace(/\D/g, "").slice(0, 6);
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
+  };
+
+  const handleGoogleLogin = () => {
+    setGoogleError(false);
+    setGoogleLoading(true);
+
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+    const redirectUri = `${window.location.origin}/login/callback`;
+    const params = new URLSearchParams({
+      client_id: clientId!,
+      redirect_uri: redirectUri,
+      response_type: "token",
+      scope: "openid profile email",
+      prompt: "select_account",
+    });
+
+    const popup = window.open(
+      `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+      "google-oauth",
+      "width=500,height=600,scrollbars=yes,resizable=yes",
+    );
+
+    if (!popup) {
+      setGoogleError(true);
+      setGoogleLoading(false);
+      return;
+    }
+
+    const checkClosed = setInterval(() => {
+      if (popup.closed) {
+        clearInterval(checkClosed);
+        setGoogleLoading(false);
+      }
+    }, 500);
   };
 
   const handleLocalLogin = async () => {
@@ -149,20 +207,21 @@ export function Login() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-8 w-full max-w-md mx-auto">
-      {/* App brand */}
-      <div className="flex items-center gap-2.5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Zap className="size-5" />
-        </div>
-        <div className="flex flex-col leading-none">
-          <span className="font-semibold text-base">Pulse</span>
-          <span className="text-xs text-muted-foreground">Dashboard</span>
-        </div>
+    <div className="w-full max-w-lg flex flex-col h-full max-h-215 min-h-0 mx-auto">
+      {/* App brand — mobile only (desktop branding lives in the side panel) */}
+      <div className="lg:hidden mb-4 shrink-0">
+        <AuthBrand />
       </div>
 
-      <Card className="w-full">
-        <CardHeader className="space-y-2 pb-2 text-center">
+      <Card className="w-full flex-1 flex flex-col min-h-0 overflow-hidden gap-0 py-0">
+        {/* Centered, scrollable content region */}
+        <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto overflow-x-hidden">
+        <CardHeader className="space-y-2 pt-6 pb-2 text-center">
+          <div className="flex justify-center pb-2">
+            <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <Zap className="size-6" />
+            </div>
+          </div>
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription className="text-base">
             Enter your PIN to unlock your dashboard.
@@ -227,7 +286,10 @@ export function Login() {
                 </p>
               )}
             {errors.email && (
-              <p className="text-sm text-destructive" data-cy="login-email-error">
+              <p
+                className="text-sm text-destructive"
+                data-cy="login-email-error"
+              >
                 {errors.email}
               </p>
             )}
@@ -286,7 +348,11 @@ export function Login() {
               AUTH_MESSAGES.unlockDashboard
             )}
           </Button>
+        </CardContent>
+        </div>
 
+        {/* Pinned bottom actions — align with the onboarding card's bottom button */}
+        <CardContent className="pt-4 pb-6 shrink-0 space-y-6">
           {/* Social Login Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -302,11 +368,22 @@ export function Login() {
           <Button
             variant="outline"
             className="w-full gap-2 h-12 text-base"
-            onClick={signInWithGoogle}
+            onClick={handleGoogleLogin}
+            disabled={googleLoading}
           >
-            <GoogleIcon />
+            {googleLoading ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+              <GoogleIcon />
+            )}
             Sign in with Google
           </Button>
+
+          {googleError && (
+            <p className="text-sm text-destructive text-center">
+              Google sign-in failed. Please try again.
+            </p>
+          )}
 
           <Button
             variant="outline"

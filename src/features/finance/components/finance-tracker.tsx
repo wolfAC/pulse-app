@@ -20,6 +20,8 @@ import { StatementImportDialog } from "./statement-import-dialog";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
 export function FinanceTracker() {
   const dispatch = useDispatch();
@@ -31,7 +33,11 @@ export function FinanceTracker() {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
 
+  const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
+
   const router = useRouter();
+
+  if (dataLoading) return <FinanceTrackerSkeleton />;
 
   const handleAdd = () => {
     dispatch(setLoading(true));
@@ -48,7 +54,7 @@ export function FinanceTracker() {
         : "Add Transaction";
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -80,17 +86,18 @@ export function FinanceTracker() {
 
         {/* Tabs + View toggle */}
         <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <NavTabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            data-cy="finance-tabs"
-            tabs={[
-              { value: "overview", label: "Budgets" },
-              { value: "savings", label: "Savings" },
-              { value: "transactions", label: "Transactions" },
-              { value: "analytics", label: "Analytics" },
-            ]}
-          />
+          <div data-cy="finance-tabs">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={[
+                { value: "overview", label: "Budgets" },
+                { value: "savings", label: "Savings" },
+                { value: "transactions", label: "Transactions" },
+                { value: "analytics", label: "Analytics" },
+              ]}
+            />
+          </div>
 
           {isMobile === false && (
             <ViewToggle value={viewMode} onValueChange={setViewMode} />

@@ -68,6 +68,12 @@ export async function hasPremiumFeatureServer(
 
   if (!planId || planId === "free") return false;
 
+  // Enforce expiry: lifetime plans have planExpiresAt === null; monthly/yearly have a number
+  const planExpiresAt = userData?.planExpiresAt;
+  if (planExpiresAt !== null && planExpiresAt !== undefined && Date.now() > planExpiresAt) {
+    return false;
+  }
+
   // 2. Get the plan details from the pricing collection
   const planDoc = await db.collection("pricing").doc(planId).get();
   if (!planDoc.exists) return true; // Fallback: if premium but plan not found, grant access

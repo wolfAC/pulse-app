@@ -9,9 +9,8 @@ import { Budget, BudgetOptions } from "../types";
 export function useBudgets(options: BudgetOptions = {}) {
   const { userEmail, month, walletId } = options;
   const budgets = useLiveQuery(async () => {
-    const all = await budgetsRepo.getAllBudgets();
+    const all = await budgetsRepo.getAllBudgets(userEmail);
     return all.filter((b) => {
-      if (userEmail && b.userEmail !== userEmail) return false;
       if (month && b.month !== month) return false;
       if (walletId && b.walletId !== walletId) return false;
       return true;

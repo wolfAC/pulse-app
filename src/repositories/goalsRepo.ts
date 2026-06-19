@@ -14,9 +14,13 @@ export const goalsRepo = {
   // =========================
   async getGoals(userEmail?: string): Promise<Goal[]> {
     if (userEmail) {
-      return await typedDb.goals.where("userEmail").equals(userEmail).toArray();
+      return await typedDb.goals
+        .where("userEmail")
+        .equals(userEmail)
+        .filter((g) => !g.deleted)
+        .toArray();
     }
-    return await typedDb.goals.toArray();
+    return await typedDb.goals.filter((g) => !g.deleted).toArray();
   },
 
   async createGoal(
@@ -72,7 +76,15 @@ export const goalsRepo = {
   },
 
   async deleteGoal(id: string): Promise<void> {
-    return await typedDb.goals.delete(id);
+    const record = await typedDb.goals.get(id);
+    if (!record) return;
+    await typedDb.goals.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
   },
 
   // =========================
@@ -83,9 +95,10 @@ export const goalsRepo = {
       return await typedDb.savingsGoals
         .where("userEmail")
         .equals(userEmail)
+        .filter((g) => !g.deleted)
         .toArray();
     }
-    return await typedDb.savingsGoals.toArray();
+    return await typedDb.savingsGoals.filter((g) => !g.deleted).toArray();
   },
 
   async createSavingsGoal(
@@ -141,6 +154,14 @@ export const goalsRepo = {
   },
 
   async deleteSavingsGoal(id: string): Promise<void> {
-    return await typedDb.savingsGoals.delete(id);
+    const record = await typedDb.savingsGoals.get(id);
+    if (!record) return;
+    await typedDb.savingsGoals.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
   },
 };

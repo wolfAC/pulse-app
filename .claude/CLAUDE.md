@@ -54,6 +54,8 @@ Priorities:
 - use exact TypeScript types and avoid `any`
 - use epoch milliseconds (`number`) for all system timestamps (`createdAt`, `updatedAt`, `deletedAt`) instead of ISO strings
 - prefer `useAppContext()` over `useSelector` for accessing core app state like `currentEmail` in layouts and main screens
+- use `useToast`/`toast` from `@/hooks/use-toast` for ALL user feedback. Do NOT use `sonner` (removed) or any other toast library. Call `toast({ title, description })` for success and `toast({ variant: "destructive", title, description })` for failure.
+- every user action that persists or mutates data (create/update/delete/import/sync) MUST surface a success toast on completion and a destructive error toast on failure. The page/screen `onSave`/handler owns this feedback, not the dialog.
 
 ## Architecture
 

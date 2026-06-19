@@ -10,11 +10,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
+import { useToast } from "@/hooks/use-toast";
 
 export default function EditReviewPage() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const { toast } = useToast();
   const { id } = useParams<{ id: string }>();
   const { review, isLoading: isFetching } = useReview(id);
   const [open, setOpen] = useState(true);
@@ -35,11 +37,26 @@ export default function EditReviewPage() {
         4,
     );
 
-    await performanceRepo.updateReview(review.id, {
-      ...reviewData,
-      overallScore,
-    });
-    setOpen(false);
+    try {
+      await performanceRepo.updateReview(review.id, {
+        ...reviewData,
+        overallScore,
+      });
+      toast({
+        title: "Review Updated",
+        description: "Your performance review has been updated.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not update your performance review.",
+      });
+      throw error;
+    }
   };
 
   if (!review || isFetching) {

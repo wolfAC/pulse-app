@@ -8,6 +8,7 @@ import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
 import { learningRepo } from "@/repositories/learningRepo";
+import { toast } from "@/hooks/use-toast";
 import { setLoading } from "@/store/slices/app";
 import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import { useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
+import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
 import { useAppLoading } from "@/hooks/use-app-loading";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -48,7 +50,16 @@ export function LearningTracker() {
   };
 
   const handleDeleteItem = async (id: string) => {
-    await learningRepo.softDelete(id);
+    try {
+      await learningRepo.softDelete(id);
+      toast({ title: "Learning item deleted", description: "The learning item has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete item",
+        description: error instanceof Error ? error.message : "Could not delete the learning item.",
+      });
+    }
   };
 
   const handleAddItem = () => {
@@ -67,8 +78,10 @@ export function LearningTracker() {
     ];
   }, [items]);
 
+  if (items === undefined) return <LearningTrackerSkeleton />;
+
   return (
-    <div className="flex flex-col h-full overflow-hidden relative">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
       <div className="flex flex-col">
         <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
@@ -139,8 +152,8 @@ export function LearningTracker() {
                   <div
                     className={
                       viewMode === "grid"
-                        ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                        : "flex flex-col gap-4"
+                        ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                        : "stagger-grid flex flex-col gap-4"
                     }
                   >
                     {tabItems.map((item) => (

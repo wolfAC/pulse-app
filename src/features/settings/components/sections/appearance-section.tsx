@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   LayoutList,
   Palette,
+  Pin,
   ZoomIn,
 } from "lucide-react";
 import {
@@ -90,10 +91,13 @@ export function AppearanceSection({
   colorPresets,
   id,
 }: AppearanceSectionProps) {
+  const PINNED_HREF = "/";
+
   const moveNavItem = (index: number, direction: -1 | 1) => {
     const next = [...navOrderedItems];
     const target = index + direction;
     if (target < 0 || target >= next.length) return;
+    if (next[index].href === PINNED_HREF || next[target].href === PINNED_HREF) return;
     [next[index], next[target]] = [next[target], next[index]];
     onNavReorder(next.map((i) => i.href));
   };
@@ -249,13 +253,16 @@ export function AppearanceSection({
           </p>
         </div>
 
-        <SettingsRow label="Show Labels" hint="Display item names below icons in the mobile nav bar">
-          <Switch checked={navShowLabels} onCheckedChange={onNavShowLabelsChange} />
-        </SettingsRow>
+        <div className="lg:hidden">
+          <SettingsRow label="Show Labels" hint="Display item names below icons in the mobile nav bar">
+            <Switch checked={navShowLabels} onCheckedChange={onNavShowLabelsChange} />
+          </SettingsRow>
+        </div>
 
         <div className="space-y-1">
           {navOrderedItems.map((item, index) => {
             const Icon = item.icon;
+            const isPinned = item.href === PINNED_HREF;
             return (
               <div
                 key={item.href}
@@ -263,26 +270,33 @@ export function AppearanceSection({
               >
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="flex-1 text-sm font-medium">{item.label}</span>
-                <div className="flex gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => moveNavItem(index, -1)}
-                    disabled={index === 0}
-                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                    aria-label={`Move ${item.label} up`}
-                  >
-                    <ChevronUp className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveNavItem(index, 1)}
-                    disabled={index === navOrderedItems.length - 1}
-                    className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                    aria-label={`Move ${item.label} down`}
-                  >
-                    <ChevronDown className="size-4" />
-                  </button>
-                </div>
+                {isPinned ? (
+                  <div className="flex items-center gap-1.5 text-muted-foreground/60">
+                    <Pin className="size-3" />
+                    <span className="text-xs">Pinned</span>
+                  </div>
+                ) : (
+                  <div className="flex gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => moveNavItem(index, -1)}
+                      disabled={index <= 1}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      aria-label={`Move ${item.label} up`}
+                    >
+                      <ChevronUp className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveNavItem(index, 1)}
+                      disabled={index === navOrderedItems.length - 1}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      aria-label={`Move ${item.label} down`}
+                    >
+                      <ChevronDown className="size-4" />
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

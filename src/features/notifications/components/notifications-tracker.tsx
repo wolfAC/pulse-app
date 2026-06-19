@@ -15,8 +15,10 @@ import {
   NotificationPriority,
 } from "@/features/notifications/types";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { toast } from "@/hooks/use-toast";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { Bell, CheckCheck } from "lucide-react";
+import { NotificationsTrackerSkeleton } from "./notifications-tracker-skeleton";
 import { useMemo, useState } from "react";
 
 type NotifTab = "all" | "unread" | "read";
@@ -29,20 +31,50 @@ export function NotificationsTracker() {
   const { isMobile } = useMobileContext();
 
   const [activeTab, setActiveTab] = useState<NotifTab>("all");
-  const [selectedCategory, setSelectedCategory] = useState<NotificationCategory | "all">("all");
-  const [selectedPriority, setSelectedPriority] = useState<NotificationPriority | "all">("all");
+  const [selectedCategory, setSelectedCategory] = useState<
+    NotificationCategory | "all"
+  >("all");
+  const [selectedPriority, setSelectedPriority] = useState<
+    NotificationPriority | "all"
+  >("all");
 
   const markAsRead = async (id: string) => {
-    await notificationsRepo.markAsRead(id);
+    try {
+      await notificationsRepo.markAsRead(id);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update notification",
+        description: error instanceof Error ? error.message : "Could not mark the notification as read.",
+      });
+    }
   };
 
   const markAllAsRead = async () => {
     if (!currentEmail) return;
-    await notificationsRepo.markAllAsRead(currentEmail);
+    try {
+      await notificationsRepo.markAllAsRead(currentEmail);
+      toast({ title: "All caught up", description: "All notifications marked as read." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update notifications",
+        description: error instanceof Error ? error.message : "Could not mark notifications as read.",
+      });
+    }
   };
 
   const deleteNotification = async (id: string) => {
-    await notificationsRepo.deleteNotification(id);
+    try {
+      await notificationsRepo.deleteNotification(id);
+      toast({ title: "Notification deleted", description: "The notification has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete notification",
+        description: error instanceof Error ? error.message : "Could not delete the notification.",
+      });
+    }
   };
 
   const handleTestNotification = async () => {
@@ -81,7 +113,10 @@ export function NotificationsTracker() {
 
   const tabs = [
     { value: "all" as NotifTab, label: `All (${allNotifications.length})` },
-    { value: "unread" as NotifTab, label: `Unread (${unreadNotifications.length})` },
+    {
+      value: "unread" as NotifTab,
+      label: `Unread (${unreadNotifications.length})`,
+    },
     { value: "read" as NotifTab, label: `Read (${readNotifications.length})` },
   ];
 
@@ -94,9 +129,11 @@ export function NotificationsTracker() {
     />
   );
 
+  if (isLoading) return <NotificationsTrackerSkeleton />;
+
   return (
-    <div className="flex flex-col px-4 pt-4 lg:px-6 lg:pt-6 h-full overflow-hidden relative">
-      <div className="flex flex-col gap-4">
+    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
+      <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6">
         <div className="flex items-start justify-between gap-2">
           <PageHeader
             title={
@@ -119,6 +156,7 @@ export function NotificationsTracker() {
             onClick={markAllAsRead}
             disabled={unreadCount === 0}
             title="Mark all as read"
+            data-cy="mark-all-as-read-button"
           >
             {isMobile ? <CheckCheck className="w-4 h-4" /> : "Mark all as read"}
           </Button>
@@ -132,16 +170,11 @@ export function NotificationsTracker() {
       </div>
 
       <div className="flex-1 overflow-hidden no-scrollbar mt-4">
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-          </div>
-        ) : (
-          <TabbedCarousel
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as NotifTab)}
-            tabs={tabs}
-          >
+        <TabbedCarousel
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(v as NotifTab)}
+          tabs={tabs}
+        >
             {/* All */}
             <div className="h-full w-full overflow-y-auto no-scrollbar">
               {filters}
@@ -194,7 +227,6 @@ export function NotificationsTracker() {
               )}
             </div>
           </TabbedCarousel>
-        )}
       </div>
     </div>
   );

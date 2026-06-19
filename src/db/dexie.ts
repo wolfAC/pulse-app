@@ -19,6 +19,19 @@ db.version(5).stores(dbSchema);
 // Version 6: Ensure learningItems table exists for all clients
 db.version(6).stores(dbSchema);
 
+// Version 7: Add userEmail index to learningItems and wallets; make [habitId+date] unique
+db.version(7).stores(dbSchema).upgrade(async (tx) => {
+  // De-dup habitCheckIns by [habitId+date], keep lowest createdAt
+  const all = await tx.table('habitCheckIns').toArray();
+  const seen = new Map<string, boolean>();
+  const toDelete: string[] = [];
+  for (const row of (all as Array<{ id: string; habitId: string; date: string; createdAt: number }>).sort((a, b) => a.createdAt - b.createdAt)) {
+    const key = row.habitId + '|' + row.date;
+    if (seen.has(key)) { toDelete.push(row.id); } else { seen.set(key, true); }
+  }
+  if (toDelete.length > 0) await tx.table('habitCheckIns').bulkDelete(toDelete);
+});
+
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";
 

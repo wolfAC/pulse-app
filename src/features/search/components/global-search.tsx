@@ -71,7 +71,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
   const { events } = useEvents({ userEmail: currentEmail });
-  const { habits } = useHabits();
+  const { habits } = useHabits(currentEmail ?? undefined);
   const learningItemsHook = useLearningItems();
 
   // ── corpus ────────────────────────────────────────────────────────────────

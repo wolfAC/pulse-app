@@ -5,7 +5,7 @@ import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
 import { learningRepo } from "@/repositories/learningRepo";
 import { setLoading } from "@/store/slices/app";
 import { useDispatch } from "react-redux";
-import { toast } from "sonner";
+import { toast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { LearningItem } from "@/features/learning/types";
@@ -30,14 +30,14 @@ export default function EditLearningPage() {
       try {
         const data = await learningRepo.getById(id);
         if (!data) {
-          toast.error("Learning item not found");
+          toast({ variant: "destructive", title: "Error", description: "Learning item not found" });
           setOpen(false);
         } else {
           setItem(data);
         }
       } catch (error) {
         console.error(error);
-        toast.error("Failed to load learning item");
+        toast({ variant: "destructive", title: "Error", description: "Failed to load learning item" });
       } finally {
         setIsLoading(false);
       }
@@ -50,10 +50,10 @@ export default function EditLearningPage() {
     if (!item) return;
     try {
       await learningRepo.update(item.id, data);
-      toast.success("Learning item updated successfully");
+      toast({ title: "Success", description: "Learning item updated successfully" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to update learning item";
-      toast.error(message);
+      toast({ variant: "destructive", title: "Error", description: message });
       throw error;
     }
   };

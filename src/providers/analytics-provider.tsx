@@ -8,10 +8,10 @@ export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
   const { currentEmail } = useAppContext();
 
   useEffect(() => {
-    if (currentEmail) {
-      analyticsWorkerManager.init();
-      analyticsWorkerManager.startSessions(currentEmail);
-    }
+    if (!currentEmail) return;
+    analyticsWorkerManager.init();
+    analyticsWorkerManager.startSessions(currentEmail);
+    return () => analyticsWorkerManager.terminate();
   }, [currentEmail]);
 
   return <>{children}</>;

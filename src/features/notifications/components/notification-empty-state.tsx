@@ -18,6 +18,7 @@ export const NotificationEmptyState = ({ onCreate }: NotificationEmptyStateProps
           ? {
               label: "Test Notification",
               onClick: onCreate,
+              dataCy: "create-test-notification",
             }
           : undefined
       }

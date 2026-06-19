@@ -12,9 +12,10 @@ export const performanceRepo = {
       return await typedDb.reviews
         .where("userEmail")
         .equals(userEmail)
+        .filter((r) => !r.deleted)
         .toArray();
     }
-    return await typedDb.reviews.toArray();
+    return await typedDb.reviews.filter((r) => !r.deleted).toArray();
   },
 
   async createReview(

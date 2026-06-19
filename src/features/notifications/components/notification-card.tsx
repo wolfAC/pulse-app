@@ -71,6 +71,7 @@ export const NotificationCard = React.memo(function NotificationCard({
 
   return (
     <Card
+      data-cy="notification-card"
       className={cn(
         "relative overflow-hidden transition-all hover:shadow-sm hover:border-border/80",
         !notification.read && "ring-1 ring-primary/20 bg-primary/5",
@@ -142,6 +143,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                   size="sm"
                   className="h-6 px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
                   onClick={() => onMarkRead(notification.id)}
+                  data-cy="mark-as-read-button"
                 >
                   <Check className="size-3" />
                   Mark as read
@@ -154,6 +156,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                 size="sm"
                 className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
                 onClick={() => onDelete(notification.id)}
+                data-cy="delete-notification-button"
               >
                 <Trash2 className="size-3.5" />
               </Button>

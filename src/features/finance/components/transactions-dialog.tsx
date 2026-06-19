@@ -113,7 +113,7 @@ function TransactionFormInner({
     if (!isEditing) {
       const isDup = await isDuplicateTransaction(
         data.amount,
-        data.date,
+        new Date(data.date).toISOString(),
         data.counterParty || "unknown",
         data.note || "",
       );
@@ -168,7 +168,7 @@ function TransactionFormInner({
                 onValueChange={field.onChange}
                 disabled={isEditing}
               >
-                <SelectTrigger>
+                <SelectTrigger data-cy="transaction-category-select">
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -196,6 +196,7 @@ function TransactionFormInner({
             <>
               <CurrencyInput
                 id={`${formId}-amount`}
+                data-cy="currency-amount-input"
                 value={field.value}
                 currency={defaultCurrency}
                 onValueChange={field.onChange}

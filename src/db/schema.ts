@@ -64,7 +64,7 @@ export const dbSchema = {
   events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
   transactions:
     "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, createdAt, updatedAt",
-  wallets: "id, name, currency, balance, createdAt, updatedAt",
+  wallets: "id, name, currency, balance, createdAt, updatedAt, userEmail",
   budgets:
     "id, userEmail, categoryId, limit, month, walletId, createdAt, updatedAt",
   savingsGoals:
@@ -84,11 +84,11 @@ export const dbSchema = {
   pricingCache: "id",
   premiumCache: "id",
   habits: "id, habitKey, isArchived, deleted, userEmail",
-  habitCheckIns: "id, habitId, date, [habitId+date], userEmail",
+  habitCheckIns: "id, habitId, date, &[habitId+date], userEmail",
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
-  learningItems: "id, type, status, learningKey, deleted, *tags",
+  learningItems: "id, type, status, learningKey, deleted, *tags, userEmail",
 };

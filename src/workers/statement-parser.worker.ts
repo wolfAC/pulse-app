@@ -13,6 +13,8 @@
  *   { type: "error",     message: string }
  */
 
+import { search } from "fast-fuzzy";
+
 export interface ParsedRow {
   date: string;
   time: string;
@@ -22,6 +24,7 @@ export interface ParsedRow {
   amount: number;
   refId: string;
   bank: string;
+  category?: string;
 }
 
 interface ParserModule {
@@ -40,10 +43,76 @@ function post(msg: WorkerMsg) {
 }
 
 // ─── Provider registry ────────────────────────────────────────────────────────
-// Only IDs here — parse/detect logic lives in /public/parsers/
+// Plain string[] — add a new ID and drop a parser file in /public/parsers/
 
-const PROVIDER_IDS = ["gpay", "canara"] as const;
-type ProviderId = (typeof PROVIDER_IDS)[number];
+const PROVIDER_IDS: string[] = ["gpay", "canara"];
+type ProviderId = string;
+
+// ─── Entity resolution ────────────────────────────────────────────────────────
+
+const BANK_PREFIXES: RegExp[] = [
+  /^UPI[/\-\s]+/i,
+  /^POS\s*/i,
+  /^NEFT[/\-\s]*/i,
+  /^IMPS[/\-\s]*/i,
+  /^ACH\s+[CD]\s*/i,
+  /^NACH\s+DR\s*/i,
+  /^ATM[/\-\s]*/i,
+  /^RTGS[/\-\s]*/i,
+  /^INB\s+/i,
+  /^MB\s+/i,
+];
+
+const MERCHANT_LOOKUP: string[] = [
+  "Amazon", "Flipkart", "Zomato", "Swiggy", "Razorpay", "PhonePe",
+  "Google Pay", "Paytm", "Netflix", "Spotify", "YouTube", "Hotstar",
+  "Uber", "Ola", "Rapido", "BigBasket", "Blinkit", "Zepto",
+  "Myntra", "Nykaa", "Ajio", "IRCTC", "MakeMyTrip", "Goibibo",
+  "BookMyShow", "Jio", "Airtel", "Vi", "BSNL", "LIC",
+  "Bajaj Allianz", "Star Health", "Zerodha", "Groww",
+  "HDFC Bank", "ICICI Bank", "SBI", "Axis Bank", "Kotak",
+];
+
+function normalizeCounterParty(raw: string): string {
+  let s = raw.trim();
+  for (const pattern of BANK_PREFIXES) s = s.replace(pattern, "");
+  // strip trailing numeric reference IDs (e.g. /REF123456789)
+  s = s.replace(/\s*\/?\d{9,}$/g, "").trim();
+  s = s.replace(/[/\\|]+/g, " ").trim();
+  s = s.replace(/\s+(INDIA|PRIVATE LIMITED|PVT\.?\s*LTD|LTD|INC|CORP)\.?\s*$/i, "").trim();
+  if (!s) return raw.trim();
+  const matches = search(s, MERCHANT_LOOKUP, { threshold: 0.7 });
+  return matches[0] ?? toTitleCase(s);
+}
+
+function toTitleCase(s: string): string {
+  return s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+// ─── Local categorization matrix ─────────────────────────────────────────────
+
+const CATEGORIZATION_MATRIX: Record<string, string[]> = {
+  "Food & Dining":  ["zomato", "swiggy", "dominos", "pizza", "kfc", "mcdonald", "burger", "restaurant", "cafe", "biryani"],
+  "Shopping":       ["amazon", "flipkart", "myntra", "meesho", "ajio", "nykaa"],
+  "Transport":      ["uber", "ola", "rapido", "petrol", "fuel", "metro", "irctc", "railway", "cab", "fastag"],
+  "Entertainment":  ["netflix", "spotify", "youtube", "bookmyshow", "prime", "hotstar", "disney"],
+  "Utilities":      ["jio", "airtel", "bsnl", "electricity", "water", "gas", "broadband", "recharge"],
+  "Health":         ["pharmacy", "medical", "hospital", "clinic", "doctor", "chemist", "apollo", "medplus", "1mg"],
+  "Finance":        ["lic", "insurance", "sip", "mutual fund", "zerodha", "groww", "loan", "emi", "bajaj"],
+  "Groceries":      ["bigbasket", "blinkit", "zepto", "dunzo", "supermarket", "mart", "grofers"],
+  "Transfer":       ["transfer", "phonepe", "gpay", "paytm", "neft", "imps", "upi"],
+};
+
+function predictCategory(counterParty: string, details: string): string {
+  const text = `${counterParty} ${details}`.toLowerCase();
+  let bestCat = "Other";
+  let bestScore = 0;
+  for (const [cat, keywords] of Object.entries(CATEGORIZATION_MATRIX)) {
+    const score = keywords.filter((kw) => text.includes(kw)).length;
+    if (score > bestScore) { bestScore = score; bestCat = cat; }
+  }
+  return bestCat;
+}
 
 async function loadParser(id: ProviderId): Promise<ParserModule> {
   // Fetch the parser source and re-import via a Blob URL.
@@ -141,11 +210,8 @@ self.onmessage = async (
     // 2. Resolve provider — manual pick or auto-detect
     let resolvedId: ProviderId | undefined;
 
-    if (
-      providerId &&
-      (PROVIDER_IDS as readonly string[]).includes(providerId)
-    ) {
-      resolvedId = providerId as ProviderId;
+    if (providerId && PROVIDER_IDS.includes(providerId)) {
+      resolvedId = providerId;
     } else {
       for (const id of PROVIDER_IDS) {
         const mod = await loadParser(id);
@@ -170,7 +236,11 @@ self.onmessage = async (
 
     // 3. Load the correct parser and run it
     const parser = await loadParser(resolvedId);
-    const rows = parser.parse(lines);
+    const rawRows = parser.parse(lines);
+    const rows: ParsedRow[] = rawRows.map((row) => {
+      const counterParty = normalizeCounterParty(row.counterParty);
+      return { ...row, counterParty, category: predictCategory(counterParty, row.details) };
+    });
     post({ type: "progress", value: 95 });
 
     if (rows.length === 0) {

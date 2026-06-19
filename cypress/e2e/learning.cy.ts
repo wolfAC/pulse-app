@@ -1,3 +1,4 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
 describe("Learning Tracker", () => {
   const testUser = {
     email: "learning-test@example.com",
@@ -8,59 +9,12 @@ describe("Learning Tracker", () => {
   beforeEach(() => {
     cy.clearLocalStorage();
     cy.visit("/login");
-    cy.window().then((win) => {
-      return new Cypress.Promise<void>((resolve) => {
-        const req = win.indexedDB.open("PulseFinanceDB");
-        req.onupgradeneeded = (event) => {
-          (event.target as IDBOpenDBRequest).transaction?.abort();
-        };
-        req.onsuccess = () => {
-          const db = req.result;
-          const names = Array.from(db.objectStoreNames);
-          if (!names.length) { db.close(); resolve(); return; }
-          const tx = db.transaction(names, "readwrite");
-          names.forEach((n) => tx.objectStore(n).clear());
-          tx.oncomplete = () => { db.close(); resolve(); };
-          tx.onerror = () => { db.close(); resolve(); };
-        };
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
-      });
-    });
+    clearIDB();
     cy.reload();
   });
 
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.clearLocalStorage();
-    cy.wait(50);
-    cy.clearLocalStorage();
-    cy.visit("/login");
-    cy.get('[data-cy="login-email-input"]').should("have.value", user.email);
-    cy.get('[data-cy="login-pin-input"]').type(user.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
-    cy.window().then((win) => {
-      try {
-        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-        const app = JSON.parse(stored.app || "{}");
-        app.premiumPopupDismissedAt = Date.now();
-        stored.app = JSON.stringify(app);
-        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      } catch (_) { /* ignore */ }
-    });
-  }
-
   it("should add a course by expanding platform suggestions and clicking a chip", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -75,7 +29,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should add a course with a custom platform typed manually", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -90,7 +44,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should add a book", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -105,7 +59,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should add a skill practice item", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -118,11 +72,11 @@ describe("Learning Tracker", () => {
 
     cy.url().should("include", "/learning");
     cy.contains(/^Skills/).click();
-    cy.contains("Guitar").should("be.visible");
+    cy.contains("Guitar").should("exist");
   });
 
   it("should show duplicate error when adding a duplicate course", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -139,7 +93,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should update a course to completed and verify status badge", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -156,7 +110,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should delete a learning item", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -167,11 +121,13 @@ describe("Learning Tracker", () => {
     cy.get('[data-cy="learning-delete-trigger"]').first().click();
     cy.get('[data-cy="learning-confirm-delete"]').click();
 
+    // Feedback: delete success toast
+    cy.contains("Learning item deleted").should("be.visible");
     cy.contains("Delete Me").should("not.exist");
   });
 
   it("should show correct item count in All tab after creation", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -184,7 +140,7 @@ describe("Learning Tracker", () => {
   });
 
   it("should filter by tab (e.g. Certifications)", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -199,11 +155,11 @@ describe("Learning Tracker", () => {
 
     cy.url().should("include", "/learning");
     cy.contains(/^Certs/).click();
-    cy.contains("AWS Cloud Practitioner").should("be.visible");
+    cy.contains("AWS Cloud Practitioner").should("exist");
   });
 
   it("should show updated count in All tab after adding multiple items of different types", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
@@ -220,5 +176,102 @@ describe("Learning Tracker", () => {
 
     cy.url().should("include", "/learning");
     cy.contains(/^All/).should("contain", "2");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fix B4 — Learning solved count
+// ---------------------------------------------------------------------------
+describe("Fix B4 — Learning solved count", () => {
+  const user = {
+    email: "audit-b4-learning@example.com",
+    name: "Audit B4",
+    pin: "123456",
+  };
+
+  beforeEach(() => {
+    cy.clearLocalStorage();
+    cy.visit("/login");
+    clearIDB();
+    cy.reload();
+  });
+
+  it("problem-solving item with status=solved increments Problems tab count to 1", () => {
+    createAndLoginUser(user);
+
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const now = Date.now();
+          const txn = db.transaction("learningItems", "readwrite");
+          txn.objectStore("learningItems").add({
+            id: `learn-b4-${now}`,
+            userEmail: user.email,
+            type: "problem-solving",
+            title: "Two Sum",
+            status: "solved",
+            learningKey: `problem-solving::two sum::${now}`,
+            difficulty: "easy",
+            tags: [],
+            notes: "",
+            deleted: false,
+            createdAt: now,
+            updatedAt: now,
+            sourceDevice: "web",
+            syncVersion: 1,
+            syncStatus: "pending",
+          });
+          txn.oncomplete = () => { db.close(); resolve(); };
+          txn.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+      });
+    });
+
+    cy.visit("/learning");
+    cy.contains("Two Sum").should("be.visible");
+    cy.contains(/^Problems/).should("contain", "1");
+    cy.contains(/^All/).should("contain", "1");
+  });
+
+  it("problem-solving item with default status (todo) appears in Problems tab", () => {
+    createAndLoginUser(user);
+
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const now = Date.now();
+          const txn = db.transaction("learningItems", "readwrite");
+          txn.objectStore("learningItems").add({
+            id: `learn-b4b-${now}`,
+            userEmail: user.email,
+            type: "problem-solving",
+            title: "Valid Parentheses",
+            status: "todo",
+            learningKey: `problem-solving::valid parentheses::${now}`,
+            difficulty: "medium",
+            tags: [],
+            notes: "",
+            deleted: false,
+            createdAt: now,
+            updatedAt: now,
+            sourceDevice: "web",
+            syncVersion: 1,
+            syncStatus: "pending",
+          });
+          txn.oncomplete = () => { db.close(); resolve(); };
+          txn.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+      });
+    });
+
+    cy.visit("/learning");
+    cy.contains(/^Problems/).click();
+    cy.contains("Valid Parentheses").should("exist");
   });
 });

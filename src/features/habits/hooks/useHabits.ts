@@ -3,10 +3,10 @@ import { habitsRepo } from "@/repositories/habitsRepo";
 import { typedDb } from "@/db/dexie";
 import { Habit } from "../types";
 
-export function useHabits() {
+export function useHabits(userEmail?: string) {
   const habits = useLiveQuery(async () => {
-    return await habitsRepo.getAll();
-  });
+    return await habitsRepo.getAll(userEmail);
+  }, [userEmail]);
 
   return {
     habits: (habits || []) as Habit[],

@@ -20,9 +20,10 @@ export const healthRepo = {
       return await typedDb.healthEntries
         .where("userEmail")
         .equals(userEmail)
+        .filter((e) => !e.deleted)
         .toArray();
     }
-    return await typedDb.healthEntries.toArray();
+    return await typedDb.healthEntries.filter((e) => !e.deleted).toArray();
   },
 
   async createEntry(
@@ -69,9 +70,10 @@ export const healthRepo = {
       return await typedDb.healthWorkouts
         .where("userEmail")
         .equals(userEmail)
+        .filter((w) => !w.deleted)
         .toArray();
     }
-    return await typedDb.healthWorkouts.toArray();
+    return await typedDb.healthWorkouts.filter((w) => !w.deleted).toArray();
   },
 
   async createWorkout(
@@ -82,7 +84,7 @@ export const healthRepo = {
 
     const { generateWorkoutKey } = await import("@/lib/validation/duplicate-checks/workout.validator");
     const workoutDate = new Date((workout.createdAt as number) || now).toISOString().split("T")[0];
-    const workoutKey = generateWorkoutKey(workoutDate, workout.type as string, workout.name);
+    const workoutKey = generateWorkoutKey(workoutDate, workout.type as string, workout.name as string);
     const existing = await typedDb.healthWorkouts.where("workoutKey").equals(workoutKey).first();
 
     if (existing) {
@@ -108,7 +110,15 @@ export const healthRepo = {
   },
 
   async deleteWorkout(id: string): Promise<void> {
-    return await typedDb.healthWorkouts.delete(id);
+    const record = await typedDb.healthWorkouts.get(id);
+    if (!record) return;
+    await typedDb.healthWorkouts.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
   },
 
   // =========================
@@ -119,9 +129,10 @@ export const healthRepo = {
       return await typedDb.healthMedicines
         .where("userEmail")
         .equals(userEmail)
+        .filter((m) => !m.deleted)
         .toArray();
     }
-    return await typedDb.healthMedicines.toArray();
+    return await typedDb.healthMedicines.filter((m) => !m.deleted).toArray();
   },
 
   async getMedicineById(id: string): Promise<HealthMedicine | undefined> {
@@ -149,8 +160,33 @@ export const healthRepo = {
   },
 
   async deleteMedicine(id: string): Promise<void> {
-    await typedDb.healthMedicines.delete(id);
-    await typedDb.healthMedicineLogs.where("medicineId").equals(id).delete();
+    const record = await typedDb.healthMedicines.get(id);
+    if (record) {
+      await typedDb.healthMedicines.update(id, {
+        deleted: true,
+        deletedAt: Date.now(),
+        updatedAt: Date.now(),
+        syncVersion: (record.syncVersion ?? 0) + 1,
+        syncStatus: "pending",
+      });
+    }
+    // Soft-delete all associated logs
+    const logs = await typedDb.healthMedicineLogs
+      .where("medicineId")
+      .equals(id)
+      .toArray();
+    const now = Date.now();
+    await Promise.all(
+      logs.map((log) =>
+        typedDb.healthMedicineLogs.update(log.id, {
+          deleted: true,
+          deletedAt: now,
+          updatedAt: now,
+          syncVersion: (log.syncVersion ?? 0) + 1,
+          syncStatus: "pending",
+        }),
+      ),
+    );
   },
 
   // =========================
@@ -161,9 +197,10 @@ export const healthRepo = {
       return await typedDb.healthMedicineLogs
         .where("userEmail")
         .equals(userEmail)
+        .filter((l) => !l.deleted)
         .toArray();
     }
-    return await typedDb.healthMedicineLogs.toArray();
+    return await typedDb.healthMedicineLogs.filter((l) => !l.deleted).toArray();
   },
 
   async logMedicine(

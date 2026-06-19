@@ -49,6 +49,9 @@ export const transactionsRepo = {
       collection = typedDb.transactions.where("categoryId").equals(categoryId);
     }
 
+    // Exclude soft-deleted records
+    collection = collection.filter((t: Transaction) => !t.deleted);
+
     // Date filters
     if (startDate || endDate) {
       const start = startDate ?? "1900-01-01";
@@ -115,9 +118,24 @@ export const transactionsRepo = {
   },
 
   /**
-   * Delete transaction
+   * Soft-delete transaction (preserves tombstone for Drive sync)
    */
   async delete(id: string): Promise<void> {
+    const record = await typedDb.transactions.get(id);
+    if (!record) return;
+    await typedDb.transactions.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+  },
+
+  /**
+   * Permanently remove a transaction (use only for purge/admin flows)
+   */
+  async hardDelete(id: string): Promise<void> {
     await typedDb.transactions.delete(id);
   },
 
@@ -162,7 +180,7 @@ export const transactionsRepo = {
     const transactions = await typedDb.transactions
       .where("walletId")
       .equals(walletId)
-      .filter((t: Transaction) => t.transactionDate.startsWith(month))
+      .filter((t: Transaction) => !t.deleted && t.transactionDate.startsWith(month))
       .toArray();
 
     return transactions.reduce(
