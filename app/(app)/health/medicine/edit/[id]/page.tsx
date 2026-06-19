@@ -8,6 +8,7 @@ import { setLoading } from "@/store/slices/app";
 import { useAppContext } from "@/contexts/app-context";
 import { healthRepo } from "@/repositories/healthRepo";
 import { HealthFormData, HealthTab } from "@/features/health/types";
+import { toast } from "@/hooks/use-toast";
 
 export default function EditMedicinePage() {
   const router = useRouter();
@@ -40,13 +41,19 @@ export default function EditMedicinePage() {
 
     if (tab === "medicine") {
       if (!id) return;
-      await healthRepo.updateMedicine(id, {
-        name: data.medName.trim(),
-        dose: data.medDose.trim(),
-        unit: data.medUnit,
-        frequency: data.medFrequency,
-        notes: data.notes.trim() || undefined,
-      });
+      try {
+        await healthRepo.updateMedicine(id, {
+          name: data.medName.trim(),
+          dose: data.medDose.trim(),
+          unit: data.medUnit,
+          frequency: data.medFrequency,
+          notes: data.notes.trim() || undefined,
+        });
+        toast({ title: "Medicine updated", description: "Your changes have been saved." });
+      } catch (error) {
+        toast({ variant: "destructive", title: "Failed to update medicine", description: error instanceof Error ? error.message : "Could not save your changes. Please try again." });
+        throw error;
+      }
     } else {
       console.warn("Editing metrics/workouts is not yet fully supported in the dialog.");
       return;

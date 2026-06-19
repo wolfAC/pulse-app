@@ -8,6 +8,7 @@ import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Calendar, Plus } from "lucide-react";
@@ -28,6 +29,7 @@ export default function EventTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
   const currentEmail = useCurrentEmail();
+  const { toast } = useToast();
   const { events, isLoading: eventsLoading } = useEvents({ userEmail: currentEmail });
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
@@ -66,7 +68,19 @@ export default function EventTracker() {
   };
 
   const handleDeleteEvent = async (id: string) => {
-    await eventsRepo.deleteEvent(id);
+    try {
+      await eventsRepo.deleteEvent(id);
+      toast({
+        title: "Event deleted",
+        description: "The event has been removed from your timeline.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete event",
+        description: error instanceof Error ? error.message : "Something went wrong while deleting the event.",
+      });
+    }
   };
 
   const tabs = [

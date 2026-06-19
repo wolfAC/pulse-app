@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { WorkoutCard } from "./workout-card";
 import { WorkoutsSectionProps } from "../types";
+import { toast } from "@/hooks/use-toast";
 
 export function WorkoutsSection({
   userEmail,
@@ -39,7 +40,12 @@ export function WorkoutsSection({
   const totalDuration = workouts.reduce((sum, w) => sum + w.duration, 0);
 
   const handleDelete = async (id: string) => {
-    await healthRepo.deleteWorkout(id);
+    try {
+      await healthRepo.deleteWorkout(id);
+      toast({ title: "Workout deleted", description: "The workout has been removed." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete workout", description: error instanceof Error ? error.message : "Could not delete the workout. Please try again." });
+    }
   };
 
   return (

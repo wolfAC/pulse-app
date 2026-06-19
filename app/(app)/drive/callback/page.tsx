@@ -4,7 +4,7 @@ import { auth } from "@/lib/firebase/firebase";
 import { useAuth } from "@/providers/AuthProvider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/hooks/use-toast";
 
 export default function DriveCallbackPage() {
   const router = useRouter();
@@ -16,14 +16,14 @@ export default function DriveCallbackPage() {
 
     const code = searchParams.get("code");
     if (!code) {
-      toast.error("No authorization code found");
+      toast({ variant: "destructive", title: "Error", description: "No authorization code found" });
       router.replace("/settings");
       return;
     }
 
     const firebaseUser = auth.currentUser;
     if (!firebaseUser) {
-      toast.error("User must be signed in to connect Google Drive");
+      toast({ variant: "destructive", title: "Error", description: "User must be signed in to connect Google Drive" });
       router.replace("/settings");
       return;
     }
@@ -48,7 +48,7 @@ export default function DriveCallbackPage() {
           throw new Error(data.error || "Failed to exchange code");
         }
 
-        toast.success("Google Drive connected successfully!");
+        toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
         router.replace("/settings");
       } catch (error) {
         const errMsg =
@@ -56,7 +56,7 @@ export default function DriveCallbackPage() {
             ? error.message
             : "Failed to connect Google Drive";
         console.error("Drive callback error:", error);
-        toast.error(errMsg);
+        toast({ variant: "destructive", title: "Connection failed", description: errMsg });
         router.replace("/settings");
       }
     }

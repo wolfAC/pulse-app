@@ -5,7 +5,7 @@ import { syncRepo } from "@/repositories/syncRepo";
 import { SyncableEntity } from "@/src/db/base/syncable";
 import { useAuth } from "@/src/providers/AuthProvider";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
@@ -69,10 +69,10 @@ export function useDrive() {
       await driveService.revokeToken();
       setDriveToken(null);
       setIsConnected(false);
-      toast.success("Google Drive disconnected.");
+      toast({ title: "Drive disconnected", description: "Google Drive disconnected." });
     } catch (error) {
       console.error("Drive disconnection failed:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to disconnect Drive");
+      toast({ variant: "destructive", title: "Error", description: error instanceof Error ? error.message : "Failed to disconnect Drive" });
     } finally {
       setIsDisconnecting(false);
     }
@@ -113,10 +113,10 @@ export function useDrive() {
       if (!response.ok) throw new Error("Failed to upload backup to Drive");
 
       await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
-      toast.success("Backup uploaded successfully to Google Drive!");
+      toast({ title: "Backup complete", description: "Backup uploaded successfully to Google Drive!" });
     } catch (error) {
       console.error("Backup failed:", error);
-      toast.error(error instanceof Error ? error.message : "Backup failed");
+      toast({ variant: "destructive", title: "Backup failed", description: error instanceof Error ? error.message : "Backup failed" });
     } finally {
       setIsSyncing(false);
     }
@@ -139,10 +139,10 @@ export function useDrive() {
         lastSyncAt: backup.metadata.lastSyncAt,
       });
 
-      toast.success(`Restored ${result.count} records from Drive backup!`);
+      toast({ title: "Restore complete", description: `Restored ${result.count} records from Drive backup!` });
     } catch (error) {
       console.error("Restore failed:", error);
-      toast.error(error instanceof Error ? error.message : "Restore failed");
+      toast({ variant: "destructive", title: "Restore failed", description: error instanceof Error ? error.message : "Restore failed" });
     } finally {
       setIsSyncing(false);
     }
@@ -183,10 +183,10 @@ export function useDrive() {
       }
 
       await applySyncResult(result, uid);
-      toast.success("Sync completed successfully!");
+      toast({ title: "Sync complete", description: "Sync completed successfully!" });
     } catch (error) {
       console.error("Sync failed:", error);
-      toast.error(error instanceof Error ? error.message : "Sync failed");
+      toast({ variant: "destructive", title: "Sync failed", description: error instanceof Error ? error.message : "Sync failed" });
     } finally {
       setIsSyncing(false);
     }
@@ -222,7 +222,7 @@ export function useDrive() {
       setActiveConflict(nextConflict);
     } else {
       await applySyncResult(result, uid);
-      toast.success("All conflicts resolved. Sync completed!");
+      toast({ title: "Sync complete", description: "All conflicts resolved. Sync completed!" });
     }
   };
 

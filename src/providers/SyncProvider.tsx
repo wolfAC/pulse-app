@@ -3,7 +3,8 @@
 import React, { useEffect } from "react";
 import { useAuth } from "./AuthProvider";
 import { useDrive } from "@/features/drive/hooks/useDrive";
-import { toast } from "sonner";
+import { toast } from "@/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
 import { syncRepo } from "@/repositories/syncRepo";
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
@@ -28,11 +29,14 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
         const remoteModifiedAt = new Date(metadata.modifiedTime).getTime();
 
         if (remoteModifiedAt > lastSyncAt) {
-          toast.info("A newer backup was found on Google Drive.", {
-            action: {
-              label: "Sync Now",
-              onClick: () => syncNow(user.id),
-            },
+          toast({
+            title: "Backup available",
+            description: "A newer backup was found on Google Drive.",
+            action: (
+              <ToastAction altText="Sync Now" onClick={() => syncNow(user.id)}>
+                Sync Now
+              </ToastAction>
+            ),
           });
         }
       } catch (error) {

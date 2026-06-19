@@ -2,6 +2,7 @@
 
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { BudgetFormData } from "@/features/finance/types";
+import { toast } from "@/hooks/use-toast";
 import { useAppContext } from "@/contexts/app-context";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { setLoading } from "@/store/slices/app";
@@ -20,7 +21,23 @@ export default function AddBudgetPage() {
 
   const handleSave = async (data: BudgetFormData) => {
     if (!currentEmail) return;
-    await budgetsRepo.create({ ...data, userEmail: currentEmail });
+    try {
+      await budgetsRepo.create({ ...data, userEmail: currentEmail });
+      toast({
+        title: "Budget added",
+        description: "Your budget has been saved.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to add budget",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while saving the budget.",
+      });
+      throw error;
+    }
   };
 
   return (

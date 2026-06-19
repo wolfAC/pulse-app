@@ -76,16 +76,22 @@ describe("Finance Management", () => {
     cy.get('[placeholder="0.00"]').first().type("500");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
 
+    // Feedback: create success toast
+    cy.contains("Budget added").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("contain", "Food & Dining");
 
     // Edit Budget
     cy.get('[data-cy="budget-edit-button"]').first().click();
     cy.get('[placeholder="0.00"]').first().clear().type("600");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
+    // Feedback: update success toast
+    cy.contains("Budget updated").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("contain", "600");
 
     // Delete Budget
     cy.get('[data-cy="budget-delete-button"]').first().click();
+    // Feedback: delete success toast
+    cy.contains("Budget deleted").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("not.exist");
   });
 

@@ -25,6 +25,7 @@ import { DateFilter } from "@/components/ui/date-filter";
 import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "@/hooks/use-toast";
 
 interface MedicineCardProps {
   medicine: Medicine;
@@ -160,15 +161,30 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   const handleToggle = async (medicine: Medicine) => {
     if (!userEmail) return;
     const taken = dateLogMap.get(medicine.id);
-    if (taken) {
-      await healthRepo.unlogMedicine(userEmail, medicine.id, selectedDate);
-    } else {
-      await healthRepo.logMedicine({
-        userEmail,
-        medicineId: medicine.id,
-        takenAt: Date.now(),
-        scheduledDate: selectedDate,
-      });
+    try {
+      if (taken) {
+        await healthRepo.unlogMedicine(userEmail, medicine.id, selectedDate);
+        toast({ title: "Marked as not taken", description: `${medicine.name} was unmarked for this date.` });
+      } else {
+        await healthRepo.logMedicine({
+          userEmail,
+          medicineId: medicine.id,
+          takenAt: Date.now(),
+          scheduledDate: selectedDate,
+        });
+        toast({ title: "Marked as taken", description: `${medicine.name} was logged for this date.` });
+      }
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to update intake", description: error instanceof Error ? error.message : "Could not update the medicine intake. Please try again." });
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await healthRepo.deleteMedicine(id);
+      toast({ title: "Medicine deleted", description: "The medicine has been removed from your list." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete medicine", description: error instanceof Error ? error.message : "Could not delete the medicine. Please try again." });
     }
   };
 
@@ -316,7 +332,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
               taken={dateLogMap.get(medicine.id) ?? false}
               onToggle={handleToggle}
               onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
-              onDelete={async (id) => await healthRepo.deleteMedicine(id)}
+              onDelete={handleDelete}
             />
           ))}
         </div>

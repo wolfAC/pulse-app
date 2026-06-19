@@ -8,6 +8,7 @@ import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
 import { learningRepo } from "@/repositories/learningRepo";
+import { toast } from "@/hooks/use-toast";
 import { setLoading } from "@/store/slices/app";
 import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -49,7 +50,16 @@ export function LearningTracker() {
   };
 
   const handleDeleteItem = async (id: string) => {
-    await learningRepo.softDelete(id);
+    try {
+      await learningRepo.softDelete(id);
+      toast({ title: "Learning item deleted", description: "The learning item has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete item",
+        description: error instanceof Error ? error.message : "Could not delete the learning item.",
+      });
+    }
   };
 
   const handleAddItem = () => {

@@ -7,6 +7,7 @@ import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import type { Goal } from "@/features/goals/types";
 import { useGoal } from "@/features/goals/hooks/useGoals";
+import { toast } from "@/hooks/use-toast";
 
 export default function EditGoalPage() {
   const router = useRouter();
@@ -20,7 +21,23 @@ export default function EditGoalPage() {
 
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
-    await goalsRepo.updateGoal(goal.id, goalData);
+    try {
+      await goalsRepo.updateGoal(goal.id, goalData);
+      toast({
+        title: "Goal updated",
+        description: "Your goal has been updated successfully.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update goal",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while updating your goal.",
+      });
+      throw error;
+    }
   };
 
   if (!goal || isFetching) return null;

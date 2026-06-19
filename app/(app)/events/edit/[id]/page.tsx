@@ -9,12 +9,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
+import { useToast } from "@/hooks/use-toast";
 
 export default function EditEventPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
+  const { toast } = useToast();
   const [open, setOpen] = useState(true);
   const { event, isLoading: isFetching } = useEvent(id);
 
@@ -25,8 +27,21 @@ export default function EditEventPage() {
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 
-    await eventsRepo.updateEvent(id, eventData);
-    setOpen(false);
+    try {
+      await eventsRepo.updateEvent(id, eventData);
+      toast({
+        title: "Event updated",
+        description: "Your changes to the event have been saved.",
+      });
+      setOpen(false);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update event",
+        description: error instanceof Error ? error.message : "Something went wrong while updating the event.",
+      });
+      throw error;
+    }
   };
 
   if (!event || isFetching) return null;

@@ -65,6 +65,8 @@ describe("Events Management", () => {
 
     cy.get('[data-cy="event-save-button"]').click();
 
+    // Feedback: create success toast (non-duplicate branch)
+    cy.contains("Event added").should("be.visible");
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     cy.contains("Summer Festival").should("exist");
   });

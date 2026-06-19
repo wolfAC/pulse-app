@@ -15,6 +15,7 @@ import {
   NotificationPriority,
 } from "@/features/notifications/types";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { toast } from "@/hooks/use-toast";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { Bell, CheckCheck } from "lucide-react";
 import { NotificationsTrackerSkeleton } from "./notifications-tracker-skeleton";
@@ -38,16 +39,42 @@ export function NotificationsTracker() {
   >("all");
 
   const markAsRead = async (id: string) => {
-    await notificationsRepo.markAsRead(id);
+    try {
+      await notificationsRepo.markAsRead(id);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update notification",
+        description: error instanceof Error ? error.message : "Could not mark the notification as read.",
+      });
+    }
   };
 
   const markAllAsRead = async () => {
     if (!currentEmail) return;
-    await notificationsRepo.markAllAsRead(currentEmail);
+    try {
+      await notificationsRepo.markAllAsRead(currentEmail);
+      toast({ title: "All caught up", description: "All notifications marked as read." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update notifications",
+        description: error instanceof Error ? error.message : "Could not mark notifications as read.",
+      });
+    }
   };
 
   const deleteNotification = async (id: string) => {
-    await notificationsRepo.deleteNotification(id);
+    try {
+      await notificationsRepo.deleteNotification(id);
+      toast({ title: "Notification deleted", description: "The notification has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete notification",
+        description: error instanceof Error ? error.message : "Could not delete the notification.",
+      });
+    }
   };
 
   const handleTestNotification = async () => {

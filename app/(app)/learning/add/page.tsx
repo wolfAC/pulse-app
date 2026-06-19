@@ -4,7 +4,7 @@ import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
 import { learningRepo } from "@/repositories/learningRepo";
 import { setLoading } from "@/store/slices/app";
 import { useDispatch } from "react-redux";
-import { toast } from "sonner";
+import { toast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -20,10 +20,10 @@ export default function AddLearningPage() {
   const handleSave = async (data: LearningItemInput) => {
     try {
       await learningRepo.add(data);
-      toast.success("Learning item added successfully");
+      toast({ title: "Success", description: "Learning item added successfully" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to add learning item";
-      toast.error(message);
+      toast({ variant: "destructive", title: "Error", description: message });
       throw error;
     }
   };

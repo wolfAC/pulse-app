@@ -102,10 +102,18 @@ export function SettingsPage() {
 
   const handleSaveProfile = async () => {
     if (!currentEmail) return;
-    await userRepo.updateProfile(currentEmail, { name });
-    savedName.current = name;
-    savedEmail.current = email;
-    flash();
+    try {
+      await userRepo.updateProfile(currentEmail, { name });
+      savedName.current = name;
+      savedEmail.current = email;
+      flash();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to save profile",
+        description: error instanceof Error ? error.message : "Could not save your profile.",
+      });
+    }
   };
 
   const handleUpdatePin = async () => {
@@ -114,10 +122,18 @@ export function SettingsPage() {
       setPinError("PIN must be at least 4 digits");
       return;
     }
-    await userRepo.updatePin(currentEmail, newPin);
-    setNewPin("");
-    setPinError("");
-    flash();
+    try {
+      await userRepo.updatePin(currentEmail, newPin);
+      setNewPin("");
+      setPinError("");
+      flash();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update PIN",
+        description: error instanceof Error ? error.message : "Could not update your PIN.",
+      });
+    }
   };
 
   const handleExport = () => {

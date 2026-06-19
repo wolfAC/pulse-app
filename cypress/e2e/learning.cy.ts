@@ -121,6 +121,8 @@ describe("Learning Tracker", () => {
     cy.get('[data-cy="learning-delete-trigger"]').first().click();
     cy.get('[data-cy="learning-confirm-delete"]').click();
 
+    // Feedback: delete success toast
+    cy.contains("Learning item deleted").should("be.visible");
     cy.contains("Delete Me").should("not.exist");
   });
 

@@ -10,7 +10,6 @@ import { BottomNav } from "@/features/navigation/components/bottom-nav";
 import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
 import { setLoading } from "@/store/slices/app";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -69,7 +68,6 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <PremiumPopupManager />
       <Toaster />
-      <SonnerToaster />
     </>
   );
 }

@@ -19,18 +19,25 @@ export default function AddWorkoutPage() {
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail || tab !== "workout") return;
     if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
-    const { isDuplicate } = await healthRepo.createWorkout({
-      userEmail: currentEmail,
-      type: data.workoutType,
-      name: data.workoutName,
-      duration: parseInt(data.workoutDuration),
-      caloriesBurned: parseInt(data.workoutCalories),
-      distance: data.workoutDistance ? parseFloat(data.workoutDistance) : undefined,
-      notes: data.notes || undefined,
-      createdAt: new Date(data.date).getTime(),
-    });
-    if (isDuplicate) {
-      toast({ variant: "default", title: "Record Updated", description: "A workout with this name on this date already existed and was updated." });
+    try {
+      const { isDuplicate } = await healthRepo.createWorkout({
+        userEmail: currentEmail,
+        type: data.workoutType,
+        name: data.workoutName,
+        duration: parseInt(data.workoutDuration),
+        caloriesBurned: parseInt(data.workoutCalories),
+        distance: data.workoutDistance ? parseFloat(data.workoutDistance) : undefined,
+        notes: data.notes || undefined,
+        createdAt: new Date(data.date).getTime(),
+      });
+      if (isDuplicate) {
+        toast({ variant: "default", title: "Record Updated", description: "A workout with this name on this date already existed and was updated." });
+      } else {
+        toast({ title: "Workout logged", description: "Your workout has been saved." });
+      }
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to log workout", description: error instanceof Error ? error.message : "Could not save your workout. Please try again." });
+      throw error;
     }
   };
 

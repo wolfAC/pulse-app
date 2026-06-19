@@ -101,6 +101,8 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-delete-trigger"]').first().click();
     cy.get('[data-cy="review-confirm-delete"]').click();
 
+    // Feedback: delete success toast
+    cy.contains("Review Deleted").should("be.visible");
     cy.get('[data-cy="review-card"]').should("not.exist");
   });
 

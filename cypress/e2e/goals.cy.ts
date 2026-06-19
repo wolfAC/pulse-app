@@ -111,6 +111,8 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-delete-trigger"]').first().click();
     cy.get('[data-cy="goal-confirm-delete"]').click();
 
+    // Feedback: delete success toast
+    cy.contains("Goal deleted").should("be.visible");
     cy.contains("To Be Deleted").should("not.exist");
   });
 

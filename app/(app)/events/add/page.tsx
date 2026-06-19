@@ -24,24 +24,38 @@ export default function AddEventPage() {
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 
-    const { isDuplicate } = await eventsRepo.createEvent({
-      title: eventData.title ?? "Untitled Event",
-      description: eventData.description ?? "",
-      category: eventData.category ?? "personal",
-      startDate: eventData.startDate ?? new Date().toISOString().split("T")[0],
-      endDate: eventData.endDate,
-      tags: eventData.tags ?? [],
-      impactLevel: eventData.impactLevel ?? 3,
-      userEmail: currentEmail,
-    });
-    if (isDuplicate) {
-      toast({
-        variant: "default",
-        title: "Record Updated",
-        description: "An event with the same title on this date already existed and was updated.",
+    try {
+      const { isDuplicate } = await eventsRepo.createEvent({
+        title: eventData.title ?? "Untitled Event",
+        description: eventData.description ?? "",
+        category: eventData.category ?? "personal",
+        startDate: eventData.startDate ?? new Date().toISOString().split("T")[0],
+        endDate: eventData.endDate,
+        tags: eventData.tags ?? [],
+        impactLevel: eventData.impactLevel ?? 3,
+        userEmail: currentEmail,
       });
+      if (isDuplicate) {
+        toast({
+          variant: "default",
+          title: "Record Updated",
+          description: "An event with the same title on this date already existed and was updated.",
+        });
+      } else {
+        toast({
+          title: "Event added",
+          description: "Your event has been added to the timeline.",
+        });
+      }
+      setOpen(false);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to add event",
+        description: error instanceof Error ? error.message : "Something went wrong while adding the event.",
+      });
+      throw error;
     }
-    setOpen(false);
   };
 
   return (

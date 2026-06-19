@@ -11,6 +11,7 @@ import { usePerformance } from "@/features/performance/hooks/usePerformance";
 import { Review, ReviewPeriod } from "@/features/performance/types";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
@@ -28,6 +29,7 @@ export function PerformanceTracker() {
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
+  const { toast } = useToast();
   const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
 
   const [filter, setFilter] = useState<FilterType>("all");
@@ -41,7 +43,22 @@ export function PerformanceTracker() {
   };
 
   const handleDelete = async (id: string) => {
-    await performanceRepo.deleteReview(id);
+    try {
+      await performanceRepo.deleteReview(id);
+      toast({
+        title: "Review Deleted",
+        description: "The performance review has been removed.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Delete Failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete the performance review.",
+      });
+    }
   };
 
   return (

@@ -21,6 +21,7 @@ import { ICON_MAP } from "@/features/finance/constants";
 import { fmt, fmtCompact, fmtDate } from "@/features/finance/utils";
 import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { RootState } from "@/store/index";
 import { setLoading } from "@/store/slices/app";
@@ -250,7 +251,23 @@ export function SavingsSection({
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         data-cy="savings-delete-button"
                         onClick={async () => {
-                          await goalsRepo.deleteSavingsGoal(goal.id);
+                          try {
+                            await goalsRepo.deleteSavingsGoal(goal.id);
+                            toast({
+                              title: "Savings goal deleted",
+                              description:
+                                "The savings goal has been removed.",
+                            });
+                          } catch (error) {
+                            toast({
+                              variant: "destructive",
+                              title: "Failed to delete savings goal",
+                              description:
+                                error instanceof Error
+                                  ? error.message
+                                  : "Something went wrong while deleting the savings goal.",
+                            });
+                          }
                         }}
                       >
                         <Trash2 className="h-4 w-4" />

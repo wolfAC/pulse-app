@@ -3,6 +3,7 @@
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useBudget } from "@/features/finance/hooks/useBudgets";
 import { BudgetFormData } from "@/features/finance/types";
+import { toast } from "@/hooks/use-toast";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { Budget } from "@/lib/validation/schemas";
 import { setLoading } from "@/store/slices/app";
@@ -22,7 +23,23 @@ export default function EditBudgetPage() {
 
   const handleSave = async (data: BudgetFormData) => {
     if (!budget) return;
-    await budgetsRepo.update(budget.id, data as Partial<Budget>);
+    try {
+      await budgetsRepo.update(budget.id, data as Partial<Budget>);
+      toast({
+        title: "Budget updated",
+        description: "Your changes have been saved.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to update budget",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while updating the budget.",
+      });
+      throw error;
+    }
   };
 
   if (!budget || isFetching) return null;

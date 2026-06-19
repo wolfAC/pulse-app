@@ -10,6 +10,7 @@ import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
 import { habitsRepo } from "@/repositories/habitsRepo";
+import { toast } from "@/hooks/use-toast";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { setLoading } from "@/store/slices/app";
@@ -39,17 +40,44 @@ export function HabitsTracker() {
   const handleCheckInToday = async (habitId: string) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    await checkIn(habitId, today.getTime());
+    try {
+      await checkIn(habitId, today.getTime());
+      toast({ title: "Checked in", description: "Nice work — your habit is marked done for today." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Check-in failed",
+        description: error instanceof Error ? error.message : "Could not check in for this habit.",
+      });
+    }
   };
 
   const handleUndoToday = async (habitId: string) => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    await undoCheckIn(habitId, today.getTime());
+    try {
+      await undoCheckIn(habitId, today.getTime());
+      toast({ title: "Check-in undone", description: "Today's check-in has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to undo check-in",
+        description: error instanceof Error ? error.message : "Could not undo the check-in.",
+      });
+    }
   };
 
   const handleDelete = async (habitId: string) => {
-    await habitsRepo.softDelete(habitId);
+    try {
+      await habitsRepo.softDelete(habitId);
+      toast({ title: "Habit deleted", description: "The habit has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete habit",
+        description: error instanceof Error ? error.message : "Could not delete the habit.",
+      });
+    }
   };
 
   const filteredHabits = useMemo(() => {

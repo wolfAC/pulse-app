@@ -16,6 +16,7 @@ import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { RootState } from "@/store/index";
 import { getLocalMonthKey } from "@/utils/date";
@@ -309,7 +310,23 @@ export function TransactionsSection({
                           data-cy="transaction-delete-button"
                           onClick={async () => {
                             if (!tx.id) return;
-                            await transactionsRepo.delete(tx.id);
+                            try {
+                              await transactionsRepo.delete(tx.id);
+                              toast({
+                                title: "Transaction deleted",
+                                description:
+                                  "The transaction has been removed.",
+                              });
+                            } catch (error) {
+                              toast({
+                                variant: "destructive",
+                                title: "Failed to delete transaction",
+                                description:
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Something went wrong while deleting the transaction.",
+                              });
+                            }
                           }}
                         >
                           <Trash2 className="size-3.5" />

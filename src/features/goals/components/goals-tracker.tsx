@@ -10,6 +10,7 @@ import { useGoals } from "@/features/goals/hooks/useGoals";
 import { Goal, TabValue } from "@/features/goals/types";
 import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { toast } from "@/hooks/use-toast";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
 import { Plus, Target } from "lucide-react";
@@ -37,7 +38,22 @@ export function GoalsTracker() {
   };
 
   const handleDeleteGoal = async (id: string) => {
-    await goalsRepo.deleteGoal(id);
+    try {
+      await goalsRepo.deleteGoal(id);
+      toast({
+        title: "Goal deleted",
+        description: "Your goal has been deleted successfully.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete goal",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while deleting your goal.",
+      });
+    }
   };
 
   return (

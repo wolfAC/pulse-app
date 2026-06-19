@@ -68,6 +68,8 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-delete-trigger"]').first().click();
     cy.get('[data-cy="habit-confirm-delete"]').click();
 
+    // Feedback: delete success toast
+    cy.contains("Habit deleted").should("be.visible");
     cy.contains("Habit to Delete").should("not.exist");
   });
 

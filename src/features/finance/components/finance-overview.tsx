@@ -23,6 +23,7 @@ import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { Budget, Transaction } from "@/db/types";
 import { cn } from "@/lib/utils";
+import { toast } from "@/hooks/use-toast";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { RootState } from "@/store/index";
 import { setLoading as setAppLoading } from "@/store/slices/app";
@@ -285,7 +286,22 @@ export function BudgetsOverview({
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={async () => {
-                            await budgetsRepo.delete(String(b.id));
+                            try {
+                              await budgetsRepo.delete(String(b.id));
+                              toast({
+                                title: "Budget deleted",
+                                description: "The budget has been removed.",
+                              });
+                            } catch (error) {
+                              toast({
+                                variant: "destructive",
+                                title: "Failed to delete budget",
+                                description:
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Something went wrong while deleting the budget.",
+                              });
+                            }
                           }}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -331,7 +347,22 @@ export function BudgetsOverview({
                         className="h-7 w-7 text-muted-foreground hover:text-destructive"
                         data-cy="budget-delete-button"
                         onClick={async () => {
-                          await budgetsRepo.delete(String(b.id));
+                          try {
+                            await budgetsRepo.delete(String(b.id));
+                            toast({
+                              title: "Budget deleted",
+                              description: "The budget has been removed.",
+                            });
+                          } catch (error) {
+                            toast({
+                              variant: "destructive",
+                              title: "Failed to delete budget",
+                              description:
+                                error instanceof Error
+                                  ? error.message
+                                  : "Something went wrong while deleting the budget.",
+                            });
+                          }
                         }}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -430,7 +461,22 @@ export function BudgetsOverview({
                         data-cy="budget-delete-button"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         onClick={async () => {
-                          await budgetsRepo.delete(String(b.id));
+                          try {
+                            await budgetsRepo.delete(String(b.id));
+                            toast({
+                              title: "Budget deleted",
+                              description: "The budget has been removed.",
+                            });
+                          } catch (error) {
+                            toast({
+                              variant: "destructive",
+                              title: "Failed to delete budget",
+                              description:
+                                error instanceof Error
+                                  ? error.message
+                                  : "Something went wrong while deleting the budget.",
+                            });
+                          }
                         }}
                       >
                         <Trash2 className="h-4 w-4" />
