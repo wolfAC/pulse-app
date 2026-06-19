@@ -38,7 +38,9 @@ jobs:
         run: pnpm exec cypress install
 
       - name: Run Cypress
-        run: pnpm exec cypress run --spec "${{ inputs.spec }}"
+        env:
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm exec cypress run --spec "${{ inputs.spec }}" --env vercelBypass="$VERCEL_BYPASS"
 
       - name: Upload screenshots
         if: failure()
