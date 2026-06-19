@@ -22,3 +22,27 @@ Cypress.on('uncaught:exception', (err) => {
     return false;
   }
 });
+
+// ---------------------------------------------------------------------------
+// Vercel Deployment Protection bypass (CI only)
+// ---------------------------------------------------------------------------
+// A protected Vercel preview returns 401 for every request. When a bypass
+// secret is supplied via `--env vercelBypass=<secret>`, prime the bypass cookie
+// before each test: `x-vercel-set-bypass-cookie` makes Vercel return a cookie
+// that the browser then sends on all subsequent visits, reloads, and app XHRs.
+// Runs after Cypress clears cookies (testIsolation) and before each spec's own
+// hooks. Unset locally → no-op.
+// NOTE: `allowCypressEnv: false` here, so read via `cy.env()`, not `Cypress.env()`.
+beforeEach(() => {
+  cy.env(['vercelBypass']).then((env) => {
+    const bypass = env.vercelBypass as string | undefined;
+    if (!bypass) return;
+    cy.request({
+      url: '/',
+      headers: {
+        'x-vercel-protection-bypass': bypass,
+        'x-vercel-set-bypass-cookie': 'true',
+      },
+    });
+  });
+});
