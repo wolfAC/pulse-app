@@ -31,6 +31,9 @@ jobs:
        github.event.deployment_status.state == 'success' &&
        github.event.deployment_status.environment != 'Production')
     runs-on: ubuntu-latest
+    # VERCEL_AUTOMATION_BYPASS_SECRET is an Environment secret, so the job must
+    # declare the environment to read it — otherwise the secret resolves empty.
+    environment: Preview
     env:
       # Manual input wins; otherwise use the deployment's preview URL.
       CYPRESS_BASE_URL: ${{ github.event.inputs.base_url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
@@ -66,7 +69,7 @@ jobs:
       - name: Run Cypress
         env:
           VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: pnpm exec cypress run --spec "$SPEC" --env vercelBypass="$VERCEL_BYPASS"
+        run: pnpm exec cypress run --spec "$SPEC"
 
       - name: Upload screenshots
         if: failure()
