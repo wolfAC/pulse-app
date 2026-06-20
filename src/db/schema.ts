@@ -20,6 +20,8 @@ import {
   AuditLog,
   Notification,
   PremiumCache,
+  Report,
+  RecurringTransaction,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
@@ -52,8 +54,8 @@ export interface PulseDatabase extends Dexie {
   premiumCache: Table<PremiumCache, string>;
   habits: Table<Habit, string>;
   habitCheckIns: Table<HabitCheckIn, string>;
-  reports: Table<unknown, string>; // Define a Report type if needed
-  recurringTransactions: Table<unknown, string>;
+  reports: Table<Report, string>;
+  recurringTransactions: Table<RecurringTransaction, string>;
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
   learningItems: Table<LearningItem, string>;

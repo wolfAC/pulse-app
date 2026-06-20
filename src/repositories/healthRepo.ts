@@ -140,14 +140,18 @@ export const healthRepo = {
   },
 
   async createMedicine(
-    medicine: Omit<HealthMedicine, "id" | "createdAt">,
+    medicine: Omit<HealthMedicine, "id" | "createdAt" | "updatedAt" | "deleted" | "deletedAt" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
     await typedDb.healthMedicines.add({
       ...medicine,
       id,
       createdAt: Date.now(),
-    });
+      updatedAt: Date.now(),
+      deleted: false,
+      sourceDevice: "local",
+      syncVersion: 1,
+    } as HealthMedicine);
     return id;
   },
 

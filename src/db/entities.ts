@@ -36,6 +36,8 @@ export interface Wallet {
   balance: number;
   createdAt: number;
   updatedAt: number;
+  deleted?: boolean;
+  deletedAt?: number;
 }
 
 export interface Category {

@@ -7,7 +7,7 @@ import { generateId } from "../lib/utils";
  */
 export const walletsRepo = {
   async getAll(): Promise<Wallet[]> {
-    return await typedDb.wallets.toArray();
+    return await typedDb.wallets.filter((w) => !w.deleted).toArray();
   },
 
   async getById(id: string): Promise<Wallet | undefined> {
@@ -21,6 +21,7 @@ export const walletsRepo = {
     await typedDb.wallets.add({
       ...wallet,
       id,
+      deleted: false,
       createdAt: Date.now(),
       updatedAt: Date.now(),
     });
@@ -44,6 +45,10 @@ export const walletsRepo = {
   },
 
   async delete(id: string): Promise<void> {
-    return await typedDb.wallets.delete(id);
+    await typedDb.wallets.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+    });
   },
 };

@@ -505,6 +505,10 @@ export const sampleMedicines: HealthMedicine[] = [
     frequency: "daily",
     notes: "Take after breakfast",
     createdAt: Date.now(),
+    updatedAt: Date.now(),
+    deleted: false,
+    sourceDevice: "local",
+    syncVersion: 1,
   },
   {
     id: "med-2",
@@ -515,6 +519,10 @@ export const sampleMedicines: HealthMedicine[] = [
     frequency: "twice_daily",
     notes: "Take with meals",
     createdAt: Date.now(),
+    updatedAt: Date.now(),
+    deleted: false,
+    sourceDevice: "local",
+    syncVersion: 1,
   },
   {
     id: "med-3",
@@ -525,6 +533,10 @@ export const sampleMedicines: HealthMedicine[] = [
     frequency: "daily",
     notes: "Take before bed",
     createdAt: Date.now(),
+    updatedAt: Date.now(),
+    deleted: false,
+    sourceDevice: "local",
+    syncVersion: 1,
   },
   {
     id: "med-4",
@@ -534,6 +546,10 @@ export const sampleMedicines: HealthMedicine[] = [
     unit: "mg",
     frequency: "daily",
     createdAt: Date.now(),
+    updatedAt: Date.now(),
+    deleted: false,
+    sourceDevice: "local",
+    syncVersion: 1,
   },
 ];
 

@@ -1,32 +1,146 @@
 # Settings Feature
 
 ## Overview
-The Settings feature allows users to manage their local profile, customize the application's appearance, configure notifications, secure their account, and manage their data. Since Pulse is local-first, these settings are stored on the user's device.
+The Settings feature allows users to manage their local profile, customize the application's appearance and display density, configure notifications and session persistence, secure their account with a PIN, and manage their data (local JSON backup/restore and Google Drive sync). Since Pulse is local-first, most settings are stored either in Redux-persist or in the Dexie `users` table.
 
-## Core Components
-- **Profile Section**: Allows users to update their full name and email address.
-- **Appearance Section**:
-    - **Theme Selector**: Toggle between Light, Dark, and System themes.
-    - **Currency Selector**: Change the default currency used across the financial dashboard.
-    - **Primary Color Picker**: A set of color presets (Violet, Blue, Cyan, Green, Amber, Rose, Pink, Orange) that dynamically update the app's accent colors.
-- **Notifications Section**: Toggle preferences for budget alerts and the "Remember Me" session setting.
-- **Security Section**: Interface to update the 4-6 digit security PIN.
-- **Data Management**:
-    - **Export Data**: Generates a JSON backup file of the entire application state.
-    - **Import Data**: Allows users to restore or merge their data from a previously exported JSON backup.
-- **Danger Zone**: Critical actions including "Sign Out" and "Delete All Data" (which permanently wipes all local storage).
+## File Structure
 
-## User Flow & CRUD Operations
-- **Updating Profile**: User modifies name/email and clicks "Save Changes," which updates the user profile in the Redux store.
-- **Customizing Look**: Selecting a theme or color immediately updates the UI via CSS variables and the `app` slice in Redux.
-- **Securing Account**: User enters a new PIN; the system validates the length (4-6 digits) before updating the `auth` slice.
-- **Data Backup/Restore**:
-    - **Export**: Serializes the current Redux state to a JSON blob and triggers a browser download.
-    - **Import**: Reads a JSON file, parses it, and dispatches an `IMPORT_STATE` action to merge the backup into the current state.
-- **Account Reset**: The "Delete All Data" flow triggers a confirmation dialog before clearing the store and redirecting to the login page.
+```
+src/features/settings/
+└── components/
+    ├── settings.tsx                        # Root page component (SettingsPage)
+    ├── settings-ui.tsx                     # Shared layout primitives: SettingsSection, SettingsRow
+    └── sections/
+        ├── profile-section.tsx             # Name/email display and edit
+        ├── appearance-section.tsx          # Theme, currency, color, display density, nav order
+        ├── preferences-section.tsx         # Standalone display-density picker (UiScale)
+        ├── navigation-section.tsx          # Standalone nav reorder + show-labels toggle
+        ├── notifications-section.tsx       # Budget alerts toggle + Remember Me toggle
+        ├── security-section.tsx            # PIN update form
+        ├── data-management-section.tsx     # Google Drive card (premium-gated) + JSON export/import
+        └── danger-zone-section.tsx         # Sign Out and Delete All Data dialogs
+```
 
-## Technical Implementation
-- **State Management**: Distributed across `app` (theme, currency, colors) and `auth` (profile, PIN) slices.
-- **Dynamic Styling**: The primary color picker modifies CSS variables (`--primary`, `--ring`, etc.) on the document root for an immediate global theme update.
-- **Local Storage**: Leverages Redux with persistence (implied) to keep settings local to the device.
-- **Theme Integration**: Integrates with `next-themes` for system-level theme management.
+## UI Layout Primitives (`settings-ui.tsx`)
+
+Two shadcn-based layout components are the building blocks for every section:
+
+- **`SettingsSection`** — wraps a `Card` with `CardHeader` (icon + title + description) and `CardContent`. Accepts an optional `id` for anchor-scroll (`scroll-mt-20`).
+- **`SettingsRow`** — a flex row with a left-side `Label` + optional hint text and right-side control child (Switch, Select, Button, etc.).
+
+## Sections
+
+### Profile
+- Displays an `Avatar` (initials fallback) plus the user's current name and email.
+- Editable fields for Full Name and Email, with a "Save Changes" button enabled only when the form is dirty.
+- Persistence: `userRepo.updateProfile(email, { name })` — writes to Dexie `users` table. Does **not** use Redux.
+
+### Appearance
+Contains all visual customization in a single card:
+- **Theme** — Light / Dark / System via `next-themes`. Dispatches `setTheme` to the `app` Redux slice.
+- **Currency** — Default display currency (INR, etc.). Dispatches `setCurrency`.
+- **Primary Color** — Eight color presets (Blue, Violet, Cyan, Green, Amber, Rose, Pink, Orange) stored as OKLCH strings. On change, dispatches `setPrimaryColor` and immediately writes the value to CSS variables `--primary`, `--ring`, `--accent`, `--sidebar-primary`, `--sidebar-ring`, `--chart-1` on `document.documentElement`.
+- **Display Density** — See uiScale section below. Inline picker inside this card; dispatches `setUiScale`.
+- **Navigation order / show-labels** — See Navigation section below. Inline in this card on mobile; dispatches `setNavItemOrder` / `setNavShowLabels`.
+
+### Preferences (`preferences-section.tsx`)
+A standalone section that also exposes the uiScale picker (same four options). Used when the density control needs to live outside the Appearance card.
+
+### Navigation (`navigation-section.tsx`)
+A standalone section for nav reordering and show-labels toggle. The Dashboard (`/`) item is pinned and cannot be moved. Up/down chevron buttons swap adjacent items. Dispatches `setNavItemOrder(hrefs[])` and `setNavShowLabels(boolean)`.
+
+The **Show Labels** toggle is `lg:hidden` inside `AppearanceSection`, meaning it is only rendered on mobile viewports.
+
+### Notifications
+- **Budget Alerts** — local React state toggle (no persistence layer currently).
+- **Remember Me** — controls Firebase Auth session persistence mode. See Remember Me section below.
+
+### Security
+- Two `password` inputs: New PIN and Confirm PIN. Digits only, 4–6 characters.
+- Submit is disabled until both fields match and are at least 4 digits.
+- Persistence: `userRepo.updatePin(email, pin)` — writes to Dexie `users` table. **Not** Redux `auth` slice.
+
+### Data Management
+- **Google Drive** — premium-gated via `<FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC}>`. Renders `<DriveConnectionCard />`. See Drive Sync section below.
+- **Export** — serializes the full Redux store state (`store.getState()`) to a dated JSON file and triggers a browser download.
+- **Import** — reads a JSON file and dispatches `{ type: "IMPORT_STATE", payload: parsed }` to merge the backup into Redux state.
+
+### Danger Zone
+- **Sign Out** — confirmation dialog → calls `signOut()` from `AuthProvider`, dispatches `logout()`, pushes to `/login`.
+- **Delete All Data** — confirmation dialog with destructive styling → same sign-out sequence.
+
+## uiScale (Display Density)
+
+**Redux state**: `state.app.uiScale: UiScale` — one of `"minimal" | "compact" | "comfortable" | "large"`. Default: `"comfortable"`. Persisted via Redux-persist.
+
+**Application**: `UiScaleApplicator` (`src/providers/ui-scale-applicator.tsx`) is a side-effect-only client component that adds exactly one class (`ui-scale-<value>`) to `document.documentElement` whenever `uiScale` changes. All previously set scale classes are removed first.
+
+**CSS**: `app/globals.css` defines `html.ui-scale-*` rules that set `font-size` on `<html>`, causing rem-based spacing to scale globally:
+
+| Scale | font-size (base) |
+|-------|-----------------|
+| minimal | 70% |
+| compact | 82% |
+| comfortable | 100% (default) |
+| large | 112% |
+
+The CSS also sets `--ui-spacing-scale` and `--ui-font-scale` custom properties that components can reference. Responsive overrides exist in a media query block.
+
+**Setting it**: `dispatch(setUiScale(scale))` from `src/store/slices/app.tsx`.
+
+## Drive Sync in Settings
+
+The `DriveConnectionCard` component (`src/features/drive/components/drive-connection-card.tsx`) is embedded in `DataManagementSection` inside a `FeatureGate` for `PREMIUM_FEATURES.DRIVE_SYNC`.
+
+States:
+- **Not connected**: shows a "Connect" button → calls `connectDrive()` (OAuth flow via `useDrive` hook).
+- **Connected**: shows four action rows — Backup, Restore, Sync Now, and Disconnect — plus a "Last Sync" summary block (inserted, updated, duplicates removed, conflicts resolved counts) when `syncSummary` is populated.
+- A `ConflictDialog` is rendered when `activeConflict` is non-null, allowing the user to pick a conflict-resolution strategy.
+
+All Drive operations are delegated to the `useDrive` hook (`src/features/drive/hooks/useDrive.ts`). The card is a purely presentational component.
+
+## Remember Me (Firebase Persistence)
+
+**What it controls**: Firebase Auth session persistence mode — whether the auth token survives a browser close.
+
+**How it works**:
+1. On mount, `SettingsPage` reads `localStorage.getItem("rememberMe")` to initialize the toggle (defaults to `true` if the key is absent or `"true"`).
+2. On toggle change, `handleRememberMeChange` writes the new boolean to `localStorage` as the string `"true"` or `"false"`.
+3. A `useEffect` watching `rememberMe` calls `setPersistence(auth, browserLocalPersistence)` when true, or `setPersistence(auth, browserSessionPersistence)` when false.
+
+**Storage**: `localStorage` only. Not in Redux, not in Dexie.
+
+**Login-time wiring**: The login page also reads this flag from `localStorage` and calls `setPersistence` before `signInWithEmailAndPassword` so the correct mode is active from the very first sign-in.
+
+## PIN / Password Storage
+
+PIN is stored in the Dexie `users` table, accessed exclusively via `userRepo`:
+
+```ts
+userRepo.updatePin(email: string, pin: string): Promise<boolean>
+// → typedDb.users.update(user.id, { pin, updatedAt: Date.now() })
+```
+
+**Important**: PIN is NOT stored in or read from the Redux `auth` slice. The `auth` slice handles Firebase authentication state only. PIN validation at app-lock time reads from `userRepo.getUser(email)` and compares the `pin` field directly.
+
+## State Management Summary
+
+| Setting | Storage |
+|---------|---------|
+| Theme | Redux `app.theme` (persisted) |
+| Currency | Redux `app.currency` (persisted) |
+| Primary Color | Redux `app.primaryColor` (persisted) + CSS vars on change |
+| uiScale | Redux `app.uiScale` (persisted) + `html` class via UiScaleApplicator |
+| Nav item order | Redux `app.navItemOrder` (persisted) |
+| Nav show labels | Redux `app.navShowLabels` (persisted) |
+| Profile name | Dexie `users.name` via `userRepo.updateProfile` |
+| PIN | Dexie `users.pin` via `userRepo.updatePin` |
+| Remember Me | `localStorage["rememberMe"]` + Firebase persistence call |
+| Budget alerts | Local React state only (no persistence) |
+
+## Technical Notes
+
+- `SettingsPage` is the only component that calls repositories and dispatches Redux actions. All section components are presentational and receive handlers via props.
+- Toast feedback for save/update/delete operations is owned by `SettingsPage`, not the section components, per the project's architecture rules.
+- The `SettingsPage` uses `useCurrentEmail()` (from `useAuth`) and `useAuth().user` for the current user context rather than reading directly from Redux.
+- Profile save calls `userRepo.updateProfile` and uses `useRef` to track dirty state — the email field is displayed but only `name` is currently persisted on save.

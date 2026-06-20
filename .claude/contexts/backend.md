@@ -1,42 +1,73 @@
 # Backend & Integrations
 
 ## Overview
-The application follows a "Backend-for-Frontend" (BFF) pattern using Next.js API routes. Since the core data resides locally (IndexedDB) or in the user's own cloud storage (Google Drive), the server's primary role is to act as a secure proxy for external APIs and a coordinator for identity and metadata.
+Next.js API routes act as a secure BFF (Backend-for-Frontend) — proxying external API calls and protecting secrets. Core data lives locally (IndexedDB) or in the user's own Google Drive storage.
 
 ## API Architecture
-All server-side logic is implemented in `app/api/[route]/route.ts`.
 
-- **Proxy Pattern**: To protect sensitive client secrets (e.g., Google OAuth Client Secret), the client never calls external APIs directly. Instead, it calls a Next.js API route, which appends the necessary secrets and forwards the request to the provider.
-- **Statelessness**: API routes are designed to be stateless. Authentication is verified via tokens passed from the client or retrieved from the session.
-- **Error Handling**: API routes return standard HTTP status codes and JSON error payloads to be handled by the client-side `toast` system.
+All server-side logic in `app/api/[route]/route.ts`:
+- **Proxy pattern**: Client never calls external APIs directly. API routes append secrets and forward requests.
+- **Stateless**: No server-side session. Authentication verified via tokens passed from client.
+- **Premium gating**: Sensitive routes call `hasPremiumFeatureServer()` before proceeding.
 
 ## Authentication & OAuth2
-The app utilizes two distinct authentication layers:
 
-### 1. Primary Identity (Firebase Auth)
-- **Purpose**: User account management, email verification, and global identity.
-- **Flow**: Standard Firebase SDK flow (Google Sign-In).
-- **State**: Managed via `AuthProvider` and synced to Redux.
+### Primary Identity (Firebase Auth)
+- Google Sign-In via Firebase SDK
+- State managed by `AuthProvider`, synced to Redux `auth` slice
 
-### 2. External Service Auth (OAuth2)
-Used specifically for the Google Drive integration.
-- **Flow**: 
-    1. Client requests an Auth URL from `/api/drive/auth-url`.
-    2. User authorizes the app on Google's consent screen.
-    3. Google redirects back to `/drive/callback` with an authorization code.
-    4. The server exchanges this code for an `access_token` and `refresh_token` via `/api/drive/exchange-code`.
-- **Token Management**: Tokens are stored on the client side (encrypted/securely) and refreshed via `/api/drive/refresh-token` when expired.
+### Google Drive OAuth2
+1. Client requests auth URL from `/api/drive/auth-url`
+2. User authorizes on Google consent screen
+3. Google redirects to `/drive/callback` with authorization code
+4. Server exchanges code for tokens via `/api/drive/exchange-code`
+5. Tokens refreshed via `/api/drive/refresh-token` when expired; revoked via `/api/drive/revoke-token`
+
+## Drive API Routes (`app/api/drive/`)
+
+All 8 routes are **server-side premium-gated** via `hasPremiumFeatureServer(PREMIUM_FEATURES.DRIVE_SYNC)`:
+
+| Route | Purpose |
+|-------|---------|
+| `auth-url` | Generate Google OAuth consent URL |
+| `exchange-code` | Exchange auth code for access/refresh tokens |
+| `refresh-token` | Refresh expired access token |
+| `revoke-token` | Disconnect Google account |
+| `backup-metadata` | Read last backup metadata from Drive |
+| `upload-backup` | Write backup JSON to Drive `appDataFolder` |
+| `download-backup` | Read backup JSON from Drive |
+| `access-token` | Return current access token to client |
+
+## Payment Routes (`app/api/payment/`)
+
+| Route | Purpose |
+|-------|---------|
+| `create-order` | Create Razorpay order; returns `order_id` |
+| `verify` | Verify Razorpay payment signature; write premium status to Firestore |
+| `webhook` | HMAC-validated Razorpay webhook; grants premium for payments that close before the redirect handler fires. Requires `RAZORPAY_WEBHOOK_SECRET` env var. |
+
+## Environment Variables
+
+| Variable | Scope | Purpose |
+|----------|-------|---------|
+| `GOOGLE_DRIVE_CLIENT_ID` | Server | Drive OAuth client ID |
+| `GOOGLE_DRIVE_CLIENT_SECRET` | Server | Drive OAuth client secret |
+| `RAZORPAY_KEY_ID` | Server | Razorpay publishable key |
+| `RAZORPAY_KEY_SECRET` | Server | Razorpay secret key |
+| `RAZORPAY_WEBHOOK_SECRET` | Server | Razorpay webhook HMAC signing secret |
+| `NEXT_PUBLIC_APP_URL` | Client | Production base URL |
+
+**Rule**: No secrets prefixed `NEXT_PUBLIC_`. All payment and Drive secrets are server-only.
 
 ## Data Validation (Zod)
-Zod is used as the single source of truth for data validation across the entire stack.
 
-- **Schema Definition**: Schemas are centralized in `src/lib/validation/schemas/`.
-- **Runtime Validation**: 
-    - **Imports**: Every piece of data imported from a cloud backup is parsed through a Zod schema before entering the local database.
-    - **Forms**: `react-hook-form` is integrated with Zod via `@hookform/resolvers` to ensure UI inputs match the database requirements.
-- **Type Inference**: TypeScript types are inferred directly from Zod schemas using `z.infer<T>`, eliminating the need for duplicate interface definitions.
+- Schemas in `src/lib/validation/schemas/` (10 schemas)
+- Used in both form validation (`react-hook-form` + `@hookform/resolvers/zod`) and Drive import validation
+- Every piece of data imported from a cloud backup is parsed through its Zod schema before entering Dexie
 
-## Backend Services
-- **Firebase Firestore**: Used for critical, small-scale global data (profiles, subscription status, backup metadata).
-- **Google Drive API**: Used for bulk data storage in the `appDataFolder`.
-- **Sentry/Analytics**: (If implemented) used for error tracking and usage metrics.
+## Backend Services Summary
+
+- **Firebase Auth**: Google Sign-In, session management
+- **Firebase Firestore**: User profiles, premium status (`planExpiresAt`), backup metadata
+- **Google Drive API**: Bulk data storage in `appDataFolder` — `pulse-backup.json`
+- **Razorpay**: Payment orders, verification, webhook

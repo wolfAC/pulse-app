@@ -22,6 +22,7 @@ To prevent the UI from freezing during large data transfers or complex merges, t
 Since Google Drive API requires secure handling of client secrets and OAuth tokens, a set of API routes act as a proxy:
 - **Auth Flow**: `/auth-url`, `/exchange-code`, `/refresh-token`, `/revoke-token` handle the OAuth2 lifecycle.
 - **Data Transfer**: `/backup-metadata`, `/upload-backup`, `/download-backup` manage the actual data movement between the client and Drive.
+- **Premium gate**: All 8 routes call `hasPremiumFeatureServer(uid, PREMIUM_FEATURES.DRIVE_SYNC)` and return HTTP 402 if the user lacks an active subscription. This is enforced at the API layer — bypassing the UI gate does not grant access.
 
 ## User Flow & Operations
 
@@ -38,5 +39,8 @@ Users can connect their Google account via the **Drive Connection Card** in the 
 
 ## Technical Implementation
 - **Storage**: Utilizes the Google Drive `appDataFolder` for hidden, app-specific storage.
+- **Backup filename**: `pulse-backup.json` — single file in `appDataFolder`.
+- **OAuth scope**: `https://www.googleapis.com/auth/drive.appdata` only. The user's regular Drive files are never visible to the app.
+- **Conflict resolution**: Last-write-wins (LWW) by `updatedAt` for business-key duplicates (`sync.worker.ts`). True ID collisions where both sides changed since the last sync surface a `SyncConflict` in the conflict dialog for the user to resolve manually.
 - **Validation**: Every import is validated using Zod schemas to prevent database corruption from malformed backups.
 - **Atomic Operations**: Restores are performed within a Dexie transaction to ensure the database remains consistent even if the import is interrupted.

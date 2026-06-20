@@ -97,7 +97,9 @@
       "Read(//home/wolf/.nvm/versions/node/**)",
       "Read(//usr/local/bin/**)",
       "Skill(run)",
-      "WebFetch(domain:raw.githubusercontent.com)"
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(sort -t: -k2 -rn)",
+      "Bash(awk -F: '{sum += $2} END {print \"Total tests:\", sum}')"
     ]
   }
 }

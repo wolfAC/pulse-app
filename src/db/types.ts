@@ -95,19 +95,13 @@ export interface HealthWorkout extends SyncableEntity {
   notes?: string;
 }
 
-export interface HealthMedicine {
-  id: string;
+export interface HealthMedicine extends SyncableEntity {
   userEmail: string;
   name: string;
   dose: string;
   unit: string;
   frequency: "daily" | "twice_daily" | "weekly";
   notes?: string;
-  createdAt: number;
-  updatedAt?: number;
-  deleted?: boolean;
-  deletedAt?: number;
-  syncVersion?: number;
   syncStatus?: string;
 }
 
@@ -182,4 +176,30 @@ export interface PremiumCache {
   planId: string | null;
   purchasedAt: number | null;
   lastCheckedAt: number;
+}
+
+export interface Report {
+  id: string;
+  reportType: string;
+  period: string;
+  content: unknown;
+  createdAt: number;
+  userEmail?: string;
+}
+
+export type RecurrenceFrequency = "daily" | "weekly" | "biweekly" | "monthly" | "yearly";
+
+export interface RecurringTransaction {
+  id: string;
+  userEmail: string;
+  walletId?: string;
+  categoryId?: string;
+  amount: number;
+  type: "income" | "expense";
+  note?: string;
+  frequency: RecurrenceFrequency;
+  nextDueDate: string;
+  isActive: boolean;
+  createdAt: number;
+  updatedAt: number;
 }
