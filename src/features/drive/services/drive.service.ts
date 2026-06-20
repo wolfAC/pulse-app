@@ -7,6 +7,7 @@ export const driveService = {
       },
     });
     if (response.status === 400) return false; // Not connected
+    if (response.status === 401 || response.status === 402) return false; // Unauthenticated or no premium
     if (!response.ok) throw new Error("Failed to check drive connection");
     return true;
   },

@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  AuthBrand,
-  AuthSplitLayout,
-} from "@/components/layout/auth-split-layout";
+import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { typedDb } from "@/db/dexie";
 import { User } from "@/db/types";
 import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
@@ -14,8 +10,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { setCurrency } from "@/store/slices/app";
-import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
@@ -27,7 +23,6 @@ import { ProfileStep } from "./steps/profile-step";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const dispatch = useDispatch();
-  const router = useRouter();
   const { user, currentEmail, setManualSession } = useAuth();
 
   const [firstUser, setFirstUser] = useState<User | null>(null);
@@ -144,16 +139,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   return (
     <FormProvider {...methods}>
-      <AuthSplitLayout>
-        <div className="w-full max-w-lg flex flex-col h-full max-h-215 min-h-0">
-          {/* App brand — mobile only (desktop branding lives in the side panel) */}
-          <div className="lg:hidden mb-4 shrink-0">
-            <AuthBrand />
-          </div>
-
-          <Card className="w-full flex flex-col min-h-0 flex-1 overflow-hidden gap-0 py-0">
-            {/* Progress stepper — lives inside the card so its footprint matches the login card */}
-            <div className="px-6 pt-6 shrink-0">
+      <AuthSplitLayout fullScreenMobile>
+        <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215">
+          <div className="w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-xl lg:border lg:bg-card lg:shadow-sm">
+            {/* Progress stepper */}
+            <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0">
               <div className="flex items-start justify-between">
               {ONBOARDING_STEPS.map((step, index) => (
                 <div
@@ -209,7 +199,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               {renderStep()}
             </div>
 
-            <CardContent className="pt-4 pb-6 shrink-0">
+            <div className="pt-4 pb-6 px-4 sm:px-6 shrink-0">
               <div className="flex gap-3">
                 {currentStep > 1 && (
                   <Button
@@ -237,7 +227,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                 >
                   {currentStep === ONBOARDING_STEPS.length ? (
                     <>
-                      Dashboard
+                      Get Started
                       <ArrowRight className="h-4 w-4 ml-2" />
                     </>
                   ) : currentStep === 3 &&
@@ -256,28 +246,16 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </div>
 
               {firstUser && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full  h-12 text-base justify-between mt-6"
-                  onClick={() => router.push("/login")}
-                >
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <UserCircle className="size-4 shrink-0" />
-                    <span className="text-sm truncate">
-                      <span className="font-medium text-foreground">
-                        {firstUser.name}
-                      </span>{" "}
-                      is already set up
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-primary text-sm font-medium shrink-0">
-                    Sign in <ArrowRight className="size-3.5" />
-                  </div>
-                </Button>
+                <p className="text-sm text-center text-muted-foreground mt-4">
+                  <span className="font-medium text-foreground">{firstUser.name}</span>{" "}
+                  is already set up.{" "}
+                  <Link href="/login" className="text-primary font-medium hover:underline">
+                    Sign in
+                  </Link>
+                </p>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </AuthSplitLayout>
     </FormProvider>

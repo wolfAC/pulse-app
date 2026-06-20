@@ -25,11 +25,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Habit, type HabitInput } from "../types";
 
 const HABIT_COLORS = [
-  { label: "Blue",   value: "#3b82f6" },
+  { label: "Blue", value: "#3b82f6" },
   { label: "Violet", value: "#8b5cf6" },
-  { label: "Emerald",value: "#10b981" },
-  { label: "Amber",  value: "#f59e0b" },
-  { label: "Rose",   value: "#f43f5e" },
+  { label: "Emerald", value: "#10b981" },
+  { label: "Amber", value: "#f59e0b" },
+  { label: "Rose", value: "#f43f5e" },
 ];
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -202,10 +202,15 @@ function HabitDialogInner({
                         <SelectTrigger>
                           <SelectValue>
                             {(() => {
-                              const c = HABIT_COLORS.find((c) => c.value === field.value);
+                              const c = HABIT_COLORS.find(
+                                (c) => c.value === field.value,
+                              );
                               return c ? (
                                 <span className="flex items-center gap-2">
-                                  <span className="size-3 rounded-full shrink-0" style={{ background: c.value }} />
+                                  <span
+                                    className="size-3 rounded-full shrink-0"
+                                    style={{ background: c.value }}
+                                  />
                                   {c.label}
                                 </span>
                               ) : null;
@@ -216,7 +221,10 @@ function HabitDialogInner({
                           {HABIT_COLORS.map((c) => (
                             <SelectItem key={c.value} value={c.value}>
                               <span className="flex items-center gap-2">
-                                <span className="size-3 rounded-full shrink-0" style={{ background: c.value }} />
+                                <span
+                                  className="size-3 rounded-full shrink-0"
+                                  style={{ background: c.value }}
+                                />
                                 {c.label}
                               </span>
                             </SelectItem>
@@ -253,7 +261,9 @@ function HabitDialogInner({
                         const next = checked
                           ? [...frequencyDays, i]
                           : frequencyDays.filter((d) => d !== i);
-                        setValue("frequencyDays", next, { shouldValidate: true });
+                        setValue("frequencyDays", next, {
+                          shouldValidate: true,
+                        });
                       }}
                     />
                     <label
@@ -267,23 +277,26 @@ function HabitDialogInner({
               </div>
             )}
 
-            <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/40">
+            <label
+              htmlFor="isArchived"
+              className="flex items-center gap-2 rounded-md border p-3 bg-muted/40 cursor-pointer"
+            >
               <Checkbox
                 id="isArchived"
                 checked={watch("isArchived")}
-                onCheckedChange={(checked) => {
-                  setValue("isArchived", !!checked);
-                }}
+                onCheckedChange={(checked) => setValue("isArchived", !!checked)}
               />
-              <Label htmlFor="isArchived" className="cursor-pointer text-sm">
-                Archive Habit
-              </Label>
-            </div>
+              <span className="text-sm leading-none">Archive Habit</span>
+            </label>
           </div>
         </div>
 
         <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => onOpenChange(false)}
+          >
             Cancel
           </Button>
           <Button

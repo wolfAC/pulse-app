@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { ShieldCheck, Zap } from "lucide-react";
 
 import {
@@ -30,7 +31,13 @@ export function AuthBrand() {
  * panel showcasing the product features sits on the left (desktop only) while
  * the form lives on the right.
  */
-export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
+export function AuthSplitLayout({
+  children,
+  fullScreenMobile,
+}: {
+  children: React.ReactNode;
+  fullScreenMobile?: boolean;
+}) {
   return (
     <div className="h-screen w-full flex overflow-hidden">
       {/* Left brand / feature panel — desktop only */}
@@ -73,7 +80,14 @@ export function AuthSplitLayout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Right form region */}
-      <main className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 overflow-y-auto">
+      <main
+        className={cn(
+          "flex-1 flex flex-col overflow-y-auto",
+          fullScreenMobile
+            ? "lg:items-center lg:justify-center lg:p-6"
+            : "items-center justify-center p-4 sm:p-6",
+        )}
+      >
         {children}
       </main>
     </div>

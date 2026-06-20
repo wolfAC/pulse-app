@@ -1,15 +1,18 @@
 import { auth } from "./firebase";
 import {
   GoogleAuthProvider,
-  signInWithCredential,
+  signInWithPopup,
   signOut as firebaseSignOut,
 } from "firebase/auth";
 
 export { auth };
 
-export const signInWithGoogleCredential = async (accessToken: string) => {
-  const credential = GoogleAuthProvider.credential(null, accessToken);
-  const result = await signInWithCredential(auth, credential);
+export const signInWithGoogle = async () => {
+  const provider = new GoogleAuthProvider();
+  provider.addScope("profile");
+  provider.addScope("email");
+  provider.setCustomParameters({ prompt: "select_account" });
+  const result = await signInWithPopup(auth, provider);
   return result.user;
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { DialogFooter } from "@/components/ui/dialog";
+import { DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -410,6 +410,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         style={{ height: isMobile ? "100lvh" : "78dvh" }}
         showCloseButton={false}
       >
+        <DialogTitle className="sr-only">Search</DialogTitle>
         {/* ── Search bar ─────────────────────────────────────────────────── */}
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-4">
           <Search className="size-4 shrink-0 text-muted-foreground/40" />
