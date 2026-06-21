@@ -1,6 +1,7 @@
 "use client";
 
 import { auth } from "@/lib/firebase/firebase";
+import { API_BASE } from "@/lib/api";
 import { useAuth } from "@/providers/AuthProvider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -34,7 +35,7 @@ export default function DriveCallbackPage() {
         const token = await firebaseUser.getIdToken();
         const authHeader = `Bearer ${token}`;
 
-        const response = await fetch("/api/drive/exchange-code", {
+        const response = await fetch(`${API_BASE}/api/drive/exchange-code`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

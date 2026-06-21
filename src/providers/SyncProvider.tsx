@@ -6,6 +6,7 @@ import { useDrive } from "@/features/drive/hooks/useDrive";
 import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { syncRepo } from "@/repositories/syncRepo";
+import { API_BASE } from "@/lib/api";
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -16,7 +17,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       if (!user?.id || !isConnected) return;
 
       try {
-        const response = await fetch("/api/drive/backup-metadata");
+        const response = await fetch(`${API_BASE}/api/drive/backup-metadata`);
         if (!response.ok) return;
 
         const metadata = await response.json();

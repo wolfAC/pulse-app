@@ -10,6 +10,7 @@ import {
   RazorpayResponse,
 } from "@/features/premium/types";
 import { useAuth } from "@/providers/AuthProvider";
+import { API_BASE } from "@/lib/api";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
@@ -45,7 +46,7 @@ export default function UpgradePage() {
       if (!user) throw new Error("You must be logged in to upgrade");
 
       // 1. Create secure order via API
-      const response = await fetch("/api/payment/create-order", {
+      const response = await fetch(`${API_BASE}/api/payment/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ planId }),
@@ -73,7 +74,7 @@ export default function UpgradePage() {
           // 3. Secure Verification. The server derives the plan from the order
           //    notes, so we only forward the Razorpay-signed fields.
           try {
-            const verifyRes = await fetch("/api/payment/verify", {
+            const verifyRes = await fetch(`${API_BASE}/api/payment/verify`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({

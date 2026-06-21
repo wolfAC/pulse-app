@@ -1,9 +1,27 @@
 import { RazorpayOptions, RazorpayInstance } from "@/features/premium/types";
 
+export interface DesktopAPI {
+  notify(o: { title: string; body: string }): Promise<void>;
+  getVersion(): Promise<string>;
+  openFile(): Promise<string[] | null>;
+  openFolder(): Promise<string[] | null>;
+  saveFile(o: { defaultName: string }): Promise<string | null>;
+  secureStore: {
+    set(key: string, value: string): Promise<{ success: boolean }>;
+    get(key: string): Promise<string | null>;
+    delete(key: string): Promise<{ success: boolean }>;
+  };
+  checkForUpdates(): Promise<{ status: string; result?: unknown }>;
+  setIcon(dataUrlPng: string): Promise<{ success: boolean; error?: string }>;
+  openExternal(url: string): Promise<void>;
+  onDeepLink(cb: (url: string) => void): void;
+}
+
 declare global {
   interface Window {
     Razorpay: {
       new (options: RazorpayOptions): RazorpayInstance;
     };
+    desktop?: DesktopAPI;
   }
 }

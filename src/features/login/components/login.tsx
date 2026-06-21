@@ -18,6 +18,8 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { signInWithGoogle } from "@/lib/firebase/auth";
+import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
+import { useDesktop } from "@/hooks/useDesktop";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
 import { userRepo } from "@/repositories/userRepo";
@@ -53,6 +55,7 @@ export function Login() {
   const router = useRouter();
   const { setManualSession, isAuthenticated } = useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
+  const { isDesktop } = useDesktop();
 
   const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
   const registeredEmails = registeredUsers.map((u) => u.email);
@@ -90,7 +93,12 @@ export function Login() {
     setGoogleError(false);
     setGoogleLoading(true);
     try {
-      await signInWithGoogle();
+      if (isDesktop) {
+        // Electron: opens system browser with PKCE flow, waits for pulse://auth callback
+        await signInWithGoogleElectron();
+      } else {
+        await signInWithGoogle();
+      }
     } catch (error) {
       console.error("Google sign-in error:", error);
       setGoogleError(true);
@@ -326,7 +334,9 @@ export function Login() {
             ) : (
               <GoogleIcon />
             )}
-            Sign in with Google
+            {googleLoading && isDesktop
+              ? "Waiting for browser..."
+              : "Sign in with Google"}
           </Button>
 
           {googleError && (

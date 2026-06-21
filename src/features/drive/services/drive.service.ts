@@ -25,6 +25,8 @@
  *   POST /api/drive/upload-backup    — upload backup JSON through the server proxy
  *   GET  /api/drive/download-backup  — download backup JSON through the server proxy
  */
+import { API_BASE } from "@/lib/api";
+
 export const driveService = {
   /**
    * Returns true if the user has an active, connected Drive integration.
@@ -33,7 +35,7 @@ export const driveService = {
    */
   async checkConnection(): Promise<boolean> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/access-token", {
+    const response = await fetch(`${API_BASE}/api/drive/access-token`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -50,7 +52,7 @@ export const driveService = {
    * Requires premium — returns HTTP 402 if not subscribed.
    */
   async getAuthUrl(): Promise<string> {
-    const response = await fetch("/api/drive/auth-url", {
+    const response = await fetch(`${API_BASE}/api/drive/auth-url`, {
       headers: {
         Authorization: `Bearer ${await this.getAuthToken()}`,
       },
@@ -67,7 +69,7 @@ export const driveService = {
    */
   async getAccessToken(): Promise<{ accessToken: string; expiry: number }> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/access-token", {
+    const response = await fetch(`${API_BASE}/api/drive/access-token`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -89,7 +91,7 @@ export const driveService = {
    */
   async refreshToken(): Promise<void> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/refresh-token", {
+    const response = await fetch(`${API_BASE}/api/drive/refresh-token`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -105,7 +107,7 @@ export const driveService = {
    */
   async revokeToken(): Promise<{ revoked: boolean }> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/revoke-token", {
+    const response = await fetch(`${API_BASE}/api/drive/revoke-token`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -127,7 +129,7 @@ export const driveService = {
     | { exists: true; id: string; modifiedTime: string }
   > {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/backup-metadata", {
+    const response = await fetch(`${API_BASE}/api/drive/backup-metadata`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -144,7 +146,7 @@ export const driveService = {
    */
   async uploadBackup(content: string): Promise<void> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/upload-backup", {
+    const response = await fetch(`${API_BASE}/api/drive/upload-backup`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -162,7 +164,7 @@ export const driveService = {
    */
   async downloadBackup(): Promise<string> {
     const token = await this.getAuthToken();
-    const response = await fetch("/api/drive/download-backup", {
+    const response = await fetch(`${API_BASE}/api/drive/download-backup`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },

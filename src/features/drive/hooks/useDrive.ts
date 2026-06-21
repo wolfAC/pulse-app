@@ -7,6 +7,7 @@ import { useAuth } from "@/src/providers/AuthProvider";
 import { useEffect, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
+import { API_BASE } from "@/lib/api";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
@@ -101,7 +102,7 @@ export function useDrive() {
       const content = JSON.stringify(backup);
 
       const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/upload-backup", {
+      const response = await fetch(`${API_BASE}/api/drive/upload-backup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -126,7 +127,7 @@ export function useDrive() {
     try {
       setIsSyncing(true);
       const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/download-backup", {
+      const response = await fetch(`${API_BASE}/api/drive/download-backup`, {
         headers: { "Authorization": `Bearer ${authToken}` },
       });
 
@@ -157,7 +158,7 @@ export function useDrive() {
 
       // 1. Get remote data
       const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/download-backup", {
+      const response = await fetch(`${API_BASE}/api/drive/download-backup`, {
         headers: { "Authorization": `Bearer ${authToken}` },
       });
       if (!response.ok) throw new Error("Failed to download remote backup");
@@ -263,7 +264,7 @@ export function useDrive() {
     );
 
     const authToken = await driveService.getAuthToken();
-    await fetch("/api/drive/upload-backup", {
+    await fetch(`${API_BASE}/api/drive/upload-backup`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
