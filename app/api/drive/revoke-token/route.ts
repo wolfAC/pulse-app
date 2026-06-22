@@ -3,6 +3,7 @@ import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-server";
 import { DriveServer } from "@/lib/drive/server";
 import { hasPremiumFeatureServer } from "@/lib/premium/server";
 import { PREMIUM_FEATURES } from "@/lib/premium";
+export { OPTIONS } from "@/lib/cors";
 
 export async function POST(req: Request) {
   try {
