@@ -15,6 +15,9 @@ export interface DesktopAPI {
   setIcon(dataUrlPng: string): Promise<{ success: boolean; error?: string }>;
   openExternal(url: string): Promise<void>;
   onDeepLink(cb: (url: string) => void): void;
+  startOAuthServer(): Promise<number>;
+  onOAuthCallback(cb: (relativeUrl: string) => void): void;
+  stopOAuthServer(): Promise<void>;
 }
 
 declare global {

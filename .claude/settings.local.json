@@ -99,7 +99,10 @@
       "Skill(run)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(sort -t: -k2 -rn)",
-      "Bash(awk -F: '{sum += $2} END {print \"Total tests:\", sum}')"
+      "Bash(awk -F: '{sum += $2} END {print \"Total tests:\", sum}')",
+      "Read(//home/wolf/workspace/**)",
+      "Read(//home/wolf/workspace/electron-app-generator/**)",
+      "Bash(git *)"
     ]
   }
 }
