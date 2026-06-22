@@ -182,8 +182,17 @@ export const driveService = {
    */
   async getAuthToken(): Promise<string> {
     const { auth } = await import("@/lib/firebase/firebase");
-    const user = auth.currentUser;
-    if (!user) return "";
-    return await user.getIdToken();
+    if (auth.currentUser) {
+      return auth.currentUser.getIdToken();
+    }
+    // Firebase may still be restoring auth state from IndexedDB on first load.
+    // Wait for the first auth state change before giving up.
+    return new Promise<string>((resolve) => {
+      const unsub = auth.onAuthStateChanged((user) => {
+        unsub();
+        if (!user) { resolve(""); return; }
+        user.getIdToken().then(resolve).catch(() => resolve(""));
+      });
+    });
   },
 };
