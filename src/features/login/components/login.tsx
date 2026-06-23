@@ -74,7 +74,7 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
-  const [googleError, setGoogleError] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
@@ -90,26 +90,28 @@ export function Login() {
   };
 
   const handleGoogleLogin = async () => {
-    setGoogleError(false);
+    setGoogleError(null);
     setGoogleLoading(true);
     try {
       if (isDesktop) {
         // Electron: PKCE flow via system browser
         await signInWithGoogleElectron();
       } else if (isTWA) {
-        // Android TWA: Chrome Custom Tabs blocks popups; redirect directly
+        // Android TWA: Chrome Custom Tabs blocks popups; use full-page redirect
         await signInWithGoogleRedirect();
       } else {
         await signInWithGoogle();
       }
     } catch (error: unknown) {
-      if ((error as { code?: string }).code === "auth/popup-blocked") {
-        // Browser blocked the popup (e.g. strict popup blocker); fall back to redirect
-        await signInWithGoogleRedirect();
-        return;
+      const code = (error as { code?: string }).code;
+      if (code === "auth/popup-blocked") {
+        // signInWithRedirect breaks on custom Vercel domains (missing-initial-state).
+        // Tell the user to allow popups instead.
+        setGoogleError("Pop-up was blocked. Please allow pop-ups for this site and try again.");
+      } else {
+        console.error("Google sign-in error:", error);
+        setGoogleError("Google sign-in failed. Please try again.");
       }
-      console.error("Google sign-in error:", error);
-      setGoogleError(true);
       setGoogleLoading(false);
     }
   };
@@ -351,7 +353,7 @@ export function Login() {
 
           {googleError && (
             <p className="text-sm text-destructive text-center">
-              Google sign-in failed. Please try again.
+              {googleError}
             </p>
           )}
 
