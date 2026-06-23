@@ -3,6 +3,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
+  browserPopupRedirectResolver,
   signOut as firebaseSignOut,
 } from "firebase/auth";
 
@@ -16,15 +17,17 @@ const getGoogleProvider = () => {
   return provider;
 };
 
+// Pass browserPopupRedirectResolver explicitly so Firebase only creates its
+// cross-origin iframe at call time, not during auth initialization.
 export const signInWithGoogle = async () => {
-  const result = await signInWithPopup(auth, getGoogleProvider());
+  const result = await signInWithPopup(auth, getGoogleProvider(), browserPopupRedirectResolver);
   return result.user;
 };
 
-// Used by TWA and popup-blocked fallback. Page navigates away; auth state
-// is restored via onAuthStateChanged after Google redirects back.
+// Used by TWA. Page navigates away; auth state is restored via
+// onAuthStateChanged after Google redirects back.
 export const signInWithGoogleRedirect = async () => {
-  await signInWithRedirect(auth, getGoogleProvider());
+  await signInWithRedirect(auth, getGoogleProvider(), browserPopupRedirectResolver);
 };
 
 
