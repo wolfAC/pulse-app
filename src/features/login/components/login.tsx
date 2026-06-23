@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { signInWithGoogle, signInWithGoogleRedirect, getGoogleRedirectResult } from "@/lib/firebase/auth";
+import { signInWithGoogle, signInWithGoogleRedirect } from "@/lib/firebase/auth";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
 import { useDesktop } from "@/hooks/useDesktop";
 import { RootState } from "@/store/index";
@@ -88,17 +88,6 @@ export function Login() {
     setPin(numericValue);
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
-
-  // Catch errors from a prior signInWithGoogleRedirect attempt (e.g. user
-  // denied access on Google's consent screen and was redirected back).
-  useEffect(() => {
-    getGoogleRedirectResult().catch((error: unknown) => {
-      if (error && (error as { code?: string }).code) {
-        console.error("Google redirect sign-in error:", error);
-        setGoogleError(true);
-      }
-    });
-  }, []);
 
   const handleGoogleLogin = async () => {
     setGoogleError(false);

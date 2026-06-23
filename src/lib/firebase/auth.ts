@@ -3,7 +3,6 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
-  getRedirectResult,
   signOut as firebaseSignOut,
 } from "firebase/auth";
 
@@ -28,9 +27,6 @@ export const signInWithGoogleRedirect = async () => {
   await signInWithRedirect(auth, getGoogleProvider());
 };
 
-// Call on login page mount to catch errors from a prior redirect attempt
-// (e.g. user denied access on Google's consent screen).
-export const getGoogleRedirectResult = () => getRedirectResult(auth);
 
 export const logout = async () => {
   try {
