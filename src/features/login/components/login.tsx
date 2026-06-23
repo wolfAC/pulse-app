@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { signInWithGoogle, signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import { signInWithGoogleRedirect } from "@/lib/firebase/auth";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
+import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
 import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
@@ -100,13 +101,13 @@ export function Login() {
         // Android TWA: Chrome Custom Tabs blocks popups; use full-page redirect
         await signInWithGoogleRedirect();
       } else {
-        await signInWithGoogle();
+        // Web: open a small OAuth window synchronously so the browser never
+        // considers it unprompted (signInWithPopup breaks this with its async iframe setup)
+        await signInWithGoogleWebPopup();
       }
     } catch (error: unknown) {
       const code = (error as { code?: string }).code;
       if (code === "auth/popup-blocked") {
-        // signInWithRedirect breaks on custom Vercel domains (missing-initial-state).
-        // Tell the user to allow popups instead.
         setGoogleError("Pop-up was blocked. Please allow pop-ups for this site and try again.");
       } else {
         console.error("Google sign-in error:", error);

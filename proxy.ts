@@ -14,7 +14,7 @@ const CORS_HEADERS = {
   "Access-Control-Max-Age": "86400",
 };
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const origin = req.headers.get("origin") ?? "";
   const isAllowed = ALLOWED_ORIGINS.has(origin);
 
