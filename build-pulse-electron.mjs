@@ -13,8 +13,8 @@ const NEXT_CONFIG_BAK = resolve(PULSE_APP, "next.config.ts.bak");
 const ELECTRON_CONFIG = resolve(ELECTRON_GEN, "electronify/config.json");
 const FORCE_STATIC_HEADER = `export const dynamic = "force-static";\n`;
 
-function run(cmd, cwd) {
-  execSync(cmd, { cwd, stdio: "inherit" });
+function run(cmd, cwd, extraEnv = {}) {
+  execSync(cmd, { cwd, stdio: "inherit", env: { ...process.env, ...extraEnv } });
 }
 
 // ── 1. Patch next.config.ts for static export ──────────────────────────────
@@ -157,32 +157,36 @@ process.on("SIGTERM", () => { restoreAll(); process.exit(1); });
 process.on("SIGINT",  () => { restoreAll(); process.exit(1); });
 
 try {
-  // ── 4. Build (static export → out/) ─────────────────────────────────────
-  // Clear the Turbopack incremental cache so patched files are never served
-  // from a stale cache entry left by a previous interrupted run.
+  // ── 4. Clean previous release and Next.js cache ───────────────────────────
+  console.log("Cleaning previous release...");
+  run("rm -rf dist_electron", ELECTRON_GEN);
   console.log("Clearing Next.js build cache...");
   run("rm -rf .next", PULSE_APP);
+
+  // ── 5. Build (static export → out/) ──────────────────────────────────────
   console.log("Building pulse-app...");
   // Force the production API URL so the Electron bundle always talks to the
   // Vercel production deployment (which has Firebase Admin correctly configured).
-  // The dev-branch preview URL doesn't have FIREBASE_SERVICE_ACCOUNT set for
-  // preview environments, causing all authenticated API calls to return 401.
   const buildEnv = {
     ...process.env,
     NEXT_PUBLIC_APP_URL: "https://pulse-app-bice.vercel.app",
   };
   execSync("pnpm build", { cwd: PULSE_APP, stdio: "inherit", env: buildEnv });
 
-  // ── 5. Update electronify/config.json to point at out/ ───────────────────
+  // ── 6. Update electronify/config.json to point at out/ ───────────────────
   console.log("Updating config.json...");
   originalElectronCfg = readFileSync(ELECTRON_CONFIG, "utf8");
   const cfg = JSON.parse(originalElectronCfg);
   cfg.buildFolder = "../pulse-app/out";
   writeFileSync(ELECTRON_CONFIG, JSON.stringify(cfg, null, 2));
 
-  // ── 6. Run electronify build ──────────────────────────────────────────────
+  // ── 7. Run electronify build (force pnpm for any internal npm calls) ──────
   console.log("Running electronify build...");
-  run("node dist/cli/index.js build", ELECTRON_GEN);
+  const pnpmPath = execSync("which pnpm", { encoding: "utf8" }).trim();
+  run("node dist/cli/index.js build", ELECTRON_GEN, {
+    npm_execpath: pnpmPath,
+    npm_config_user_agent: "pnpm",
+  });
 
   console.log(`\nDone. Output: ${ELECTRON_GEN}/dist_electron/`);
 } finally {
