@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/input-otp";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { signInWithGoogle } from "@/lib/firebase/auth";
+import { signInWithGoogle, signInWithGoogleRedirect, getGoogleRedirectResult } from "@/lib/firebase/auth";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
 import { useDesktop } from "@/hooks/useDesktop";
 import { RootState } from "@/store/index";
@@ -55,7 +55,7 @@ export function Login() {
   const router = useRouter();
   const { setManualSession, isAuthenticated } = useAuth();
   const isLoading = useSelector((state: RootState) => state.app.loading);
-  const { isDesktop } = useDesktop();
+  const { isDesktop, isTWA } = useDesktop();
 
   const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
   const registeredEmails = registeredUsers.map((u) => u.email);
@@ -89,17 +89,36 @@ export function Login() {
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
+  // Catch errors from a prior signInWithGoogleRedirect attempt (e.g. user
+  // denied access on Google's consent screen and was redirected back).
+  useEffect(() => {
+    getGoogleRedirectResult().catch((error: unknown) => {
+      if (error && (error as { code?: string }).code) {
+        console.error("Google redirect sign-in error:", error);
+        setGoogleError(true);
+      }
+    });
+  }, []);
+
   const handleGoogleLogin = async () => {
     setGoogleError(false);
     setGoogleLoading(true);
     try {
       if (isDesktop) {
-        // Electron: opens system browser with PKCE flow, waits for pulse://auth callback
+        // Electron: PKCE flow via system browser
         await signInWithGoogleElectron();
+      } else if (isTWA) {
+        // Android TWA: Chrome Custom Tabs blocks popups; redirect directly
+        await signInWithGoogleRedirect();
       } else {
         await signInWithGoogle();
       }
-    } catch (error) {
+    } catch (error: unknown) {
+      if ((error as { code?: string }).code === "auth/popup-blocked") {
+        // Browser blocked the popup (e.g. strict popup blocker); fall back to redirect
+        await signInWithGoogleRedirect();
+        return;
+      }
       console.error("Google sign-in error:", error);
       setGoogleError(true);
       setGoogleLoading(false);
@@ -336,6 +355,8 @@ export function Login() {
             )}
             {googleLoading && isDesktop
               ? "Waiting for browser..."
+              : googleLoading && isTWA
+              ? "Redirecting..."
               : "Sign in with Google"}
           </Button>
 
