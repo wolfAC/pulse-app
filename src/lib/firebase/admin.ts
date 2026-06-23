@@ -12,16 +12,19 @@ export const initializeAdmin = async () => {
   const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
 
   if (serviceAccountEnv) {
+    // Try 1: plain JSON (works in .env.local)
     try {
       const serviceAccountKey = JSON.parse(serviceAccountEnv);
-      return admin.initializeApp({
-        credential: admin.credential.cert(serviceAccountKey),
-      });
+      return admin.initializeApp({ credential: admin.credential.cert(serviceAccountKey) });
+    } catch {}
+
+    // Try 2: base64-encoded JSON (workaround for Vercel env var newline encoding issues)
+    try {
+      const decoded = Buffer.from(serviceAccountEnv.trim(), "base64").toString("utf-8");
+      const serviceAccountKey = JSON.parse(decoded);
+      return admin.initializeApp({ credential: admin.credential.cert(serviceAccountKey) });
     } catch (error) {
-      console.error(
-        "Failed to parse FIREBASE_SERVICE_ACCOUNT environment variable:",
-        error,
-      );
+      console.error("Failed to parse FIREBASE_SERVICE_ACCOUNT (tried JSON and base64):", error);
     }
   }
 

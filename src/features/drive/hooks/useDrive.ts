@@ -54,11 +54,32 @@ export function useDrive() {
   const connectDrive = async () => {
     setIsConnecting(true);
     try {
+      // Debug: check server-side token verification before trying to get auth URL
+      try {
+        const token = await driveService.getAuthToken();
+        const hc = await fetch(`${API_BASE}/api/drive/health-check`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const hcData = await hc.json();
+        console.warn("[DriveService] health-check:", JSON.stringify(hcData));
+      } catch (hcErr) {
+        console.warn("[DriveService] health-check threw:", hcErr);
+      }
+
       const url = await driveService.getAuthUrl();
       window.location.href = url;
     } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to connect Drive";
       console.error("Drive connection failed:", error);
-      throw error;
+      if (message === "User must be signed in") {
+        toast({
+          variant: "destructive",
+          title: "Google sign-in required",
+          description: "Sign in with your Google account to enable Drive Sync.",
+        });
+      } else {
+        toast({ variant: "destructive", title: "Drive connection failed", description: message });
+      }
     } finally {
       setIsConnecting(false);
     }

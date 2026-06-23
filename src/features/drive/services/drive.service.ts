@@ -183,15 +183,28 @@ export const driveService = {
   async getAuthToken(): Promise<string> {
     const { auth } = await import("@/lib/firebase/firebase");
     if (auth.currentUser) {
-      return auth.currentUser.getIdToken();
+      const token = await auth.currentUser.getIdToken();
+      console.warn("[DriveService] auth.currentUser uid=", auth.currentUser.uid, "token.length=", token?.length);
+      return token;
     }
+    console.warn("[DriveService] auth.currentUser is null — waiting for onAuthStateChanged");
     // Firebase may still be restoring auth state from IndexedDB on first load.
     // Wait for the first auth state change before giving up.
-    return new Promise<string>((resolve) => {
+    return new Promise<string>((resolve, reject) => {
       const unsub = auth.onAuthStateChanged((user) => {
         unsub();
-        if (!user) { resolve(""); return; }
-        user.getIdToken().then(resolve).catch(() => resolve(""));
+        console.warn("[DriveService] onAuthStateChanged user=", user?.uid ?? "null");
+        if (!user) {
+          reject(new Error("User must be signed in"));
+          return;
+        }
+        user.getIdToken().then((token) => {
+          console.warn("[DriveService] getIdToken resolved, length=", token?.length);
+          resolve(token);
+        }).catch((err) => {
+          console.warn("[DriveService] getIdToken threw:", err?.code, err?.message);
+          reject(new Error("User must be signed in"));
+        });
       });
     });
   },

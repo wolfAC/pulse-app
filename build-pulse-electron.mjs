@@ -163,7 +163,15 @@ try {
   console.log("Clearing Next.js build cache...");
   run("rm -rf .next", PULSE_APP);
   console.log("Building pulse-app...");
-  run("pnpm build", PULSE_APP);
+  // Force the production API URL so the Electron bundle always talks to the
+  // Vercel production deployment (which has Firebase Admin correctly configured).
+  // The dev-branch preview URL doesn't have FIREBASE_SERVICE_ACCOUNT set for
+  // preview environments, causing all authenticated API calls to return 401.
+  const buildEnv = {
+    ...process.env,
+    NEXT_PUBLIC_APP_URL: "https://pulse-app-bice.vercel.app",
+  };
+  execSync("pnpm build", { cwd: PULSE_APP, stdio: "inherit", env: buildEnv });
 
   // ── 5. Update electronify/config.json to point at out/ ───────────────────
   console.log("Updating config.json...");
