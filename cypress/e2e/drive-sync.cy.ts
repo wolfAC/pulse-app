@@ -10,6 +10,68 @@ describe("Google Drive Sync Flow", () => {
     cy.visit("/login");
   });
 
+  /**
+   * Populates localStorage with a mock Firebase auth user so `getAuthToken()`
+   * returns a token without requiring a real Firebase session. Firebase checks
+   * IndexedDB first (empty in Cypress), then falls back to localStorage where
+   * we store a fake JWT with a far-future `exp` so it never triggers a refresh.
+   *
+   * Also intercepts Firebase's server-side validation endpoints as a safety net
+   * in case the SDK tries to verify the mock token.
+   */
+  function mockFirebaseAuth() {
+    cy.intercept("POST", "https://identitytoolkit.googleapis.com/**", {
+      statusCode: 200,
+      body: { users: [{ localId: "drive-test-uid", email: "drive-test@example.com", emailVerified: true }] },
+    });
+    cy.intercept("POST", "https://securetoken.googleapis.com/**", {
+      statusCode: 200,
+      body: { id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
+    });
+
+    cy.window().then((win) => {
+      const API_KEY = "AIzaSyCm4DpWGb_uuTsJupLYgSnq0ckiSV2Tclw";
+      const b64u = (obj: object) =>
+        win.btoa(JSON.stringify(obj)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+      const fakeIdToken = [
+        b64u({ alg: "RS256", typ: "JWT" }),
+        b64u({
+          iss: "https://securetoken.google.com/pulse-app-a3b00",
+          aud: "pulse-app-a3b00",
+          sub: "drive-test-uid",
+          user_id: "drive-test-uid",
+          email: "drive-test@example.com",
+          email_verified: true,
+          exp: 9999999999,
+          iat: 1000000000,
+          auth_time: 1000000000,
+        }),
+        "FAKE_SIGNATURE",
+      ].join(".");
+
+      win.localStorage.setItem(
+        `firebase:authUser:${API_KEY}:[DEFAULT]`,
+        JSON.stringify({
+          uid: "drive-test-uid",
+          email: "drive-test@example.com",
+          emailVerified: true,
+          isAnonymous: false,
+          providerData: [{ uid: "drive-test@example.com", email: "drive-test@example.com", providerId: "password", displayName: null, photoURL: null, phoneNumber: null }],
+          stsTokenManager: {
+            refreshToken: "mock-refresh-token",
+            accessToken: fakeIdToken,
+            expirationTime: 9999999999000,
+          },
+          createdAt: "1000000000000",
+          lastLoginAt: "1000000000000",
+          apiKey: API_KEY,
+          appName: "[DEFAULT]",
+        })
+      );
+    });
+  }
+
   function createUser(user: { email: string; name: string; pin: string }) {
     cy.visit("/onboarding");
     cy.get('[data-cy="onboarding-name-input"]').type(user.name);
@@ -76,6 +138,7 @@ describe("Google Drive Sync Flow", () => {
   it("should successfully backup data to Google Drive", () => {
     createUser(testUser);
     upgradeToPremium();
+    mockFirebaseAuth();
 
     // Mock the connection check to return 200 so isConnected becomes true
     // and the Backup/Restore buttons are rendered.
@@ -104,6 +167,7 @@ describe("Google Drive Sync Flow", () => {
   it("should successfully restore data from Google Drive", () => {
     createUser(testUser);
     upgradeToPremium();
+    mockFirebaseAuth();
 
     // Mock the connection check to return 200 so isConnected becomes true
     // and the Backup/Restore buttons are rendered.

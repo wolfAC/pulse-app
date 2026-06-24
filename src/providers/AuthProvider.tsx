@@ -88,7 +88,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (error) {
           if (!active) return;
           console.error("Error fetching user profile:", error);
-          setState((prev) => ({ ...prev, loading: false }));
+          // Firestore unavailable (offline, invalid token, permission error).
+          // Fall back to the locally-stored user profile so the UI is not left
+          // in a null-user state (which causes components to return null early).
+          const fallbackEmail = firebaseUser.email || "";
+          try {
+            const localProfile = fallbackEmail ? await userRepo.getUser(fallbackEmail) : null;
+            if (!active) return;
+            setState((prev) => ({
+              ...prev,
+              user: {
+                id: localProfile?.id || firebaseUser.uid,
+                name: localProfile?.name || firebaseUser.displayName || "User",
+                email: fallbackEmail,
+                avatar: localProfile?.avatar || firebaseUser.photoURL || undefined,
+                planId: "free",
+              } as UserModel,
+              currentEmail: fallbackEmail || prev.currentEmail,
+              loading: false,
+            }));
+            if (fallbackEmail) dispatch(login({ email: fallbackEmail }));
+          } catch {
+            setState((prev) => ({ ...prev, loading: false }));
+          }
         }
       } else {
         const email = persistedEmail || state.currentEmail;
