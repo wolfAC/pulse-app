@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
 import { API_BASE } from "@/lib/api";
+import { electronFetch } from "@/lib/electron-fetch";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
@@ -57,7 +58,7 @@ export function useDrive() {
       // Debug: check server-side token verification before trying to get auth URL
       try {
         const token = await driveService.getAuthToken();
-        const hc = await fetch(`${API_BASE}/api/drive/health-check`, {
+        const hc = await electronFetch(`${API_BASE}/api/drive/health-check`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const hcData = await hc.json();
@@ -123,7 +124,7 @@ export function useDrive() {
       const content = JSON.stringify(backup);
 
       const authToken = await driveService.getAuthToken();
-      const response = await fetch(`${API_BASE}/api/drive/upload-backup`, {
+      const response = await electronFetch(`${API_BASE}/api/drive/upload-backup`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -148,7 +149,7 @@ export function useDrive() {
     try {
       setIsSyncing(true);
       const authToken = await driveService.getAuthToken();
-      const response = await fetch(`${API_BASE}/api/drive/download-backup`, {
+      const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
         headers: { "Authorization": `Bearer ${authToken}` },
       });
 
@@ -179,7 +180,7 @@ export function useDrive() {
 
       // 1. Get remote data
       const authToken = await driveService.getAuthToken();
-      const response = await fetch(`${API_BASE}/api/drive/download-backup`, {
+      const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
         headers: { "Authorization": `Bearer ${authToken}` },
       });
       if (!response.ok) throw new Error("Failed to download remote backup");

@@ -1,7 +1,15 @@
 import { RazorpayOptions, RazorpayInstance } from "@/features/premium/types";
 
+export interface ElectronFetchResult {
+  ok: boolean;
+  status: number;
+  statusText: string;
+  body: string;
+}
+
 export interface DesktopAPI {
   notify(o: { title: string; body: string }): Promise<void>;
+  fetch(url: string, options?: { method?: string; headers?: Record<string, string>; body?: string }): Promise<ElectronFetchResult>;
   getVersion(): Promise<string>;
   openFile(): Promise<string[] | null>;
   openFolder(): Promise<string[] | null>;

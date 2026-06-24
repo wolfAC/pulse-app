@@ -1,10 +1,89 @@
 import { execSync } from "child_process";
 import { readFileSync, writeFileSync, copyFileSync, unlinkSync, existsSync } from "fs";
 import { globSync } from "fs";
+import { createInterface } from "readline";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// ── 0a. Ask which platform to build for ───────────────────────────────────────
+const PLATFORM_TARGETS = {
+  linux: ["AppImage", "rpm", "deb"],
+  win:   ["nsis", "msi", "portable"],
+  mac:   ["dmg", "pkg", "zip"],
+};
+const PLATFORM_LABELS = { linux: "Linux", win: "Windows", mac: "macOS" };
+const ALL_PLATFORMS = ["linux", "win", "mac"];
+
+async function ask(question) {
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((res) => { rl.question(question, (a) => { rl.close(); res(a.trim()); }); });
+}
+
+async function selectPlatform() {
+  console.log("\nSelect target platform:");
+  ALL_PLATFORMS.forEach((p, i) => console.log(`  ${i + 1}) ${PLATFORM_LABELS[p]}`));
+  const answer = await ask("> ");
+  const idx = parseInt(answer, 10) - 1;
+  return ALL_PLATFORMS[idx] ?? "linux";
+}
+
+async function selectTargets(platform) {
+  const opts = PLATFORM_TARGETS[platform];
+  console.log(`\nSelect build targets for ${PLATFORM_LABELS[platform]} (space-separated numbers, or Enter for all):`);
+  opts.forEach((t, i) => console.log(`  ${i + 1}) ${t}`));
+  const answer = await ask("> ");
+  if (!answer) return [...opts];
+  const selected = answer.split(/\s+/)
+    .map(n => opts[parseInt(n, 10) - 1])
+    .filter(Boolean);
+  return selected.length ? selected : [...opts];
+}
+
+// --platform flag skips the interactive prompt (used by package.json scripts)
+const platformArgIdx = process.argv.indexOf("--platform");
+const platform = platformArgIdx !== -1
+  ? process.argv[platformArgIdx + 1]
+  : await selectPlatform();
+
+if (!PLATFORM_TARGETS[platform]) {
+  console.error(`Unknown platform: "${platform}". Valid: linux, win, mac`);
+  process.exit(1);
+}
+
+// --targets flag (comma-separated) skips the target selection prompt
+const targetsArgIdx = process.argv.indexOf("--targets");
+const selectedTargets = targetsArgIdx !== -1
+  ? process.argv[targetsArgIdx + 1].split(",").map(t => t.trim()).filter(Boolean)
+  : await selectTargets(platform);
+
+console.log(`\nPlatform: ${PLATFORM_LABELS[platform]}`);
+console.log(`Targets:  ${selectedTargets.join(", ")}\n`);
+
+// Allow loading a .env file: node build-pulse-electron.mjs --env .env.prod
+const envFileArg = process.argv.indexOf("--env");
+const envFileVars = {};
+if (envFileArg !== -1) {
+  const envFilePath = resolve(__dirname, process.argv[envFileArg + 1]);
+  const envContent = readFileSync(envFilePath, "utf8");
+  for (const line of envContent.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx === -1) continue;
+    const key = trimmed.slice(0, eqIdx).trim();
+    const val = trimmed.slice(eqIdx + 1).trim().replace(/^["']|["']$/g, "");
+    envFileVars[key] = val;
+  }
+}
+
+// Allow overriding the API base URL: node build-pulse-electron.mjs --api-url https://...
+// Falls back to NEXT_PUBLIC_APP_URL from --env file, then production default.
+const apiUrlArg = process.argv.indexOf("--api-url");
+const API_URL = apiUrlArg !== -1
+  ? process.argv[apiUrlArg + 1]
+  : (envFileVars.NEXT_PUBLIC_APP_URL ?? "https://pulse-app-bice.vercel.app");
 
 const PULSE_APP = resolve(__dirname);
 const ELECTRON_GEN = resolve(__dirname, "../electron-app-generator");
@@ -75,17 +154,6 @@ for (const rel of imageGenRoutes) {
 }
 
 // ── 3. Handle dynamic pages and intercepted routes ──────────────────────────
-// Intercepted routes (path contains "/(.)") are unsupported by static export:
-// Next.js adds rewrites to the routes manifest for them and then refuses to
-// export (see export/index.js E626). We delete them so no rewrites are emitted;
-// the @modal slot falls back to each feature's default.tsx (renders null).
-//
-// Regular dynamic pages (contain "[" but no interception pattern) are "use
-// client" so they can't export generateStaticParams. Strategy:
-//   a) move page.tsx → _page_client.tsx
-//   b) create a thin server-component proxy page.tsx that imports _page_client
-//      and exports generateStaticParams with a non-empty placeholder.
-//      (empty array counts as missing in Next.js E87 check)
 console.log("Patching dynamic pages and removing intercepted routes...");
 
 const allAppPageRels = globSync("app/**/page.tsx", { cwd: PULSE_APP });
@@ -95,15 +163,12 @@ const dynamicPageRels = allAppPageRels.filter(
   (p) => p.includes("[") && !isIntercepted(p)
 );
 
-// Delete intercepted route pages — tracked in modifiedFiles so restoreAll()
-// recreates them (writeFileSync with the saved original content).
 for (const rel of interceptedPageRels) {
   const abs = resolve(PULSE_APP, rel);
   modifiedFiles.set(abs, readFileSync(abs, "utf8"));
   unlinkSync(abs);
 }
 
-// Replace regular dynamic page.tsx with server-component proxies.
 for (const rel of dynamicPageRels) {
   const abs = resolve(PULSE_APP, rel);
   const clientAbs = resolve(PULSE_APP, rel.replace("page.tsx", "_page_client.tsx"));
@@ -112,9 +177,6 @@ for (const rel of dynamicPageRels) {
   writeFileSync(clientAbs, original);
   createdFiles.push(clientAbs);
 
-  // generateStaticParams must return at least one entry — Next.js checks
-  // prerenderedRoutes.length > 0 (build/index.js E87). Real IDs are always
-  // resolved client-side via useParams(), so the placeholder is never shown.
   const paramNames = [...rel.matchAll(/\[([^\]]+)\]/g)].map((m) => m[1]);
   const placeholder = JSON.stringify(
     Object.fromEntries(paramNames.map((n) => [n, "_placeholder_"]))
@@ -159,36 +221,37 @@ process.on("SIGINT",  () => { restoreAll(); process.exit(1); });
 try {
   // ── 4. Clean previous release and Next.js cache ───────────────────────────
   console.log("Cleaning previous release...");
-  run("rm -rf dist_electron", ELECTRON_GEN);
+  run("rm -rf releases", ELECTRON_GEN);
   console.log("Clearing Next.js build cache...");
   run("rm -rf .next", PULSE_APP);
 
   // ── 5. Build (static export → out/) ──────────────────────────────────────
   console.log("Building pulse-app...");
-  // Force the production API URL so the Electron bundle always talks to the
-  // Vercel production deployment (which has Firebase Admin correctly configured).
+  console.log(`API base URL: ${API_URL}`);
   const buildEnv = {
     ...process.env,
-    NEXT_PUBLIC_APP_URL: "https://pulse-app-bice.vercel.app",
+    ...envFileVars,
+    NEXT_PUBLIC_APP_URL: API_URL,
   };
   execSync("pnpm build", { cwd: PULSE_APP, stdio: "inherit", env: buildEnv });
 
-  // ── 6. Update electronify/config.json to point at out/ ───────────────────
+  // ── 6. Update electronify/config.json ────────────────────────────────────
   console.log("Updating config.json...");
   originalElectronCfg = readFileSync(ELECTRON_CONFIG, "utf8");
   const cfg = JSON.parse(originalElectronCfg);
   cfg.buildFolder = "../pulse-app/out";
+  cfg[platform] = { ...cfg[platform], targets: selectedTargets };
+  cfg.apiUrl = API_URL;
+  cfg.vercelBypassSecret = envFileVars.VERCEL_AUTOMATION_BYPASS_SECRET ?? "";
   writeFileSync(ELECTRON_CONFIG, JSON.stringify(cfg, null, 2));
 
-  // ── 7. Run electronify build (force pnpm for any internal npm calls) ──────
+  // ── 7. Run electronify build ──────────────────────────────────────────────
   console.log("Running electronify build...");
-  const pnpmPath = execSync("which pnpm", { encoding: "utf8" }).trim();
   run("node dist/cli/index.js build", ELECTRON_GEN, {
-    npm_execpath: pnpmPath,
-    npm_config_user_agent: "pnpm",
+    ELECTRON_PLATFORM: platform,
   });
 
-  console.log(`\nDone. Output: ${ELECTRON_GEN}/dist_electron/`);
+  console.log(`\nDone. Output: ${ELECTRON_GEN}/releases/`);
 } finally {
   restoreAll();
 }

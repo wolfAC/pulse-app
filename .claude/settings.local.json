@@ -105,7 +105,18 @@
       "Bash(git *)",
       "Bash(python3 -c \"import sys, json; sa=json.loads\\(sys.stdin.read\\(\\)\\); print\\('project_id:', sa.get\\('project_id', 'NOT FOUND'\\)\\); print\\('client_email:', sa.get\\('client_email', 'NOT FOUND'\\)[:40]\\)\")",
       "WebFetch(domain:pulse-app-git-dev-wolf8132609-8089s-projects.vercel.app)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(pnpm install *)",
+      "Bash(npx asar *)",
+      "Bash(./node_modules/.bin/tsc *)",
+      "Bash(/home/wolf/workspace/electron-app-generator/node_modules/.bin/tsc --version)",
+      "Bash(pnpm electron:preview *)",
+      "Bash(pnpm electron:install *)",
+      "Bash(python3 -m json.tool)",
+      "Bash(rpm -q com.pulse.app)",
+      "Bash(dpkg -l com.pulse.app)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\({k:d[k] for k in ['scripts'] if k in d}, indent=2\\)\\)\")",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d.get\\('version', 'unknown'\\)\\)\")"
     ]
   }
 }
