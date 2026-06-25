@@ -29,46 +29,49 @@ describe("Google Drive Sync Flow", () => {
       body: { id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
     });
 
-    cy.window().then((win) => {
-      const API_KEY = "AIzaSyCm4DpWGb_uuTsJupLYgSnq0ckiSV2Tclw";
-      const b64u = (obj: object) =>
-        win.btoa(JSON.stringify(obj)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    // Read Firebase config from .env.local via a Cypress task (Node.js side)
+    // so no values are hardcoded in the test file.
+    cy.task<{ apiKey: string; projectId: string }>("getFirebaseConfig").then(({ apiKey, projectId }) => {
+      cy.window().then((win) => {
+        const b64u = (obj: object) =>
+          win.btoa(JSON.stringify(obj)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-      const fakeIdToken = [
-        b64u({ alg: "RS256", typ: "JWT" }),
-        b64u({
-          iss: "https://securetoken.google.com/pulse-app-a3b00",
-          aud: "pulse-app-a3b00",
-          sub: "drive-test-uid",
-          user_id: "drive-test-uid",
-          email: "drive-test@example.com",
-          email_verified: true,
-          exp: 9999999999,
-          iat: 1000000000,
-          auth_time: 1000000000,
-        }),
-        "FAKE_SIGNATURE",
-      ].join(".");
+        const fakeIdToken = [
+          b64u({ alg: "RS256", typ: "JWT" }),
+          b64u({
+            iss: `https://securetoken.google.com/${projectId}`,
+            aud: projectId,
+            sub: "drive-test-uid",
+            user_id: "drive-test-uid",
+            email: "drive-test@example.com",
+            email_verified: true,
+            exp: 9_999_999_999,
+            iat: 1_000_000_000,
+            auth_time: 1_000_000_000,
+          }),
+          "FAKE_SIGNATURE",
+        ].join(".");
 
-      win.localStorage.setItem(
-        `firebase:authUser:${API_KEY}:[DEFAULT]`,
-        JSON.stringify({
-          uid: "drive-test-uid",
-          email: "drive-test@example.com",
-          emailVerified: true,
-          isAnonymous: false,
-          providerData: [{ uid: "drive-test@example.com", email: "drive-test@example.com", providerId: "password", displayName: null, photoURL: null, phoneNumber: null }],
-          stsTokenManager: {
-            refreshToken: "mock-refresh-token",
-            accessToken: fakeIdToken,
-            expirationTime: 9999999999000,
-          },
-          createdAt: "1000000000000",
-          lastLoginAt: "1000000000000",
-          apiKey: API_KEY,
-          appName: "[DEFAULT]",
-        })
-      );
+        win.localStorage.setItem(
+          `firebase:authUser:${apiKey}:[DEFAULT]`,
+          JSON.stringify({
+            uid: "drive-test-uid",
+            email: "drive-test@example.com",
+            emailVerified: true,
+            isAnonymous: false,
+            providerData: [{ uid: "drive-test@example.com", email: "drive-test@example.com", providerId: "password", displayName: null, photoURL: null, phoneNumber: null }],
+            stsTokenManager: {
+              refreshToken: "mock-refresh-token",
+              accessToken: fakeIdToken,
+              expirationTime: 9_999_999_999_000,
+            },
+            createdAt: "1000000000000",
+            lastLoginAt: "1000000000000",
+            apiKey,
+            appName: "[DEFAULT]",
+          })
+        );
+      });
     });
   }
 

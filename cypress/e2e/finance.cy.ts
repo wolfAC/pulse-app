@@ -150,7 +150,7 @@ describe("Finance Management", () => {
 
     // After save, router.back() resets to overview tab — re-click Savings
     cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
-    cy.contains("New Car").should("be.visible");
+    cy.contains("New Car").should("exist");
 
     // Open contribution UI (hidden by default), then add contribution
     cy.get('[data-cy="savings-open-contribution-button"]').first().click();

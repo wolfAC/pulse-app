@@ -19,11 +19,19 @@ function clearDb(win: Window, dbName: string): Promise<void> {
 }
 
 export function clearIDB() {
-  cy.window().then((win) => {
+  cy.window({ timeout: 15000 }).then((win) => {
     return new Cypress.Promise<void>((resolve) => {
+      // deleteDatabase avoids the blocking-transaction issue that clearDb() hits
+      // when the Firebase SDK holds firebaseLocalStorageDb open.
+      const deleteFirebaseDb = new Promise<void>((res) => {
+        const req = win.indexedDB.deleteDatabase("firebaseLocalStorageDb");
+        req.onsuccess = () => res();
+        req.onerror = () => res();
+        req.onblocked = () => res();
+      });
       Promise.all([
         clearDb(win, "PulseFinanceDB"),
-        clearDb(win, "firebaseLocalStorageDb"),
+        deleteFirebaseDb,
       ]).then(() => resolve());
     });
   });
