@@ -58,7 +58,7 @@ export const driveService = {
         Authorization: `Bearer ${await this.getAuthToken()}`,
       },
     });
-    if (!response.ok) throw new Error("Failed to get auth URL");
+    if (!response.ok) throw new Error(`Failed to get auth URL (HTTP ${response.status})`);
     const { url } = await response.json();
     return url;
   },

@@ -28,15 +28,16 @@ export const syncRepo = {
   },
 
   async updateSyncState(uid: string, state: Partial<SyncState>) {
-    try {
-      const docRef = doc(db, "users", uid, "settings", "sync");
-      await setDoc(docRef, {
-        ...state,
-        updatedAt: Date.now(),
-      }, { merge: true });
-    } catch (error) {
+    const docRef = doc(db, "users", uid, "settings", "sync");
+    // Fire-and-forget: Firestore write is best-effort. Awaiting setDoc() can
+    // hang when the Write channel is unavailable (offline / CI), blocking the
+    // caller's success path. Errors are caught and logged here instead.
+    setDoc(docRef, {
+      ...state,
+      updatedAt: Date.now(),
+    }, { merge: true }).catch((error) => {
       console.warn("Failed to persist sync state to Firestore:", error);
-    }
+    });
   },
 
   async getDeviceId(): Promise<string> {

@@ -5,7 +5,71 @@ describe("Google Drive Sync Flow", () => {
     pin: "123456",
   };
 
+  /**
+   * Make ALL Firestore network requests fail immediately (403).
+   * Without this, Firestore connection attempts hang for 30-60s because there
+   * is no real Firebase project reachable in Cypress — far beyond Cypress's
+   * retry window and the test's assertion timeouts.
+   *
+   * Affected callers that have their own catch/fallback and won't break:
+   *   - pricingService.getPricing()  → falls back to IDB pricingCache
+   *   - AuthProvider onAuthStateChanged → falls back to userRepo (local IDB)
+   *   - premiumService.syncPremiumStatus() → falls back to premiumCache
+   *   - refreshProfile() → logs and swallows the error
+   */
+  function blockFirestore() {
+    cy.intercept("GET", "https://firestore.googleapis.com/**", {
+      statusCode: 403,
+      body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } },
+    });
+    cy.intercept("POST", "https://firestore.googleapis.com/**", {
+      statusCode: 403,
+      body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } },
+    });
+  }
+
+  /**
+   * Pre-seed the Dexie pricingCache table so pricingService.getPricing()
+   * returns the cached data instead of throwing when Firestore is blocked.
+   * Must be called while a page with an open PulseFinanceDB connection is active.
+   */
+  function seedPricingCache() {
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          try {
+            const tx = db.transaction("pricingCache", "readwrite");
+            tx.objectStore("pricingCache").put({
+              id: "current",
+              data: {
+                plans: {
+                  "premium-monthly": {
+                    name: "Monthly",
+                    actualPrice: 299,
+                    features: ["Advanced Analytics"],
+                  },
+                },
+                updatedAt: 1_000_000_000_000,
+              },
+              updatedAt: 1_000_000_000_000,
+            });
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); resolve(); };
+          } catch {
+            db.close();
+            resolve();
+          }
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
+  }
+
   beforeEach(() => {
+    blockFirestore();
     cy.clearLocalStorage();
     cy.visit("/login");
   });
@@ -87,14 +151,10 @@ describe("Google Drive Sync Flow", () => {
   }
 
   function upgradeToPremium() {
-    cy.intercept("GET", "**/api/premium/pricing", {
-      statusCode: 200,
-      body: {
-        plans: {
-          "premium-monthly": { name: "Monthly", actualPrice: 299, features: ["Advanced Analytics"] },
-        },
-      },
-    });
+    // Seed pricing cache before the page loads so pricingService has a fallback
+    // when the Firestore call is blocked. Must run while the previous page's
+    // PulseFinanceDB connection is still open.
+    seedPricingCache();
 
     cy.visit("/payments/upgrade?plan=premium-monthly", {
       onBeforeLoad(win) {
@@ -131,7 +191,8 @@ describe("Google Drive Sync Flow", () => {
       body: { success: true },
     }).as("verifyPayment");
 
-    cy.get('button').contains("Pay Now").click();
+    // Pricing loads from IDB cache after Firestore fails — wait up to 10s for the button
+    cy.contains("button", "Pay Now", { timeout: 10000 }).click();
     cy.wait("@createOrder");
     cy.wait("@verifyPayment");
     cy.contains("Premium Activated").should("be.visible");

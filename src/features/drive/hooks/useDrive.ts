@@ -9,6 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
 import { API_BASE } from "@/lib/api";
 import { electronFetch } from "@/lib/electron-fetch";
+import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
@@ -52,23 +53,130 @@ export function useDrive() {
     init();
   }, [currentEmail]);
 
+  // Electron-specific OAuth flow: PKCE loopback via desktop client.
+  // Returns a Promise so `connectDrive` can await it and keep `setIsConnecting`
+  // lifecycle consistent via the outer try/finally.
+  const connectDriveElectron = (): Promise<void> => {
+    return new Promise(async (resolve, reject) => {
+      const desktop = window.desktop!;
+      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
+      const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
+      if (!clientId || !clientSecret) {
+        reject(new Error("Desktop OAuth client is not configured"));
+        return;
+      }
+
+      let port: number;
+      try {
+        port = await desktop.startOAuthServer();
+      } catch (err) {
+        reject(new Error("Failed to start local OAuth server"));
+        return;
+      }
+
+      const redirectUri = `http://127.0.0.1:${port}`;
+      const codeVerifier = await generateCodeVerifier();
+      const codeChallenge = await generateCodeChallenge(codeVerifier);
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: "https://www.googleapis.com/auth/drive.appdata",
+        access_type: "offline",
+        prompt: "consent",
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+      });
+
+      await desktop.openExternal(
+        `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+      );
+
+      const timer = setTimeout(async () => {
+        await desktop.stopOAuthServer().catch(() => {});
+        reject(new Error("Drive connection timed out. Please try again."));
+      }, 5 * 60 * 1000);
+
+      desktop.onOAuthCallback(async (relativeUrl: string) => {
+        clearTimeout(timer);
+        try {
+          const parsed = new URL(relativeUrl, redirectUri);
+          const error = parsed.searchParams.get("error");
+          const code = parsed.searchParams.get("code");
+
+          if (error) throw new Error(`Google Drive auth error: ${error}`);
+          if (!code) throw new Error("No authorization code received");
+
+          const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              code,
+              client_id: clientId,
+              client_secret: clientSecret,
+              redirect_uri: redirectUri,
+              grant_type: "authorization_code",
+              code_verifier: codeVerifier,
+            }),
+          });
+
+          if (!tokenRes.ok) {
+            const err = await tokenRes.json().catch(() => ({}));
+            throw new Error(err.error_description ?? "Token exchange failed");
+          }
+
+          const { access_token, refresh_token, expires_in } = await tokenRes.json();
+          if (!refresh_token) {
+            throw new Error(
+              "No refresh token returned. If you previously connected Drive, disconnect it from your Google account at myaccount.google.com/permissions and try again.",
+            );
+          }
+
+          const authToken = await driveService.getAuthToken();
+          const storeRes = await electronFetch(`${API_BASE}/api/drive/store-integration`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${authToken}`,
+            },
+            body: JSON.stringify({
+              accessToken: access_token,
+              refreshToken: refresh_token,
+              expiry: Date.now() + expires_in * 1000,
+            }),
+          });
+
+          if (!storeRes.ok) {
+            const data = await storeRes.json().catch(() => ({}));
+            throw new Error(data.error || `Failed to store tokens (HTTP ${storeRes.status})`);
+          }
+
+          setIsConnected(true);
+          toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
+          resolve();
+        } catch (err) {
+          reject(err);
+        } finally {
+          await desktop.stopOAuthServer().catch(() => {});
+        }
+      });
+    });
+  };
+
   const connectDrive = async () => {
     setIsConnecting(true);
     try {
-      // Debug: check server-side token verification before trying to get auth URL
-      try {
-        const token = await driveService.getAuthToken();
-        const hc = await electronFetch(`${API_BASE}/api/drive/health-check`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const hcData = await hc.json();
-        console.warn("[DriveService] health-check:", JSON.stringify(hcData));
-      } catch (hcErr) {
-        console.warn("[DriveService] health-check threw:", hcErr);
+      if (typeof window !== "undefined" && typeof window.desktop?.startOAuthServer === "function") {
+        // Electron: PKCE loopback flow — system browser + desktop OAuth client.
+        // Handles code exchange and Firestore storage directly without the Vercel
+        // callback page.
+        await connectDriveElectron();
+      } else {
+        // Web / TWA: server-generated URL, Vercel callback page handles exchange.
+        const url = await driveService.getAuthUrl();
+        window.location.href = url;
       }
-
-      const url = await driveService.getAuthUrl();
-      window.location.href = url;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to connect Drive";
       console.error("Drive connection failed:", error);
@@ -286,7 +394,7 @@ export function useDrive() {
     );
 
     const authToken = await driveService.getAuthToken();
-    await fetch(`${API_BASE}/api/drive/upload-backup`, {
+    await electronFetch(`${API_BASE}/api/drive/upload-backup`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
