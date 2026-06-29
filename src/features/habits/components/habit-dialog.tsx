@@ -72,6 +72,11 @@ function HabitDialogInner({
   const frequency = watch("frequency");
   const frequencyDays = (watch("frequencyDays") as number[]) || [];
 
+  const onSubmit = async (data: HabitInput) => {
+    await onSave(data);
+    onOpenChange?.(false);
+  };
+
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent
@@ -301,7 +306,7 @@ function HabitDialogInner({
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSave)}
+            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="habit-submit-button"
           >

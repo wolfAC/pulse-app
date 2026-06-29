@@ -6,6 +6,20 @@ const CONFIG = {
   redirectUri: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/drive/callback`,
 };
 
+export class DriveConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DriveConfigurationError";
+  }
+}
+
+export class DriveSessionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DriveSessionError";
+  }
+}
+
 export interface DriveToken {
   accessToken: string;
   refreshToken: string;
@@ -72,6 +86,16 @@ export class DriveServer {
   }
 
   static async refreshAccessToken(refreshToken: string): Promise<DriveToken> {
+    if (!CONFIG.clientId || !CONFIG.clientSecret) {
+      throw new DriveConfigurationError(
+        "Server configuration error: Google Drive client credentials (ID or Secret) are missing",
+      );
+    }
+
+    if (!refreshToken) {
+      throw new DriveSessionError("No refresh token provided for token refresh");
+    }
+
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -84,10 +108,23 @@ export class DriveServer {
     });
 
     if (!response.ok) {
-      const error = await response.json();
-      throw new Error(
-        `Failed to refresh token: ${error.error_description || response.statusText}`,
-      );
+      const error = await response.json().catch(() => ({}));
+      const errorCode = error.error;
+      const description = error.error_description || response.statusText;
+
+      if (errorCode === "invalid_client" || errorCode === "unauthorized_client") {
+        throw new DriveConfigurationError(
+          `Google Drive configuration error: ${description} (${errorCode})`,
+        );
+      }
+
+      if (errorCode === "invalid_grant") {
+        throw new DriveSessionError(
+          `Google Drive session error: ${description} (${errorCode})`,
+        );
+      }
+
+      throw new Error(`Failed to refresh token: ${description}`);
     }
 
     const data = await response.json();

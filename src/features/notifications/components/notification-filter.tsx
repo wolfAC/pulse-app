@@ -10,6 +10,8 @@ import {
 import { NotificationCategory } from "../types";
 
 interface NotificationFiltersProps {
+  selectedStatus: "all" | "unread" | "read";
+  onStatusChange: (val: "all" | "unread" | "read") => void;
   selectedCategory: NotificationCategory | "all";
   onCategoryChange: (val: NotificationCategory | "all") => void;
   selectedPriority: "low" | "medium" | "high" | "all";
@@ -17,6 +19,8 @@ interface NotificationFiltersProps {
 }
 
 export const NotificationFilters = ({
+  selectedStatus,
+  onStatusChange,
   selectedCategory,
   onCategoryChange,
   selectedPriority,
@@ -24,6 +28,20 @@ export const NotificationFilters = ({
 }: NotificationFiltersProps) => {
   return (
     <div className="flex items-center gap-2 pb-4 overflow-x-auto no-scrollbar">
+      <Select
+        value={selectedStatus}
+        onValueChange={(val) => onStatusChange(val as "all" | "unread" | "read")}
+      >
+        <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+          <SelectValue placeholder="Status" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">All Statuses</SelectItem>
+          <SelectItem value="unread">Unread</SelectItem>
+          <SelectItem value="read">Read</SelectItem>
+        </SelectContent>
+      </Select>
+
       <Select
         value={selectedCategory}
         onValueChange={(val) =>

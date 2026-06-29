@@ -44,7 +44,6 @@ export default function EditHabitPage() {
         title: "Habit Updated",
         description: "Your habit has been updated successfully.",
       });
-      router.back();
     } catch (error) {
       toast({
         variant: "destructive",

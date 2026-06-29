@@ -34,7 +34,6 @@ export default function EditEventPage() {
         title: "Event updated",
         description: "Your changes to the event have been saved.",
       });
-      setOpen(false);
     } catch (error) {
       toast({
         variant: "destructive",

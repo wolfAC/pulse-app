@@ -47,7 +47,6 @@ export default function AddEventPage() {
           description: "Your event has been added to the timeline.",
         });
       }
-      setOpen(false);
     } catch (error) {
       toast({
         variant: "destructive",

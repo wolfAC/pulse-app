@@ -38,7 +38,6 @@ export default function AddGoalPage() {
         title: "Goal added",
         description: "Your goal has been created successfully.",
       });
-      setOpen(false);
     } catch (error) {
       toast({
         variant: "destructive",
