@@ -6,7 +6,8 @@ import { useReview } from "@/features/performance/hooks/usePerformance";
 import type { Review } from "@/features/performance/types";
 import { performanceRepo } from "@/repositories/performanceRepo";
 import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
@@ -17,7 +18,7 @@ export default function EditReviewPage() {
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const { toast } = useToast();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { review, isLoading: isFetching } = useReview(id);
   const [open, setOpen] = useState(true);
 

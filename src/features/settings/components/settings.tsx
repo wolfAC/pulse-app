@@ -32,6 +32,7 @@ import { DangerZoneSection } from "./sections/danger-zone-section";
 import { primaryNavItems } from "@/features/navigation/constants";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useToast } from "@/hooks/use-toast";
+import { typedDb } from "@/db/dexie";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -169,6 +170,10 @@ export function SettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
+    // Clear all IndexedDB tables so data doesn't persist across logins
+    await Promise.all(typedDb.tables.map((t) => t.clear()));
+    // Clear localStorage (search history, preferences, etc.)
+    localStorage.clear();
     await signOut();
     dispatch(logout());
     router.push("/login");

@@ -1,19 +1,21 @@
 "use client";
-import { useRouter, useParams } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
+import { useGoal } from "@/features/goals/hooks/useGoals";
+import type { Goal } from "@/features/goals/types";
+import { toast } from "@/hooks/use-toast";
+import { useEditParam } from "@/hooks/useEditParam";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { setLoading } from "@/store/slices/app";
-import type { Goal } from "@/features/goals/types";
-import { useGoal } from "@/features/goals/hooks/useGoals";
-import { toast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
 
 export default function EditGoalPage() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { goal, isLoading: isFetching } = useGoal(id);
+  const [open, setOpen] = useState(true);
 
   useEffect(() => {
     dispatch(setLoading(false));
@@ -22,7 +24,7 @@ export default function EditGoalPage() {
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
     try {
-      await goalsRepo.updateGoal(goal.id, goalData);
+      await goalsRepo.updateGoal((goal as Goal).id, goalData);
       toast({
         title: "Goal updated",
         description: "Your goal has been updated successfully.",
@@ -44,9 +46,10 @@ export default function EditGoalPage() {
 
   return (
     <GoalDialog
-      open={true}
-      onOpenChange={(open) => {
-        if (!open) router.back();
+      open={open}
+      onOpenChange={(isOpen) => {
+        setOpen(isOpen);
+        if (!isOpen) router.back();
       }}
       goal={goal as Goal}
       onSave={handleSave}

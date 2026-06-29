@@ -5,7 +5,8 @@ import { useEvent } from "@/features/events/hooks/useEvents";
 import type { Event } from "@/features/events/types";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppContext } from "@/contexts/app-context";
@@ -13,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function EditEventPage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const { toast } = useToast();

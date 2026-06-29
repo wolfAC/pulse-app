@@ -7,12 +7,13 @@ import { setLoading } from "@/store/slices/app";
 import { useDispatch } from "react-redux";
 import { toast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { LearningItem } from "@/features/learning/types";
 
 export default function EditLearningPage() {
   const router = useRouter();
-  const params = useParams();
+  const id = useEditParam() ?? "";
   const dispatch = useDispatch();
   const [open, setOpen] = useState(true);
   const [item, setItem] = useState<LearningItem | undefined>(undefined);
@@ -24,7 +25,6 @@ export default function EditLearningPage() {
 
   useEffect(() => {
     const loadItem = async () => {
-      const id = params.id as string;
       if (!id) return;
 
       try {
@@ -44,7 +44,7 @@ export default function EditLearningPage() {
     };
 
     loadItem();
-  }, [params.id]);
+  }, [id]);
 
   const handleSave = async (data: LearningItemInput) => {
     if (!item) return;

@@ -66,7 +66,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
 
   if (isLoading) {
     return (
-      <Card className="relative overflow-hidden">
+      <Card data-cy={`insights-card-${module}`} data-cy-state="loading" className="relative overflow-hidden">
         <div className="p-6 space-y-3">
           <div className="h-4 w-24 bg-muted animate-pulse rounded" />
           <div className="space-y-2">
@@ -81,7 +81,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
 
   if (!insights || insights.length === 0) {
     return (
-      <Card className="relative overflow-hidden">
+      <Card data-cy={`insights-card-${module}`} data-cy-state="empty" className="relative overflow-hidden">
         <div className="flex h-full items-center justify-center p-6 text-center">
           <p className="text-sm text-muted-foreground">Not enough data yet</p>
         </div>
@@ -90,7 +90,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
   }
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card data-cy={`insights-card-${module}`} data-cy-state="loaded" className="relative overflow-hidden">
       <div className={cn("absolute inset-0 bg-linear-to-br via-transparent to-transparent", config.bgGradient)} />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -110,8 +110,10 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
               text.toLowerCase().includes(kw)
             );
             return (
-              <div key={idx} className="flex items-start gap-2 text-sm">
+              <div key={idx} data-cy="insight-item" className="flex items-start gap-2 text-sm">
                 <div
+                  data-cy="insight-dot"
+                  data-cy-warning={`${isWarning}`}
                   className={cn(
                     "mt-1 size-1.5 shrink-0 rounded-full",
                     isWarning ? "bg-amber-500" : "bg-green-500"

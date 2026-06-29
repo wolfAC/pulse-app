@@ -118,7 +118,12 @@
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(json.dumps\\({k:d[k] for k in ['scripts'] if k in d}, indent=2\\)\\)\")",
       "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); print\\(d.get\\('version', 'unknown'\\)\\)\")",
       "Bash(pnpm cypress:run)",
-      "Bash(kill 4078746 4079182 4079245)"
+      "Bash(kill 4078746 4079182 4079245)",
+      "Read(//tmp/**)",
+      "Bash(asar extract *)",
+      "Bash(npx @electron/asar list \"/home/wolf/workspace/electron-app-generator/releases/linux-unpacked/resources/app.asar\")",
+      "Bash(npx @electron/asar extract \"/home/wolf/workspace/electron-app-generator/releases/linux-unpacked/resources/app.asar\" /tmp/asar_extract)",
+      "Bash(python3 *)"
     ]
   },
   "prefersReducedMotion": true

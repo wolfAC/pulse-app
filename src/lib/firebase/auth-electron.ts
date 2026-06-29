@@ -37,8 +37,9 @@ export async function signInWithGoogleElectron(): Promise<void> {
     prompt: "select_account",
   });
 
-  await desktop.openExternal(
+  await desktop.openAuthPopup(
     `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+    "Sign in with Google",
   );
 
   return new Promise((resolve, reject) => {

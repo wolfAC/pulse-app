@@ -7,14 +7,15 @@ import { toast } from "@/hooks/use-toast";
 import { budgetsRepo } from "@/repositories/budgetsRepo";
 import { Budget } from "@/lib/validation/schemas";
 import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
 export default function EditBudgetPage() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { budget, isLoading: isFetching } = useBudget(id);
 
   useEffect(() => {

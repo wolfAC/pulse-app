@@ -39,13 +39,23 @@ export function useSavingsGoal(id: string | undefined) {
 }
 
 export function useGoal(id: string | undefined) {
-  const goal = useLiveQuery(async () => {
-    if (!id) return null;
-    return await typedDb.goals.get(id);
+  // Wrap the result with the queried id so we can detect stale results.
+  // When `id` changes, useLiveQuery returns the previous result until the new
+  // observable emits. Without this wrapper, `goal === null` with the new id
+  // looks identical to "goal not found" — triggering a premature navigate-back.
+  const raw = useLiveQuery(async () => {
+    if (!id) return { forId: "", result: null };
+    const result = (await typedDb.goals.get(id)) ?? null;
+    return { forId: id, result };
   }, [id]);
 
+  // raw === undefined: query in flight (loading)
+  // raw.forId !== id: stale result from the previous id — treat as loading
+  const isStale = raw !== undefined && raw.forId !== (id ?? "");
+  const isLoading = raw === undefined || isStale;
+
   return {
-    goal: goal as Goal | undefined,
-    isLoading: goal === undefined,
+    goal: isLoading ? undefined : (raw!.result as Goal | null),
+    isLoading,
   };
 }

@@ -6,14 +6,15 @@ import { TransactionFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { setLoading } from "@/store/slices/app";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
 
 export default function EditTransactionPage() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { transaction, isLoading: isFetching } = useTransaction(id);
 
   useEffect(() => {

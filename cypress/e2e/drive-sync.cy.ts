@@ -199,6 +199,51 @@ describe("Google Drive Sync Flow", () => {
     cy.get('button').contains("Continue").click();
   }
 
+  /**
+   * Injects a `window.desktop` stub so useDrive() takes every Electron code
+   * path (checkConnectionElectron, getElectronDriveToken, driveUploadDirect,
+   * driveDownloadDirect). Use as the `onBeforeLoad` callback of cy.visit().
+   *
+   * `desktop.fetch` is deliberately left returning 401 — all Electron Drive
+   * operations bypass the Vercel API, so it should never be called.
+   */
+  function stubWindowDesktop(win: Cypress.AUTWindow) {
+    (win as unknown as { desktop: unknown }).desktop = {
+      startOAuthServer: () => Promise.resolve(12345),
+      onOAuthCallback: () => {},
+      stopOAuthServer: () => Promise.resolve(),
+      openAuthPopup: () => Promise.resolve(),
+      openExternal: () => Promise.resolve(),
+      fetch: () => Promise.resolve({ ok: false, status: 401, statusText: "Blocked", body: "" }),
+    };
+  }
+
+  /**
+   * Overrides the global Firestore block specifically for the Drive integration
+   * document, returning a pre-connected state. Must be registered AFTER
+   * blockFirestore() — Cypress uses last-match-wins ordering, so this intercept
+   * takes priority over the general 403 block for this path only.
+   *
+   * Covers both checkConnectionElectron() (initial load) and
+   * getElectronDriveToken() (backup/restore/sync operations).
+   */
+  function mockFirestoreIntegrationConnected() {
+    cy.intercept("GET", "https://firestore.googleapis.com/**/integrations/googleDrive*", {
+      statusCode: 200,
+      body: {
+        fields: {
+          accessToken: { stringValue: "mock-drive-access-token" },
+          refreshToken: { stringValue: "mock-drive-refresh-token" },
+          // Far-future expiry (year ~2286) — prevents getElectronDriveToken()
+          // from attempting a token refresh during the test.
+          expiry: { integerValue: "9999999999999" },
+          connected: { booleanValue: true },
+          updatedAt: { integerValue: "1000000000000" },
+        },
+      },
+    });
+  }
+
   it("should successfully backup data to Google Drive", () => {
     createUser(testUser);
     upgradeToPremium();
@@ -270,6 +315,91 @@ describe("Google Drive Sync Flow", () => {
     cy.get('button').contains("Restore").click({ force: true });
 
     cy.wait("@downloadBackup");
+
+    cy.contains("Restored").should("be.visible");
+  });
+
+  // ── Electron path tests ──────────────────────────────────────────────────
+  // These simulate the Electron environment by injecting window.desktop via
+  // onBeforeLoad and overriding the Firestore block for the integration doc.
+  // All Drive operations go directly to Google's API (driveUploadDirect /
+  // driveDownloadDirect) — the Vercel proxy is never called.
+
+  it("Electron: should successfully backup data to Google Drive", () => {
+    createUser(testUser);
+    upgradeToPremium();
+    mockFirebaseAuth();
+
+    // Override Firestore block for the Drive integration doc so
+    // checkConnectionElectron() and getElectronDriveToken() return a connected
+    // state. Registered after blockFirestore() so it wins via last-match priority.
+    mockFirestoreIntegrationConnected();
+
+    // driveUploadDirect lists files first, then POSTs a new file.
+    // Use a single handler to serve both GET patterns from the same alias.
+    cy.intercept("GET", "https://www.googleapis.com/drive/v3/files**", {
+      statusCode: 200,
+      body: { files: [] }, // no existing file → triggers POST (not PATCH)
+    }).as("driveListFiles");
+
+    cy.intercept("POST", "https://www.googleapis.com/upload/drive/v3/files**", {
+      statusCode: 200,
+      body: { id: "new-backup-file-id", name: "pulse-backup.json" },
+    }).as("driveUpload");
+
+    cy.visit("/settings", { onBeforeLoad: stubWindowDesktop });
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get("button").contains("Backup").click({ force: true });
+
+    cy.wait("@driveListFiles");
+    cy.wait("@driveUpload");
+
+    cy.contains("Backup uploaded successfully").should("be.visible");
+  });
+
+  it("Electron: should successfully restore data from Google Drive", () => {
+    createUser(testUser);
+    upgradeToPremium();
+    mockFirebaseAuth();
+
+    mockFirestoreIntegrationConnected();
+
+    const backupContent = JSON.stringify({
+      version: "1.0",
+      exportedAt: 0,
+      metadata: { lastSyncAt: 0, deviceId: "mock_device", appVersion: "1.0.0" },
+      data: {
+        goals: [{ id: "goal_e2e", title: "Electron Restored Goal", status: "active", createdAt: 0, updatedAt: 0, deletedAt: null }],
+        reviews: [],
+        healthEntries: [],
+        healthWorkouts: [],
+        transactions: [],
+        budgets: [],
+        savingsGoals: [],
+        events: [],
+        notifications: [],
+      },
+    });
+
+    // driveDownloadDirect: first lists files to get the file ID, then downloads
+    // the raw content. Use a request handler to distinguish the two GET shapes.
+    cy.intercept("GET", "https://www.googleapis.com/drive/v3/files**", (req) => {
+      if (req.url.includes("alt=media")) {
+        // Download content request — return raw backup JSON
+        req.reply({ statusCode: 200, body: backupContent });
+      } else {
+        // List files request — return one existing backup file
+        req.reply({ statusCode: 200, body: { files: [{ id: "existing-backup-file-id" }] } });
+      }
+    }).as("driveGet");
+
+    cy.visit("/settings", { onBeforeLoad: stubWindowDesktop });
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get("button").contains("Restore").click({ force: true });
+
+    // Two GET calls: list files + download content
+    cy.wait("@driveGet");
+    cy.wait("@driveGet");
 
     cy.contains("Restored").should("be.visible");
   });

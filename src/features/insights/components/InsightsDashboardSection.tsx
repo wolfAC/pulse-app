@@ -13,7 +13,7 @@ export function InsightsDashboardSection() {
 
   return (
     <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
-      <section className="mt-8 space-y-4">
+      <section className="mt-8 space-y-4" data-cy="insights-section">
         <h2 className="text-xl font-bold tracking-tight">Insights</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <InsightsCard

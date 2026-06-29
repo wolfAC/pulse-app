@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
@@ -12,7 +13,7 @@ import { toast } from "@/hooks/use-toast";
 
 export default function EditMedicinePage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const dispatch = useDispatch();
   const { currentEmail } = useAppContext();
   const [open, setOpen] = useState(true);

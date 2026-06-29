@@ -22,6 +22,7 @@ export interface DesktopAPI {
   checkForUpdates(): Promise<{ status: string; result?: unknown }>;
   setIcon(dataUrlPng: string): Promise<{ success: boolean; error?: string }>;
   openExternal(url: string): Promise<void>;
+  openAuthPopup(url: string, title?: string): Promise<void>;
   onDeepLink(cb: (url: string) => void): void;
   startOAuthServer(): Promise<number>;
   onOAuthCallback(cb: (relativeUrl: string) => void): void;
