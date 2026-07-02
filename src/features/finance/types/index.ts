@@ -25,6 +25,7 @@ export interface TransactionFormData {
   note?: string;
   counterParty?: string;
   date: string;
+  context?: "work" | "personal";
 }
 
 export interface BudgetFormData {

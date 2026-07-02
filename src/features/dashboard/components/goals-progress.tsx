@@ -23,6 +23,15 @@ const statusLabels = {
 export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const { goals } = useGoals({ userEmail: currentEmail });
 
+  const done = goals.filter((g) => g.status === "completed").length;
+  const inProgress = goals.filter(
+    (g) => g.status === "active" && g.progress > 0 && g.progress < 100,
+  ).length;
+  const notStarted = goals.filter(
+    (g) => g.status === "active" && g.progress === 0,
+  ).length;
+  const abandoned = goals.filter((g) => g.status === "abandoned").length;
+
   return (
     <Card data-cy="goals-progress-card">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -33,7 +42,28 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
           <Target className="size-5 text-chart-3" />
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
+
+      {goals.length > 0 && (
+        <div className="grid grid-cols-4 gap-px bg-border border-y border-border mx-0">
+          {[
+            { label: "Done", value: done, color: "text-accent" },
+            { label: "In Progress", value: inProgress, color: "text-primary" },
+            { label: "Not Started", value: notStarted, color: "text-muted-foreground" },
+            { label: "Abandoned", value: abandoned, color: "text-destructive" },
+          ].map((s) => (
+            <div key={s.label} className="bg-card px-3 py-2 text-center">
+              <p className={`text-lg font-bold tabular-nums ${s.color}`}>
+                {s.value}
+              </p>
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">
+                {s.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <CardContent className="space-y-6 pt-4">
         {goals.length === 0 ? (
           <EmptyState
             icon={Target}
@@ -45,19 +75,17 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
           goals.map((goal) => (
             <div key={goal.id} className="space-y-2">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   {goal.progress === 100 ? (
-                    <CheckCircle2 className="size-4 text-accent" />
+                    <CheckCircle2 className="size-4 shrink-0 text-accent" />
                   ) : (
-                    <div className="size-2 rounded-full bg-muted-foreground/40" />
+                    <div className="size-2 shrink-0 rounded-full bg-muted-foreground/40" />
                   )}
-                  <span className="text-sm font-medium">{goal.title}</span>
+                  <span className="text-sm font-medium truncate">{goal.title}</span>
                 </div>
                 <Badge
                   variant="secondary"
-                  className={
-                    statusColors[goal.status as keyof typeof statusColors]
-                  }
+                  className={statusColors[goal.status as keyof typeof statusColors]}
                 >
                   {statusLabels[goal.status as keyof typeof statusLabels]}
                 </Badge>

@@ -23,6 +23,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Habit, type HabitInput } from "../types";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { ContextPicker } from "@/components/ui/context-picker";
 
 const HABIT_COLORS = [
   { label: "Blue", value: "#3b82f6" },
@@ -48,6 +51,9 @@ function HabitDialogInner({
   habit,
   onSave,
 }: HabitDialogProps) {
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
+
   const {
     control,
     handleSubmit,
@@ -65,6 +71,7 @@ function HabitDialogInner({
       reminderTime: habit?.reminderTime || "",
       color: habit?.color || "#3b82f6",
       isArchived: habit?.isArchived || false,
+      context: (habit?.context as "work" | "personal" | undefined) ?? defaultContext,
     },
     mode: "onChange",
   });
@@ -93,6 +100,20 @@ function HabitDialogInner({
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Context</Label>
+              <Controller
+                control={control}
+                name="context"
+                render={({ field }) => (
+                  <ContextPicker
+                    value={field.value as "work" | "personal" | undefined}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="name">Habit Name</Label>
               <Controller

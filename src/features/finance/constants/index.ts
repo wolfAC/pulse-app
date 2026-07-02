@@ -58,7 +58,7 @@ export const currencies = [
 ];
 
 export const categories = {
-  income: ["Salary", "Freelance", "Investments", "Gifts", "Other Income"],
+  income: ["Salary", "Freelance", "Bonus", "Reimbursement", "Investments", "Gifts", "Other Income"],
   expense: [
     "Food & Dining",
     "Transportation",
@@ -71,11 +71,21 @@ export const categories = {
     "Personal Care",
     "Other",
   ],
+  workExpense: [
+    "Office Supplies",
+    "Travel & Accommodation",
+    "Software & Tools",
+    "Professional Training",
+    "Client Entertainment",
+    "Other Work",
+  ],
 };
 
 export const categoryIcons: Record<string, string> = {
   Salary: "Briefcase",
   Freelance: "Laptop",
+  Bonus: "BadgeDollarSign",
+  Reimbursement: "Receipt",
   Investments: "TrendingUp",
   Gifts: "Gift",
   "Other Income": "Plus",
@@ -89,6 +99,12 @@ export const categoryIcons: Record<string, string> = {
   Travel: "Plane",
   "Personal Care": "Sparkles",
   Other: "MoreHorizontal",
+  "Office Supplies": "Package",
+  "Travel & Accommodation": "Hotel",
+  "Software & Tools": "Monitor",
+  "Professional Training": "BookOpen",
+  "Client Entertainment": "Users",
+  "Other Work": "Briefcase",
 };
 
 export const INIT: ParserState = {

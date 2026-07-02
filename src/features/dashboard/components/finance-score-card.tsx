@@ -1,12 +1,24 @@
 "use client";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { useFinanceStats } from "@/features/finance/hooks/useFinanceStats";
 import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { useSelector } from "react-redux";
+import type { RootState } from "@/store";
 import { FinanceScoreCardProps } from "../types";
 
 export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
   const { stats, isLoading } = useFinanceStats(currentEmail);
+  const currency = useSelector((state: RootState) => state.app.currency);
+
+  const formatCompact = (n: number) =>
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency || "USD",
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(n);
 
   if (isLoading) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
   if (!stats) return <Card className="relative overflow-hidden"><div className="p-6 text-sm text-muted-foreground">No data available.</div></Card>;
@@ -48,9 +60,36 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
           <span className="text-xs text-muted-foreground">vs last month</span>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Savings rate this month:{" "}
+          Savings rate:{" "}
           <span className="font-semibold text-foreground">{savingsRate}%</span>
         </p>
+        <div className="mt-3 space-y-1.5">
+          <div className="flex justify-between text-[11px]">
+            <span className="text-muted-foreground">Budget used</span>
+            <span className="font-medium">{stats.currentMonth.budgetUtilization}%</span>
+          </div>
+          <Progress value={stats.currentMonth.budgetUtilization} className="h-1.5" />
+        </div>
+        <div className="grid grid-cols-3 divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4">
+          <div className="px-3 py-2.5 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">Income</p>
+            <p className="text-xs font-semibold text-emerald-600 tabular-nums truncate">
+              {formatCompact(stats.currentMonth.totalIncome)}
+            </p>
+          </div>
+          <div className="px-3 py-2.5 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">Spent</p>
+            <p className="text-xs font-semibold text-destructive tabular-nums truncate">
+              {formatCompact(stats.currentMonth.totalExpense)}
+            </p>
+          </div>
+          <div className="px-3 py-2.5 text-center">
+            <p className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">Saved</p>
+            <p className="text-xs font-semibold tabular-nums truncate">
+              {formatCompact(Math.max(0, stats.currentMonth.totalIncome - stats.currentMonth.totalExpense))}
+            </p>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

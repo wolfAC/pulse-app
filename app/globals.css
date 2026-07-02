@@ -291,6 +291,20 @@ html.ui-scale-large {
   }
 }
 
+@keyframes hold-ring {
+  from {
+    stroke-dashoffset: 128.55; /* rounded-rect perimeter: 4*(36-18) + 2*PI*9 */
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 @theme inline {
   --animate-ripple: ripple 0.6s linear forwards;
+  --animate-hold-ring: hold-ring 0.5s linear forwards;
+}
+
+.animate-hold-ring {
+  animation: var(--animate-hold-ring);
 }

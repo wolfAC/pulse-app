@@ -69,6 +69,9 @@ import {
   SubmitHandler,
   useForm,
 } from "react-hook-form";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { ContextPicker } from "@/components/ui/context-picker";
 
 const TYPE_CONFIG: Record<
   LearningItemType,
@@ -103,6 +106,9 @@ function LearningDialogInner({
 }: LearningDialogProps) {
   const [activeTab, setActiveTab] = useState<"details" | "progress">("details");
   const [showAllTypes, setShowAllTypes] = useState(false);
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const defaultContext = (item?.context ?? (activeContext === "all" ? "personal" : activeContext)) as "work" | "personal";
+  const [learningContext, setLearningContext] = useState<"work" | "personal">(defaultContext);
 
   const {
     control,
@@ -135,7 +141,7 @@ function LearningDialogInner({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const onSubmit: SubmitHandler<any> = async (data) => {
     try {
-      await onSave(data);
+      await onSave({ ...data, context: learningContext });
       setShowAllTypes(false);
       onOpenChange?.(false);
     } catch {
@@ -174,6 +180,11 @@ function LearningDialogInner({
 
           {activeTab === "details" && (
             <div className="mt-4 space-y-4">
+              <div className="space-y-2">
+                <Label>Context</Label>
+                <ContextPicker value={learningContext} onChange={setLearningContext} />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
                 <Controller

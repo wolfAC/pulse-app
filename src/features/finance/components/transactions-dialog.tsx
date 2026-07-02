@@ -26,9 +26,10 @@ import {
 } from "@/features/finance/types";
 import type { Transaction } from "@/db/types";
 import type { RootState } from "@/store/index";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Briefcase, Home } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { cn } from "@/lib/utils";
 import {
   transactionSchema,
   type Transaction as TransactionSchemaType,
@@ -62,6 +63,10 @@ function TransactionFormInner({
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = useSelector((state: RootState) => state.app.currency);
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const [txContext, setTxContext] = useState<"work" | "personal">(
+    transaction?.context ?? (activeContext === "all" ? "personal" : activeContext as "work" | "personal")
+  );
 
   const isEditing = !!transaction;
 
@@ -107,6 +112,11 @@ function TransactionFormInner({
     setValue("category", "");
   };
 
+  const getCategoryList = () => {
+    if (currentType === "expense" && txContext === "work") return categories.workExpense;
+    return categories[currentType];
+  };
+
   const onSubmit = async (data: TransactionSchemaType) => {
     if (!currentEmail) return;
 
@@ -127,12 +137,42 @@ function TransactionFormInner({
       }
     }
 
-    await onSave?.(data as TransactionFormData);
+    await onSave?.({ ...data, context: txContext } as TransactionFormData);
     onDone?.();
   };
 
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+      {/* Context toggle */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => { setTxContext("work"); setValue("category", ""); }}
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
+            txContext === "work"
+              ? "border-indigo-500 bg-indigo-500/10 text-indigo-500"
+              : "border-border hover:border-indigo-500/50",
+          )}
+          disabled={isEditing}
+        >
+          <Briefcase className="size-4" /> Work
+        </button>
+        <button
+          type="button"
+          onClick={() => { setTxContext("personal"); setValue("category", ""); }}
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
+            txContext === "personal"
+              ? "border-emerald-500 bg-emerald-500/10 text-emerald-500"
+              : "border-border hover:border-emerald-500/50",
+          )}
+          disabled={isEditing}
+        >
+          <Home className="size-4" /> Personal
+        </button>
+      </div>
+
       <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
@@ -172,7 +212,7 @@ function TransactionFormInner({
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories[currentType].map((cat) => (
+                  {getCategoryList().map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
                     </SelectItem>

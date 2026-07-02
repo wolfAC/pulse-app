@@ -123,7 +123,8 @@
       "Bash(asar extract *)",
       "Bash(npx @electron/asar list \"/home/wolf/workspace/electron-app-generator/releases/linux-unpacked/resources/app.asar\")",
       "Bash(npx @electron/asar extract \"/home/wolf/workspace/electron-app-generator/releases/linux-unpacked/resources/app.asar\" /tmp/asar_extract)",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "Skill(artifact-design)"
     ]
   },
   "prefersReducedMotion": true

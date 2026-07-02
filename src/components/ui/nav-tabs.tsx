@@ -27,7 +27,7 @@ export function NavTabs<T extends string>({
     <Tabs value={value} onValueChange={(v) => onValueChange(v as T)}>
       <TabsList
         className={cn(
-          "h-auto bg-transparent p-0 gap-0",
+          "h-9 bg-transparent p-0 gap-0",
           "border border-border rounded-md overflow-hidden",
           "isolate",
           fullWidthOnMobile && isMobile ? "w-full" : "",
@@ -39,7 +39,7 @@ export function NavTabs<T extends string>({
             value={tab.value}
             className={cn(
               // Base layout
-              "relative z-0 px-3 py-1.5",
+              "relative z-0 h-full px-3 py-0",
               "rounded-md",
               "border border-transparent",
               "text-muted-foreground",

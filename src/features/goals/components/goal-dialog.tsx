@@ -37,6 +37,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2, Flag, ListTodo } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { ContextPicker } from "@/components/ui/context-picker";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -54,6 +57,8 @@ function GoalDialogInner({
   const [milestoneInput, setMilestoneInput] = useState("");
   const [taskInput, setTaskInput] = useState("");
   const isEditing = !!goal;
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
 
   const {
     control,
@@ -75,6 +80,7 @@ function GoalDialogInner({
           description: goal.description,
           priority: goal.priority,
           dueDate: goal.dueDate ?? "",
+          context: goal.context ?? "personal",
           milestones: goal.milestones ?? [],
           tasks: goal.tasks ?? [],
         }
@@ -83,6 +89,7 @@ function GoalDialogInner({
           description: "",
           priority: "medium",
           dueDate: "",
+          context: defaultContext,
           milestones: [],
           tasks: [],
         },
@@ -275,6 +282,20 @@ function GoalDialogInner({
                         </p>
                       )}
                     </div>
+                  )}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label>Context</Label>
+                <Controller
+                  control={control}
+                  name="context"
+                  render={({ field }) => (
+                    <ContextPicker
+                      value={field.value as "work" | "personal" | undefined}
+                      onChange={field.onChange}
+                    />
                   )}
                 />
               </div>

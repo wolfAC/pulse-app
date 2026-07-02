@@ -8,6 +8,8 @@ import { AppState } from "@/store/rootReducer";
 import {
   setCurrency,
   setPrimaryColor,
+  setWorkColor,
+  setPersonalColor,
   setTheme,
   setUiScale,
   setNavItemOrder,
@@ -92,12 +94,18 @@ export function SettingsPage() {
     dispatch(setTheme(value));
     setNextTheme(value);
     setTimeout(() => {
+      const effectiveColor =
+        activeContext === "work" ? workColor :
+        activeContext === "personal" ? personalColor :
+        primaryColor;
       const root = document.documentElement;
-      root.style.setProperty("--primary", primaryColor);
-      root.style.setProperty("--ring", primaryColor);
-      root.style.setProperty("--accent", primaryColor);
-      root.style.setProperty("--sidebar-primary", primaryColor);
-      root.style.setProperty("--chart-1", primaryColor);
+      root.style.setProperty("--primary", effectiveColor);
+      root.style.setProperty("--ring", effectiveColor);
+      root.style.setProperty("--accent", effectiveColor);
+      root.style.setProperty("--sidebar-primary", effectiveColor);
+      root.style.setProperty("--chart-1", effectiveColor);
+      root.style.setProperty("--work-primary", workColor);
+      root.style.setProperty("--personal-primary", personalColor);
     }, 0);
   };
 
@@ -196,9 +204,10 @@ export function SettingsPage() {
     { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
   ];
 
-  const primaryColor = useSelector(
-    (state: RootState) => state.app.primaryColor,
-  );
+  const primaryColor = useSelector((state: RootState) => state.app.primaryColor);
+  const workColor = useSelector((state: RootState) => state.app.workColor);
+  const personalColor = useSelector((state: RootState) => state.app.personalColor);
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
 
   const uiScale = useSelector((state: RootState) => state.app.uiScale);
   const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
@@ -214,15 +223,37 @@ export function SettingsPage() {
     dispatch(setUiScale(scale));
   };
 
+  const applyColorVars = (effectiveColor: string, wColor: string, pColor: string) => {
+    const root = document.documentElement;
+    root.style.setProperty("--primary", effectiveColor);
+    root.style.setProperty("--ring", effectiveColor);
+    root.style.setProperty("--accent", effectiveColor);
+    root.style.setProperty("--sidebar-primary", effectiveColor);
+    root.style.setProperty("--sidebar-ring", effectiveColor);
+    root.style.setProperty("--chart-1", effectiveColor);
+    root.style.setProperty("--work-primary", wColor);
+    root.style.setProperty("--personal-primary", pColor);
+  };
+
   const handleColorChange = (oklchValue: string) => {
     dispatch(setPrimaryColor(oklchValue));
-    const root = document.documentElement;
-    root.style.setProperty("--primary", oklchValue);
-    root.style.setProperty("--ring", oklchValue);
-    root.style.setProperty("--accent", oklchValue);
-    root.style.setProperty("--sidebar-primary", oklchValue);
-    root.style.setProperty("--sidebar-ring", oklchValue);
-    root.style.setProperty("--chart-1", oklchValue);
+    const effective =
+      activeContext === "work" ? workColor :
+      activeContext === "personal" ? personalColor :
+      oklchValue;
+    applyColorVars(effective, workColor, personalColor);
+  };
+
+  const handleWorkColorChange = (oklchValue: string) => {
+    dispatch(setWorkColor(oklchValue));
+    const effective = activeContext === "work" ? oklchValue : (activeContext === "personal" ? personalColor : primaryColor);
+    applyColorVars(effective, oklchValue, personalColor);
+  };
+
+  const handlePersonalColorChange = (oklchValue: string) => {
+    dispatch(setPersonalColor(oklchValue));
+    const effective = activeContext === "personal" ? oklchValue : (activeContext === "work" ? workColor : primaryColor);
+    applyColorVars(effective, workColor, oklchValue);
   };
 
   return (
@@ -250,12 +281,16 @@ export function SettingsPage() {
             theme={theme}
             currency={currency}
             primaryColor={primaryColor}
+            workColor={workColor}
+            personalColor={personalColor}
             uiScale={uiScale ?? "comfortable"}
             navOrderedItems={orderedNavItems}
             navShowLabels={navShowLabels ?? true}
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => dispatch(setCurrency(v))}
             onColorChange={handleColorChange}
+            onWorkColorChange={handleWorkColorChange}
+            onPersonalColorChange={handlePersonalColorChange}
             onUiScaleChange={handleUiScaleChange}
             onNavReorder={(hrefs) => dispatch(setNavItemOrder(hrefs))}
             onNavShowLabelsChange={(val) => dispatch(setNavShowLabels(val))}

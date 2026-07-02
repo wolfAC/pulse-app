@@ -17,7 +17,6 @@ import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
@@ -30,7 +29,6 @@ export function FinanceTracker() {
   const isLoading = useAppLoading();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
@@ -56,12 +54,25 @@ export function FinanceTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Finance Tracker"
-            description="Manage your budgets, transactions and savings"
-          />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Finance Tracker"
+          description="Manage your budgets, transactions and savings"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <div data-cy="finance-tabs">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={[
+                { value: "overview", label: "Budgets" },
+                { value: "savings", label: "Savings" },
+                { value: "transactions", label: "Transactions" },
+                { value: "analytics", label: "Analytics" },
+              ]}
+            />
+          </div>
           {isMobile === false && (
             <Button
               onClick={handleAdd}
@@ -83,26 +94,6 @@ export function FinanceTracker() {
             </Button>
           )}
         </div>
-
-        {/* Tabs + View toggle */}
-        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div data-cy="finance-tabs">
-            <NavTabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              tabs={[
-                { value: "overview", label: "Budgets" },
-                { value: "savings", label: "Savings" },
-                { value: "transactions", label: "Transactions" },
-                { value: "analytics", label: "Analytics" },
-              ]}
-            />
-          </div>
-
-          {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
-          )}
-        </div>
       </div>
 
       {/* Scrollable content */}
@@ -121,21 +112,21 @@ export function FinanceTracker() {
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <BudgetsOverview
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onAddBudget={() => router.push("/finance/budget/add")}
             />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <SavingsSection
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onAddSavingsGoal={handleAdd}
             />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             <TransactionsSection
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onImportTransaction={() => setStDialogOpen(true)}
               onAddTransaction={handleAdd}

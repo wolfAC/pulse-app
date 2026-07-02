@@ -42,11 +42,22 @@ export function HealthTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Health Tracker"
-            description="Monitor your daily health metrics and workouts"
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Health Tracker"
+          description="Monitor your daily health metrics and workouts"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <NavTabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            tabs={[
+              { value: "vitals", label: "Vitals" },
+              { value: "workouts", label: "Workouts" },
+              { value: "medicines", label: "Medicines" },
+              { value: "analytics", label: "Analytics" },
+            ]}
           />
           {isMobile === false && activeTab !== "analytics" && (
             <Button
@@ -77,18 +88,6 @@ export function HealthTracker() {
               )}
             </Button>
           )}
-        </div>
-        <div className="p-4 lg:p-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            tabs={[
-              { value: "vitals", label: "Vitals" },
-              { value: "workouts", label: "Workouts" },
-              { value: "medicines", label: "Medicines" },
-              { value: "analytics", label: "Analytics" },
-            ]}
-          />
         </div>
       </div>
 

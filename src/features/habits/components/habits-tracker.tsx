@@ -5,7 +5,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
@@ -17,7 +16,8 @@ import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store";
 import { HabitCard } from "./habit-card";
 import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
@@ -30,12 +30,13 @@ export function HabitsTracker() {
   const isLoading = useAppLoading();
 
   const currentEmail = useCurrentEmail();
-  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
+  const { habits: allHabits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const habits = activeContext === "all" ? allHabits : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const { checkInIds } = useTodayCheckIns();
   const { checkIn, undoCheckIn } = useHabitCheckIn();
 
   const [activeTab, setActiveTab] = useState<TabValue>("today");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   const handleCheckInToday = async (habitId: string) => {
     const today = new Date();
@@ -137,11 +138,17 @@ export function HabitsTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Habits Tracker"
-            description="Track your daily routines and build lasting habits"
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Habits Tracker"
+          description="Track your daily routines and build lasting habits"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <NavTabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as TabValue)}
+            tabs={tabConfigs}
           />
           {isMobile === false && (
             <Button
@@ -165,16 +172,6 @@ export function HabitsTracker() {
                 </>
               )}
             </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as TabValue)}
-            tabs={tabConfigs}
-          />
-          {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
       </div>
@@ -212,18 +209,12 @@ export function HabitsTracker() {
                   }}
                 />
               ) : (
-                <div
-                  className={
-                    viewMode === "grid"
-                      ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                      : "stagger-grid flex flex-col gap-4"
-                  }
-                >
+                <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredHabits.map((habit) => (
                     <HabitCard
                       key={habit.id}
                       habit={habit}
-                      viewMode={viewMode}
+                      viewMode="grid"
                       isCheckedInToday={checkInIds.has(habit.id)}
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}

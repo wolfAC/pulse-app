@@ -23,8 +23,9 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { logout } from "@/store/slices/auth";
-import { LogOut, Zap } from "lucide-react";
-import { getInitials } from "@/lib/utils";
+import { setActiveContext } from "@/store/slices/app";
+import { LogOut } from "lucide-react";
+import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -36,13 +37,20 @@ import {
   primaryNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
+import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
+import type { ActiveContext } from "@/store/slices/app";
 
 export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
   const dispatch = useDispatch();
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
+  const navItemOrder = useSelector(
+    (state: RootState) => state.app.navItemOrder,
+  );
+  const activeContext = useSelector(
+    (state: RootState) => state.app.activeContext,
+  );
 
   const orderedPrimaryItems = navItemOrder?.length
     ? navItemOrder
@@ -65,19 +73,33 @@ export function AppSidebar(_props: AppSidebarProps) {
         <SidebarHeader className="border-b border-sidebar-border pb-4">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="gap-3" asChild>
-                <Link href="/">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Zap className="size-4" />
-                  </div>
-
-                  {/* Hide when collapsed */}
-                  <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
-                    <span className="font-semibold">Pulse</span>
-                    <span className="text-xs text-muted-foreground">
-                      Dashboard
-                    </span>
-                  </div>
+              <SidebarMenuButton size="lg" className="gap-3 overflow-visible">
+                <ContextLogoMenu
+                  activeContext={activeContext}
+                  onContextChange={(ctx: ActiveContext) =>
+                    dispatch(setActiveContext(ctx))
+                  }
+                />
+                {/* Hide when collapsed */}
+                <Link
+                  href="/"
+                  className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden"
+                >
+                  <span className="font-semibold">Pulse</span>
+                  <span
+                    className={cn(
+                      "text-xs",
+                      activeContext !== "all"
+                        ? "text-primary"
+                        : "text-muted-foreground",
+                    )}
+                  >
+                    {activeContext === "work"
+                      ? "Work mode"
+                      : activeContext === "personal"
+                        ? "Personal mode"
+                        : "Dashboard"}
+                  </span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>

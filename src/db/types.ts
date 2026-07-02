@@ -63,11 +63,16 @@ export interface Review extends SyncableEntity {
   period: "daily" | "weekly" | "monthly";
   reviewKey?: string;
   overallScore: number;
+  context?: "work" | "personal";
   metrics: {
-    productivity: number;
-    quality: number;
-    communication: number;
-    learning: number;
+    productivity?: number;
+    quality?: number;
+    communication?: number;
+    learning?: number;
+    wellbeing?: number;
+    creativity?: number;
+    relationships?: number;
+    fitness?: number;
   };
   highlights: string[];
   blockers: string[];

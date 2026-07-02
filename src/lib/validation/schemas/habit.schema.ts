@@ -10,6 +10,7 @@ export const habitSchema = z.object({
   color: z.string().regex(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/, "Invalid hex color").optional().or(z.literal("")),
   startDate: z.number().optional(),
   isArchived: z.boolean().optional(),
+  context: z.enum(["work", "personal"]).optional(),
 }).refine((data) => {
   if (data.frequency === "custom" && (!data.frequencyDays || data.frequencyDays.length === 0)) {
     return false;

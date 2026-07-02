@@ -100,11 +100,17 @@ export default function EventTracker() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Events Tracker"
-            description="Track key milestones and contextual life events."
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Events Tracker"
+          description="Track key milestones and contextual life events."
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <NavTabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as EventTab)}
+            tabs={tabs}
           />
           {isMobile === false && (
             <Button
@@ -128,14 +134,6 @@ export default function EventTracker() {
               )}
             </Button>
           )}
-        </div>
-
-        <div className="px-4 py-4 lg:px-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as EventTab)}
-            tabs={tabs}
-          />
         </div>
       </div>
 

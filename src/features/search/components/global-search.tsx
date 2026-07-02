@@ -149,7 +149,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       items.push({
         id: `rev-${r.id}`,
         title: `${r.period.charAt(0).toUpperCase() + r.period.slice(1)} Review`,
-        subtitle: `Score ${r.overallScore}/100 · Productivity ${r.metrics.productivity} · Quality ${r.metrics.quality}`,
+        subtitle: `Score ${r.overallScore}/100 · ${r.context === "personal" ? `Wellbeing ${r.metrics.wellbeing ?? "—"}` : `Productivity ${r.metrics.productivity ?? "—"}`}`,
         category: "Performance",
         badge: `${r.overallScore}%`,
       }),

@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export type Theme = "light" | "dark" | "system";
 export type UiScale = "minimal" | "compact" | "comfortable" | "large";
+export type ActiveContext = "work" | "personal" | "all";
 
 interface AppState {
   theme: Theme;
@@ -9,6 +10,8 @@ interface AppState {
   appLocked: boolean;
   currency: string;
   primaryColor: string;
+  workColor: string;
+  personalColor: string;
   loading: boolean;
   premiumModalOpen: boolean;
   deviceId: string | null;
@@ -17,6 +20,7 @@ interface AppState {
   uiScale: UiScale;
   navItemOrder: string[];
   navShowLabels: boolean;
+  activeContext: ActiveContext;
 }
 
 const initialState: AppState = {
@@ -25,6 +29,8 @@ const initialState: AppState = {
   appLocked: false,
   currency: "INR",
   primaryColor: "oklch(0.65 0.2 250)", // default violet
+  workColor: "oklch(0.60 0.2 220)",    // default blue (indigo-adjacent)
+  personalColor: "oklch(0.65 0.18 145)", // default green (emerald-adjacent)
   loading: false,
   premiumModalOpen: false,
   deviceId: null,
@@ -33,6 +39,7 @@ const initialState: AppState = {
   uiScale: "comfortable",
   navItemOrder: [],
   navShowLabels: true,
+  activeContext: "all",
 };
 
 const appSlice = createSlice({
@@ -51,6 +58,12 @@ const appSlice = createSlice({
     },
     setPrimaryColor(state, action: PayloadAction<string>) {
       state.primaryColor = action.payload;
+    },
+    setWorkColor(state, action: PayloadAction<string>) {
+      state.workColor = action.payload;
+    },
+    setPersonalColor(state, action: PayloadAction<string>) {
+      state.personalColor = action.payload;
     },
     toggleSidebar(state) {
       state.sidebarOpen = !state.sidebarOpen;
@@ -85,6 +98,9 @@ const appSlice = createSlice({
     setNavShowLabels(state, action: PayloadAction<boolean>) {
       state.navShowLabels = action.payload;
     },
+    setActiveContext(state, action: PayloadAction<ActiveContext>) {
+      state.activeContext = action.payload;
+    },
   },
 });
 
@@ -92,6 +108,8 @@ export const {
   setTheme,
   setCurrency,
   setPrimaryColor,
+  setWorkColor,
+  setPersonalColor,
   toggleSidebar,
   setSidebarOpen,
   lockApp,
@@ -104,6 +122,7 @@ export const {
   setUiScale,
   setNavItemOrder,
   setNavShowLabels,
+  setActiveContext,
 } = appSlice.actions;
 
 export default appSlice.reducer;

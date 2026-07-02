@@ -9,18 +9,26 @@ import { useEffect } from "react";
 import { useSelector } from "react-redux";
 
 function PrimaryColorInjector() {
-  const primaryColor = useSelector(
-    (state: RootState) => state.app.primaryColor,
-  );
+  const primaryColor = useSelector((state: RootState) => state.app.primaryColor);
+  const workColor = useSelector((state: RootState) => state.app.workColor);
+  const personalColor = useSelector((state: RootState) => state.app.personalColor);
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+
+  const effectiveColor =
+    activeContext === "work" ? workColor :
+    activeContext === "personal" ? personalColor :
+    primaryColor;
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--primary", primaryColor);
-    root.style.setProperty("--ring", primaryColor);
-    root.style.setProperty("--accent", primaryColor);
-    root.style.setProperty("--sidebar-primary", primaryColor);
-    root.style.setProperty("--chart-1", primaryColor);
-  }, [primaryColor]);
+    root.style.setProperty("--primary", effectiveColor);
+    root.style.setProperty("--ring", effectiveColor);
+    root.style.setProperty("--accent", effectiveColor);
+    root.style.setProperty("--sidebar-primary", effectiveColor);
+    root.style.setProperty("--chart-1", effectiveColor);
+    root.style.setProperty("--work-primary", workColor);
+    root.style.setProperty("--personal-primary", personalColor);
+  }, [effectiveColor, workColor, personalColor]);
 
   return null;
 }

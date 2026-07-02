@@ -30,13 +30,8 @@ export default function EditReviewPage() {
     reviewData: Omit<Review, "id" | "overallScore">,
   ) => {
     if (!review) return;
-    const overallScore = Math.round(
-      (reviewData.metrics.productivity +
-        reviewData.metrics.quality +
-        reviewData.metrics.communication +
-        reviewData.metrics.learning) /
-        4,
-    );
+    const metricValues = Object.values(reviewData.metrics).filter((v): v is number => typeof v === "number");
+    const overallScore = metricValues.length > 0 ? Math.round(metricValues.reduce((a, b) => a + b, 0) / metricValues.length) : 0;
 
     try {
       await performanceRepo.updateReview(review.id, {

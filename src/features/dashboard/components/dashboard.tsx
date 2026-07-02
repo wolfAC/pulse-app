@@ -10,6 +10,8 @@ import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import dynamic from "next/dynamic";
 import { FinanceScoreCard } from "./finance-score-card";
 import { LearningSnapshot } from "./LearningSnapshot";
+import { HabitStreakSummary } from "./habit-streak-summary";
+import { DashboardKpiStrip } from "./dashboard-kpi-strip";
 
 const WeeklyActivityChart = dynamic(
   () =>
@@ -45,24 +47,33 @@ export function Dashboard() {
         className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
       >
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 pt-4">
-          {/* Productivity Score - Takes 1 column */}
-          <ProductivityScoreCard currentEmail={currentEmail} />
+          {/* KPI strip — full width */}
+          <div className="md:col-span-2 lg:col-span-3">
+            <DashboardKpiStrip currentEmail={currentEmail} />
+          </div>
 
-          {/* Goals Progress - Takes 1 column on md, 2 on lg */}
+          {/* Goals — 2 cols on lg */}
           <div className="md:col-span-1 lg:col-span-2">
             <GoalsProgress currentEmail={currentEmail} />
           </div>
 
-          {/* Learning Snapshot - Takes 1 column */}
-          <LearningSnapshot />
+          {/* Productivity + Finance stacked in 1 col */}
+          <div className="flex flex-col gap-4">
+            <ProductivityScoreCard currentEmail={currentEmail} />
+            <FinanceScoreCard currentEmail={currentEmail} />
+          </div>
 
-          {/* Health Summary - Takes 1 column */}
+          {/* Health, Learning, Habits — each 1 col */}
           <HealthSummary currentEmail={currentEmail} />
+          <LearningSnapshot />
+          <HabitStreakSummary />
 
-          {/* Weekly Activity Chart - Takes full width on mobile, 2 columns on lg */}
-          <WeeklyActivityChart currentEmail={currentEmail} />
+          {/* Weekly Activity — 2 cols on lg */}
+          <div className="md:col-span-1 lg:col-span-2">
+            <WeeklyActivityChart currentEmail={currentEmail} />
+          </div>
 
-          <FinanceScoreCard currentEmail={currentEmail} />
+          {/* Spending Trend — 1 col */}
           <SpendingTrendChart currentEmail={currentEmail} />
         </div>
 

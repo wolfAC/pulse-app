@@ -4,7 +4,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
 import { learningRepo } from "@/repositories/learningRepo";
@@ -13,7 +12,8 @@ import { setLoading } from "@/store/slices/app";
 import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
 import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
@@ -40,9 +40,10 @@ export function LearningTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
   const [activeTab, setActiveTab] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const items = useLearningItems();
+  const allItems = useLearningItems();
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const items = activeContext === "all" ? allItems : (allItems ?? []).filter((i) => (i.context ?? "personal") === activeContext);
 
   const handleEditItem = (item: LearningItem) => {
     dispatch(setLoading(true));
@@ -83,14 +84,23 @@ export function LearningTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Learning Tracker"
-            description="Track your learning journey and resource progress"
-          />
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Learning Tracker"
+          description="Track your learning journey and resource progress"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="overflow-x-auto no-scrollbar">
+            <NavTabs
+              value={activeTab}
+              onValueChange={setActiveTab}
+              tabs={tabConfigs}
+              fullWidthOnMobile={false}
+            />
+          </div>
           {isMobile === false && (
-            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2">
+            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0">
               {isLoading ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -103,19 +113,6 @@ export function LearningTracker() {
                 </>
               )}
             </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <div className="overflow-x-auto no-scrollbar">
-            <NavTabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              tabs={tabConfigs}
-              fullWidthOnMobile={false}
-            />
-          </div>
-          {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
       </div>
@@ -149,13 +146,7 @@ export function LearningTracker() {
                     }}
                   />
                 ) : (
-                  <div
-                    className={
-                      viewMode === "grid"
-                        ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                        : "stagger-grid flex flex-col gap-4"
-                    }
-                  >
+                  <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {tabItems.map((item) => (
                       <LearningCard
                         key={item.id}

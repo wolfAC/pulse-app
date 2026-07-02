@@ -30,7 +30,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { metricIcons, metricLabels, periodTabs } from "../constants";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
+import { ContextPicker } from "@/components/ui/context-picker";
 
 const ItemInput = ({
   label,
@@ -107,6 +110,8 @@ function ReviewDialogInner({
   currentEmail,
 }: ReviewDialogProps) {
   const isEditing = !!review;
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const defaultContext = (review?.context ?? (activeContext === "all" ? "work" : activeContext)) as "work" | "personal";
 
   const {
     control,
@@ -120,6 +125,7 @@ function ReviewDialogInner({
       ? {
           createdAt: review.createdAt,
           period: review.period,
+          context: (review.context as "work" | "personal" | undefined) ?? "work",
           metrics: review.metrics,
           highlights: review.highlights,
           blockers: review.blockers,
@@ -129,6 +135,7 @@ function ReviewDialogInner({
       : {
           createdAt: Date.now(),
           period: "daily",
+          context: defaultContext,
           metrics: {
             productivity: 75,
             quality: 75,
@@ -142,6 +149,9 @@ function ReviewDialogInner({
         },
     mode: "onChange",
   });
+
+  const reviewContext = watch("context") ?? "work";
+  const activeMetrics = reviewContext === "personal" ? PERSONAL_METRICS : WORK_METRICS;
 
   const [newHighlight, setNewHighlight] = useState("");
   const [newBlocker, setNewBlocker] = useState("");
@@ -268,10 +278,31 @@ function ReviewDialogInner({
             </div>
           </div>
 
+          {/* Context Picker */}
+          <div className="space-y-2">
+            <Label>Context</Label>
+            <Controller
+              control={control}
+              name="context"
+              render={({ field }) => (
+                <ContextPicker
+                  value={field.value as "work" | "personal" | undefined}
+                  onChange={(ctx) => {
+                    field.onChange(ctx);
+                    const defaults = ctx === "personal"
+                      ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
+                      : { productivity: 75, quality: 75, communication: 75, learning: 75 };
+                    setValue("metrics", defaults);
+                  }}
+                />
+              )}
+            />
+          </div>
+
           {/* Performance Metrics */}
           <div className="space-y-3">
             <Label>Performance Metrics</Label>
-            {(Object.keys(metricLabels) as Array<keyof ReviewMetrics>).map((key) => {
+            {activeMetrics.map((key) => {
               const Icon = metricIcons[key];
               return (
                 <Controller
@@ -279,7 +310,7 @@ function ReviewDialogInner({
                   control={control}
                   name={`metrics.${key}`}
                   render={({ field }) => {
-                    const score = field.value;
+                    const score = field.value ?? 75;
                     const scoreColor =
                       score >= 80
                         ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"

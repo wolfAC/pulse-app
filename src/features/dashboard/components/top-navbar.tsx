@@ -6,19 +6,25 @@ import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Bell, Command, Search, Zap } from "lucide-react";
+import { Bell, Command, Search } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { setActiveContext, type ActiveContext } from "@/store/slices/app";
+import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
 
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const { user, currentEmail } = useAuth();
+  const dispatch = useDispatch();
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -42,11 +48,10 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 px-4 lg:px-6">
       {isMobile ? (
-        <Link href="/">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Zap className="size-4" />
-          </div>
-        </Link>
+        <ContextLogoMenu
+          activeContext={activeContext}
+          onContextChange={(ctx: ActiveContext) => dispatch(setActiveContext(ctx))}
+        />
       ) : (
         <SidebarTrigger className="-ml-1" />
       )}
