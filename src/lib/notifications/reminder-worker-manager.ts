@@ -1,7 +1,9 @@
 import { BrowserNotifications } from "./browser-notifications";
 import { goalsRepo } from "@/repositories/goalsRepo";
 import { eventsRepo } from "@/repositories/eventsRepo";
+import { habitsRepo } from "@/repositories/habitsRepo";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { typedDb } from "@/db/dexie";
 import { Notification } from "@/db/types";
 
 interface NotificationInput {
@@ -52,14 +54,29 @@ class ReminderWorkerManager {
       return;
     }
 
-    const [goals, events] = await Promise.all([
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [goals, events, habits, todayCheckIns] = await Promise.all([
       goalsRepo.getGoals(userEmail),
       eventsRepo.getEvents(userEmail),
+      habitsRepo.getAll(userEmail),
+      typedDb.habitCheckIns.where("date").equals(todayStart.getTime()).toArray(),
     ]);
+    const checkedInHabitIds = new Set(todayCheckIns.map((c) => c.habitId));
 
     const items = [
       ...goals.map((g) => ({ id: g.id, title: g.title, dueDate: g.dueDate, status: g.status, kind: "goal" as const })),
       ...events.map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, kind: "event" as const })),
+      ...habits
+        .filter((h) => !h.isArchived && h.reminderTime)
+        .map((h) => ({
+          id: h.id,
+          title: h.name,
+          reminderTime: h.reminderTime,
+          checkedInToday: checkedInHabitIds.has(h.id),
+          kind: "habit" as const,
+        })),
     ];
 
     this.worker.postMessage({ type: "CHECK_REMINDERS", payload: { userEmail, items } });

@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectFullDate } from "../support/date-picker";
 describe("Events Management", () => {
   const testUser = {
     email: "events-test@example.com",
@@ -13,21 +14,8 @@ describe("Events Management", () => {
     cy.reload();
   });
 
-  function setDateInput(dataCy: string, value: string) {
-    cy.get(`[data-cy="${dataCy}"]`).then(($el) => {
-      const el = $el[0] as HTMLInputElement;
-      const nativeSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype,
-        "value",
-      )?.set;
-      if (nativeSetter) {
-        nativeSetter.call(el, value);
-      } else {
-        el.value = value;
-      }
-      el.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  }
+  const setDateInput = (dataCy: string, value: string) =>
+    selectFullDate(`[data-cy="${dataCy}"]`, value);
 
   it("should prevent creating duplicate events", () => {
     createAndLoginUser(testUser);

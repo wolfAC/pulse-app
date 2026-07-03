@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectTime } from "../support/date-picker";
 describe("Habits Management", () => {
   const testUser = {
     email: "habits-test@example.com",
@@ -106,6 +107,33 @@ describe("Habits Management", () => {
     // Repo throws on duplicate key — AddHabitPage shows a destructive "Error" toast
     cy.contains("Error").should("be.visible");
     cy.contains("already exists").should("be.visible");
+  });
+
+  it("sends a reminder notification once the habit's reminder time has passed", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Reminder Habit");
+
+    // Regression: reminderTime was captured and persisted by the dialog, but
+    // reminderWorkerManager.checkReminders() never fetched habits at all, so
+    // the "Reminder" field had no effect — no notification ever fired.
+    const past = new Date(Date.now() - 5 * 60000);
+    const hh = String(past.getHours()).padStart(2, "0");
+    const mm = String(past.getMinutes()).padStart(2, "0");
+    selectTime('[data-cy="habit-reminder-time-input"]', `${hh}:${mm}`);
+
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.contains("Reminder Habit").should("be.visible");
+
+    // app-layout-client.tsx calls checkReminders(currentEmail) on mount; the
+    // reminder worker runs asynchronously, so give it a moment to finish.
+    cy.visit("/");
+    cy.wait(5000);
+    cy.visit("/notifications");
+    cy.contains("Habit Reminder", { timeout: 15000 }).scrollIntoView().should("be.visible");
+    cy.contains('Time to check in on "Reminder Habit".').scrollIntoView().should("be.visible");
   });
 });
 

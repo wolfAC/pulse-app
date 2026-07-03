@@ -245,7 +245,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
       </Card>
 
       {/* Filter */}
-      <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" />
+      <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" dataCy="medicines-date-filter" />
 
       {/* 7-day streak strip */}
       {medicines.length > 0 && (

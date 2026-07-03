@@ -87,7 +87,12 @@ function BudgetFormInner({
       : {
           category: "",
           limit: 0,
-          month: new Date().toISOString().slice(0, 7),
+          // Local date, not toISOString() (UTC) — near a month boundary in
+          // timezones ahead of UTC, UTC would still read the previous month.
+          month: (() => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          })(),
         },
     mode: "onChange",
   });
@@ -130,6 +135,7 @@ function BudgetFormInner({
                 value={field.value ?? ""}
                 onChange={field.onChange}
                 variant="month"
+                dataCy="budget-month-input"
               />
               {errors.month && (
                 <p className="text-xs text-destructive">

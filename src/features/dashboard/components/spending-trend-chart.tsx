@@ -59,7 +59,7 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
   }, [allTransactions]);
 
   return (
-    <Card data-cy="spending-trend-chart" className="col-span-full lg:col-span-2">
+    <Card data-cy="spending-trend-chart">
       <CardHeader className="flex flex-row items-start justify-between pb-2">
         <div>
           <CardTitle className="text-sm font-medium text-muted-foreground">

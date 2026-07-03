@@ -282,6 +282,7 @@ function TransactionFormInner({
               onChange={field.onChange}
               variant="full"
               disabled={isEditing}
+              dataCy="transaction-date-input"
             />
           )}
         />

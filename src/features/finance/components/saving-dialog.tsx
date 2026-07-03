@@ -239,6 +239,7 @@ function SavingsFormInner({
                 value={field.value ?? ""}
                 onChange={field.onChange}
                 variant="full"
+                dataCy="savings-deadline-input"
               />
               {errors.deadline && (
                 <p className="text-xs text-destructive">{errors.deadline.message}</p>

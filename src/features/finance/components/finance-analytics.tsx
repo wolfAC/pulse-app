@@ -19,6 +19,7 @@ import { OverviewChart } from "@/features/finance/components/charts/overview-cha
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
 import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
@@ -279,6 +280,23 @@ export default function BudgetAnalytics({
     [transactions, selectedMonthKey],
   );
 
+  // ── Budget vs actual for the selected month ────────────────────────────────
+  const { budgets: selectedMonthBudgets } = useBudgets({
+    userEmail: currentEmail,
+    month: selectedMonthKey,
+  });
+
+  const budgetComparison = useMemo(() => {
+    const spentByCategory = new Map(categoryData.map((c) => [c.category, c.amount]));
+    return selectedMonthBudgets
+      .map((b) => ({
+        category: b.category,
+        limit: b.limit,
+        spent: spentByCategory.get(b.category) ?? 0,
+      }))
+      .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
+  }, [selectedMonthBudgets, categoryData]);
+
   const topCategories = categoryData.slice(0, 5);
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
   const now = new Date();
@@ -309,6 +327,44 @@ export default function BudgetAnalytics({
 
       {/* ── Summary ────────────────────────────────────────────────────────── */}
       <SummaryStrip {...stats} />
+
+      {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Budget vs Actual</CardTitle>
+          <CardDescription>
+            How your spending compares to budgets set for {filterLabel}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {budgetComparison.length === 0 ? (
+            <p className="text-center text-muted-foreground py-4">
+              No budgets set for {filterLabel}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {budgetComparison.map((b) => {
+                const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
+                const over = pct > 100;
+                return (
+                  <div key={b.category} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{b.category}</span>
+                      <span className={cn(over ? "text-destructive" : "text-muted-foreground")}>
+                        {fmt(b.spent)} / {fmt(b.limit)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={Math.min(pct, 100)}
+                      className={cn("h-2", over && "[&>div]:bg-destructive")}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* ── Charts Row 1 ───────────────────────────────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-2">

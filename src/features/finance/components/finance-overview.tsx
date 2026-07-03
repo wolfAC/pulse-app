@@ -193,7 +193,7 @@ export function BudgetsOverview({
 
   const filterBar = (
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" />
+      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" dataCy="budgets-month-filter" />
       <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
         <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
           <SelectValue />

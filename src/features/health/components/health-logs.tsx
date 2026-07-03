@@ -185,6 +185,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
             resetPage();
           }}
           variant="month"
+          dataCy="health-logs-month-filter"
         />
 
         <Select

@@ -7,6 +7,8 @@ import { useGoals } from "@/features/goals/hooks/useGoals";
 import { CheckCircle2, Target } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store";
 
 const statusColors = {
   "on-track": "bg-accent/20 text-accent",
@@ -21,7 +23,12 @@ const statusLabels = {
 };
 
 export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
-  const { goals } = useGoals({ userEmail: currentEmail });
+  const { goals: allGoals } = useGoals({ userEmail: currentEmail });
+  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const goals =
+    activeContext === "all"
+      ? allGoals
+      : allGoals.filter((g) => (g.context ?? "personal") === activeContext);
 
   const done = goals.filter((g) => g.status === "completed").length;
   const inProgress = goals.filter(
@@ -33,7 +40,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const abandoned = goals.filter((g) => g.status === "abandoned").length;
 
   return (
-    <Card data-cy="goals-progress-card">
+    <Card data-cy="goals-progress-card" className="h-full">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           Goals Progress

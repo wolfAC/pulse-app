@@ -6,7 +6,9 @@ type ReminderInput = {
   dueDate?: string;       // for goals
   startDate?: string;     // for events
   status?: string;        // for goals
-  kind: "goal" | "event";
+  reminderTime?: string;  // for habits, "HH:mm"
+  checkedInToday?: boolean; // for habits
+  kind: "goal" | "event" | "habit";
 };
 
 type NotificationInput = Omit<Notification, "id" | "createdAt" | "updatedAt" | "deleted" | "deletedAt" | "sourceDevice" | "syncVersion" | "normalizedTitle">;
@@ -48,6 +50,24 @@ self.onmessage = (e: MessageEvent) => {
             title: "Upcoming Event",
             message: `Don't forget about "${item.title}" starting soon.`,
             category: "events",
+            type: "reminder",
+            priority: "medium",
+            sourceId: item.id,
+            read: false,
+          });
+        }
+      }
+
+      if (item.kind === "habit" && item.reminderTime && !item.checkedInToday) {
+        const [h, m] = item.reminderTime.split(":").map(Number);
+        const reminderMinutes = h * 60 + m;
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        if (nowMinutes >= reminderMinutes) {
+          notifications.push({
+            userEmail,
+            title: "Habit Reminder",
+            message: `Time to check in on "${item.title}".`,
+            category: "habits",
             type: "reminder",
             priority: "medium",
             sourceId: item.id,

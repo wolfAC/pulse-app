@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectFullDate } from "../support/date-picker";
 describe("Goals Management", () => {
   const testUser = {
     email: "goals-test@example.com",
@@ -34,13 +35,13 @@ describe("Goals Management", () => {
     // Create first goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Try to create duplicate goal with different casing
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("LEARN TYPESCRIPT");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Verify duplicate toast appears
@@ -63,7 +64,7 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
     cy.get('[data-cy="goal-priority-select"]').click();
     cy.contains("High").click();
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Switch to Progress tab to access milestone and task inputs
     cy.contains("Progress").click();
@@ -87,7 +88,7 @@ describe("Goals Management", () => {
     // Create first to edit
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Original Title");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Edit
@@ -105,7 +106,7 @@ describe("Goals Management", () => {
     // Create first
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("To Be Deleted");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.get('[data-cy="goal-delete-trigger"]').first().click();
@@ -123,7 +124,7 @@ describe("Goals Management", () => {
     // Create an active goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Active Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Filter by active
@@ -141,7 +142,7 @@ describe("Goals Management", () => {
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Pending Item Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     cy.contains("Progress").click();
 
@@ -168,7 +169,7 @@ describe("Goals Management", () => {
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Progress Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Use the "Progress" tab to add milestone
     cy.get('[role="dialog"]').contains("Progress").click();
@@ -191,5 +192,43 @@ describe("Goals Management", () => {
 
     // Verify 100% progress (1/1)
     cy.get('[data-cy="goal-card"]').should("contain", "100%");
+  });
+
+  it("shows the same goals on the Dashboard card and the Goals Tracker page for a given context", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+
+    // New goal defaults to "personal" context (activeContext starts as "all").
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Context Consistency Goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+    cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
+
+    const setActiveContext = (context: "work" | "personal") => {
+      cy.window().then((win) => {
+        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+        const app = JSON.parse(stored.app || "{}");
+        app.activeContext = context;
+        stored.app = JSON.stringify(app);
+        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+      });
+      cy.reload();
+    };
+
+    // Regression: GoalsProgress (dashboard card) used to ignore activeContext
+    // while GoalsTracker filtered by it, so a "personal" goal would show on
+    // the dashboard but disappear from the Goals page while in Work mode.
+    setActiveContext("work");
+    cy.visit("/");
+    cy.get('[data-cy="goals-progress-card"]').should("not.contain", "Context Consistency Goal");
+    cy.visit("/goals");
+    cy.contains("Context Consistency Goal").should("not.exist");
+
+    setActiveContext("personal");
+    cy.visit("/");
+    cy.get('[data-cy="goals-progress-card"]').should("contain", "Context Consistency Goal");
+    cy.visit("/goals");
+    cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
   });
 });

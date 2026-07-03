@@ -270,6 +270,7 @@ function HealthDialogInner({
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             variant="full"
+                            dataCy="health-metric-date-input"
                           />
                           {errors.date && (
                             <p className="text-xs text-destructive">
@@ -335,6 +336,7 @@ function HealthDialogInner({
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             variant="full"
+                            dataCy="health-workout-date-input"
                           />
                           {errors.date && (
                             <p className="text-xs text-destructive">

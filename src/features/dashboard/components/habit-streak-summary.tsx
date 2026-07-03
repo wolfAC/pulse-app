@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Check, Flame } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/components/ui/empty-state";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -12,8 +14,11 @@ const RING_R = 26;
 const CIRCUMFERENCE = 2 * Math.PI * RING_R;
 
 export function HabitStreakSummary() {
+  const router = useRouter();
   const currentEmail = useCurrentEmail();
-  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
+  const { habits, isLoading: habitsLoading } = useHabits(
+    currentEmail ?? undefined,
+  );
   const { checkInIds, isLoading: checkInsLoading } = useTodayCheckIns();
   const { result } = useAnalytics(currentEmail ?? undefined);
 
@@ -40,14 +45,43 @@ export function HabitStreakSummary() {
   const total = activeHabits.length;
   const doneToday = activeHabits.filter((h) => checkInIds.has(h.id)).length;
 
-  if (total === 0) return null;
+  if (total === 0) {
+    return (
+      <Card data-cy="habit-streak-summary-card" className="h-full">
+        <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardTitle className="text-sm font-medium text-muted-foreground">
+            Today&apos;s Habits
+          </CardTitle>
+          <div className="flex size-9 items-center justify-center rounded-lg bg-orange-500/10">
+            <Flame className="size-5 text-orange-500" />
+          </div>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <EmptyState
+            icon={Flame}
+            title="No habits yet"
+            description="Add a habit to start building your streak."
+            action={{
+              label: "Add Habit",
+              onClick: () => router.push("/habits/add"),
+              dataCy: "habit-streak-summary-add-habit",
+            }}
+            className="py-4 h-82"
+          />
+        </CardContent>
+      </Card>
+    );
+  }
 
   const pct = Math.round((doneToday / total) * 100);
   const strokeOffset = CIRCUMFERENCE * (1 - pct / 100);
   const longestStreak = result?.habits?.longestCurrentStreak ?? 0;
 
   return (
-    <Card data-cy="habit-streak-summary-card" className="relative overflow-hidden">
+    <Card
+      data-cy="habit-streak-summary-card"
+      className="relative overflow-hidden"
+    >
       <div className="absolute inset-0 bg-linear-to-br from-orange-500/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -100,7 +134,9 @@ export function HabitStreakSummary() {
                 /{total}
               </span>
             </p>
-            <p className="text-xs text-muted-foreground mt-0.5">habits done today</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              habits done today
+            </p>
             {longestStreak > 0 && (
               <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
                 <Flame className="size-3" />
@@ -118,13 +154,15 @@ export function HabitStreakSummary() {
               <div key={h.id} className="flex items-center gap-2.5">
                 <div
                   className={cn(
-                    "flex size-4 shrink-0 items-center justify-center rounded-[4px] border transition-colors",
+                    "flex size-4 shrink-0 items-center justify-center rounded-lg border transition-colors",
                     isDone
                       ? "border-orange-500 bg-orange-500"
                       : "border-muted-foreground/30",
                   )}
                 >
-                  {isDone && <Check className="size-2.5 text-white" strokeWidth={3} />}
+                  {isDone && (
+                    <Check className="size-2.5 text-white" strokeWidth={3} />
+                  )}
                 </div>
                 <span
                   className={cn(

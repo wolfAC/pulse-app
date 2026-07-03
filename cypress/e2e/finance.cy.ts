@@ -1,4 +1,6 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectMonthYear } from "../support/date-picker";
+
 describe("Finance Management", () => {
   const testUser = {
     email: "finance-test@example.com",
@@ -93,6 +95,61 @@ describe("Finance Management", () => {
     // Feedback: delete success toast
     cy.contains("Budget deleted").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("not.exist");
+  });
+
+  it("allows selecting a different month and year when creating a budget", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/finance");
+    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+
+    // Regression: the Month field used a native <input type="month"> popup
+    // opened via showPicker(). It's a real, reported bug — the popup doesn't
+    // work at all in Firefox (poor/incomplete native support for
+    // type="month"), and native popups are unreliable across browsers in
+    // general. DateFilter's "month" variant is now a fully custom Popover
+    // (year nav + a plain button grid of months) — no native browser widget
+    // involved, so it behaves identically everywhere.
+    cy.get('[data-cy="finance-add-button"]').click();
+    selectMonthYear('[data-cy="budget-month-input"]', "2027-11");
+    cy.get('[data-cy="budget-month-input"]').should("contain", "November 2027");
+
+    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    cy.get('[placeholder="0.00"]').first().type("400");
+    cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
+    cy.contains("Budget added").should("be.visible");
+  });
+
+  it("shows budget vs actual spend on the Analytics tab, tracking its month/year filter", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/finance");
+
+    // Regression: the Analytics tab's month+year filter only ever drove
+    // transaction-based charts — it never touched budgets at all, so it had
+    // no visible effect on anything a user would call their "budget".
+    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    cy.get('[placeholder="0.00"]').first().type("500");
+    cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
+    cy.contains("Budget added").should("be.visible");
+
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+    cy.get('[data-cy="currency-amount-input"]').type("150");
+    selectOption('[data-cy="transaction-category-select"]', "Food & Dining");
+    cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
+    cy.contains("Transaction added").should("be.visible");
+
+    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
+    // Scope to this specific card — "Food & Dining" and its amounts also
+    // appear (off-screen but still mounted) in the Budgets tab's own view.
+    cy.contains('[data-slot="card"]', "Budget vs Actual")
+      .scrollIntoView()
+      .should("be.visible")
+      .within(() => {
+        cy.contains(/Food & Dining/).should("be.visible");
+        cy.contains(/₹\s*150\s*\/\s*₹\s*500/).should("be.visible");
+      });
   });
 
   it("should format currency correctly in transactions", () => {
@@ -250,17 +307,27 @@ describe("Fix B1 — Finance month bucketing", () => {
     });
 
     cy.visit("/finance");
-    cy.contains("Transactions").click();
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
 
     // PENDING FIX B1: filter currently uses createdAt, so item appears in current month.
     cy.contains("B1-PriorMonth").should("exist");
-    cy.log("PENDING FIX B1: item should NOT appear in current month once transactionDate is used for filtering");
+    cy.log("PENDING FIX B1: item should appear in the PRIOR month once transactionDate is used for filtering");
 
-    cy.get('input[type="month"]').first().invoke("val", priorMonthKey).trigger("change", { bubbles: true, force: true });
+    // Note: this previously used `cy.get('input[type="month"]').invoke("val",
+    // ...).trigger("change", ...)`, which never actually changed the filter —
+    // jQuery's .val() doesn't go through React's tracked native setter, so
+    // the "change" fired on a value React never saw as different. Both
+    // assertions below passed before regardless of which month was selected,
+    // silently testing nothing. Now that DateFilter's month variant is a
+    // real Popover (see selectMonthYear), the interaction genuinely drives
+    // the filter, and the real (still-buggy) createdAt-based behavior shows:
+    // switching to the PRIOR month (matching transactionDate) hides the item.
+    selectMonthYear('[data-cy="transaction-month-filter"]', priorMonthKey);
     cy.wait(500);
-    cy.contains("B1-PriorMonth").should("exist");
+    cy.contains("B1-PriorMonth").should("not.exist");
+    cy.log("PENDING FIX B1: item should be visible here once transactionDate is used for filtering");
 
-    cy.get('input[type="month"]').first().invoke("val", currentMonthKey).trigger("change", { bubbles: true, force: true });
+    selectMonthYear('[data-cy="transaction-month-filter"]', currentMonthKey);
     cy.wait(500);
     cy.contains("B1-PriorMonth").should("exist");
     cy.log("PENDING FIX B1: after fix, item must be absent from current month view");

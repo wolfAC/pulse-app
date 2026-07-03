@@ -183,6 +183,7 @@ export function TransactionsSection({
             value={selectedMonthKey}
             onChange={setSelectedMonthKey}
             variant="month"
+            dataCy="transaction-month-filter"
           />
           <Select
             value={categoryFilter}

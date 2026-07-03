@@ -204,6 +204,7 @@ function HabitDialogInner({
                       <TimeFilter
                         value={(field.value as string) || ""}
                         onChange={field.onChange}
+                        dataCy="habit-reminder-time-input"
                       />
                       {errors.reminderTime && (
                         <p className="text-xs text-destructive">

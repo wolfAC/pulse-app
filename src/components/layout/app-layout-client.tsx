@@ -56,7 +56,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               currentEmail={currentEmail}
             />
             <main className="flex-1 overflow-hidden pb-0 md:pb-0">
-              <div className="h-full container mx-auto">
+              <div className="h-full w-full">
                 <PageTransition>{children}</PageTransition>
               </div>
             </main>

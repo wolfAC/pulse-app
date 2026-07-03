@@ -73,34 +73,40 @@ export function AppSidebar(_props: AppSidebarProps) {
         <SidebarHeader className="border-b border-sidebar-border pb-4">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="gap-3 overflow-visible">
-                <ContextLogoMenu
-                  activeContext={activeContext}
-                  onContextChange={(ctx: ActiveContext) =>
-                    dispatch(setActiveContext(ctx))
-                  }
-                />
-                {/* Hide when collapsed */}
-                <Link
-                  href="/"
-                  className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden"
-                >
-                  <span className="font-semibold">Pulse</span>
-                  <span
-                    className={cn(
-                      "text-xs",
-                      activeContext !== "all"
-                        ? "text-primary"
-                        : "text-muted-foreground",
-                    )}
+              <SidebarMenuButton
+                asChild
+                size="lg"
+                className="gap-3 overflow-visible"
+              >
+                <div>
+                  <ContextLogoMenu
+                    activeContext={activeContext}
+                    onContextChange={(ctx: ActiveContext) =>
+                      dispatch(setActiveContext(ctx))
+                    }
+                  />
+                  {/* Hide when collapsed */}
+                  <Link
+                    href="/"
+                    className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden"
                   >
-                    {activeContext === "work"
-                      ? "Work mode"
-                      : activeContext === "personal"
-                        ? "Personal mode"
-                        : "Dashboard"}
-                  </span>
-                </Link>
+                    <span className="font-semibold">Pulse</span>
+                    <span
+                      className={cn(
+                        "text-xs",
+                        activeContext !== "all"
+                          ? "text-primary"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {activeContext === "work"
+                        ? "Work mode"
+                        : activeContext === "personal"
+                          ? "Personal mode"
+                          : "Dashboard"}
+                    </span>
+                  </Link>
+                </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
