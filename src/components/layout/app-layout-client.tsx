@@ -44,10 +44,11 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div
-        className="h-screen transition-[filter] duration-200"
-        style={searchOpen ? { filter: "blur(6px) brightness(0.5)" } : undefined}
-      >
+      {/* Dialog/Drawer already dims the background via its own overlay;
+          avoid a full-tree CSS filter here — blurring the entire app forces
+          a repaint of the whole page every frame and was the main cause of
+          choppy open/close on the global search. */}
+      <div className="h-screen">
         <SidebarProvider className="h-full">
           <AppSidebar currentEmail={currentEmail} />
           <SidebarInset className="flex flex-col h-full overflow-hidden">

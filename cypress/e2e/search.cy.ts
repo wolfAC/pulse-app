@@ -38,4 +38,13 @@ describe("Global Search", () => {
     cy.get('input[placeholder*="Search"]').type("non-existent-item-123");
     cy.contains("No results for").should("be.visible");
   });
+
+  it("should close cleanly via the close button", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/");
+    cy.get('[data-cy="global-search-trigger"]').click();
+    cy.get('[role="dialog"]').should("be.visible");
+    cy.get('[data-cy="global-search-close"]').click();
+    cy.get('[role="dialog"]').should("not.exist");
+  });
 });

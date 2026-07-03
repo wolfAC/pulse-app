@@ -74,7 +74,7 @@ interface ResponsiveDialogContentProps extends React.ComponentProps<
 export function ResponsiveDialogContent({
   children,
   className,
-  showCloseButton: _showCloseButton,
+  showCloseButton,
   ...props
 }: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);
@@ -91,7 +91,11 @@ export function ResponsiveDialogContent({
   }
 
   return (
-    <DialogContent className={cn("sm:max-w-lg", className)} {...props}>
+    <DialogContent
+      className={cn("sm:max-w-lg", className)}
+      showCloseButton={showCloseButton}
+      {...props}
+    >
       {children}
     </DialogContent>
   );
