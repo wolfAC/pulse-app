@@ -282,13 +282,15 @@ export default function SupportPage() {
                           id="message"
                           placeholder={PLACEHOLDERS[category]}
                           rows={6}
+                          aria-invalid={!!errors.message}
+                          aria-describedby={errors.message ? "message-error" : undefined}
                           className="resize-none text-sm leading-relaxed"
                         />
                       )}
                     />
                     <div className="flex justify-between items-center">
                       {errors.message && (
-                        <p className="text-xs text-destructive">
+                        <p id="message-error" role="alert" className="text-xs text-destructive">
                           {errors.message.message}
                         </p>
                       )}

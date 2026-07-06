@@ -4,14 +4,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { Input } from "@/components/ui/input";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
-import { useLearningSearch } from "@/features/learning/hooks/useLearningSearch";
 import { learningRepo } from "@/repositories/learningRepo";
 import { toast } from "@/hooks/use-toast";
 import { setLoading } from "@/store/slices/app";
-import { GraduationCap, Plus, Search, X } from "lucide-react";
+import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -42,12 +40,10 @@ export function LearningTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = useAppLoading();
   const [activeTab, setActiveTab] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState("");
 
   const allItems = useLearningItems();
   const activeContext = useSelector((state: RootState) => state.app.activeContext);
   const items = activeContext === "all" ? allItems : (allItems ?? []).filter((i) => (i.context ?? "personal") === activeContext);
-  const visibleItems = useLearningSearch(items, searchQuery);
 
   const handleEditItem = (item: LearningItem) => {
     dispatch(setLoading(true));
@@ -95,27 +91,6 @@ export function LearningTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 shrink-0">
-          <div className="relative w-full max-w-[180px] shrink-0">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search items..."
-              className="h-8 pl-8 pr-7 text-sm"
-              aria-label="Search learning items"
-              data-cy="learning-search-input"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                aria-label="Clear search"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
           <div className="overflow-x-auto no-scrollbar">
             <NavTabs
               value={activeTab}
@@ -154,26 +129,18 @@ export function LearningTracker() {
           {tabConfigs.map((tab) => {
             const tabItems =
               tab.value === "all"
-                ? visibleItems
-                : visibleItems.filter((i) => i.type === tab.value);
+                ? items ?? []
+                : (items ?? []).filter((i) => i.type === tab.value);
 
             return (
               <div key={tab.value} className="h-full w-full overflow-y-auto no-scrollbar">
                 {tabItems.length === 0 ? (
                   <EmptyState
                     icon={GraduationCap}
-                    title={searchQuery ? "No matching items" : "No items found"}
-                    description={
-                      searchQuery
-                        ? "No learning items match your search."
-                        : "Start tracking your learning journey by adding your first item!"
-                    }
+                    title="No items found"
+                    description="Start tracking your learning journey by adding your first item!"
                     isLoading={isLoading}
-                    action={
-                      searchQuery
-                        ? undefined
-                        : { label: "Add Item", onClick: handleAddItem }
-                    }
+                    action={{ label: "Add Item", onClick: handleAddItem }}
                   />
                 ) : (
                   <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

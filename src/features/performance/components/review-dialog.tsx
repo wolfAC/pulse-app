@@ -300,8 +300,8 @@ function ReviewDialogInner({
           </div>
 
           {/* Context Picker */}
-          <div className="space-y-2">
-            <Label>Context</Label>
+          <div className="space-y-2" role="group" aria-labelledby="context-group-label">
+            <Label id="context-group-label">Context</Label>
             <Controller
               control={control}
               name="context"
@@ -321,8 +321,8 @@ function ReviewDialogInner({
           </div>
 
           {/* Performance Metrics */}
-          <div className="space-y-3">
-            <Label>Performance Metrics</Label>
+          <div className="space-y-3" role="group" aria-labelledby="metrics-group-label">
+            <Label id="metrics-group-label">Performance Metrics</Label>
             {activeMetrics.map((key) => {
               const Icon = metricIcons[key];
               return (

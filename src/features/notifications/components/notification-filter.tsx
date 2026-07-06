@@ -38,7 +38,7 @@ export const NotificationFilters = ({
           value={selectedStatus}
           onValueChange={(val) => onStatusChange(val as "all" | "unread" | "read")}
         >
-          <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+          <SelectTrigger aria-label="Filter by status" className="h-8 w-36 shrink-0 text-xs">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -54,7 +54,7 @@ export const NotificationFilters = ({
             onCategoryChange(val as NotificationCategory | "all")
           }
         >
-          <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+          <SelectTrigger aria-label="Filter by category" className="h-8 w-36 shrink-0 text-xs">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -74,7 +74,7 @@ export const NotificationFilters = ({
             onPriorityChange(val as "low" | "medium" | "high" | "all")
           }
         >
-          <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+          <SelectTrigger aria-label="Filter by priority" className="h-8 w-32 shrink-0 text-xs">
             <SelectValue placeholder="Priority" />
           </SelectTrigger>
           <SelectContent>

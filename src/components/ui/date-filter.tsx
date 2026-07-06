@@ -45,6 +45,8 @@ interface DateFilterProps {
   disabled?: boolean;
   dataCy?: string;
   id?: string;
+  ariaInvalid?: boolean;
+  ariaDescribedby?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -57,6 +59,8 @@ function PickerTrigger({
   disabled,
   dataCy,
   id,
+  ariaInvalid,
+  ariaDescribedby,
   onClick,
 }: {
   icon: typeof CalendarDays;
@@ -64,6 +68,8 @@ function PickerTrigger({
   disabled?: boolean;
   dataCy?: string;
   id?: string;
+  ariaInvalid?: boolean;
+  ariaDescribedby?: string;
   onClick: () => void;
 }) {
   return (
@@ -73,6 +79,8 @@ function PickerTrigger({
       onClick={onClick}
       disabled={disabled}
       data-cy={dataCy}
+      aria-invalid={ariaInvalid}
+      aria-describedby={ariaDescribedby}
       className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Icon className="size-3.5 text-muted-foreground shrink-0" />
@@ -153,6 +161,7 @@ function MonthGrid({
               type="button"
               data-month={i + 1}
               onClick={() => onSelect(i)}
+              aria-selected={isSelected}
               className={cn(
                 "rounded-md px-2 py-3 text-xs hover:bg-accent",
                 isSelected && "bg-primary text-primary-foreground hover:bg-primary",
@@ -187,6 +196,7 @@ function YearGrid({
             type="button"
             data-year-option={yr}
             onClick={() => onSelect(yr)}
+            aria-selected={yr === selectedYear}
             className={cn(
               "rounded-md px-2 py-3 text-xs hover:bg-accent",
               yr === selectedYear && "bg-primary text-primary-foreground hover:bg-primary",
@@ -211,12 +221,16 @@ function MonthYearPicker({
   disabled,
   dataCy,
   id,
+  ariaInvalid,
+  ariaDescribedby,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   dataCy?: string;
   id?: string;
+  ariaInvalid?: boolean;
+  ariaDescribedby?: string;
 }) {
   const now = new Date();
   const [y, m] = value
@@ -249,7 +263,16 @@ function MonthYearPicker({
 
   return (
     <>
-      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} id={id} onClick={openPicker} />
+      <PickerTrigger
+        icon={CalendarDays}
+        label={label}
+        disabled={disabled}
+        dataCy={dataCy}
+        id={id}
+        ariaInvalid={ariaInvalid}
+        ariaDescribedby={ariaDescribedby}
+        onClick={openPicker}
+      />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="sm:max-w-64 p-4">
           <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
@@ -314,12 +337,16 @@ function CalendarPicker({
   disabled,
   dataCy,
   id,
+  ariaInvalid,
+  ariaDescribedby,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   dataCy?: string;
   id?: string;
+  ariaInvalid?: boolean;
+  ariaDescribedby?: string;
 }) {
   const now = new Date();
   const parsed = value ? value.split("-").map(Number) : null;
@@ -389,7 +416,16 @@ function CalendarPicker({
 
   return (
     <>
-      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} id={id} onClick={openPicker} />
+      <PickerTrigger
+        icon={CalendarDays}
+        label={label}
+        disabled={disabled}
+        dataCy={dataCy}
+        id={id}
+        ariaInvalid={ariaInvalid}
+        ariaDescribedby={ariaDescribedby}
+        onClick={openPicker}
+      />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="sm:max-w-72 p-4">
           <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
@@ -446,6 +482,8 @@ function CalendarPicker({
                       type="button"
                       data-day={day}
                       onClick={() => selectDay(day)}
+                      aria-selected={isSelected(day)}
+                      aria-current={isToday(day) ? "date" : undefined}
                       className={cn(
                         "aspect-square rounded-md text-xs hover:bg-accent",
                         isSelected(day) && "bg-primary text-primary-foreground hover:bg-primary",
@@ -500,6 +538,8 @@ export function DateFilter({
   disabled = false,
   dataCy,
   id,
+  ariaInvalid,
+  ariaDescribedby,
 }: DateFilterProps) {
   if (variant === "month") {
     return (
@@ -509,6 +549,8 @@ export function DateFilter({
         disabled={disabled}
         dataCy={dataCy}
         id={id}
+        ariaInvalid={ariaInvalid}
+        ariaDescribedby={ariaDescribedby}
       />
     );
   }
@@ -520,6 +562,8 @@ export function DateFilter({
       disabled={disabled}
       dataCy={dataCy}
       id={id}
+      ariaInvalid={ariaInvalid}
+      ariaDescribedby={ariaDescribedby}
     />
   );
 }

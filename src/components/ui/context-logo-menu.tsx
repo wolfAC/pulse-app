@@ -56,18 +56,25 @@ export function ContextLogoMenu({
   const [holding, setHolding] = useState(false);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeOption = CONTEXT_OPTIONS.find((o) => o.value === activeContext);
 
   const logoRingClass = "ring-primary";
   const logoBgClass = "bg-primary";
 
+  // Shared "open" action — reused by both the 500ms hold gesture and the
+  // keyboard (Enter/Space) path so there is a single source of truth for
+  // what "the hold completed" means.
+  const openMenu = () => {
+    setOpen(true);
+    setHolding(false);
+  };
+
   const startHold = () => {
     setHolding(true);
-    holdTimerRef.current = setTimeout(() => {
-      setOpen(true);
-      setHolding(false);
-    }, 500);
+    holdTimerRef.current = setTimeout(openMenu, 500);
   };
 
   const cancelHold = () => {
@@ -78,9 +85,30 @@ export function ContextLogoMenu({
     setHolding(false);
   };
 
+  const closeMenu = () => {
+    setOpen(false);
+  };
+
   const handleSelect = (ctx: ActiveContext) => {
     onContextChange(ctx);
-    setOpen(false);
+    closeMenu();
+  };
+
+  const handleTriggerKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    // Keyboard users have no equivalent of "holding" a button, so treat a
+    // single Enter/Space press as the completed gesture and open directly.
+    if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      openMenu();
+    }
+  };
+
+  const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      closeMenu();
+      triggerRef.current?.focus();
+    }
   };
 
   useEffect(() => {
@@ -98,6 +126,18 @@ export function ContextLogoMenu({
     };
   }, [open]);
 
+  // Move focus into the menu when it opens — land on the currently active
+  // option (falling back to the first item) so screen reader / keyboard
+  // users land somewhere meaningful instead of losing focus entirely.
+  useEffect(() => {
+    if (!open) return;
+    const activeIndex = CONTEXT_OPTIONS.findIndex(
+      (o) => o.value === activeContext,
+    );
+    const target = itemRefs.current[activeIndex] ?? itemRefs.current[0];
+    target?.focus();
+  }, [open, activeContext]);
+
   useEffect(() => {
     return () => {
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
@@ -110,8 +150,11 @@ export function ContextLogoMenu({
     <div ref={menuRef} className={cn("relative", className)}>
       {/* Logo button */}
       <button
+        ref={triggerRef}
         type="button"
         aria-label="Hold to switch context"
+        aria-haspopup="menu"
+        aria-expanded={open}
         className={cn(
           "relative flex size-8 items-center justify-center rounded-lg text-primary-foreground transition-all select-none",
           logoBgClass,
@@ -128,6 +171,7 @@ export function ContextLogoMenu({
         }}
         onTouchEnd={cancelHold}
         onTouchCancel={cancelHold}
+        onKeyDown={handleTriggerKeyDown}
       >
         {/* Hold progress border ring — starts top-center, traces clockwise */}
         {holding && (
@@ -184,6 +228,9 @@ export function ContextLogoMenu({
       {/* Floating menu */}
       {open && (
         <div
+          role="menu"
+          aria-label="Switch context"
+          onKeyDown={handleMenuKeyDown}
           className={cn(
             "absolute z-50 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-popover shadow-xl",
             "animate-in fade-in-0 zoom-in-95 slide-in-from-top-1",
@@ -196,7 +243,11 @@ export function ContextLogoMenu({
             return (
               <button
                 key={opt.value}
+                ref={(el) => {
+                  itemRefs.current[i] = el;
+                }}
                 type="button"
+                role="menuitem"
                 onClick={() => handleSelect(opt.value)}
                 className={cn(
                   "flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

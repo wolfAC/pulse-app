@@ -47,7 +47,7 @@ function MonthFilter({
           onChange(yr, newMonth);
         }}
       >
-        <SelectTrigger className="w-24 h-9 text-sm">
+        <SelectTrigger aria-label="Select year" className="w-24 h-9 text-sm">
           <SelectValue placeholder="Year" />
         </SelectTrigger>
         <SelectContent>
@@ -63,7 +63,7 @@ function MonthFilter({
         value={String(selectedMonth)}
         onValueChange={(val) => onChange(selectedYear, Number(val))}
       >
-        <SelectTrigger className="w-36 h-9 text-sm">
+        <SelectTrigger aria-label="Select month" className="w-36 h-9 text-sm">
           <SelectValue placeholder="Month" />
         </SelectTrigger>
         <SelectContent>

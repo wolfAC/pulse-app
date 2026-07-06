@@ -22,12 +22,26 @@ const ResponsiveDialogContext = React.createContext<boolean>(false);
 
 interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   children: React.ReactNode;
+  /**
+   * When true, blocks every dismiss-without-a-decision path: on desktop the
+   * caller still needs to pass `onEscapeKeyDown`/`onPointerDownOutside`
+   * (preventDefault) to `ResponsiveDialogContent` as before, but on mobile
+   * those Radix-specific props don't cover vaul's own swipe-down/drag-to-close
+   * gesture — this flag disables that gesture at the source by passing
+   * `dismissible={false}` to vaul's `Drawer.Root`.
+   *
+   * Use for flows where dismissing mid-action would strand the user in a bad
+   * state (e.g. an unresolved sync conflict). Defaults to `false` (vaul's own
+   * default `dismissible` behavior), so existing callers are unaffected.
+   */
+  preventDismiss?: boolean;
 }
 
 export function ResponsiveDialog({
   children,
   open,
   onOpenChange,
+  preventDismiss,
   ...props
 }: ResponsiveDialogProps) {
   const isMobile = useIsMobile();
@@ -55,7 +69,12 @@ export function ResponsiveDialog({
   return (
     <ResponsiveDialogContext.Provider value={isMobile}>
       {isMobile ? (
-        <Drawer open={internalOpen} onOpenChange={handleOpenChange} {...props}>
+        <Drawer
+          open={internalOpen}
+          onOpenChange={handleOpenChange}
+          dismissible={!preventDismiss}
+          {...props}
+        >
           {children}
         </Drawer>
       ) : (

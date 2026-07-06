@@ -38,18 +38,26 @@ export function SettingsSection({
 interface SettingsRowProps {
   label: string;
   hint?: string;
+  /**
+   * Id of the control rendered in `children` (e.g. a `Switch`). When provided,
+   * it is wired to the row's `Label` via `htmlFor` so the control has a
+   * programmatically associated accessible name. The caller must pass the
+   * same id to its control's `id` prop.
+   */
+  controlId?: string;
   children: React.ReactNode;
 }
 
 export function SettingsRow({
   label,
   hint,
+  controlId,
   children,
 }: SettingsRowProps) {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <Label>{label}</Label>
+        <Label htmlFor={controlId}>{label}</Label>
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>
       {children}

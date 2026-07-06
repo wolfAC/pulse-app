@@ -147,9 +147,11 @@ function TransactionFormInner({
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       {/* Context toggle */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Context">
         <button
           type="button"
+          role="radio"
+          aria-checked={txContext === "work"}
           onClick={() => { setTxContext("work"); setValue("category", ""); }}
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
@@ -162,6 +164,8 @@ function TransactionFormInner({
         </button>
         <button
           type="button"
+          role="radio"
+          aria-checked={txContext === "personal"}
           onClick={() => { setTxContext("personal"); setValue("category", ""); }}
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
@@ -174,9 +178,11 @@ function TransactionFormInner({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Transaction type">
         <Button
           type="button"
+          role="radio"
+          aria-checked={currentType === "income"}
           variant={currentType === "income" ? "default" : "outline"}
           onClick={() => handleTypeChange("income")}
           className="w-full"
@@ -186,6 +192,8 @@ function TransactionFormInner({
         </Button>
         <Button
           type="button"
+          role="radio"
+          aria-checked={currentType === "expense"}
           variant={currentType === "expense" ? "default" : "outline"}
           onClick={() => handleTypeChange("expense")}
           className="w-full"

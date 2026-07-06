@@ -140,6 +140,45 @@ describe("Events Management", () => {
     cy.contains("Today Checkpoint").should("exist");
   });
 
+  it("should expose ARIA state on the Start/End Date pickers instead of color alone", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/events");
+
+    cy.contains("Add Event").click();
+
+    // Freshly opened End Date picker (no value yet) lands on the current
+    // month — today's cell must be identifiable via aria-current, not just
+    // the border-primary styling, and no cell should be aria-selected yet.
+    const todayDay = new Date().getDate();
+    cy.get('[data-cy="event-end-date-input"]').click();
+    cy.get(`[data-day="${todayDay}"]`)
+      .should("have.attr", "aria-current", "date")
+      .and("have.attr", "aria-selected", "false");
+    cy.contains("button", "Clear").click();
+
+    // Trigger a validation error (end date before start date) and confirm
+    // it's wired to aria-invalid/aria-describedby, not just a visible <p>.
+    cy.get('[data-cy="event-title-input"]').type("A11y Date Test");
+    setDateInput("event-start-date-input", "2026-12-31");
+    setDateInput("event-end-date-input", "2026-12-01");
+
+    cy.contains("End date cannot be before start date").should("be.visible");
+    cy.get('[data-cy="event-end-date-input"]')
+      .should("have.attr", "aria-invalid", "true")
+      .and("have.attr", "aria-describedby", "endDate-error");
+    cy.get("#endDate-error").should("have.attr", "role", "alert");
+    cy.get('[data-cy="event-start-date-input"]').should(
+      "have.attr",
+      "aria-invalid",
+      "false",
+    );
+
+    // Reopening the (valid) Start Date picker: the chosen day must be
+    // conveyed via aria-selected, not just the primary-color background.
+    cy.get('[data-cy="event-start-date-input"]').click();
+    cy.get('[data-day="31"]').should("have.attr", "aria-selected", "true");
+  });
+
   it("should cancel adding an event", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");

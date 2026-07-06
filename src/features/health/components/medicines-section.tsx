@@ -269,12 +269,23 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                 const allTaken = total > 0 && taken === total;
                 const someTaken = taken > 0 && taken < total;
                 const isSelected = date === selectedDate;
+                const fullDate = new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+                  weekday: "long",
+                  month: "long",
+                  day: "numeric",
+                });
+                const statusLabel =
+                  total > 0
+                    ? `${taken} of ${total} medicines taken`
+                    : "no medicines scheduled";
                 return (
                   <button
                     key={date}
                     type="button"
                     onClick={() => setSelectedDate(date)}
                     className="flex flex-col items-center gap-1"
+                    aria-pressed={isSelected}
+                    aria-label={`${fullDate}: ${statusLabel}`}
                   >
                     <span className="text-[10px] text-muted-foreground">
                       {new Date(date + "T12:00:00").toLocaleDateString("en-US", {

@@ -7,6 +7,8 @@ export interface SearchResult {
   category: Category;
   badge?: string;
   badgeColor?: string;
+  /** Extra terms matched during fuzzy search but not shown in the row (e.g. tags, author). */
+  keywords?: string;
 }
 
 export interface GlobalSearchProps {

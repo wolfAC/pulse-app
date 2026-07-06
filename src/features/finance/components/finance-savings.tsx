@@ -187,7 +187,7 @@ export function SavingsSection({
 
       {/* ── Filter ────────────────────────────────────────────────────────── */}
       <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-        <SelectTrigger className="h-8 w-40 text-xs">
+        <SelectTrigger aria-label="Filter by goal status" className="h-8 w-40 text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

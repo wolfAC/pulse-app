@@ -41,6 +41,22 @@ import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
 import { usePerformance } from "../../performance/hooks/usePerformance";
 
+// Single source of truth for both the category-grouped rendering order and
+// the `visibleResults` flattening below — they MUST stay in sync, since
+// `visibleResults` exists specifically to mirror what actually renders.
+const CATEGORY_ORDER: Category[] = [
+  "History",
+  "Finance",
+  "Goals",
+  "Health",
+  "Performance",
+  "Notifications",
+  "Events",
+  "Habits",
+  "Learning",
+  "Settings",
+];
+
 // Memoized so hovering a row (setActiveIndex) only re-renders the row whose
 // isActive flag actually changed, not the whole results list.
 const DesktopResultRow = memo(function DesktopResultRow({
@@ -301,6 +317,11 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         subtitle: `${l.type} · ${l.status}`,
         category: "Learning",
         badge: l.status,
+        // Lets Global Search find an item by tag/platform/author too, not
+        // just its title — the Learning tracker has no search of its own.
+        keywords: [l.tags.join(" "), l.platform, l.author, l.source]
+          .filter(Boolean)
+          .join(" "),
       }),
     );
 
@@ -350,7 +371,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     () =>
       corpus.length > 0
         ? new Searcher(corpus, {
-            keySelector: (item) => `${item.title} ${item.subtitle}`,
+            keySelector: (item) =>
+              `${item.title} ${item.subtitle} ${item.keywords ?? ""}`,
             threshold: 0.6,
           })
         : null,
@@ -378,6 +400,23 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     }
     return map;
   }, [results]);
+
+  // Flattened list of what is ACTUALLY rendered as DOM rows below — same
+  // category order, same "first 5 per category" cap as the JSX render loop.
+  // `results` (the full corpus/match set) is the wrong bound for keyboard
+  // navigation and aria-activedescendant once any category has >5 matches,
+  // since only 5 per category get a DOM row (and thus a `search-option-N`
+  // id). `visibleResults[N]` is guaranteed to be the same item as the Nth
+  // rendered row, so activeIndex can never point past the last real row.
+  const visibleResults = useMemo(() => {
+    const flat: SearchResult[] = [];
+    for (const cat of CATEGORY_ORDER) {
+      const allItems = grouped.get(cat);
+      if (!allItems?.length) continue;
+      flat.push(...allItems.slice(0, 5));
+    }
+    return flat;
+  }, [grouped]);
 
   const handleAction = useCallback(
     (id: string, category: Category) => {
@@ -478,18 +517,18 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "Enter") {
-        if (results.length > 0) {
-          const active = results[activeIndex];
+        if (visibleResults.length > 0) {
+          const active = visibleResults[activeIndex];
           handleAction(active.id, active.category);
         }
       }
       if (e.key === "ArrowDown")
-        setActiveIndex((i) => Math.min(i + 1, results.length - 1));
+        setActiveIndex((i) => Math.min(i + 1, visibleResults.length - 1));
       if (e.key === "ArrowUp") setActiveIndex((i) => Math.max(i - 1, 0));
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, isMobile, results.length, onClose, results, activeIndex, handleAction]);
+  }, [open, isMobile, visibleResults, onClose, activeIndex, handleAction]);
 
   // Keep the keyboard-highlighted row visible as activeIndex moves via arrow keys.
   useEffect(() => {
@@ -554,7 +593,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             aria-controls="global-search-listbox"
             aria-autocomplete="list"
             aria-activedescendant={
-              results.length > 0
+              visibleResults.length > 0
                 ? `search-option-${activeIndex}`
                 : undefined
             }
@@ -686,20 +725,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
               role="listbox"
               className="flex flex-col pb-2"
             >
-              {(
-                [
-                  "History",
-                  "Finance",
-                  "Goals",
-                  "Health",
-                  "Performance",
-                  "Notifications",
-                  "Events",
-                  "Habits",
-                  "Learning",
-                  "Settings",
-                ] as Category[]
-              ).map((cat) => {
+              {CATEGORY_ORDER.map((cat) => {
                 const allItems = grouped.get(cat);
                 if (!allItems?.length) return null;
 

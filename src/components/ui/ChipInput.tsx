@@ -54,21 +54,24 @@ export function ChipInput({
       </div>
 
       <div className="space-y-2">
-        <div
-          className="flex items-center justify-between px-1 cursor-pointer hover:text-foreground transition-colors"
+        <button
+          type="button"
+          className="flex w-full items-center justify-between px-1 cursor-pointer hover:text-foreground transition-colors"
           onClick={() => setIsExpanded(!isExpanded)}
+          aria-expanded={isExpanded}
         >
           <span className="text-xs text-muted-foreground font-medium">
             {isExpanded ? "Hide suggestions" : "Show suggestions"}
           </span>
           {isExpanded ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
-        </div>
+        </button>
 
         {isExpanded && (
           <div className="flex flex-wrap gap-2 p-1">
             {suggestions.map((suggestion) => (
               <Badge
                 key={suggestion}
+                asChild
                 variant="outline"
                 className={cn(
                   "cursor-pointer transition-all hover:bg-accent",
@@ -76,9 +79,10 @@ export function ChipInput({
                     ? "bg-primary text-primary-foreground border-primary"
                     : "text-muted-foreground"
                 )}
-                onClick={() => onChange(suggestion)}
               >
-                {suggestion}
+                <button type="button" onClick={() => onChange(suggestion)}>
+                  {suggestion}
+                </button>
               </Badge>
             ))}
           </div>

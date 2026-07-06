@@ -67,7 +67,7 @@ export function PremiumBadge({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "px-2 py-0.5 rounded-full bg-linear-to-r from-amber-400 to-orange-500 text-white text-[10px] font-bold uppercase tracking-wider shadow-sm",
+        "px-2 py-0.5 rounded-full bg-warning text-warning-foreground text-[10px] font-bold uppercase tracking-wider shadow-sm",
         className,
       )}
     >

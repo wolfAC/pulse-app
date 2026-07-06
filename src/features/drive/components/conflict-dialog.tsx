@@ -49,7 +49,11 @@ export function ConflictDialog({
   });
 
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
+    <ResponsiveDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      preventDismiss
+    >
         <ResponsiveDialogContent
           className="max-w-3xl max-h-[80vh] overflow-y-auto"
           onEscapeKeyDown={(e) => e.preventDefault()}

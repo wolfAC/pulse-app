@@ -72,6 +72,8 @@ export function ProfileStep({
                   id="name"
                   data-cy="onboarding-name-input"
                   placeholder="Enter your name"
+                  aria-invalid={!!errors.name}
+                  aria-describedby={errors.name ? "name-error" : undefined}
                   className={cn(
                     "h-11",
                     errors.name &&
@@ -80,6 +82,8 @@ export function ProfileStep({
                 />
                 {errors.name ? (
                   <p
+                    id="name-error"
+                    role="alert"
                     className="text-xs text-destructive"
                     data-cy="onboarding-name-error"
                   >
@@ -118,6 +122,8 @@ export function ProfileStep({
                   inputMode="email"
                   placeholder="you@example.com"
                   disabled={isEmailDisabled}
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
                   className={cn(
                     "h-11",
                     errors.email &&
@@ -126,6 +132,8 @@ export function ProfileStep({
                 />
                 {errors.email ? (
                   <p
+                    id="email-error"
+                    role="alert"
                     className="text-xs text-destructive"
                     data-cy="onboarding-email-error"
                   >
@@ -167,6 +175,8 @@ export function ProfileStep({
                   onChange={handlePinChange}
                   data-cy="onboarding-pin-input"
                   containerClassName="w-full h-11"
+                  aria-invalid={!!errors.pin}
+                  aria-describedby={errors.pin ? "pin-error" : undefined}
                 >
                   <InputOTPGroup className="w-full h-full">
                     {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -183,6 +193,8 @@ export function ProfileStep({
                 </InputOTP>
                 {errors.pin ? (
                   <p
+                    id="pin-error"
+                    role="alert"
                     className="text-xs text-destructive"
                     data-cy="onboarding-pin-error"
                   >

@@ -544,4 +544,99 @@ describe("Google Drive Sync Flow", () => {
     // Recovery: Sync Now must still be usable, not stuck disabled forever.
     cy.get("button").contains("Sync Now").should("not.be.disabled");
   });
+
+  it("should keep the sync conflict dialog (mobile Drawer) open on Escape/outside-click and let resolution close it", () => {
+    // Force the mobile Drawer (vaul) path — ResponsiveDialog switches to it
+    // below the 768px useIsMobile() breakpoint — instead of the desktop
+    // Radix Dialog exercised by the test above.
+    cy.viewport(390, 844);
+
+    createUser(testUser);
+    mockFirebaseAuth();
+    upgradeToPremium();
+
+    cy.intercept("GET", "**/api/drive/access-token", {
+      statusCode: 200,
+      body: { accessToken: "mock_access_token", expiry: 3600 },
+    }).as("checkConnection");
+
+    // Same conflict shape as the desktop test above.
+    cy.intercept("GET", "**/api/drive/download-backup", {
+      statusCode: 200,
+      body: {
+        content: JSON.stringify({
+          version: "1.0",
+          exportedAt: 0,
+          metadata: { lastSyncAt: 0, deviceId: "remote_device", appVersion: "1.0.0" },
+          data: {
+            goals: [{
+              id: "goal_conflict_1",
+              userEmail: "drive-test@example.com",
+              title: "Remote Title",
+              normalizedTitle: "remote title",
+              description: "Remote description",
+              priority: "high",
+              status: "active",
+              progress: 50,
+              context: "personal",
+              createdAt: 1_000_000_000_000,
+              updatedAt: 3_000_000_000_000,
+              deleted: false,
+              sourceDevice: "remote-device",
+              syncVersion: 1,
+            }],
+            reviews: [],
+            healthEntries: [],
+            healthWorkouts: [],
+            transactions: [],
+            budgets: [],
+            savingsGoals: [],
+            events: [],
+            notifications: [],
+          },
+        }),
+      },
+    }).as("downloadBackup");
+
+    seedConflictingGoal();
+
+    cy.visit("/settings");
+    cy.viewport(390, 844);
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get("button").contains("Sync Now").click({ force: true });
+
+    cy.wait("@downloadBackup");
+
+    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+
+    // Confirm we're actually exercising the vaul Drawer path, not the Radix
+    // Dialog path the desktop test above covers.
+    cy.get("[data-vaul-drawer]").should("exist");
+    cy.get('[data-slot="dialog-content"]').should("not.exist");
+
+    // Escape must not silently dismiss an unresolved conflict on mobile
+    // either — the underlying Radix primitive vaul renders on top of still
+    // receives onEscapeKeyDown, so this must behave the same as desktop.
+    cy.get("body").type("{esc}");
+    cy.contains("Sync Conflict: goals").should("be.visible");
+    cy.get("[data-vaul-drawer]").should("exist");
+
+    // Tapping the backdrop outside the drawer content must not dismiss it
+    // either — same guarantee as desktop's onPointerDownOutside.
+    cy.get("[data-vaul-overlay]").click(5, 5, { force: true });
+    cy.contains("Sync Conflict: goals").should("be.visible");
+    cy.get("[data-vaul-drawer]").should("exist");
+
+    // Note: vaul's native swipe-down-to-dismiss gesture (blocked at the
+    // source by `preventDismiss` -> `dismissible={false}` on Drawer.Root,
+    // per vaul's own `onPress` bail-out: `if (!dismissible && !snapPoints)
+    // return;`) isn't asserted here — vaul calls `setPointerCapture` on the
+    // real pointer id inside that handler, which Cypress's synthetic
+    // pointer events can't satisfy, so no drag ever registers regardless of
+    // `dismissible`. That path was verified by reading vaul's source instead.
+
+    // Explicitly resolving the conflict must still close the drawer normally.
+    cy.get("button").contains("Keep Local Version").click();
+    cy.contains("Sync Conflict: goals").should("not.exist");
+  });
 });

@@ -274,7 +274,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
             resetPage();
           }}
         >
-          <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+          <SelectTrigger aria-label="Filter by log type" className="h-8 w-36 shrink-0 text-xs">
             <SelectValue placeholder="All Types" />
           </SelectTrigger>
           <SelectContent>
@@ -337,6 +337,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
               className="size-8"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
+              aria-label="Previous page of health logs"
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -346,6 +347,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
               className="size-8"
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
+              aria-label="Next page of health logs"
             >
               <ChevronRight className="size-4" />
             </Button>

@@ -416,24 +416,27 @@ function GoalDialogInner({
                   ) : (
                     (watch("milestones") ?? []).map((m) => (
                       <div key={m.id} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={m.completed}
-                          onCheckedChange={() => toggleMilestone(m.id)}
-                        />
-                        <span
-                          className={`flex-1 text-sm ${
-                            m.completed
-                              ? "line-through text-muted-foreground"
-                              : ""
-                          }`}
-                        >
-                          {m.title}
-                        </span>
+                        <label className="flex flex-1 items-center gap-2">
+                          <Checkbox
+                            checked={m.completed}
+                            onCheckedChange={() => toggleMilestone(m.id)}
+                          />
+                          <span
+                            className={`flex-1 text-sm ${
+                              m.completed
+                                ? "line-through text-muted-foreground"
+                                : ""
+                            }`}
+                          >
+                            {m.title}
+                          </span>
+                        </label>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="size-6 text-muted-foreground hover:text-destructive"
                           onClick={() => deleteMilestone(m.id)}
+                          aria-label={`Remove ${m.title}`}
                         >
                           <Trash2 className="size-3" />
                         </Button>
@@ -459,6 +462,7 @@ function GoalDialogInner({
                     onClick={addMilestone}
                     data-cy="goal-milestone-add-button"
                     className="shrink-0"
+                    aria-label="Add milestone"
                   >
                     <Plus className="size-3.5" />
                   </Button>
@@ -480,24 +484,27 @@ function GoalDialogInner({
                   ) : (
                     (watch("tasks") ?? []).map((t) => (
                       <div key={t.id} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={t.completed}
-                          onCheckedChange={() => toggleTask(t.id)}
-                        />
-                        <span
-                          className={`flex-1 text-sm ${
-                            t.completed
-                              ? "line-through text-muted-foreground"
-                              : ""
-                          }`}
-                        >
-                          {t.title}
-                        </span>
+                        <label className="flex flex-1 items-center gap-2">
+                          <Checkbox
+                            checked={t.completed}
+                            onCheckedChange={() => toggleTask(t.id)}
+                          />
+                          <span
+                            className={`flex-1 text-sm ${
+                              t.completed
+                                ? "line-through text-muted-foreground"
+                                : ""
+                            }`}
+                          >
+                            {t.title}
+                          </span>
+                        </label>
                         <Button
                           variant="ghost"
                           size="icon"
                           className="size-6 text-muted-foreground hover:text-destructive"
                           onClick={() => deleteTask(t.id)}
+                          aria-label={`Remove ${t.title}`}
                         >
                           <Trash2 className="size-3" />
                         </Button>
@@ -523,6 +530,7 @@ function GoalDialogInner({
                     onClick={addTask}
                     data-cy="goal-task-add-button"
                     className="shrink-0"
+                    aria-label="Add task"
                   >
                     <Plus className="size-3.5" />
                   </Button>

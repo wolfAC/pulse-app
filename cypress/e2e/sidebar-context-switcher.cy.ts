@@ -41,4 +41,32 @@ describe("Sidebar — context switcher", () => {
 
     cy.contains("Personal mode").should("be.visible");
   });
+
+  it("opens and closes the context menu via keyboard", () => {
+    cy.contains("Dashboard").should("be.visible");
+
+    const trigger = () => cy.get('[aria-label="Hold to switch context"]');
+
+    // Trigger exposes proper popup semantics, closed by default.
+    trigger()
+      .should("have.attr", "aria-haspopup", "menu")
+      .and("have.attr", "aria-expanded", "false");
+
+    // Focus the trigger and open the menu with Enter (no hold required).
+    trigger().focus().trigger("keydown", { key: "Enter" });
+
+    trigger().should("have.attr", "aria-expanded", "true");
+    cy.get('[role="menu"]').should("be.visible");
+    cy.get('[role="menuitem"]').should("have.length", 3);
+
+    // Focus should have moved into the menu (onto the active item).
+    cy.focused().should("have.attr", "role", "menuitem");
+
+    // Escape closes the menu and returns focus to the trigger.
+    cy.focused().trigger("keydown", { key: "Escape" });
+
+    cy.get('[role="menu"]').should("not.exist");
+    trigger().should("have.attr", "aria-expanded", "false");
+    cy.focused().should("have.attr", "aria-label", "Hold to switch context");
+  });
 });

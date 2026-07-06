@@ -247,6 +247,8 @@ function EventDialogInner({
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-start-date-input"
+                      ariaInvalid={!!errors.startDate}
+                      ariaDescribedby={errors.startDate ? "startDate-error" : undefined}
                     />
                     {errors.startDate && (
                       <p id="startDate-error" role="alert" className="text-xs text-destructive">
@@ -271,6 +273,8 @@ function EventDialogInner({
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-end-date-input"
+                      ariaInvalid={!!errors.endDate}
+                      ariaDescribedby={errors.endDate ? "endDate-error" : undefined}
                     />
                     {errors.endDate && (
                       <p id="endDate-error" role="alert" className="text-xs text-destructive">

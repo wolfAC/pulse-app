@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   AlignJustify,
   Briefcase,
@@ -106,6 +106,9 @@ export function AppearanceSection({
   id,
 }: AppearanceSectionProps) {
   const [openContext, setOpenContext] = useState<ColorContext | null>("work");
+  const showLabelsId = useId();
+  const themeId = useId();
+  const currencyId = useId();
 
   const toggleContext = (ctx: ColorContext) =>
     setOpenContext((prev) => (prev === ctx ? null : ctx));
@@ -153,9 +156,9 @@ export function AppearanceSection({
       description="Customize the look, feel, navigation and display density"
       id={id}
     >
-      <SettingsRow label="Theme" hint="Select your preferred theme">
+      <SettingsRow label="Theme" hint="Select your preferred theme" controlId={themeId}>
         <Select value={theme} onValueChange={(v) => onThemeChange(v as Theme)}>
-          <SelectTrigger className="w-37.5">
+          <SelectTrigger id={themeId} className="w-37.5">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -168,9 +171,9 @@ export function AppearanceSection({
 
       <Separator />
 
-      <SettingsRow label="Currency" hint="Default currency for display">
+      <SettingsRow label="Currency" hint="Default currency for display" controlId={currencyId}>
         <Select value={currency} onValueChange={onCurrencyChange}>
-          <SelectTrigger className="w-45">
+          <SelectTrigger id={currencyId} className="w-45">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -389,8 +392,10 @@ export function AppearanceSection({
           <SettingsRow
             label="Show Labels"
             hint="Display item names below icons in the mobile nav bar"
+            controlId={showLabelsId}
           >
             <Switch
+              id={showLabelsId}
               checked={navShowLabels}
               onCheckedChange={onNavShowLabelsChange}
             />
