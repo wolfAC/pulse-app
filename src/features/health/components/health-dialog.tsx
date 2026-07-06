@@ -60,12 +60,13 @@ function HealthDialogInner({
   onOpenChange,
   medicineId,
   entryId,
+  workoutId,
   defaultTab,
   onSave,
 }: AddEntryDialogProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const { medicines, entries } = useHealth({ userEmail: currentEmail ?? undefined });
+  const { medicines, entries, workouts } = useHealth({ userEmail: currentEmail ?? undefined });
 
   const existingMedicine = medicineId
     ? medicines.find((m) => m.id === medicineId)
@@ -73,7 +74,13 @@ function HealthDialogInner({
   const existingEntry = entryId
     ? entries.find((e) => e.id === entryId)
     : undefined;
-  const isEdit = (!!medicineId && !!existingMedicine) || (!!entryId && !!existingEntry);
+  const existingWorkout = workoutId
+    ? workouts.find((w) => w.id === workoutId)
+    : undefined;
+  const isEdit =
+    (!!medicineId && !!existingMedicine) ||
+    (!!entryId && !!existingEntry) ||
+    (!!workoutId && !!existingWorkout);
 
   const {
     control,
@@ -82,7 +89,7 @@ function HealthDialogInner({
     setError,
     watch,
     reset,
-    formState: { isValid, isSubmitting, errors },
+    formState: { isSubmitting, errors },
   } = useForm<HealthFormValues>({
     resolver: zodResolver(healthFormSchema),
     defaultValues: existingMedicine
@@ -119,7 +126,24 @@ function HealthDialogInner({
             medFrequency: "daily",
             notes: existingEntry.notes ?? "",
           }
-        : {
+        : existingWorkout
+          ? {
+              tab: "workout",
+              date: new Date(existingWorkout.createdAt).toISOString().split("T")[0],
+              metricType: HealthMetricType.Steps,
+              metricValue: "",
+              workoutType: existingWorkout.type,
+              workoutName: existingWorkout.name,
+              workoutDuration: String(existingWorkout.duration),
+              workoutCalories: String(existingWorkout.caloriesBurned),
+              workoutDistance: existingWorkout.distance !== undefined ? String(existingWorkout.distance) : "",
+              medName: "",
+              medDose: "",
+              medUnit: "mg",
+              medFrequency: "daily",
+              notes: existingWorkout.notes ?? "",
+            }
+          : {
             tab: defaultTab ?? "metric",
             date: new Date().toISOString().split("T")[0],
             metricType: HealthMetricType.Steps,
@@ -143,7 +167,7 @@ function HealthDialogInner({
   // even though `medicineId`/`entryId` was passed — useForm's defaultValues is
   // only applied once at mount, so once the record actually loads we need to
   // explicitly hydrate the form with reset() or the fields stay blank.
-  const hasHydratedEditData = useRef(!!existingMedicine || !!existingEntry);
+  const hasHydratedEditData = useRef(!!existingMedicine || !!existingEntry || !!existingWorkout);
   useEffect(() => {
     if (hasHydratedEditData.current) return;
     if (existingMedicine) {
@@ -182,11 +206,46 @@ function HealthDialogInner({
         medFrequency: "daily",
         notes: existingEntry.notes ?? "",
       });
+    } else if (existingWorkout) {
+      hasHydratedEditData.current = true;
+      reset({
+        tab: "workout",
+        date: new Date(existingWorkout.createdAt).toISOString().split("T")[0],
+        metricType: HealthMetricType.Steps,
+        metricValue: "",
+        workoutType: existingWorkout.type,
+        workoutName: existingWorkout.name,
+        workoutDuration: String(existingWorkout.duration),
+        workoutCalories: String(existingWorkout.caloriesBurned),
+        workoutDistance: existingWorkout.distance !== undefined ? String(existingWorkout.distance) : "",
+        medName: "",
+        medDose: "",
+        medUnit: "mg",
+        medFrequency: "daily",
+        notes: existingWorkout.notes ?? "",
+      });
     }
-  }, [existingMedicine, existingEntry, reset]);
+  }, [existingMedicine, existingEntry, existingWorkout, reset]);
 
   const currentTab = watch("tab");
   const selectedMetric = watch("metricType");
+
+  // Every route that opens this dialog is scoped to exactly one entity type
+  // (edit routes via isEdit, add routes via defaultTab) — the page-level
+  // onSave handler only ever persists the tab it was built for, so letting
+  // the user switch tabs mid-edit/add would silently discard whatever they
+  // entered. Lock the switcher down to the single active tab in that case.
+  const isTabLocked = isEdit || !!defaultTab;
+  const visibleTabs = isTabLocked ? tabs.filter((t) => t.value === currentTab) : tabs;
+
+  // react-hook-form's `isValid` comes from `healthFormSchema`, which makes
+  // every tab-specific field optional (so one flat schema can back all three
+  // tabs) — it never reflects the CURRENT tab's actual required fields.
+  // `healthUnionSchema` (also used at submit time below) is the real
+  // per-tab check; mirror it here so the Save button's enabled state means
+  // what it looks like it means.
+  const liveValues = watch();
+  const isCurrentTabValid = healthUnionSchema.safeParse(liveValues).success;
 
   const onReset = () => {
     onOpenChange(false);
@@ -259,7 +318,9 @@ function HealthDialogInner({
                 ? "Edit Medicine"
                 : "Add Medicine"
               : currentTab === "workout"
-                ? "Add Workout"
+                ? isEdit
+                  ? "Edit Workout"
+                  : "Add Workout"
                 : isEdit
                   ? "Edit Vital"
                   : "Add Vital"}
@@ -270,7 +331,9 @@ function HealthDialogInner({
                 ? "Update the details of your medicine."
                 : "Set up a new medicine to track your intake."
               : currentTab === "workout"
-                ? "Log a workout session and track your fitness activity."
+                ? isEdit
+                  ? "Update the details of this workout session."
+                  : "Log a workout session and track your fitness activity."
                 : isEdit
                   ? "Update the details of this vital reading."
                   : "Track your daily health metrics and vitals."}
@@ -280,7 +343,7 @@ function HealthDialogInner({
           <NavTabs
             value={currentTab}
             onValueChange={(val) => setValue("tab", val)}
-            tabs={tabs}
+            tabs={visibleTabs}
             fullWidthOnMobile
           />
           {currentTab === "metric" && (
@@ -821,7 +884,7 @@ function HealthDialogInner({
             data-cy="health-submit-button"
             className="flex-1"
             onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting}
+            disabled={!isCurrentTabValid || isSubmitting}
           >
             {isSubmitting && "Saving..."}
             {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
@@ -839,7 +902,7 @@ function HealthDialogInner({
 export function HealthDialog(props: AddEntryDialogProps) {
   return (
     <HealthDialogInner
-      key={props.medicineId ?? props.entryId ?? "new"}
+      key={props.medicineId ?? props.entryId ?? props.workoutId ?? "new"}
       {...props}
     />
   );

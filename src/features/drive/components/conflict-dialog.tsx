@@ -10,8 +10,12 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
+import { cn } from "@/lib/utils";
 import { ArrowRightLeft, Cloud, Smartphone } from "lucide-react";
+import { useState } from "react";
 import { SyncConflict } from "../workers/sync.worker";
+import { FieldChoices } from "../types";
+
 interface ConflictField {
   field: string;
   localValue: unknown;
@@ -21,7 +25,7 @@ interface ConflictField {
 interface ConflictDialogProps {
   conflict: SyncConflict;
   conflictProgress?: { current: number; total: number } | null;
-  onResolve: (resolution: "local" | "remote" | "merge") => void;
+  onResolve: (resolution: "local" | "remote" | "merge", fieldChoices?: FieldChoices) => void;
   onClose: () => void;
 }
 
@@ -48,6 +52,17 @@ export function ConflictDialog({
     }
   });
 
+  // Per-field merge choice — defaults to "remote" for every field, matching
+  // this dialog's prior (implicit, non-adjustable) always-remote-wins
+  // behavior, but now genuinely per-field and user-editable rather than a
+  // fixed outcome hidden behind a "Merge" button that didn't actually merge.
+  const [fieldChoices, setFieldChoices] = useState<FieldChoices>(() =>
+    Object.fromEntries(diffs.map((d) => [d.field, "remote"])),
+  );
+
+  const chooseField = (field: string, source: "local" | "remote") =>
+    setFieldChoices((prev) => ({ ...prev, [field]: source }));
+
   return (
     <ResponsiveDialog
       open
@@ -71,7 +86,8 @@ export function ConflictDialog({
           </DialogTitle>
           <ResponsiveDialogDescription>
             Both this device and Google Drive have modified this record since
-            the last sync.
+            the last sync. Pick which version wins for each field, or keep one
+            side entirely.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
@@ -87,9 +103,19 @@ export function ConflictDialog({
                   <span className="text-muted-foreground block text-xs uppercase font-semibold">
                     {d.field}
                   </span>
-                  <div className="p-2 rounded bg-background border">
+                  <button
+                    type="button"
+                    onClick={() => chooseField(d.field, "local")}
+                    className={cn(
+                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      fieldChoices[d.field] === "local"
+                        ? "border-primary ring-1 ring-primary"
+                        : "hover:border-foreground/30",
+                    )}
+                    aria-pressed={fieldChoices[d.field] === "local"}
+                  >
                     {String(d.localValue ?? "empty")}
-                  </div>
+                  </button>
                 </div>
               ))}
             </div>
@@ -109,9 +135,19 @@ export function ConflictDialog({
                   <span className="text-muted-foreground block text-xs uppercase font-semibold">
                     {d.field}
                   </span>
-                  <div className="p-2 rounded bg-background border">
+                  <button
+                    type="button"
+                    onClick={() => chooseField(d.field, "remote")}
+                    className={cn(
+                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      fieldChoices[d.field] === "remote"
+                        ? "border-primary ring-1 ring-primary"
+                        : "hover:border-foreground/30",
+                    )}
+                    aria-pressed={fieldChoices[d.field] === "remote"}
+                  >
                     {String(d.remoteValue ?? "empty")}
-                  </div>
+                  </button>
                 </div>
               ))}
             </div>
@@ -122,8 +158,15 @@ export function ConflictDialog({
         </div>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="ghost" className="flex-1" onClick={() => onResolve("merge")}>
-            Accept Remote Changes
+          <p className="flex-1 self-center text-xs text-muted-foreground">
+            Tap a field above to choose its source, then save the merge.
+          </p>
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => onResolve("merge", fieldChoices)}
+          >
+            Save Merged Version
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

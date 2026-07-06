@@ -125,36 +125,36 @@ export function WeeklyActivityChart({
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="oklch(0.22 0 0)"
+                stroke="var(--border)"
                 vertical={false}
               />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <YAxis
                 yAxisId="left"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <YAxis
                 yAxisId="right"
                 orientation="right"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "oklch(0.12 0 0)",
-                  border: "1px solid oklch(0.22 0 0)",
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
                   borderRadius: "8px",
-                  color: "oklch(0.95 0 0)",
+                  color: "var(--popover-foreground)",
                 }}
-                labelStyle={{ color: "oklch(0.95 0 0)" }}
+                labelStyle={{ color: "var(--popover-foreground)" }}
               />
               <Area
                 yAxisId="left"

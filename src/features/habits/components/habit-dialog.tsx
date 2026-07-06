@@ -99,8 +99,14 @@ function HabitDialogInner({
   const frequencyDays = (watch("frequencyDays") as number[]) || [];
 
   const onSubmit = async (data: HabitInput) => {
-    await onSave(data);
-    onOpenChange?.(false);
+    try {
+      await onSave(data);
+      onOpenChange?.(false);
+    } catch {
+      // onSave already surfaces the failure via toast (owned by the
+      // page/screen per this app's dialog convention) — catch here only to
+      // keep the dialog open instead of navigating away on a failed save.
+    }
   };
 
   return (
@@ -195,7 +201,7 @@ function HabitDialogInner({
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Frequency</Label>
                 <Controller

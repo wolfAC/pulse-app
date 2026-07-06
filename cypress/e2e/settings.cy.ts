@@ -108,9 +108,9 @@ describe("Settings", () => {
     cy.visit("/settings");
 
     // The app shell's persistent sidebar also renders a "Sign Out" trigger
-    // (confirmed via the shared AlertDialog, not the plain Dialog used by
-    // the Settings page's own Danger Zone section) — it comes first in DOM
-    // order, so this is the one `cy.contains` actually reaches.
+    // (both it and the Settings page's own Danger Zone section use the
+    // shared AlertDialog) — the sidebar's comes first in DOM order, so
+    // this is the one `cy.contains` actually reaches.
     cy.contains("Sign Out").click({ force: true });
     cy.contains("Sign out?").should("be.visible");
     cy.get('[role="alertdialog"]').contains("Sign Out").click({ force: true });

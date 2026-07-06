@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SettingsRow } from "@/features/settings/components/settings-ui";
@@ -108,16 +119,38 @@ export function DriveConnectionCard() {
           <Separator />
 
           <SettingsRow label="Disconnect" hint="Remove Google Drive access from this app">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 shrink-0 border-destructive/40 text-destructive"
-              onClick={disconnectDrive}
-              disabled={isDisconnecting || isSyncing}
-            >
-              {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" /> : <Unplug className="size-3.5" />}
-              {isDisconnecting ? "Disconnecting…" : "Disconnect"}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 shrink-0 border-destructive/40 text-destructive"
+                  disabled={isDisconnecting || isSyncing}
+                >
+                  {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" /> : <Unplug className="size-3.5" />}
+                  {isDisconnecting ? "Disconnecting…" : "Disconnect"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect Google Drive?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This app will no longer back up or sync your data to Google
+                    Drive until you reconnect. Data already stored on this
+                    device is unaffected.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-row justify-end">
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={disconnectDrive}
+                  >
+                    Disconnect
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </SettingsRow>
 
           {syncSummary && (
@@ -146,9 +179,10 @@ export function DriveConnectionCard() {
 
       {activeConflict && (
         <ConflictDialog
+          key={activeConflict.entityId}
           conflict={activeConflict}
           conflictProgress={conflictProgress}
-          onResolve={(res) => resolveConflict(res, user.id)}
+          onResolve={(res, fieldChoices) => resolveConflict(res, user.id, fieldChoices)}
           onClose={dismissConflict}
         />
       )}

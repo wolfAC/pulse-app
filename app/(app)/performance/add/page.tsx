@@ -36,8 +36,8 @@ export default function AddReviewPage() {
       if (isDuplicate) {
         toast({
           variant: "default",
-          title: "Duplicate Record",
-          description: "A review for this period and date already exists.",
+          title: "Review Updated",
+          description: "A review for this period and date already existed — it was updated with your changes.",
         });
       } else {
         toast({

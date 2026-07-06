@@ -14,6 +14,7 @@ import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
 import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
+import { FieldChoices } from "../types";
 
 declare global {
   interface Window {
@@ -563,6 +564,7 @@ export function useDrive() {
   const resolveConflict = async (
     resolution: "local" | "remote" | "merge",
     uid: string,
+    fieldChoices?: FieldChoices,
   ) => {
     const result = window.pendingSyncResult;
     if (!result) return;
@@ -579,7 +581,16 @@ export function useDrive() {
       if (resolution === "local") Object.assign(record, conflict.local);
       else if (resolution === "remote") Object.assign(record, conflict.remote);
       else {
-        Object.assign(record, { ...conflict.local, ...conflict.remote });
+        // Real per-field merge: start from remote (the prior default for
+        // every field) and overlay only the fields the user explicitly
+        // chose to keep local, instead of always letting remote win.
+        const merged = { ...conflict.remote } as Record<string, unknown>;
+        Object.entries(fieldChoices ?? {}).forEach(([field, source]) => {
+          if (source === "local") {
+            merged[field] = (conflict.local as Record<string, unknown>)[field];
+          }
+        });
+        Object.assign(record, merged);
       }
     }
 

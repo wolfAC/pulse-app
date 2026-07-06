@@ -37,6 +37,7 @@ export function NotificationsTracker() {
   const markAsRead = async (id: string) => {
     try {
       await notificationsRepo.markAsRead(id);
+      toast({ title: "Notification marked as read" });
     } catch (error) {
       toast({
         variant: "destructive",

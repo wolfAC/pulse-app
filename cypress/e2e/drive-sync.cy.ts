@@ -464,6 +464,41 @@ describe("Google Drive Sync Flow", () => {
     cy.contains("Restored").should("be.visible");
   });
 
+  it("should require confirmation before disconnecting Google Drive", () => {
+    createUser(testUser);
+    mockFirebaseAuth();
+    upgradeToPremium();
+
+    cy.intercept("GET", "**/api/drive/access-token", {
+      statusCode: 200,
+      body: { accessToken: "mock_access_token", expiry: 3600 },
+    }).as("checkConnection");
+    cy.intercept("POST", "**/api/drive/revoke-token", {
+      statusCode: 200,
+      body: { revoked: true },
+    }).as("revokeToken");
+
+    cy.visit("/settings");
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+
+    // Fixed: Disconnect used to fire immediately on click, unlike every other
+    // destructive action in the app. Cancelling the confirmation must leave
+    // the connection untouched.
+    cy.get("button").contains("Disconnect").click({ force: true });
+    cy.contains("Disconnect Google Drive?").should("be.visible");
+    cy.contains("button", "Cancel").click();
+    cy.contains("Disconnect Google Drive?").should("not.exist");
+    cy.contains("Connected to Google Drive").should("exist");
+
+    // Confirming actually disconnects.
+    cy.get("button").contains("Disconnect").click({ force: true });
+    cy.contains("Disconnect Google Drive?").should("be.visible");
+    cy.get("[role=\"alertdialog\"]").contains("button", "Disconnect").click();
+
+    cy.wait("@revokeToken");
+    cy.contains("Drive disconnected").should("be.visible");
+  });
+
   // ── Sync conflict dialog ─────────────────────────────────────────────────
 
   it("should keep the sync conflict dialog open on Escape and recover cleanly when dismissed", () => {
@@ -543,6 +578,94 @@ describe("Google Drive Sync Flow", () => {
 
     // Recovery: Sync Now must still be usable, not stuck disabled forever.
     cy.get("button").contains("Sync Now").should("not.be.disabled");
+  });
+
+  it("should genuinely merge per-field instead of always letting remote win", () => {
+    createUser(testUser);
+    mockFirebaseAuth();
+    upgradeToPremium();
+
+    cy.intercept("GET", "**/api/drive/access-token", {
+      statusCode: 200,
+      body: { accessToken: "mock_access_token", expiry: 3600 },
+    }).as("checkConnection");
+
+    cy.intercept("GET", "**/api/drive/download-backup", {
+      statusCode: 200,
+      body: {
+        content: JSON.stringify({
+          version: "1.0",
+          exportedAt: 0,
+          metadata: { lastSyncAt: 0, deviceId: "remote_device", appVersion: "1.0.0" },
+          data: {
+            goals: [{
+              id: "goal_conflict_1",
+              userEmail: "drive-test@example.com",
+              title: "Remote Title",
+              normalizedTitle: "remote title",
+              description: "Remote description",
+              priority: "high",
+              status: "active",
+              progress: 50,
+              context: "personal",
+              createdAt: 1_000_000_000_000,
+              updatedAt: 3_000_000_000_000,
+              deleted: false,
+              sourceDevice: "remote-device",
+              syncVersion: 1,
+            }],
+            reviews: [],
+            healthEntries: [],
+            healthWorkouts: [],
+            transactions: [],
+            budgets: [],
+            savingsGoals: [],
+            events: [],
+            notifications: [],
+          },
+        }),
+      },
+    }).as("downloadBackup");
+
+    seedConflictingGoal();
+
+    cy.visit("/settings");
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get("button").contains("Sync Now").click({ force: true });
+
+    cy.wait("@downloadBackup");
+    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+
+    // Fixed: this used to be a "Merge Fields Manually" button that never
+    // actually merged per field — it silently applied `{...local, ...remote}`
+    // regardless of what the user picked. Now every diffed field has its own
+    // Local/Drive choice; pick "Local Title" for title but leave every other
+    // field (description, priority, progress) at its default (remote).
+    cy.contains("Local Title").click();
+    cy.contains("button", "Save Merged Version").click();
+
+    cy.contains("Sync Conflict: goals").should("not.exist");
+
+    // A genuine per-field merge must show the chosen local title alongside
+    // the untouched remote description/priority — not all-local or all-remote.
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("goals", "readonly");
+          const getReq = tx.objectStore("goals").get("goal_conflict_1");
+          getReq.onsuccess = () => {
+            const goal = getReq.result;
+            expect(goal.title, "title should keep the explicitly chosen local value").to.eq("Local Title");
+            expect(goal.description, "description should keep the untouched remote value").to.eq("Remote description");
+            db.close();
+            resolve();
+          };
+        };
+        req.onerror = () => resolve();
+      });
+    });
   });
 
   it("should keep the sync conflict dialog (mobile Drawer) open on Escape/outside-click and let resolution close it", () => {

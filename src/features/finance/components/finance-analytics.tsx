@@ -184,7 +184,7 @@ export default function BudgetAnalytics({
     const years = new Set<number>();
     years.add(new Date().getFullYear());
     transactions.forEach((tx) =>
-      years.add(new Date(tx.createdAt).getFullYear()),
+      years.add(new Date(tx.transactionDate).getFullYear()),
     );
     return [...years].sort((a, b) => b - a);
   }, [transactions]);
@@ -212,10 +212,10 @@ export default function BudgetAnalytics({
   // ── Compute stats for the selected month ──────────────────────────────────
   const stats = useMemo(() => {
     const thisMonthTx = transactions.filter(
-      (t) => getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+      (t) => getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
     );
     const lastMonthTx = transactions.filter(
-      (t) => getLocalMonth(new Date(t.createdAt)) === prevMonthKey,
+      (t) => getLocalMonth(new Date(t.transactionDate)) === prevMonthKey,
     );
 
     const sum = (txs: typeof transactions, type: "income" | "expense") =>
@@ -262,7 +262,7 @@ export default function BudgetAnalytics({
       .filter(
         (t) =>
           t.type === "expense" &&
-          getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+          getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
       )
       .forEach((t) => {
         map[t.category] = (map[t.category] ?? 0) + t.amount;
@@ -275,7 +275,7 @@ export default function BudgetAnalytics({
   const selectedMonthTransactions = useMemo(
     () =>
       transactions.filter(
-        (t) => getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+        (t) => getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
       ),
     [transactions, selectedMonthKey],
   );

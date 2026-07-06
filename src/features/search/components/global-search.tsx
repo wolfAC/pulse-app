@@ -696,7 +696,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                   <button
                     key={action.path}
                     onClick={() => {
-                      router.replace(action.path);
+                      router.push(action.path);
                       onClose();
                     }}
                     className={cn(

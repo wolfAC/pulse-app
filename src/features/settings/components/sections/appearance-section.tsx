@@ -276,7 +276,7 @@ export function AppearanceSection({
                               aria-checked={isActive}
                               onClick={() => item.onChange(preset.value)}
                               className={cn(
-                                "size-5 rounded-full relative shrink-0 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                "size-6 rounded-full relative shrink-0 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                 isActive ? "scale-110" : "hover:scale-[1.2]",
                               )}
                               style={{ backgroundColor: preset.ring }}
@@ -424,7 +424,7 @@ export function AppearanceSection({
                       type="button"
                       onClick={() => moveNavItem(index, -1)}
                       disabled={index <= 1}
-                      className="size-8 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-9 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} up`}
                     >
                       <ChevronUp className="size-4" />
@@ -433,7 +433,7 @@ export function AppearanceSection({
                       type="button"
                       onClick={() => moveNavItem(index, 1)}
                       disabled={index === navOrderedItems.length - 1}
-                      className="size-8 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-9 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} down`}
                     >
                       <ChevronDown className="size-4" />

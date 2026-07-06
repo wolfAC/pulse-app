@@ -350,9 +350,10 @@ describe("Fix B1 — Finance month bucketing", () => {
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
 
-    // PENDING FIX B1: filter currently uses createdAt, so item appears in current month.
-    cy.contains("B1-PriorMonth").should("exist");
-    cy.log("PENDING FIX B1: item should appear in the PRIOR month once transactionDate is used for filtering");
+    // Fixed: filtering now buckets by transactionDate (not createdAt), so a
+    // transaction dated last month is absent from the current month's view
+    // even though it was just created (createdAt = now).
+    cy.contains("B1-PriorMonth").should("not.exist");
 
     // Note: this previously used `cy.get('input[type="month"]').invoke("val",
     // ...).trigger("change", ...)`, which never actually changed the filter —
@@ -361,17 +362,14 @@ describe("Fix B1 — Finance month bucketing", () => {
     // assertions below passed before regardless of which month was selected,
     // silently testing nothing. Now that DateFilter's month variant is a
     // real Popover (see selectMonthYear), the interaction genuinely drives
-    // the filter, and the real (still-buggy) createdAt-based behavior shows:
-    // switching to the PRIOR month (matching transactionDate) hides the item.
+    // the filter, confirming the transactionDate-based bucketing end to end.
     selectMonthYear('[data-cy="transaction-month-filter"]', priorMonthKey);
     cy.wait(500);
-    cy.contains("B1-PriorMonth").should("not.exist");
-    cy.log("PENDING FIX B1: item should be visible here once transactionDate is used for filtering");
+    cy.contains("B1-PriorMonth").should("exist");
 
     selectMonthYear('[data-cy="transaction-month-filter"]', currentMonthKey);
     cy.wait(500);
-    cy.contains("B1-PriorMonth").should("exist");
-    cy.log("PENDING FIX B1: after fix, item must be absent from current month view");
+    cy.contains("B1-PriorMonth").should("not.exist");
   });
 });
 

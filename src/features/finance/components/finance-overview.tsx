@@ -150,7 +150,7 @@ export function BudgetsOverview({
     const map: Record<string, number> = {};
     transactions
       .filter((tx: Transaction) => {
-        const d = new Date(tx.createdAt);
+        const d = new Date(tx.transactionDate);
         const txMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
         return tx.type === "expense" && txMonth === selectedMonthKey;
       })

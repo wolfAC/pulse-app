@@ -434,7 +434,7 @@ function GoalDialogInner({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-6 text-muted-foreground hover:text-destructive"
+                          className="size-8 text-muted-foreground hover:text-destructive"
                           onClick={() => deleteMilestone(m.id)}
                           aria-label={`Remove ${m.title}`}
                         >
@@ -502,7 +502,7 @@ function GoalDialogInner({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-6 text-muted-foreground hover:text-destructive"
+                          className="size-8 text-muted-foreground hover:text-destructive"
                           onClick={() => deleteTask(t.id)}
                           aria-label={`Remove ${t.title}`}
                         >

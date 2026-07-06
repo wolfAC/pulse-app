@@ -25,6 +25,17 @@ export default function EditEventPage() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
+  useEffect(() => {
+    if (!isFetching && !event) {
+      toast({
+        variant: "destructive",
+        title: "Event not found",
+        description: "This event may have already been deleted.",
+      });
+      router.back();
+    }
+  }, [isFetching, event, router, toast]);
+
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 

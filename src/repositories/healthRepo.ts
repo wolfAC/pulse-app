@@ -136,6 +136,21 @@ export const healthRepo = {
     return { id, isDuplicate: false };
   },
 
+  async updateWorkout(
+    id: string,
+    updates: Partial<HealthWorkout>,
+  ): Promise<boolean> {
+    const record = await typedDb.healthWorkouts.get(id);
+    if (!record) return false;
+    const updated = await typedDb.healthWorkouts.update(id, {
+      ...updates,
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+    return updated > 0;
+  },
+
   async deleteWorkout(id: string): Promise<void> {
     const record = await typedDb.healthWorkouts.get(id);
     if (!record) return;

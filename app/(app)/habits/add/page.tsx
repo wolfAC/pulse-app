@@ -40,6 +40,7 @@ export default function AddHabitPage() {
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to create habit",
       });
+      throw error;
     }
   };
 

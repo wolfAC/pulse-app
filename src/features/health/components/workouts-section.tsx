@@ -39,6 +39,10 @@ export function WorkoutsSection({
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
   const totalDuration = workouts.reduce((sum, w) => sum + w.duration, 0);
 
+  const handleEdit = (id: string) => {
+    router.push(`/health/workout/edit/${id}`);
+  };
+
   const handleDelete = async (id: string) => {
     try {
       await healthRepo.deleteWorkout(id);
@@ -125,6 +129,7 @@ export function WorkoutsSection({
             <WorkoutCard
               key={workout.id}
               workout={workout}
+              onEdit={handleEdit}
               onDelete={handleDelete}
             />
           ))}

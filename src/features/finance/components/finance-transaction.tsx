@@ -155,7 +155,7 @@ export function TransactionsSection({
   const filtered = useMemo(() => {
     return transactions.filter((tx) => {
       const matchMonth =
-        getLocalMonthKey(new Date(tx.createdAt)) === selectedMonthKey;
+        getLocalMonthKey(new Date(tx.transactionDate)) === selectedMonthKey;
       const matchType = typeFilter === "all" || tx.type === typeFilter;
       const matchCat =
         categoryFilter === "all" || tx.category === categoryFilter;
@@ -176,7 +176,7 @@ export function TransactionsSection({
   const grouped = useMemo(() => {
     const groups: Record<string, typeof filtered> = {};
     filtered.forEach((tx) => {
-      const d = new Date(tx.createdAt);
+      const d = new Date(tx.transactionDate);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       if (!groups[key]) groups[key] = [];
       groups[key].push(tx);

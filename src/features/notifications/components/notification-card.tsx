@@ -203,7 +203,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-6 px-2 text-[10px]"
+                  className="px-2 text-[10px]"
                   asChild
                 >
                   <Link href={notification.actionUrl}>View</Link>

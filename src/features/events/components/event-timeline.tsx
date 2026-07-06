@@ -1,5 +1,6 @@
 import { Event } from "../types";
 import { EventCard } from "./event-card";
+import { formatEventDate } from "../lib/event-utils";
 
 interface TimelineGroupProps {
   date: string;
@@ -18,7 +19,7 @@ function TimelineGroup({ date, events, onEdit, onDelete }: TimelineGroupProps) {
         <div className="absolute left-0 z-10 size-6 rounded-full bg-background border-2 border-primary shadow-sm flex items-center justify-center">
           <div className="size-2 rounded-full bg-primary" />
         </div>
-        <h3 className="text-sm font-semibold text-foreground/80">{date}</h3>
+        <h3 className="text-sm font-semibold text-foreground/80">{formatEventDate(date)}</h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -39,10 +40,13 @@ export const EventTimeline = ({
   events,
   onEdit,
   onDelete,
+  sortDirection = "desc",
 }: {
   events: Event[];
   onEdit: (event: Event) => void;
   onDelete: (id: string) => void;
+  /** "asc" for soonest-first (Upcoming), "desc" for most-recent-first (Past/All). */
+  sortDirection?: "asc" | "desc";
 }) => {
   if (events.length === 0) return null;
 
@@ -55,7 +59,9 @@ export const EventTimeline = ({
       acc[d].push(event);
       return acc;
     }, {}),
-  ).sort((a, b) => b[0].localeCompare(a[0]));
+  ).sort((a, b) =>
+    sortDirection === "asc" ? a[0].localeCompare(b[0]) : b[0].localeCompare(a[0]),
+  );
 
   return (
     <div className="space-y-6 pb-4">

@@ -89,7 +89,7 @@ function TransactionFormInner({
           amount: transaction.amount,
           currency: transaction.currency || defaultCurrency,
           note: transaction.note ?? "",
-          date: new Date(transaction.createdAt).toISOString().split("T")[0],
+          date: new Date(transaction.transactionDate).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
         }
       : {

@@ -166,6 +166,7 @@ export default function EventTracker() {
                   events={upcomingEvents}
                   onEdit={openEditDialog}
                   onDelete={handleDeleteEvent}
+                  sortDirection="asc"
                 />
               ) : (
                 <EmptyState

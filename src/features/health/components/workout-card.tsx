@@ -25,6 +25,7 @@ import {
   Clock,
   Flame,
   MoreHorizontal,
+  Pencil,
   Route,
   Trash2,
 } from "lucide-react";
@@ -32,7 +33,7 @@ import { useState } from "react";
 import { workoutConfig } from "../constants";
 import { WorkoutCardProps } from "../types";
 
-export function WorkoutCard({ workout, onDelete }: WorkoutCardProps) {
+export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const config = workoutConfig[workout.type];
   const Icon = config.icon;
@@ -64,6 +65,10 @@ export function WorkoutCard({ workout, onDelete }: WorkoutCardProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => onEdit?.(workout.id)}>
+                  <Pencil className="size-4 mr-2" />
+                  Edit
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setDeleteOpen(true)}
                   className="text-destructive focus:text-destructive"

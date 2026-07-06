@@ -50,6 +50,7 @@ export default function EditHabitPage() {
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update habit",
       });
+      throw error;
     }
   };
 

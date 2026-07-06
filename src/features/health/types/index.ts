@@ -27,6 +27,7 @@ export interface MetricConfig {
 
 export interface WorkoutCardProps {
   workout: Workout;
+  onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
 }
 
@@ -40,6 +41,7 @@ export interface AddEntryDialogProps {
   onOpenChange: (open: boolean) => void;
   medicineId?: string;
   entryId?: string;
+  workoutId?: string;
   defaultTab?: HealthTab;
   onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void>;
 }

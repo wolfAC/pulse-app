@@ -81,7 +81,7 @@ function PickerTrigger({
       data-cy={dataCy}
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedby}
-      className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      className="h-11 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
     >
       <Icon className="size-3.5 text-muted-foreground shrink-0" />
       <span className="flex-1 truncate">{label}</span>

@@ -1,10 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { ChipInput } from "@/components/ui/ChipInput";
-import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DateFilter } from "@/components/ui/date-filter";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
@@ -64,6 +62,7 @@ import {
 import * as React from "react";
 import { useState } from "react";
 import {
+  Control,
   Controller,
   FieldError,
   SubmitHandler,
@@ -91,7 +90,174 @@ const TYPE_CONFIG: Record<
   custom: { label: "Custom", icon: Tag },
 };
 
-const FIRST_PAGE_TYPES = (Object.keys(TYPE_CONFIG) as LearningItemType[]).slice(0, 6);
+const FIRST_PAGE_TYPES = (Object.keys(TYPE_CONFIG) as LearningItemType[]).slice(
+  0,
+  6,
+);
+
+// ---------------------------------------------------------------------------
+// Shared Progress-tab field controls — the type-specific numeric/date/rating
+// fields below all follow the same Controller+error-message shape as the
+// existing course/book/drill blocks; factored out so wiring the remaining
+// schema-defined-but-unused fields (video, certification, skill-practice,
+// problem-solving, workshop, course/book/project dates, rating) doesn't mean
+// copy-pasting that ~50-line block another dozen times.
+// ---------------------------------------------------------------------------
+
+function NumberField({
+  control,
+  errors,
+  name,
+  label,
+  placeholder,
+}: {
+  control: Control<LearningItemInput>;
+  errors: Record<string, FieldError | undefined>;
+  name: string;
+  label: string;
+  placeholder: string;
+}) {
+  const error = errors[name];
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Controller
+        control={control}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        name={name as any}
+        render={({ field }) => (
+          <div className="space-y-1">
+            <Input
+              id={name}
+              type="number"
+              value={field.value ?? ""}
+              onChange={(e) =>
+                field.onChange(
+                  e.target.value === "" ? undefined : Number(e.target.value),
+                )
+              }
+              placeholder={placeholder}
+              aria-invalid={!!error}
+              aria-describedby={error ? `${name}-error` : undefined}
+            />
+            {error && (
+              <p
+                id={`${name}-error`}
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+function LearningDateField({
+  control,
+  errors,
+  name,
+  label,
+}: {
+  control: Control<LearningItemInput>;
+  errors: Record<string, FieldError | undefined>;
+  name: string;
+  label: string;
+}) {
+  const error = errors[name];
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Controller
+        control={control}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        name={name as any}
+        render={({ field }) => (
+          <div className="space-y-1">
+            <DateFilter
+              id={name}
+              variant="full"
+              value={
+                field.value
+                  ? new Date(field.value as number).toISOString().split("T")[0]
+                  : ""
+              }
+              onChange={(val) =>
+                field.onChange(val ? new Date(val).getTime() : undefined)
+              }
+              ariaInvalid={!!error}
+              ariaDescribedby={error ? `${name}-error` : undefined}
+            />
+            {error && (
+              <p
+                id={`${name}-error`}
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+function RatingField({
+  control,
+  errors,
+}: {
+  control: Control<LearningItemInput>;
+  errors: Record<string, FieldError | undefined>;
+}) {
+  const error = errors.rating;
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="rating">Rating</Label>
+      <Controller
+        control={control}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        name={"rating" as any}
+        render={({ field }) => (
+          <div className="space-y-1">
+            <Select
+              value={field.value ? String(field.value) : ""}
+              onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
+            >
+              <SelectTrigger
+                id="rating"
+                aria-invalid={!!error}
+                aria-describedby={error ? "rating-error" : undefined}
+              >
+                <SelectValue placeholder="Rate 1-5" />
+              </SelectTrigger>
+              <SelectContent>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <SelectItem key={n} value={String(n)}>
+                    {n} {n === 1 ? "star" : "stars"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {error && (
+              <p
+                id="rating-error"
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
+    </div>
+  );
+}
 
 interface LearningDialogProps {
   open: boolean;
@@ -110,9 +276,16 @@ function LearningDialogInner({
   const [showAllTypes, setShowAllTypes] = useState(
     () => !!item && !FIRST_PAGE_TYPES.includes(item.type),
   );
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
-  const defaultContext = (item?.context ?? (activeContext === "all" ? "personal" : activeContext)) as "work" | "personal";
-  const [learningContext, setLearningContext] = useState<"work" | "personal">(defaultContext);
+  const activeContext = useSelector(
+    (state: RootState) => state.app.activeContext,
+  );
+  const defaultContext = (item?.context ??
+    (activeContext === "all" ? "personal" : activeContext)) as
+    | "work"
+    | "personal";
+  const [learningContext, setLearningContext] = useState<"work" | "personal">(
+    defaultContext,
+  );
 
   const {
     control,
@@ -125,7 +298,10 @@ function LearningDialogInner({
     defaultValues: {
       type: item?.type || "course",
       title: item?.title || "",
-      status: (item?.status || LEARNING_DEFAULT_STATUS[item?.type || "course"]) as unknown as LearningItemInput["status"],
+      status: (item?.status ||
+        LEARNING_DEFAULT_STATUS[
+          item?.type || "course"
+        ]) as unknown as LearningItemInput["status"],
       tags: item?.tags || [],
       notes: item?.notes || "",
       platform: item?.platform || "",
@@ -137,6 +313,29 @@ function LearningDialogInner({
       domain: item?.domain || "",
       customTypeName: item?.customTypeName || "",
       difficulty: item?.difficulty || "medium",
+      // Progress-tab numeric/date/rating fields — previously omitted here,
+      // so editing an existing item always showed these blank regardless of
+      // what was actually saved (defaultValues is only read once per mount,
+      // and this form has no reset()-based hydration effect like some of
+      // the other dialogs in this app).
+      totalHours: item?.totalHours,
+      completedHours: item?.completedHours,
+      totalPages: item?.totalPages,
+      currentPage: item?.currentPage,
+      totalReps: item?.totalReps,
+      completedReps: item?.completedReps,
+      durationMins: item?.durationMins,
+      watchedMins: item?.watchedMins,
+      studyHours: item?.studyHours,
+      score: item?.score,
+      targetScore: item?.targetScore,
+      totalSessions: item?.totalSessions,
+      timeSpentMins: item?.timeSpentMins,
+      rating: item?.rating,
+      startDate: item?.startDate,
+      completedDate: item?.completedDate,
+      examDate: item?.examDate,
+      eventDate: item?.eventDate,
     } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
     mode: "onChange",
   });
@@ -187,7 +386,10 @@ function LearningDialogInner({
             <div className="mt-4 space-y-4">
               <div className="space-y-2">
                 <Label>Context</Label>
-                <ContextPicker value={learningContext} onChange={setLearningContext} />
+                <ContextPicker
+                  value={learningContext}
+                  onChange={setLearningContext}
+                />
               </div>
 
               <div className="space-y-2">
@@ -224,7 +426,7 @@ function LearningDialogInner({
               <div className="space-y-2">
                 <Label>Category</Label>
                 <div
-                  className="grid grid-cols-3 gap-2"
+                  className="grid grid-cols-2 md:grid-cols-3 gap-2"
                   role="radiogroup"
                   aria-label="Item type"
                 >
@@ -241,7 +443,13 @@ function LearningDialogInner({
                           aria-checked={isActive}
                           onClick={() => {
                             setValue("type", type, { shouldValidate: true });
-                            setValue("status", LEARNING_DEFAULT_STATUS[type] as LearningItemInput["status"], { shouldValidate: true });
+                            setValue(
+                              "status",
+                              LEARNING_DEFAULT_STATUS[
+                                type
+                              ] as LearningItemInput["status"],
+                              { shouldValidate: true },
+                            );
                           }}
                           className={cn(
                             "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
@@ -250,10 +458,12 @@ function LearningDialogInner({
                               : "border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/30",
                           )}
                         >
-                          <div className={cn(
-                            "flex size-6 shrink-0 items-center justify-center rounded-md",
-                            isActive ? "bg-primary/10" : "bg-muted",
-                          )}>
+                          <div
+                            className={cn(
+                              "flex size-6 shrink-0 items-center justify-center rounded-md",
+                              isActive ? "bg-primary/10" : "bg-muted",
+                            )}
+                          >
                             <Icon className="size-3.5" />
                           </div>
                           <span className="text-xs font-medium truncate">
@@ -268,7 +478,9 @@ function LearningDialogInner({
                   onClick={() => setShowAllTypes((v) => !v)}
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  {showAllTypes ? "Show less" : `View more (${Object.keys(TYPE_CONFIG).length - 6} more)`}
+                  {showAllTypes
+                    ? "Show less"
+                    : `View more (${Object.keys(TYPE_CONFIG).length - 6} more)`}
                 </button>
               </div>
 
@@ -309,8 +521,12 @@ function LearningDialogInner({
                                 ).url
                               }
                               aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .url
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
                                   ? "url-error"
                                   : undefined
                               }
@@ -437,8 +653,12 @@ function LearningDialogInner({
                                 ).url
                               }
                               aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .url
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
                                   ? "url-error"
                                   : undefined
                               }
@@ -578,8 +798,12 @@ function LearningDialogInner({
                                 ).url
                               }
                               aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .url
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
                                   ? "url-error"
                                   : undefined
                               }
@@ -643,8 +867,12 @@ function LearningDialogInner({
                                 ).url
                               }
                               aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .url
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
                                   ? "url-error"
                                   : undefined
                               }
@@ -948,6 +1176,123 @@ function LearningDialogInner({
                   )}
                 />
               </div>
+
+              {(
+                [
+                  "course",
+                  "book",
+                  "video",
+                  "workshop",
+                  "research",
+                ] as LearningItemType[]
+              ).includes(currentType) && (
+                <RatingField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                />
+              )}
+
+              {["course", "book", "project"].includes(currentType) && (
+                <div className="grid grid-cols-2 gap-4">
+                  <LearningDateField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="startDate"
+                    label="Start Date"
+                  />
+                  <LearningDateField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="completedDate"
+                    label="Completed Date"
+                  />
+                </div>
+              )}
+
+              {currentType === "certification" && (
+                <LearningDateField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                  name="examDate"
+                  label="Exam Date"
+                />
+              )}
+
+              {currentType === "workshop" && (
+                <LearningDateField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                  name="eventDate"
+                  label="Event Date"
+                />
+              )}
+
+              {currentType === "certification" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="score"
+                    label="Score"
+                    placeholder="e.g. 720"
+                  />
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="targetScore"
+                    label="Target Score"
+                    placeholder="e.g. 700"
+                  />
+                </div>
+              )}
+              {currentType === "certification" && (
+                <NumberField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                  name="studyHours"
+                  label="Study Hours"
+                  placeholder="e.g. 15"
+                />
+              )}
+
+              {currentType === "video" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="durationMins"
+                    label="Duration (mins)"
+                    placeholder="e.g. 45"
+                  />
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="watchedMins"
+                    label="Watched (mins)"
+                    placeholder="e.g. 20"
+                  />
+                </div>
+              )}
+
+              {currentType === "skill-practice" && (
+                <NumberField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                  name="totalSessions"
+                  label="Total Sessions"
+                  placeholder="e.g. 12"
+                />
+              )}
+
+              {currentType === "problem-solving" && (
+                <NumberField
+                  control={control}
+                  errors={errors as Record<string, FieldError | undefined>}
+                  name="timeSpentMins"
+                  label="Time Spent (mins)"
+                  placeholder="e.g. 30"
+                />
+              )}
 
               {currentType === "course" && (
                 <div className="grid grid-cols-2 gap-4">
