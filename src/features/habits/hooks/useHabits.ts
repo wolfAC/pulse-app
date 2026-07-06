@@ -32,6 +32,38 @@ export function useTodayCheckIns() {
   };
 }
 
+export function useWeekCheckIns(habitIds: string[]) {
+  const idsKey = habitIds.join(",");
+
+  const checkIns = useLiveQuery(async () => {
+    if (!idsKey) return [];
+    const ids = idsKey.split(",");
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - 6);
+    const from = start.getTime();
+    const to = Date.now();
+
+    const results = await Promise.all(
+      ids.map((id) => habitsRepo.getCheckIns(id, from, to)),
+    );
+    return results.flat();
+  }, [idsKey]);
+
+  const checkInDatesByHabit = new Map<string, Set<number>>();
+  (checkIns || []).forEach((c) => {
+    const dates = checkInDatesByHabit.get(c.habitId) ?? new Set<number>();
+    dates.add(c.date);
+    checkInDatesByHabit.set(c.habitId, dates);
+  });
+
+  return {
+    checkInDatesByHabit,
+    isLoading: checkIns === undefined,
+  };
+}
+
 export function useHabit(id: string | undefined) {
   const habit = useLiveQuery(async () => {
     if (!id) return null;

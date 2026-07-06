@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -90,7 +101,7 @@ function SummaryStrip({
                 >
                   <Icon className={cn("size-3.5", iconColor)} />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-xs text-muted-foreground leading-none">
                   {label}
                 </p>
                 <p className={cn("text-base font-bold leading-tight", color)}>
@@ -143,13 +154,28 @@ export function SavingsSection({
   const handleContribution = async (goalId: string) => {
     if (contributionAmount <= 0) return;
     const goal = goals.find((g) => g.id === goalId);
-    if (goal) {
-      await goalsRepo.updateSavingsGoal(goal.id, {
-        currentAmount: goal.currentAmount + contributionAmount,
+    try {
+      if (goal) {
+        await goalsRepo.updateSavingsGoal(goal.id, {
+          currentAmount: goal.currentAmount + contributionAmount,
+        });
+      }
+      toast({
+        title: "Contribution added",
+        description: "Your savings goal has been updated.",
+      });
+      setContributionGoalId(null);
+      setContributionAmount(0);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to add contribution",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while adding your contribution.",
       });
     }
-    setContributionGoalId(null);
-    setContributionAmount(0);
   };
 
   const isGrid = viewMode === "grid";
@@ -244,34 +270,57 @@ export function SavingsSection({
                         ) : (
                           <Pencil className="h-4 w-4" />
                         )}
+                        <span className="sr-only">Edit savings goal</span>
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        data-cy="savings-delete-button"
-                        onClick={async () => {
-                          try {
-                            await goalsRepo.deleteSavingsGoal(goal.id);
-                            toast({
-                              title: "Savings goal deleted",
-                              description:
-                                "The savings goal has been removed.",
-                            });
-                          } catch (error) {
-                            toast({
-                              variant: "destructive",
-                              title: "Failed to delete savings goal",
-                              description:
-                                error instanceof Error
-                                  ? error.message
-                                  : "Something went wrong while deleting the savings goal.",
-                            });
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            data-cy="savings-delete-button"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete savings goal</span>
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete savings goal?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This savings goal and its progress will be permanently deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="flex-row justify-end">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              data-cy="savings-confirm-delete"
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={async () => {
+                                try {
+                                  await goalsRepo.deleteSavingsGoal(goal.id);
+                                  toast({
+                                    title: "Savings goal deleted",
+                                    description:
+                                      "The savings goal has been removed.",
+                                  });
+                                } catch (error) {
+                                  toast({
+                                    variant: "destructive",
+                                    title: "Failed to delete savings goal",
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Something went wrong while deleting the savings goal.",
+                                  });
+                                }
+                              }}
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 </CardHeader>

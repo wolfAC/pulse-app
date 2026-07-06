@@ -2,6 +2,7 @@ import type { Medicine, WorkoutType } from "@/features/health/types";
 import {
   Activity,
   Bike,
+  CircleEllipsis,
   Droplets,
   Dumbbell,
   Flame,
@@ -192,6 +193,8 @@ export const workoutTypes = [
   { type: "strength", icon: Dumbbell, label: "Strength" },
   { type: "yoga", icon: PersonStanding, label: "Yoga" },
   { type: "hiit", icon: Zap, label: "HIIT" },
+  { type: "walking", icon: Footprints, label: "Walking" },
+  { type: "other", icon: CircleEllipsis, label: "Other" },
 ] as const;
 
 export const emptyForm = {

@@ -230,7 +230,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.contains("3 day streak").should("exist");
   });
 
-  it("weekCompletions shows '0 this week' currently (PENDING FIX B2: should be 1 after fix)", () => {
+  it("weekCompletions reflects real check-ins: shows '1 this week' after checking in today", () => {
     createAndLoginUser(user);
     cy.visit("/habits");
 
@@ -241,8 +241,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
     cy.contains(/^Active/).click();
-    cy.contains("0 this week").should("exist");
-    cy.log("PENDING FIX B2: After fix, expect '1 this week'.");
+    cy.contains("1 this week").should("exist");
   });
 });
 

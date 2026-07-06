@@ -3,8 +3,6 @@ import { Button } from "@/components/ui/button";
 import { ChipInput } from "@/components/ui/ChipInput";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -13,6 +11,8 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -91,6 +91,8 @@ const TYPE_CONFIG: Record<
   custom: { label: "Custom", icon: Tag },
 };
 
+const FIRST_PAGE_TYPES = (Object.keys(TYPE_CONFIG) as LearningItemType[]).slice(0, 6);
+
 interface LearningDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -105,7 +107,9 @@ function LearningDialogInner({
   onSave,
 }: LearningDialogProps) {
   const [activeTab, setActiveTab] = useState<"details" | "progress">("details");
-  const [showAllTypes, setShowAllTypes] = useState(false);
+  const [showAllTypes, setShowAllTypes] = useState(
+    () => !!item && !FIRST_PAGE_TYPES.includes(item.type),
+  );
   const activeContext = useSelector((state: RootState) => state.app.activeContext);
   const defaultContext = (item?.context ?? (activeContext === "all" ? "personal" : activeContext)) as "work" | "personal";
   const [learningContext, setLearningContext] = useState<"work" | "personal">(defaultContext);
@@ -132,6 +136,7 @@ function LearningDialogInner({
       source: item?.source || "",
       domain: item?.domain || "",
       customTypeName: item?.customTypeName || "",
+      difficulty: item?.difficulty || "medium",
     } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
     mode: "onChange",
   });
@@ -160,7 +165,7 @@ function LearningDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {item ? "Edit Learning Item" : "Create Learning Item"}
           </DialogTitle>
@@ -169,7 +174,7 @@ function LearningDialogInner({
               ? "Update details, status and notes for this resource."
               : "Track a new course, book, certification or skill."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <NavTabs
             value={activeTab}
@@ -197,9 +202,17 @@ function LearningDialogInner({
                         id="title"
                         placeholder="e.g. Advanced React Patterns"
                         maxLength={100}
+                        aria-invalid={!!errors.title}
+                        aria-describedby={
+                          errors.title ? "title-error" : undefined
+                        }
                       />
                       {errors.title && (
-                        <p className="text-xs text-destructive">
+                        <p
+                          id="title-error"
+                          role="alert"
+                          className="text-xs text-destructive"
+                        >
                           {errors.title.message}
                         </p>
                       )}
@@ -210,7 +223,11 @@ function LearningDialogInner({
 
               <div className="space-y-2">
                 <Label>Category</Label>
-                <div className="grid grid-cols-3 gap-2">
+                <div
+                  className="grid grid-cols-3 gap-2"
+                  role="radiogroup"
+                  aria-label="Item type"
+                >
                   {(Object.keys(TYPE_CONFIG) as LearningItemType[])
                     .slice(0, showAllTypes ? undefined : 6)
                     .map((type) => {
@@ -220,6 +237,8 @@ function LearningDialogInner({
                         <button
                           key={type}
                           type="button"
+                          role="radio"
+                          aria-checked={isActive}
                           onClick={() => {
                             setValue("type", type, { shouldValidate: true });
                             setValue("status", LEARNING_DEFAULT_STATUS[type] as LearningItemInput["status"], { shouldValidate: true });
@@ -281,10 +300,28 @@ function LearningDialogInner({
                               {...field}
                               id="url"
                               placeholder="https://..."
+                              aria-invalid={
+                                !!(
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
+                              }
+                              aria-describedby={
+                                (errors as Record<string, FieldError | undefined>)
+                                  .url
+                                  ? "url-error"
+                                  : undefined
+                              }
                             />
                             {(errors as Record<string, FieldError | undefined>)
                               .url && (
-                              <p className="text-xs text-destructive">
+                              <p
+                                id="url-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
                                 {
                                   (
                                     errors as Record<
@@ -314,10 +351,25 @@ function LearningDialogInner({
                             {...field}
                             id="author"
                             placeholder="Author name"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).author
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .author
+                                ? "author-error"
+                                : undefined
+                            }
                           />
                           {(errors as Record<string, FieldError | undefined>)
                             .author && (
-                            <p className="text-xs text-destructive">
+                            <p
+                              id="author-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {
                                 (
                                   errors as Record<
@@ -376,10 +428,28 @@ function LearningDialogInner({
                               {...field}
                               id="url"
                               placeholder="https://..."
+                              aria-invalid={
+                                !!(
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
+                              }
+                              aria-describedby={
+                                (errors as Record<string, FieldError | undefined>)
+                                  .url
+                                  ? "url-error"
+                                  : undefined
+                              }
                             />
                             {(errors as Record<string, FieldError | undefined>)
                               .url && (
-                              <p className="text-xs text-destructive">
+                              <p
+                                id="url-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
                                 {
                                   (
                                     errors as Record<
@@ -499,10 +569,28 @@ function LearningDialogInner({
                               {...field}
                               id="url"
                               placeholder="https://..."
+                              aria-invalid={
+                                !!(
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
+                              }
+                              aria-describedby={
+                                (errors as Record<string, FieldError | undefined>)
+                                  .url
+                                  ? "url-error"
+                                  : undefined
+                              }
                             />
                             {(errors as Record<string, FieldError | undefined>)
                               .url && (
-                              <p className="text-xs text-destructive">
+                              <p
+                                id="url-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
                                 {
                                   (
                                     errors as Record<
@@ -546,10 +634,28 @@ function LearningDialogInner({
                               {...field}
                               id="url"
                               placeholder="https://..."
+                              aria-invalid={
+                                !!(
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).url
+                              }
+                              aria-describedby={
+                                (errors as Record<string, FieldError | undefined>)
+                                  .url
+                                  ? "url-error"
+                                  : undefined
+                              }
                             />
                             {(errors as Record<string, FieldError | undefined>)
                               .url && (
-                              <p className="text-xs text-destructive">
+                              <p
+                                id="url-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
                                 {
                                   (
                                     errors as Record<
@@ -595,6 +701,67 @@ function LearningDialogInner({
                         </FormItemWrapper>
                       )}
                     />
+                    <div className="space-y-2">
+                      <Label htmlFor="difficulty">Difficulty</Label>
+                      <Controller
+                        control={control}
+                        name="difficulty"
+                        render={({ field }) => (
+                          <div className="space-y-1">
+                            <Select
+                              value={field.value}
+                              onValueChange={field.onChange}
+                            >
+                              <SelectTrigger
+                                id="difficulty"
+                                aria-invalid={
+                                  !!(
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).difficulty
+                                }
+                                aria-describedby={
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).difficulty
+                                    ? "difficulty-error"
+                                    : undefined
+                                }
+                              >
+                                <SelectValue placeholder="Select difficulty" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="easy">Easy</SelectItem>
+                                <SelectItem value="medium">Medium</SelectItem>
+                                <SelectItem value="hard">Hard</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            {(errors as Record<string, FieldError | undefined>)
+                              .difficulty && (
+                              <p
+                                id="difficulty-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
+                                {
+                                  (
+                                    errors as Record<
+                                      string,
+                                      FieldError | undefined
+                                    >
+                                  ).difficulty?.message
+                                }
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      />
+                    </div>
                   </div>
                 )}
 
@@ -624,10 +791,32 @@ function LearningDialogInner({
                               {...field}
                               id="resourceUrl"
                               placeholder="https://..."
+                              aria-invalid={
+                                !!(
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).resourceUrl
+                              }
+                              aria-describedby={
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).resourceUrl
+                                  ? "resourceUrl-error"
+                                  : undefined
+                              }
                             />
                             {(errors as Record<string, FieldError | undefined>)
                               .resourceUrl && (
-                              <p className="text-xs text-destructive">
+                              <p
+                                id="resourceUrl-error"
+                                role="alert"
+                                className="text-xs text-destructive"
+                              >
                                 {
                                   (
                                     errors as Record<
@@ -657,10 +846,25 @@ function LearningDialogInner({
                             {...field}
                             id="customTypeName"
                             placeholder="e.g. Podcast"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).customTypeName
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .customTypeName
+                                ? "customTypeName-error"
+                                : undefined
+                            }
                           />
                           {(errors as Record<string, FieldError | undefined>)
                             .customTypeName && (
-                            <p className="text-xs text-destructive">
+                            <p
+                              id="customTypeName-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {
                                 (
                                   errors as Record<
@@ -712,7 +916,13 @@ function LearningDialogInner({
                         value={field.value}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger id="status">
+                        <SelectTrigger
+                          id="status"
+                          aria-invalid={!!errors.status}
+                          aria-describedby={
+                            errors.status ? "status-error" : undefined
+                          }
+                        >
                           <SelectValue placeholder="Select status" />
                         </SelectTrigger>
                         <SelectContent>
@@ -726,7 +936,11 @@ function LearningDialogInner({
                         </SelectContent>
                       </Select>
                       {errors.status && (
-                        <p className="text-xs text-destructive">
+                        <p
+                          id="status-error"
+                          role="alert"
+                          className="text-xs text-destructive"
+                        >
                           {errors.status.message}
                         </p>
                       )}
@@ -734,6 +948,333 @@ function LearningDialogInner({
                   )}
                 />
               </div>
+
+              {currentType === "course" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="totalHours">Total Hours</Label>
+                    <Controller
+                      control={control}
+                      name="totalHours"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="totalHours"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 20"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).totalHours
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .totalHours
+                                ? "totalHours-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .totalHours && (
+                            <p
+                              id="totalHours-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).totalHours?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="completedHours">Completed Hours</Label>
+                    <Controller
+                      control={control}
+                      name="completedHours"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="completedHours"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 5"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).completedHours
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .completedHours
+                                ? "completedHours-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .completedHours && (
+                            <p
+                              id="completedHours-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).completedHours?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {currentType === "book" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="totalPages">Total Pages</Label>
+                    <Controller
+                      control={control}
+                      name="totalPages"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="totalPages"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 300"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).totalPages
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .totalPages
+                                ? "totalPages-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .totalPages && (
+                            <p
+                              id="totalPages-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).totalPages?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="currentPage">Current Page</Label>
+                    <Controller
+                      control={control}
+                      name="currentPage"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="currentPage"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 120"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).currentPage
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .currentPage
+                                ? "currentPage-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .currentPage && (
+                            <p
+                              id="currentPage-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).currentPage?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {currentType === "drill" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="totalReps">Total Reps</Label>
+                    <Controller
+                      control={control}
+                      name="totalReps"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="totalReps"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 50"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).totalReps
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .totalReps
+                                ? "totalReps-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .totalReps && (
+                            <p
+                              id="totalReps-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).totalReps?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="completedReps">Completed Reps</Label>
+                    <Controller
+                      control={control}
+                      name="completedReps"
+                      render={({ field }) => (
+                        <div className="space-y-1">
+                          <Input
+                            id="completedReps"
+                            type="number"
+                            value={field.value ?? ""}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ""
+                                  ? undefined
+                                  : Number(e.target.value),
+                              )
+                            }
+                            placeholder="e.g. 20"
+                            aria-invalid={
+                              !!(
+                                errors as Record<string, FieldError | undefined>
+                              ).completedReps
+                            }
+                            aria-describedby={
+                              (errors as Record<string, FieldError | undefined>)
+                                .completedReps
+                                ? "completedReps-error"
+                                : undefined
+                            }
+                          />
+                          {(errors as Record<string, FieldError | undefined>)
+                            .completedReps && (
+                            <p
+                              id="completedReps-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
+                              {
+                                (
+                                  errors as Record<
+                                    string,
+                                    FieldError | undefined
+                                  >
+                                ).completedReps?.message
+                              }
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes</Label>
@@ -747,9 +1288,17 @@ function LearningDialogInner({
                         id="notes"
                         placeholder="Additional notes..."
                         rows={10}
+                        aria-invalid={!!errors.notes}
+                        aria-describedby={
+                          errors.notes ? "notes-error" : undefined
+                        }
                       />
                       {errors.notes && (
-                        <p className="text-xs text-destructive">
+                        <p
+                          id="notes-error"
+                          role="alert"
+                          className="text-xs text-destructive"
+                        >
                           {errors.notes.message}
                         </p>
                       )}
@@ -761,7 +1310,7 @@ function LearningDialogInner({
           )}
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
             className="flex-1"
@@ -777,7 +1326,7 @@ function LearningDialogInner({
           >
             {item ? "Save Changes" : "Create Item"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

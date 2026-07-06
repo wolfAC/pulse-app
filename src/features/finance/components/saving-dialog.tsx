@@ -5,8 +5,6 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -14,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -138,9 +138,11 @@ function SavingsFormInner({
                 {...field}
                 id={`${formId}-title`}
                 placeholder="e.g. Emergency Fund"
+                aria-invalid={!!errors.title}
+                aria-describedby={errors.title ? `${formId}-title-error` : undefined}
               />
               {errors.title && (
-                <p className="text-xs text-destructive">{errors.title.message}</p>
+                <p id={`${formId}-title-error`} role="alert" className="text-xs text-destructive">{errors.title.message}</p>
               )}
             </div>
           )}
@@ -155,7 +157,10 @@ function SavingsFormInner({
           render={({ field }) => (
             <div className="space-y-1">
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>
+                <SelectTrigger
+                  aria-invalid={!!errors.icon}
+                  aria-describedby={errors.icon ? `${formId}-icon-error` : undefined}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -173,7 +178,7 @@ function SavingsFormInner({
                 </SelectContent>
               </Select>
               {errors.icon && (
-                <p className="text-xs text-destructive">{errors.icon.message}</p>
+                <p id={`${formId}-icon-error`} role="alert" className="text-xs text-destructive">{errors.icon.message}</p>
               )}
             </div>
           )}
@@ -194,9 +199,11 @@ function SavingsFormInner({
                   value={field.value}
                   currency={selectedCurrency || defaultCurrency}
                   onValueChange={field.onChange}
+                  aria-invalid={!!errors.targetAmount}
+                  aria-describedby={errors.targetAmount ? `${formId}-target-error` : undefined}
                 />
                 {errors.targetAmount && (
-                  <p className="text-xs text-destructive">
+                  <p id={`${formId}-target-error`} role="alert" className="text-xs text-destructive">
                     {errors.targetAmount.message}
                   </p>
                 )}
@@ -216,9 +223,11 @@ function SavingsFormInner({
                   value={field.value}
                   currency={selectedCurrency || defaultCurrency}
                   onValueChange={field.onChange}
+                  aria-invalid={!!errors.currentAmount}
+                  aria-describedby={errors.currentAmount ? `${formId}-current-error` : undefined}
                 />
                 {errors.currentAmount && (
-                  <p className="text-xs text-destructive">
+                  <p id={`${formId}-current-error`} role="alert" className="text-xs text-destructive">
                     {errors.currentAmount.message}
                   </p>
                 )}
@@ -242,7 +251,7 @@ function SavingsFormInner({
                 dataCy="savings-deadline-input"
               />
               {errors.deadline && (
-                <p className="text-xs text-destructive">{errors.deadline.message}</p>
+                <p id={`${formId}-deadline-error`} role="alert" className="text-xs text-destructive">{errors.deadline.message}</p>
               )}
             </div>
           )}
@@ -274,14 +283,14 @@ function SavingsGoalDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Goal" : "Create Savings Goal"}
           </DialogTitle>
           <DialogDescription>
             Set a target amount and track your progress.
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <SavingsForm
             formId="savings-standalone-form"
@@ -291,7 +300,7 @@ function SavingsGoalDialogInner({
             onValidityChange={setSaveState}
           />
         </div>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
@@ -303,7 +312,7 @@ function SavingsGoalDialogInner({
           >
             {isEditing ? "Update Goal" : "Create Goal"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

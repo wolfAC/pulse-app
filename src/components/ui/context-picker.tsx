@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Home } from "lucide-react";
+import { Briefcase, CheckCircle2, Home } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ContextPickerProps {
@@ -18,9 +18,11 @@ export function ContextPicker({
     <div className={cn("grid grid-cols-2 gap-2", className)}>
       <button
         type="button"
+        aria-pressed={value === "work"}
         onClick={() => onChange("work")}
         className={cn(
           "flex items-center gap-2 rounded-lg border border-border p-3 text-left text-sm transition-all hover:bg-transparent",
+          value === "work" && "font-semibold",
         )}
         style={
           value === "work"
@@ -33,16 +35,19 @@ export function ContextPicker({
         }
       >
         <Briefcase className="size-4 shrink-0" />
-        <div>
+        <div className="flex-1 min-w-0">
           <p className="font-medium text-xs">Work</p>
           <p className="text-[10px] text-muted-foreground">Career & pro</p>
         </div>
+        {value === "work" && <CheckCircle2 className="size-4 shrink-0" />}
       </button>
       <button
         type="button"
+        aria-pressed={value === "personal"}
         onClick={() => onChange("personal")}
         className={cn(
           "flex items-center gap-2 rounded-lg border border-border p-3 text-left text-sm transition-all hover:bg-transparent",
+          value === "personal" && "font-semibold",
         )}
         style={
           value === "personal"
@@ -55,10 +60,11 @@ export function ContextPicker({
         }
       >
         <Home className="size-4 shrink-0" />
-        <div>
+        <div className="flex-1 min-w-0">
           <p className="font-medium text-xs">Personal</p>
           <p className="text-[10px] text-muted-foreground">Health, life</p>
         </div>
+        {value === "personal" && <CheckCircle2 className="size-4 shrink-0" />}
       </button>
     </div>
   );

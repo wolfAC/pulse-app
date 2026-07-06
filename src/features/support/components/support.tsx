@@ -158,11 +158,17 @@ export default function SupportPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div
+                    className="grid grid-cols-3 gap-3"
+                    role="radiogroup"
+                    aria-label="Message type"
+                  >
                     {CATEGORIES.map((cat) => (
                       <button
                         key={cat.id}
                         type="button"
+                        role="radio"
+                        aria-checked={category === cat.id}
                         onClick={() => setValue("category", cat.id)}
                         className={cn(
                           "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all",

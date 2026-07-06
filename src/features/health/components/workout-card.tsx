@@ -25,24 +25,16 @@ import {
   Clock,
   Flame,
   MoreHorizontal,
-  Pencil,
   Route,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { workoutConfig } from "../constants";
 import { WorkoutCardProps } from "../types";
 
-export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
-  const [editLoading, setEditLoading] = useState(false);
+export function WorkoutCard({ workout, onDelete }: WorkoutCardProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const pathname = usePathname();
   const config = workoutConfig[workout.type];
-
-  useEffect(() => {
-    setEditLoading(false);
-  }, [pathname]);
   const Icon = config.icon;
 
   return (
@@ -65,21 +57,13 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-transparent"
+                  className="size-8 hover:bg-transparent"
                 >
                   <MoreHorizontal className="size-4" />
+                  <span className="sr-only">Workout actions</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => { setEditLoading(true); onEdit?.(workout); }}
-                  disabled={editLoading}
-                >
-                  {editLoading
-                    ? <span className="size-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    : <Pencil className="size-4 mr-2" />}
-                  Edit
-                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setDeleteOpen(true)}
                   className="text-destructive focus:text-destructive"

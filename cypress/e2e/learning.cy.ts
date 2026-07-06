@@ -158,6 +158,24 @@ describe("Learning Tracker", () => {
     cy.contains("AWS Cloud Practitioner").should("exist");
   });
 
+  it("should add a problem-solving item with a difficulty selected", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/learning");
+
+    cy.get("button").contains("Add Item").click();
+    cy.contains("View more").click();
+    cy.get("button").contains("Problem Solving").click();
+    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Two Sum");
+    cy.get('#difficulty').click();
+    cy.get('[role="option"]').contains("Hard").click();
+    cy.get('[data-cy="learning-save-button"]').should("not.be.disabled");
+    cy.get('[data-cy="learning-save-button"]').click();
+
+    cy.url().should("include", "/learning");
+    cy.contains(/^Problems/).click();
+    cy.contains("Two Sum").should("be.visible");
+  });
+
   it("should show updated count in All tab after adding multiple items of different types", () => {
     createAndLoginUser(testUser);
     cy.visit("/learning");

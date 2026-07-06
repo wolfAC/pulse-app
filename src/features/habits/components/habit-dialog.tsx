@@ -2,11 +2,11 @@ import React from "react";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ import { Habit, type HabitInput } from "../types";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { HabitStats } from "./habit-stats";
 
 const HABIT_COLORS = [
   { label: "Blue", value: "#3b82f6" },
@@ -54,6 +55,25 @@ function HabitDialogInner({
   const activeContext = useSelector((state: RootState) => state.app.activeContext);
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
 
+  // Best-effort "how consistent has this habit been since it started" estimate:
+  // expected check-ins scale with frequency (every day / once a week / once per
+  // scheduled weekday), compared against how many check-ins actually happened.
+  const completionRate = (() => {
+    if (!habit) return 0;
+    const daysSinceCreated = Math.max(
+      1,
+      Math.round((Date.now() - habit.createdAt) / 86400000),
+    );
+    const weeksSinceCreated = Math.max(1, daysSinceCreated / 7);
+    const expected =
+      habit.frequency === "daily"
+        ? daysSinceCreated
+        : habit.frequency === "weekly"
+          ? weeksSinceCreated
+          : weeksSinceCreated * Math.max(1, habit.frequencyDays?.length ?? 1);
+    return Math.min(100, Math.round((habit.totalCheckIns / expected) * 100));
+  })();
+
   const {
     control,
     handleSubmit,
@@ -67,7 +87,6 @@ function HabitDialogInner({
       description: habit?.description || "",
       frequency: habit?.frequency || "daily",
       frequencyDays: habit?.frequencyDays || [],
-      targetPerWeek: habit?.targetPerWeek,
       reminderTime: habit?.reminderTime || "",
       color: habit?.color || "#3b82f6",
       isArchived: habit?.isArchived || false,
@@ -90,15 +109,23 @@ function HabitDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{habit ? "Edit Habit" : "Create Habit"}</DialogTitle>
           <DialogDescription>
             {habit
               ? "Update habit details, frequency and reminders."
               : "Set up a new daily or weekly habit to track your progress."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+          {habit && (
+            <HabitStats
+              streak={habit.streak}
+              longestStreak={habit.longestStreak}
+              totalCheckIns={habit.totalCheckIns}
+              completionRate={completionRate}
+            />
+          )}
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Context</Label>
@@ -128,9 +155,11 @@ function HabitDialogInner({
                       placeholder="e.g. Morning Yoga"
                       data-cy="habit-name-input"
                       maxLength={80}
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "name-error" : undefined}
                     />
                     {errors.name && (
-                      <p className="text-xs text-destructive">
+                      <p id="name-error" role="alert" className="text-xs text-destructive">
                         {errors.name.message}
                       </p>
                     )}
@@ -153,9 +182,11 @@ function HabitDialogInner({
                       placeholder="Why is this habit important?"
                       rows={4}
                       maxLength={300}
+                      aria-invalid={!!errors.description}
+                      aria-describedby={errors.description ? "description-error" : undefined}
                     />
                     {errors.description && (
-                      <p className="text-xs text-destructive">
+                      <p id="description-error" role="alert" className="text-xs text-destructive">
                         {errors.description.message}
                       </p>
                     )}
@@ -176,7 +207,10 @@ function HabitDialogInner({
                         value={field.value as string}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger
+                          aria-invalid={!!errors.frequency}
+                          aria-describedby={errors.frequency ? "frequency-error" : undefined}
+                        >
                           <SelectValue placeholder="Select frequency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -186,7 +220,7 @@ function HabitDialogInner({
                         </SelectContent>
                       </Select>
                       {errors.frequency && (
-                        <p className="text-xs text-destructive">
+                        <p id="frequency-error" role="alert" className="text-xs text-destructive">
                           {errors.frequency.message}
                         </p>
                       )}
@@ -207,7 +241,7 @@ function HabitDialogInner({
                         dataCy="habit-reminder-time-input"
                       />
                       {errors.reminderTime && (
-                        <p className="text-xs text-destructive">
+                        <p id="reminderTime-error" role="alert" className="text-xs text-destructive">
                           {errors.reminderTime.message}
                         </p>
                       )}
@@ -226,7 +260,10 @@ function HabitDialogInner({
                         value={(field.value as string) || HABIT_COLORS[0].value}
                         onValueChange={field.onChange}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger
+                          aria-invalid={!!errors.color}
+                          aria-describedby={errors.color ? "color-error" : undefined}
+                        >
                           <SelectValue>
                             {(() => {
                               const c = HABIT_COLORS.find(
@@ -259,7 +296,7 @@ function HabitDialogInner({
                         </SelectContent>
                       </Select>
                       {errors.color && (
-                        <p className="text-xs text-destructive">
+                        <p id="color-error" role="alert" className="text-xs text-destructive">
                           {errors.color.message}
                         </p>
                       )}
@@ -293,18 +330,18 @@ function HabitDialogInner({
                         });
                       }}
                     />
-                    <label
+                    <Label
                       htmlFor={`day-${i}`}
                       className="text-xs cursor-pointer"
                     >
                       {day.slice(0, 3)}
-                    </label>
+                    </Label>
                   </div>
                 ))}
               </div>
             )}
 
-            <label
+            <Label
               htmlFor="isArchived"
               className="flex items-center gap-2 rounded-md border p-3 bg-muted/40 cursor-pointer"
             >
@@ -314,11 +351,11 @@ function HabitDialogInner({
                 onCheckedChange={(checked) => setValue("isArchived", !!checked)}
               />
               <span className="text-sm leading-none">Archive Habit</span>
-            </label>
+            </Label>
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
             className="flex-1"
@@ -334,7 +371,7 @@ function HabitDialogInner({
           >
             {habit ? "Save Changes" : "Create Habit"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

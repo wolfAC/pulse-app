@@ -11,6 +11,7 @@ import {
 } from "@/features/premium/types";
 import { useAuth } from "@/providers/AuthProvider";
 import { API_BASE } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
@@ -22,6 +23,7 @@ export default function UpgradePage() {
   const planId = searchParams.get("plan");
   const { pricing, loading: pricingLoading } = usePricing();
   const { user, refreshProfile } = useAuth();
+  const { toast } = useToast();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,12 +32,22 @@ export default function UpgradePage() {
   const handlePayment = async () => {
     if (!planId || !pricing) {
       setError("Pricing information not available");
+      toast({
+        variant: "destructive",
+        title: "Unable to start checkout",
+        description: "Pricing information not available. Please try again.",
+      });
       return;
     }
 
     const plan = pricing.plans[planId];
     if (!plan) {
       setError("Invalid plan selected");
+      toast({
+        variant: "destructive",
+        title: "Unable to start checkout",
+        description: "Invalid plan selected.",
+      });
       return;
     }
 
@@ -85,46 +97,95 @@ export default function UpgradePage() {
             });
 
             if (verifyRes.ok) {
-              // Sync local state and refresh auth profile
-              await premiumService.syncPremiumStatus();
-              await refreshProfile();
+              // Payment is verified server-side at this point, so the user
+              // must see success no matter what happens next. Show it now,
+              // before the local sync — a hiccup below must never downgrade
+              // this into a "payment failed" message.
               setShowSuccess(true);
+              setLoading(false);
+
+              // Sync local state and refresh auth profile. Best-effort only:
+              // failures here don't mean the payment failed (it already
+              // succeeded), so they get a soft toast instead of the
+              // destructive payment-error state.
+              try {
+                await premiumService.syncPremiumStatus();
+                await refreshProfile();
+              } catch (syncErr) {
+                console.error("Post-payment sync failed:", syncErr);
+                toast({
+                  title: "Payment confirmed",
+                  description:
+                    "We're still finishing setup on this device. Your premium access is active — reopen the app if it doesn't appear shortly.",
+                });
+              }
               return;
             }
             setError("Payment verification failed. Please contact support.");
+            toast({
+              variant: "destructive",
+              title: "Payment verification failed",
+              description: "Please contact support.",
+            });
+            setLoading(false);
           } catch {
             setError(
               "Could not confirm your payment. If you were charged, contact support.",
             );
+            toast({
+              variant: "destructive",
+              title: "Could not confirm payment",
+              description: "If you were charged, contact support.",
+            });
+            setLoading(false);
           }
         },
         prefill: {
           email: user.email,
         },
         theme: {
-          color: "#3b82f6",
+          // Keep in sync with --primary in app/globals.css (Razorpay's SDK
+          // requires a static hex string — it can't consume CSS variables).
+          color: "#006EDC",
         },
         modal: {
-          // User closed the checkout without paying — not an error.
+          // User closed the checkout without paying — not an error, so (per
+          // the same convention as Drive connection cancellation) this stays
+          // inline-only and doesn't fire a destructive toast.
           ondismiss() {
             setError("Payment cancelled. You can try again anytime.");
+            setLoading(false);
           },
         },
       };
 
       const rzp = new window.Razorpay(options);
       rzp.on("payment.failed", (response: RazorpayFailure) => {
-        setError(
+        const description =
           response.error?.description ||
-            "Payment failed. Please try another method.",
-        );
+          "Payment failed. Please try another method.";
+        setError(description);
+        toast({
+          variant: "destructive",
+          title: "Payment failed",
+          description,
+        });
+        setLoading(false);
       });
       rzp.open();
+      // NOTE: no `finally { setLoading(false) }` here — the button must stay
+      // disabled/spinning while the Razorpay overlay is open. Loading is only
+      // cleared above at a definitive terminal outcome (success, verify
+      // failure, dismiss, payment.failed) or below for pre-checkout errors.
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "An unexpected error occurred",
-      );
-    } finally {
+      const description =
+        err instanceof Error ? err.message : "An unexpected error occurred";
+      setError(description);
+      toast({
+        variant: "destructive",
+        title: "Payment error",
+        description,
+      });
       setLoading(false);
     }
   };
@@ -186,7 +247,10 @@ export default function UpgradePage() {
         </div>
 
         {error && (
-          <div className="p-4 rounded-lg bg-destructive/10 text-destructive text-sm border border-destructive/20">
+          <div
+            role="alert"
+            className="p-4 rounded-lg bg-destructive/10 text-destructive text-sm border border-destructive/20"
+          >
             {error}
           </div>
         )}

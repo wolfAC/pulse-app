@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,13 +27,17 @@ import { metricTypes } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/useHealth";
 import { formatValue } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
+import { healthRepo } from "@/repositories/healthRepo";
 import { formatDate } from "@/utils/formatters";
+import { toast } from "@/hooks/use-toast";
 import {
   Activity,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
   Layers,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
 import { useRouter } from "next/navigation";
@@ -31,8 +46,12 @@ import { HealthLogsProps } from "../types";
 
 function HealthLogEntry({
   entry,
+  onEdit,
+  onDelete,
 }: {
   entry: ReturnType<typeof useHealth>["entries"][0];
+  onEdit: (id: string) => void;
+  onDelete: (id: string) => void;
 }) {
   const config = metricTypes.find((m) => m.type === entry.type);
   const Icon = config?.icon;
@@ -66,6 +85,49 @@ function HealthLogEntry({
             {entry.unit}
           </Badge>
         </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            data-cy="vital-edit-button"
+            onClick={() => onEdit(entry.id)}
+          >
+            <Pencil className="size-3.5" />
+            <span className="sr-only">Edit entry</span>
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                data-cy="vital-delete-button"
+              >
+                <Trash2 className="size-3.5" />
+                <span className="sr-only">Delete entry</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete entry?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This {config?.label ?? entry.type} reading will be permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  data-cy="vital-confirm-delete"
+                  onClick={() => onDelete(entry.id)}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
       </CardContent>
     </Card>
   );
@@ -74,6 +136,23 @@ function HealthLogEntry({
 export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const router = useRouter();
   const { entries } = useHealth({ userEmail });
+
+  const handleEdit = (id: string) => {
+    router.push(`/health/vital/edit/${id}`);
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await healthRepo.deleteEntry(id);
+      toast({ title: "Entry deleted", description: "The health entry has been removed." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete entry",
+        description: error instanceof Error ? error.message : "Could not delete the entry. Please try again.",
+      });
+    }
+  };
 
   const [filter, setFilter] = useState<string>("all");
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
@@ -230,7 +309,12 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
               </p>
               <div className="space-y-2">
                 {dateEntries.map((entry) => (
-                  <HealthLogEntry key={entry.id} entry={entry} />
+                  <HealthLogEntry
+                    key={entry.id}
+                    entry={entry}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                  />
                 ))}
               </div>
             </div>

@@ -2,16 +2,8 @@
 
 import { ErrorBoundary } from "@sentry/nextjs";
 import { ReactElement, ReactNode } from "react";
-import { RotateCw, TriangleAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { TriangleAlert } from "lucide-react";
+import { EmptyState } from "@/components/ui/empty-state";
 
 interface SectionErrorBoundaryProps {
   children: ReactNode;
@@ -35,21 +27,13 @@ export function SectionErrorBoundary({
     <ErrorBoundary
       fallback={({ resetError }) =>
         fallback ?? (
-          <Empty className="mt-8 border-2">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <TriangleAlert className="text-muted-foreground" />
-              </EmptyMedia>
-              <EmptyTitle>{title}</EmptyTitle>
-              <EmptyDescription>{description}</EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button variant="outline" size="sm" onClick={resetError}>
-                <RotateCw className="size-4" />
-                Try again
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <EmptyState
+            className="mt-8"
+            icon={TriangleAlert}
+            title={title}
+            description={description}
+            action={{ label: "Try again", onClick: resetError, variant: "outline" }}
+          />
         )
       }
     >

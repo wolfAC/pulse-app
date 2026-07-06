@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -93,7 +104,7 @@ function SummaryStrip({
                 >
                   <Icon className={cn("size-3.5", iconColor)} />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-xs text-muted-foreground leading-none">
                   {label}
                 </p>
                 <p className={cn("text-base font-bold leading-tight", color)}>
@@ -118,6 +129,7 @@ export function TransactionsSection({
   const isLoading = useSelector((state: RootState) => state.app.loading);
   const { transactions } = useTransactions({
     userEmail: currentEmail,
+    all: true,
   });
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -293,45 +305,68 @@ export function TransactionsSection({
                         <Link
                           href={`/finance/transaction/edit/${tx.id}`}
                           className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
+                            "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
                             isLoading && "pointer-events-none opacity-50",
                           )}
                           data-cy="transaction-edit-button"
                         >
                           {isLoading ? (
-                            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="size-3.5" />
+                            <Pencil className="size-4" />
                           )}
+                          <span className="sr-only">Edit transaction</span>
                         </Link>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-7 shrink-0 text-muted-foreground hover:text-destructive"
-                          data-cy="transaction-delete-button"
-                          onClick={async () => {
-                            if (!tx.id) return;
-                            try {
-                              await transactionsRepo.delete(tx.id);
-                              toast({
-                                title: "Transaction deleted",
-                                description:
-                                  "The transaction has been removed.",
-                              });
-                            } catch (error) {
-                              toast({
-                                variant: "destructive",
-                                title: "Failed to delete transaction",
-                                description:
-                                  error instanceof Error
-                                    ? error.message
-                                    : "Something went wrong while deleting the transaction.",
-                              });
-                            }
-                          }}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-9 shrink-0 text-muted-foreground hover:text-destructive"
+                              data-cy="transaction-delete-button"
+                            >
+                              <Trash2 className="size-4" />
+                              <span className="sr-only">Delete transaction</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This transaction will be permanently deleted.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="flex-row justify-end">
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                data-cy="transaction-confirm-delete"
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={async () => {
+                                  if (!tx.id) return;
+                                  try {
+                                    await transactionsRepo.delete(tx.id);
+                                    toast({
+                                      title: "Transaction deleted",
+                                      description:
+                                        "The transaction has been removed.",
+                                    });
+                                  } catch (error) {
+                                    toast({
+                                      variant: "destructive",
+                                      title: "Failed to delete transaction",
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Something went wrong while deleting the transaction.",
+                                    });
+                                  }
+                                }}
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </CardContent>
                     </Card>
                   ))}

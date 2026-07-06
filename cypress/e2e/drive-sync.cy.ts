@@ -68,6 +68,50 @@ describe("Google Drive Sync Flow", () => {
     });
   }
 
+  /**
+   * Directly seeds the local `goals` table with a record sharing an id with
+   * the mocked remote backup (see the sync-conflict test), so mergeSync()
+   * detects an ID collision where both sides were modified since the last
+   * sync (0). Must be called while a page with an open PulseFinanceDB
+   * connection is active, same as seedPricingCache().
+   */
+  function seedConflictingGoal() {
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          try {
+            const tx = db.transaction("goals", "readwrite");
+            tx.objectStore("goals").put({
+              id: "goal_conflict_1",
+              userEmail: "drive-test@example.com",
+              title: "Local Title",
+              normalizedTitle: "local title",
+              description: "Local description",
+              priority: "medium",
+              status: "active",
+              progress: 10,
+              context: "personal",
+              createdAt: 1_000_000_000_000,
+              updatedAt: 2_000_000_000_000,
+              deleted: false,
+              sourceDevice: "local-device",
+              syncVersion: 1,
+            });
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); resolve(); };
+          } catch {
+            db.close();
+            resolve();
+          }
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
+  }
+
   beforeEach(() => {
     blockFirestore();
     cy.clearLocalStorage();
@@ -402,5 +446,82 @@ describe("Google Drive Sync Flow", () => {
     cy.wait("@driveGet");
 
     cy.contains("Restored").should("be.visible");
+  });
+
+  // ── Sync conflict dialog ─────────────────────────────────────────────────
+
+  it("should keep the sync conflict dialog open on Escape and recover cleanly when dismissed", () => {
+    createUser(testUser);
+    upgradeToPremium();
+    mockFirebaseAuth();
+
+    cy.intercept("GET", "**/api/drive/access-token", {
+      statusCode: 200,
+      body: { accessToken: "mock_access_token", expiry: 3600 },
+    }).as("checkConnection");
+
+    // Remote backup has a goal with the same id as the one we seed locally,
+    // both "modified" since lastSyncAt (0) — this produces a sync conflict.
+    cy.intercept("GET", "**/api/drive/download-backup", {
+      statusCode: 200,
+      body: {
+        content: JSON.stringify({
+          version: "1.0",
+          exportedAt: 0,
+          metadata: { lastSyncAt: 0, deviceId: "remote_device", appVersion: "1.0.0" },
+          data: {
+            goals: [{
+              id: "goal_conflict_1",
+              userEmail: "drive-test@example.com",
+              title: "Remote Title",
+              normalizedTitle: "remote title",
+              description: "Remote description",
+              priority: "high",
+              status: "active",
+              progress: 50,
+              context: "personal",
+              createdAt: 1_000_000_000_000,
+              updatedAt: 3_000_000_000_000,
+              deleted: false,
+              sourceDevice: "remote-device",
+              syncVersion: 1,
+            }],
+            reviews: [],
+            healthEntries: [],
+            healthWorkouts: [],
+            transactions: [],
+            budgets: [],
+            savingsGoals: [],
+            events: [],
+            notifications: [],
+          },
+        }),
+      },
+    }).as("downloadBackup");
+
+    seedConflictingGoal();
+
+    cy.visit("/settings");
+    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get("button").contains("Sync Now").click({ force: true });
+
+    cy.wait("@downloadBackup");
+
+    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+
+    // Pressing Escape must NOT silently dismiss an unresolved conflict —
+    // otherwise activeConflict would be stuck with no way to reopen the dialog.
+    cy.get("body").type("{esc}");
+    cy.contains("Sync Conflict: goals").should("be.visible");
+
+    // The default close (X) button is still an explicit dismissal action. It
+    // must clear the stuck conflict state and tell the user how to retry,
+    // instead of leaving the app in an unrecoverable dead-end.
+    cy.get('[data-slot="dialog-close"]').click();
+    cy.contains("Sync Conflict: goals").should("not.exist");
+    cy.contains("Sync left unresolved").should("be.visible");
+
+    // Recovery: Sync Now must still be usable, not stuck disabled forever.
+    cy.get("button").contains("Sync Now").should("not.be.disabled");
   });
 });

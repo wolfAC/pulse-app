@@ -11,7 +11,6 @@ interface ProfileSectionProps {
   name: string;
   email: string;
   onNameChange: (name: string) => void;
-  onEmailChange: (email: string) => void;
   onSave: () => Promise<void>;
   canSave: boolean;
   id?: string;
@@ -21,7 +20,6 @@ export function ProfileSection({
   name,
   email,
   onNameChange,
-  onEmailChange,
   onSave,
   canSave,
   id,
@@ -59,12 +57,10 @@ export function ProfileSection({
         </div>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
-          />
+          <Input id="email" type="email" value={email} disabled readOnly />
+          <p className="text-xs text-muted-foreground">
+            Contact support to change your email
+          </p>
         </div>
         <div className="flex justify-end">
           <Button onClick={onSave} disabled={!canSave}>

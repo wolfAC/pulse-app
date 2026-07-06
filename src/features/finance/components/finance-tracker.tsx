@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAppLoading } from "@/hooks/use-app-loading";
+import { toast } from "@/hooks/use-toast";
 import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,8 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
+import type { Transaction } from "@/features/finance/types";
+import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
@@ -50,6 +53,28 @@ export function FinanceTracker() {
       : activeTab === "savings"
         ? "Add Goal"
         : "Add Transaction";
+
+  const handleImportTransactions = async (transactions: Transaction[]) => {
+    try {
+      await transactionsRepo.createMany(transactions);
+      toast({
+        title: "Transactions imported",
+        description: `${transactions.length} transaction${
+          transactions.length === 1 ? "" : "s"
+        } added to your history.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to import transactions",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while importing your transactions.",
+      });
+      throw error;
+    }
+  };
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
@@ -144,6 +169,7 @@ export function FinanceTracker() {
         open={stDialogOpen}
         onOpenChange={setStDialogOpen}
         currentEmail={currentEmail}
+        onImport={handleImportTransactions}
       />
 
       {/* FAB — mobile only */}

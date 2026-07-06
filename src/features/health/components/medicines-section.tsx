@@ -75,7 +75,7 @@ function MedicineCard({
             {FREQUENCY_LABELS[medicine.frequency as keyof typeof FREQUENCY_LABELS]}
           </p>
           {medicine.notes && (
-            <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
+            <p className="text-xs text-muted-foreground mt-0.5 italic">
               {medicine.notes}
             </p>
           )}
@@ -98,6 +98,7 @@ function MedicineCard({
             onClick={() => onEdit(medicine.id)}
           >
             <Pencil className="size-3.5" />
+            <span className="sr-only">Edit medicine</span>
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -108,6 +109,7 @@ function MedicineCard({
                 onClick={(e) => e.stopPropagation()}
               >
                 <Trash2 className="size-3.5" />
+                <span className="sr-only">Delete medicine</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>

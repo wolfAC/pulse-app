@@ -143,13 +143,13 @@ function SummaryStrip({
               <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
                 <Icon className={cn("size-3.5", iconColor)} />
               </div>
-              <p className="text-[11px] text-muted-foreground leading-none">
+              <p className="text-xs text-muted-foreground leading-none">
                 {label}
               </p>
               <p className={cn("text-base font-bold leading-tight", color)}>
                 {value}
               </p>
-              <p className={cn("text-[10px] leading-none mt-0.5", subColor)}>
+              <p className={cn("text-xs leading-none mt-0.5", subColor)}>
                 {sub}
               </p>
             </div>

@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 
 export function LearningSnapshot() {
   const currentEmail = useCurrentEmail();
-  const stats = useLearningStats(currentEmail);
+  const { stats, isLoading } = useLearningStats(currentEmail);
+
+  if (isLoading) return <Card className="h-full"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
 
   const isEmpty =
     !stats ||

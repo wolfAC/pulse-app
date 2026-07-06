@@ -242,6 +242,7 @@ export function PerformanceTracker() {
                   icon={Award}
                   title="No monthly reviews"
                   description="Reflect on your month's achievements."
+                  isLoading={isLoading}
                   action={{
                     label: "Add Review",
                     onClick: () => {

@@ -136,7 +136,7 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]:visible').should("not.exist");
   });
 
-  it("should disable save button when milestones or tasks are pending", () => {
+  it("should auto-commit unsubmitted milestone/task text instead of blocking save", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
@@ -146,21 +146,45 @@ describe("Goals Management", () => {
 
     cy.contains("Progress").click();
 
-    // Type something into milestone input but don't press enter or click add
+    // Type into the milestone/task inputs but don't press enter or click add —
+    // the save button must stay enabled and clicking Save should still commit
+    // the pending text instead of silently discarding it.
     cy.get('[data-cy="goal-milestone-input"]').type("Pending Milestone");
-    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
-
-    // Clear the input or add the milestone
-    cy.get('[data-cy="goal-milestone-add-button"]').click();
     cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
 
-    // Type something into task input
     cy.get('[data-cy="goal-task-input"]').type("Pending Task");
-    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
+    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled").click();
 
-    // Add the task
-    cy.get('[data-cy="goal-task-add-button"]').click();
-    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
+    cy.contains("Goal added").should("be.visible");
+    // Verify the pending text was actually committed to the saved record
+    // (not silently dropped), by reading the persisted goal directly rather
+    // than reopening the edit dialog immediately — reopening a second
+    // dialog right after this one closes hits a separate, pre-existing
+    // dialog-close timing issue unrelated to this fix.
+    cy.window().then((win) => {
+      return new Cypress.Promise((resolve, reject) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const store = db.transaction("goals", "readonly").objectStore("goals");
+          const getAll = store.getAll();
+          getAll.onsuccess = () => {
+            const goal = getAll.result.find(
+              (g: { title: string }) => g.title === "Pending Item Goal",
+            );
+            db.close();
+            expect(goal?.milestones?.map((m: { title: string }) => m.title)).to.include(
+              "Pending Milestone",
+            );
+            expect(goal?.tasks?.map((t: { title: string }) => t.title)).to.include(
+              "Pending Task",
+            );
+            resolve();
+          };
+          getAll.onerror = () => reject(getAll.error);
+        };
+      });
+    });
   });
 
   it("should update progress when a milestone is completed", () => {

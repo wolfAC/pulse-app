@@ -4,12 +4,16 @@ import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -59,21 +63,21 @@ const ItemInput = ({
   chipClass: string;
   inputClass: string;
   dataCy?: string;
-}) => (
+}) => {
+  const inputId = `review-${type}-input`;
+  return (
   <div className="space-y-2" data-cy={dataCy}>
-    <Label className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
+    <Label htmlFor={inputId} className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
     <div className="flex gap-2">
-      <input
+      <Input
+        id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Add ${type}...`}
         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-        className={cn(
-          "flex-1 h-9 rounded-md border bg-background px-3 text-sm outline-none focus:ring-1 transition-colors",
-          inputClass,
-        )}
+        className={cn("flex-1", inputClass)}
       />
-      <Button type="button" size="icon" variant="outline" onClick={onAdd}>
+      <Button type="button" size="icon" variant="outline" onClick={onAdd} aria-label={`Add ${type}`}>
         <Plus className="h-4 w-4" />
       </Button>
     </div>
@@ -92,6 +96,7 @@ const ItemInput = ({
               type="button"
               onClick={() => onRemove(idx)}
               className="opacity-60 hover:opacity-100 transition-opacity"
+              aria-label={`Remove ${item}`}
             >
               <X className="h-3 w-3" />
             </button>
@@ -100,7 +105,8 @@ const ItemInput = ({
       </div>
     )}
   </div>
-);
+  );
+};
 
 function ReviewDialogInner({
   open,
@@ -213,7 +219,7 @@ function ReviewDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Review" : "Add Performance Review"}
           </DialogTitle>
@@ -222,7 +228,7 @@ function ReviewDialogInner({
               ? "Update your performance details and reflect on your progress."
               : "Record your performance, track progress, and note key improvements."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           {/* Date + Period — single row */}
@@ -240,7 +246,11 @@ function ReviewDialogInner({
                       dataCy="review-date-input"
                     />
                     {errors.createdAt && (
-                      <p className="text-xs text-destructive">
+                      <p
+                        id="createdAt-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
                         {errors.createdAt.message}
                       </p>
                     )}
@@ -256,7 +266,14 @@ function ReviewDialogInner({
                 render={({ field }) => (
                   <div className="space-y-1">
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-cy="review-period-tabs" className="w-full">
+                      <SelectTrigger
+                        data-cy="review-period-tabs"
+                        className="w-full"
+                        aria-invalid={!!errors.period}
+                        aria-describedby={
+                          errors.period ? "period-error" : undefined
+                        }
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -268,7 +285,11 @@ function ReviewDialogInner({
                       </SelectContent>
                     </Select>
                     {errors.period && (
-                      <p className="text-xs text-destructive">
+                      <p
+                        id="period-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
                         {errors.period.message}
                       </p>
                     )}
@@ -336,6 +357,7 @@ function ReviewDialogInner({
                           max={100}
                           step={5}
                           className="w-full"
+                          aria-label={`${metricLabels[key]} score`}
                         />
                       </div>
                     );
@@ -399,9 +421,17 @@ function ReviewDialogInner({
                     placeholder="Any additional notes..."
                     rows={3}
                     data-cy="review-notes-input"
+                    aria-invalid={!!errors.notes}
+                    aria-describedby={
+                      errors.notes ? "notes-error" : undefined
+                    }
                   />
                   {errors.notes && (
-                    <p className="text-xs text-destructive">
+                    <p
+                      id="notes-error"
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
                       {errors.notes.message}
                     </p>
                   )}
@@ -411,7 +441,7 @@ function ReviewDialogInner({
           </div>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
@@ -421,9 +451,10 @@ function ReviewDialogInner({
             disabled={!isValid || isSubmitting}
             data-cy="review-save-button"
           >
-            {isEditing ? "Save Changes" : "Add Review"}
+            {isSubmitting && "Saving..."}
+            {!isSubmitting && (isEditing ? "Save Changes" : "Add Review")}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

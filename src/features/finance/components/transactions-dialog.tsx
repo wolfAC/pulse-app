@@ -5,13 +5,16 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -151,10 +154,9 @@ function TransactionFormInner({
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
             txContext === "work"
-              ? "border-indigo-500 bg-indigo-500/10 text-indigo-500"
-              : "border-border hover:border-indigo-500/50",
+              ? "border-context-work bg-context-work/10 text-context-work"
+              : "border-border hover:border-context-work/50",
           )}
-          disabled={isEditing}
         >
           <Briefcase className="size-4" /> Work
         </button>
@@ -164,10 +166,9 @@ function TransactionFormInner({
           className={cn(
             "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
             txContext === "personal"
-              ? "border-emerald-500 bg-emerald-500/10 text-emerald-500"
-              : "border-border hover:border-emerald-500/50",
+              ? "border-context-personal bg-context-personal/10 text-context-personal"
+              : "border-border hover:border-context-personal/50",
           )}
-          disabled={isEditing}
         >
           <Home className="size-4" /> Personal
         </button>
@@ -179,7 +180,6 @@ function TransactionFormInner({
           variant={currentType === "income" ? "default" : "outline"}
           onClick={() => handleTypeChange("income")}
           className="w-full"
-          disabled={isEditing}
         >
           <ArrowUpRight className="mr-2 h-4 w-4" />
           Income
@@ -189,7 +189,6 @@ function TransactionFormInner({
           variant={currentType === "expense" ? "default" : "outline"}
           onClick={() => handleTypeChange("expense")}
           className="w-full"
-          disabled={isEditing}
         >
           <ArrowDownRight className="mr-2 h-4 w-4" />
           Expense
@@ -206,9 +205,12 @@ function TransactionFormInner({
               <Select
                 value={field.value}
                 onValueChange={field.onChange}
-                disabled={isEditing}
               >
-                <SelectTrigger data-cy="transaction-category-select">
+                <SelectTrigger
+                  data-cy="transaction-category-select"
+                  aria-invalid={!!errors.category}
+                  aria-describedby={errors.category ? `${formId}-category-error` : undefined}
+                >
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -220,7 +222,7 @@ function TransactionFormInner({
                 </SelectContent>
               </Select>
               {errors.category && (
-                <p className="text-xs text-destructive">{errors.category.message}</p>
+                <p id={`${formId}-category-error`} role="alert" className="text-xs text-destructive">{errors.category.message}</p>
               )}
             </>
           )}
@@ -240,10 +242,11 @@ function TransactionFormInner({
                 value={field.value}
                 currency={defaultCurrency}
                 onValueChange={field.onChange}
-                disabled={isEditing}
+                aria-invalid={!!errors.amount}
+                aria-describedby={errors.amount ? `${formId}-amount-error` : undefined}
               />
               {errors.amount && (
-                <p className="text-xs text-destructive">{errors.amount.message}</p>
+                <p id={`${formId}-amount-error`} role="alert" className="text-xs text-destructive">{errors.amount.message}</p>
               )}
             </>
           )}
@@ -258,7 +261,6 @@ function TransactionFormInner({
           id={`${formId}-counterParty`}
           placeholder={currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"}
           {...register("counterParty")}
-          disabled={isEditing}
         />
       </div>
 
@@ -281,7 +283,6 @@ function TransactionFormInner({
               value={field.value ?? ""}
               onChange={field.onChange}
               variant="full"
-              disabled={isEditing}
               dataCy="transaction-date-input"
             />
           )}
@@ -313,7 +314,7 @@ function TransactionDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Transaction" : "Add Transaction"}
           </DialogTitle>
@@ -322,7 +323,7 @@ function TransactionDialogInner({
               ? "Update the details of this transaction."
               : "Record a new income or expense transaction."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <TransactionForm
             formId="transaction-standalone-form"
@@ -332,7 +333,7 @@ function TransactionDialogInner({
             onValidityChange={setSaveState}
           />
         </div>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
@@ -344,7 +345,7 @@ function TransactionDialogInner({
           >
             {isEditing ? "Save Changes" : "Add Transaction"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

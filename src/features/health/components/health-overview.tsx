@@ -9,7 +9,7 @@ import {
   getLatestByType,
 } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
-import { TrendingUp } from "lucide-react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   Area,
@@ -29,10 +29,32 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
   );
 
   const weeklyDataRaw = useMemo(() => buildWeeklyData(entries), [entries]);
-  const weeklyData =
-    weeklyDataRaw.length === 1
-      ? [weeklyDataRaw[0], weeklyDataRaw[0]]
-      : weeklyDataRaw;
+  const weeklyData = useMemo(
+    () =>
+      weeklyDataRaw.length === 1
+        ? [weeklyDataRaw[0], weeklyDataRaw[0]]
+        : weeklyDataRaw,
+    [weeklyDataRaw],
+  );
+
+  // Compare the second half of the week's values against the first half for
+  // the currently selected metric, so the trend badge reflects real data
+  // instead of a fixed claim.
+  const trend = useMemo(() => {
+    const values = weeklyData
+      .map((d) => d[selectedMetric.key as keyof typeof d])
+      .filter((v): v is number => typeof v === "number" && v > 0);
+    if (values.length < 2) return "flat" as const;
+    const mid = Math.ceil(values.length / 2);
+    const firstHalfAvg =
+      values.slice(0, mid).reduce((a, b) => a + b, 0) / mid;
+    const secondHalfAvg =
+      values.slice(mid).reduce((a, b) => a + b, 0) / (values.length - mid);
+    const changeRatio = (secondHalfAvg - firstHalfAvg) / firstHalfAvg;
+    if (changeRatio > 0.05) return "up" as const;
+    if (changeRatio < -0.05) return "down" as const;
+    return "flat" as const;
+  }, [weeklyData, selectedMetric]);
 
   const latest = {
     sleep: getLatestByType(entries, "sleep"),
@@ -78,9 +100,24 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-base font-medium">Weekly Trends</CardTitle>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-500">
-            <TrendingUp className="size-4" />
-            <span className="font-medium">Overall improving</span>
+          <div
+            className={cn(
+              "flex items-center gap-1.5 text-xs",
+              trend === "up" && "text-emerald-500",
+              trend === "down" && "text-destructive",
+              trend === "flat" && "text-muted-foreground",
+            )}
+          >
+            {trend === "up" && <TrendingUp className="size-4" />}
+            {trend === "down" && <TrendingDown className="size-4" />}
+            {trend === "flat" && <Minus className="size-4" />}
+            <span className="font-medium">
+              {trend === "up"
+                ? `${selectedMetric.label} improving`
+                : trend === "down"
+                  ? `${selectedMetric.label} declining`
+                  : `${selectedMetric.label} steady`}
+            </span>
           </div>
         </CardHeader>
 

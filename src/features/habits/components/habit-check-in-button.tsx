@@ -8,6 +8,7 @@ interface HabitCheckInButtonProps {
   onCheckIn: () => void;
   onUndo: () => void;
   disabled?: boolean;
+  isPending?: boolean;
 }
 
 export const HabitCheckInButton: React.FC<HabitCheckInButtonProps> = ({
@@ -15,24 +16,26 @@ export const HabitCheckInButton: React.FC<HabitCheckInButtonProps> = ({
   onCheckIn,
   onUndo,
   disabled,
+  isPending,
 }) => {
   return (
     <Button
       variant={isCheckedIn ? "outline" : "outline"}
       size="sm"
       onClick={isCheckedIn ? onUndo : onCheckIn}
-      disabled={disabled}
+      disabled={disabled || isPending}
       data-cy="habit-checkin-button"
       className={cn(
         "transition-all duration-200",
         isCheckedIn && "bg-green-100/60 dark:bg-green-900/30 border-green-400/50 text-green-800 dark:text-green-300 dark:hover:bg-green-900/50"
       )}
     >
-      {isCheckedIn ? (
-        <><Check className="w-4 h-4 mr-2" /> Done</>
-      ) : (
-        "Check In"
-      )}
+      {isPending ? (
+        <span className="w-3.5 h-3.5 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+      ) : isCheckedIn ? (
+        <Check className="w-4 h-4 mr-2" />
+      ) : null}
+      {isCheckedIn ? "Done" : "Check In"}
     </Button>
   );
 };

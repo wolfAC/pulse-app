@@ -23,12 +23,14 @@ const statusLabels = {
 };
 
 export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
-  const { goals: allGoals } = useGoals({ userEmail: currentEmail });
+  const { goals: allGoals, isLoading } = useGoals({ userEmail: currentEmail });
   const activeContext = useSelector((state: RootState) => state.app.activeContext);
   const goals =
     activeContext === "all"
       ? allGoals
       : allGoals.filter((g) => (g.context ?? "personal") === activeContext);
+
+  if (isLoading) return <Card data-cy="goals-progress-card" className="h-full"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
 
   const done = goals.filter((g) => g.status === "completed").length;
   const inProgress = goals.filter(
@@ -62,7 +64,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
               <p className={`text-lg font-bold tabular-nums ${s.color}`}>
                 {s.value}
               </p>
-              <p className="text-[10px] text-muted-foreground uppercase tracking-wider mt-0.5">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
                 {s.label}
               </p>
             </div>

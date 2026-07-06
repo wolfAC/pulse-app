@@ -44,6 +44,7 @@ interface DateFilterProps {
   variant?: "full" | "month";
   disabled?: boolean;
   dataCy?: string;
+  id?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -55,17 +56,20 @@ function PickerTrigger({
   label,
   disabled,
   dataCy,
+  id,
   onClick,
 }: {
   icon: typeof CalendarDays;
   label: string;
   disabled?: boolean;
   dataCy?: string;
+  id?: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
+      id={id}
       onClick={onClick}
       disabled={disabled}
       data-cy={dataCy}
@@ -206,11 +210,13 @@ function MonthYearPicker({
   onChange,
   disabled,
   dataCy,
+  id,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   dataCy?: string;
+  id?: string;
 }) {
   const now = new Date();
   const [y, m] = value
@@ -243,7 +249,7 @@ function MonthYearPicker({
 
   return (
     <>
-      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} onClick={openPicker} />
+      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} id={id} onClick={openPicker} />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="sm:max-w-64 p-4">
           <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
@@ -307,11 +313,13 @@ function CalendarPicker({
   onChange,
   disabled,
   dataCy,
+  id,
 }: {
   value: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   dataCy?: string;
+  id?: string;
 }) {
   const now = new Date();
   const parsed = value ? value.split("-").map(Number) : null;
@@ -381,7 +389,7 @@ function CalendarPicker({
 
   return (
     <>
-      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} onClick={openPicker} />
+      <PickerTrigger icon={CalendarDays} label={label} disabled={disabled} dataCy={dataCy} id={id} onClick={openPicker} />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className="sm:max-w-72 p-4">
           <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
@@ -491,6 +499,7 @@ export function DateFilter({
   variant = "full",
   disabled = false,
   dataCy,
+  id,
 }: DateFilterProps) {
   if (variant === "month") {
     return (
@@ -499,6 +508,7 @@ export function DateFilter({
         onChange={onChange}
         disabled={disabled}
         dataCy={dataCy}
+        id={id}
       />
     );
   }
@@ -509,6 +519,7 @@ export function DateFilter({
       onChange={onChange}
       disabled={disabled}
       dataCy={dataCy}
+      id={id}
     />
   );
 }

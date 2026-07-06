@@ -3,10 +3,13 @@
 import { usePricing } from "../hooks/usePricing";
 import {
   DialogDescription,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
 import { Check, WifiOff, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -40,7 +43,7 @@ export function PremiumDialog({
               </div>
             </div>
 
-            <DialogHeader>
+            <ResponsiveDialogHeader>
               <DialogTitle className="text-3xl font-bold tracking-tight">
                 Premium Activated
               </DialogTitle>
@@ -48,7 +51,7 @@ export function PremiumDialog({
                 You now have access to all premium features, including advanced
                 analytics, AI insights, and cloud sync.
               </DialogDescription>
-            </DialogHeader>
+            </ResponsiveDialogHeader>
 
             <Button className="w-full h-12 text-lg" onClick={onContinue}>
               Continue
@@ -63,9 +66,9 @@ export function PremiumDialog({
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
         <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
-          <DialogHeader className="sr-only">
+          <ResponsiveDialogHeader className="sr-only">
             <DialogTitle>Loading Pricing Plans</DialogTitle>
-          </DialogHeader>
+          </ResponsiveDialogHeader>
           <div className="flex h-96 items-center justify-center">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -85,9 +88,9 @@ export function PremiumDialog({
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
         <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3 border-none bg-background p-0">
-          <DialogHeader className="sr-only">
+          <ResponsiveDialogHeader className="sr-only">
             <DialogTitle>Unable to Load Plans</DialogTitle>
-          </DialogHeader>
+          </ResponsiveDialogHeader>
           <div className="p-6 h-full">
             <EmptyState
               icon={WifiOff}
@@ -111,7 +114,7 @@ export function PremiumDialog({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
-        <DialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
+        <ResponsiveDialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
           <DialogTitle className="text-2xl sm:text-3xl font-bold tracking-tight">
             Unlock Pulse Premium
           </DialogTitle>
@@ -119,7 +122,7 @@ export function PremiumDialog({
             Take control of your life with advanced analytics, cloud sync, and
             AI insights.
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
 
         <div className="overflow-y-auto flex-1">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 p-3 sm:p-6 pt-0">
@@ -144,7 +147,7 @@ export function PremiumDialog({
               </ul>
               <Button
                 variant="outline"
-                className="w-full"
+                className="w-full h-12"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-yearly")
                 }
@@ -180,7 +183,7 @@ export function PremiumDialog({
                 ))}
               </ul>
               <Button
-                className="w-full"
+                className="w-full h-12"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-lifetime")
                 }
@@ -210,7 +213,7 @@ export function PremiumDialog({
               </ul>
               <Button
                 variant="outline"
-                className="w-full"
+                className="w-full h-12"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-monthly")
                 }

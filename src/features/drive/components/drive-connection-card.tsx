@@ -28,7 +28,9 @@ export function DriveConnectionCard() {
     restoreNow,
     syncNow,
     activeConflict,
+    conflictProgress,
     resolveConflict,
+    dismissConflict,
     syncSummary,
   } = useDrive();
 
@@ -145,8 +147,9 @@ export function DriveConnectionCard() {
       {activeConflict && (
         <ConflictDialog
           conflict={activeConflict}
+          conflictProgress={conflictProgress}
           onResolve={(res) => resolveConflict(res, user.id)}
-          onClose={() => {}}
+          onClose={dismissConflict}
         />
       )}
     </>

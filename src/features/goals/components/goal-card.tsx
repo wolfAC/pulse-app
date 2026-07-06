@@ -44,7 +44,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   const priority = priorityConfig[goal.priority];
   const StatusIcon = statusIcons[goal.status];
   const isCompleted = goal.status === "completed";
-  const displayDate = goal.dueDate ?? new Date(goal.createdAt)?.toString();
+  const displayDate = goal.dueDate || new Date(goal.createdAt).toString();
 
   useEffect(() => {
     setEditLoading(false);
@@ -57,13 +57,23 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   return (
     <Card
       data-cy="goal-card"
+      role="button"
+      tabIndex={0}
+      aria-label={`Edit ${goal.title}`}
       className={cn(
-        "cursor-pointer transition-all hover:shadow-sm",
+        "cursor-pointer transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         isCompleted && "opacity-70",
       )}
       onClick={() => {
         setEditLoading(true);
         onEdit(goal);
+      }}
+      onKeyDown={(e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+          e.preventDefault();
+          setEditLoading(true);
+          onEdit(goal);
+        }
       }}
     >
       <CardContent className="pt-3 flex flex-col gap-3">
@@ -77,7 +87,12 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
               <span className="text-[11px] font-medium capitalize tracking-wide">
                 {goal.status}
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span
+                className={cn(
+                  "text-[11px] rounded px-1.5 py-0.5 w-fit",
+                  priority.className,
+                )}
+              >
                 {priority.label} priority
               </span>
             </div>
@@ -137,12 +152,12 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
             <Calendar className="size-3" />
             <span>{formatCardDate(displayDate)}</span>
           </div>
-          <div className="flex gap-0.5">
+          <div className="flex items-center gap-2">
             <Button
               data-cy="goal-edit-button"
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+              className="size-9 text-muted-foreground hover:text-foreground hover:bg-transparent!"
               onClick={(e) => {
                 e.stopPropagation();
                 setEditLoading(true);
@@ -163,7 +178,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
                   data-cy="goal-delete-trigger"
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                  className="size-9 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <Trash2 className="size-3.5" />

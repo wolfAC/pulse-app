@@ -11,9 +11,10 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { setLoading } from "@/store/slices/app";
+import { parseISO } from "date-fns";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useEvents } from "../hooks/useEvents";
 import { Event, EventCategory } from "../types";
@@ -34,6 +35,15 @@ export default function EventTracker() {
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
   const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
   const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
+  // TabbedCarousel (Embla) keeps all slides mounted at once, so all three
+  // tabs' card lists would otherwise render simultaneously regardless of
+  // which is active. Render a tab's content only once it has been visited
+  // (and keep it mounted afterwards) instead of always rendering all three.
+  const [visitedTabs, setVisitedTabs] = useState<Set<EventTab>>(() => new Set(["upcoming"]));
+
+  useEffect(() => {
+    setVisitedTabs((prev) => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
+  }, [activeTab]);
 
   const filteredEvents = useMemo(() => {
     if (!events) return [];
@@ -50,8 +60,10 @@ export default function EventTracker() {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
     return {
-      upcomingEvents: filteredEvents.filter((e) => new Date(e.startDate) >= now),
-      pastEvents: filteredEvents.filter((e) => new Date(e.startDate) < now),
+      upcomingEvents: filteredEvents
+        .filter((e) => parseISO(e.startDate) >= now)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate)),
+      pastEvents: filteredEvents.filter((e) => parseISO(e.startDate) < now),
     };
   }, [filteredEvents]);
 
@@ -148,61 +160,64 @@ export default function EventTracker() {
           {/* Upcoming */}
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {filters}
-            {upcomingEvents.length > 0 ? (
-              <EventTimeline
-                events={upcomingEvents}
-                onEdit={openEditDialog}
-                onDelete={handleDeleteEvent}
-              />
-            ) : (
-              <EmptyState
-                icon={Calendar}
-                title="No upcoming events"
-                description="No events scheduled from today onwards. Add one to track what's ahead."
-                isLoading={isLoading}
-                action={{ label: "Add Event", onClick: openCreateDialog }}
-              />
-            )}
+            {visitedTabs.has("upcoming") &&
+              (upcomingEvents.length > 0 ? (
+                <EventTimeline
+                  events={upcomingEvents}
+                  onEdit={openEditDialog}
+                  onDelete={handleDeleteEvent}
+                />
+              ) : (
+                <EmptyState
+                  icon={Calendar}
+                  title="No upcoming events"
+                  description="No events scheduled from today onwards. Add one to track what's ahead."
+                  isLoading={isLoading}
+                  action={{ label: "Add Event", onClick: openCreateDialog }}
+                />
+              ))}
           </div>
 
           {/* Past */}
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {filters}
-            {pastEvents.length > 0 ? (
-              <EventTimeline
-                events={pastEvents}
-                onEdit={openEditDialog}
-                onDelete={handleDeleteEvent}
-              />
-            ) : (
-              <EmptyState
-                icon={Calendar}
-                title="No past events"
-                description="No events before today. Your history will appear here."
-                isLoading={isLoading}
-                action={{ label: "Add Event", onClick: openCreateDialog }}
-              />
-            )}
+            {visitedTabs.has("past") &&
+              (pastEvents.length > 0 ? (
+                <EventTimeline
+                  events={pastEvents}
+                  onEdit={openEditDialog}
+                  onDelete={handleDeleteEvent}
+                />
+              ) : (
+                <EmptyState
+                  icon={Calendar}
+                  title="No past events"
+                  description="No events before today. Your history will appear here."
+                  isLoading={isLoading}
+                  action={{ label: "Add Event", onClick: openCreateDialog }}
+                />
+              ))}
           </div>
 
           {/* All */}
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {filters}
-            {filteredEvents.length > 0 ? (
-              <EventTimeline
-                events={filteredEvents}
-                onEdit={openEditDialog}
-                onDelete={handleDeleteEvent}
-              />
-            ) : (
-              <EmptyState
-                icon={Calendar}
-                title="No events found"
-                description="Try adjusting your filters or create your first event to start tracking your journey."
-                isLoading={isLoading}
-                action={{ label: "Create Event", onClick: openCreateDialog }}
-              />
-            )}
+            {visitedTabs.has("all") &&
+              (filteredEvents.length > 0 ? (
+                <EventTimeline
+                  events={filteredEvents}
+                  onEdit={openEditDialog}
+                  onDelete={handleDeleteEvent}
+                />
+              ) : (
+                <EmptyState
+                  icon={Calendar}
+                  title="No events found"
+                  description="Try adjusting your filters or create your first event to start tracking your journey."
+                  isLoading={isLoading}
+                  action={{ label: "Create Event", onClick: openCreateDialog }}
+                />
+              ))}
           </div>
         </TabbedCarousel>
       </div>

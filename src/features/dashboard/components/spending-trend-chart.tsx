@@ -93,24 +93,24 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
                 <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0}
                   />
                 </linearGradient>
                 <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.2 25)"
+                    stopColor="var(--chart-5)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.2 25)"
+                    stopColor="var(--chart-5)"
                     stopOpacity={0}
                   />
                 </linearGradient>
@@ -145,14 +145,14 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
               <Area
                 type="monotone"
                 dataKey="income"
-                stroke="oklch(0.65 0.15 165)"
+                stroke="var(--chart-2)"
                 fill="url(#colorIncome)"
                 strokeWidth={2}
               />
               <Area
                 type="monotone"
                 dataKey="expenses"
-                stroke="oklch(0.65 0.2 25)"
+                stroke="var(--chart-5)"
                 fill="url(#colorExpenses)"
                 strokeWidth={2}
               />
@@ -161,11 +161,11 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
         </div>
         <div className="mt-4 flex items-center justify-center gap-6 text-xs">
           <div className="flex items-center gap-2">
-            <div className="size-3 rounded-full bg-emerald-500" />
+            <div className="size-3 rounded-full bg-chart-2" />
             <span className="text-muted-foreground">Income</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="size-3 rounded-full bg-orange-400" />
+            <div className="size-3 rounded-full bg-chart-5" />
             <span className="text-muted-foreground">Expenses</span>
           </div>
         </div>

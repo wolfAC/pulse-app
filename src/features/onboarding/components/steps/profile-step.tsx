@@ -133,7 +133,9 @@ export function ProfileStep({
                   </p>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    {ONBOARDING_MESSAGES.profileEmailHint}
+                    {isEmailDisabled
+                      ? ONBOARDING_MESSAGES.profileEmailDisabledHint
+                      : ONBOARDING_MESSAGES.profileEmailHint}
                   </p>
                 )}
               </div>
@@ -143,7 +145,7 @@ export function ProfileStep({
 
         {/* PIN */}
         <div className="space-y-1.5">
-          <Label>6-Digit PIN</Label>
+          <Label htmlFor="pin">6-Digit PIN</Label>
           <Controller
             control={control}
             name="pin"
@@ -159,6 +161,7 @@ export function ProfileStep({
             render={({ field }) => (
               <div className="space-y-1">
                 <InputOTP
+                  id="pin"
                   maxLength={6}
                   value={field.value}
                   onChange={handlePinChange}

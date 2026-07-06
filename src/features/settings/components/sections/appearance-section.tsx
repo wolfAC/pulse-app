@@ -219,7 +219,11 @@ export function AppearanceSection({
                 >
                   <div className="overflow-hidden">
                     <div className="px-3 pb-3.5 pt-1">
-                      <div className="flex flex-wrap gap-3">
+                      <div
+                        className="flex flex-wrap gap-3"
+                        role="radiogroup"
+                        aria-label={`${item.label} accent color`}
+                      >
                         {colorPresets.map((preset) => {
                           const isActive = item.activeColor === preset.value;
                           return (
@@ -228,9 +232,11 @@ export function AppearanceSection({
                               type="button"
                               title={preset.label}
                               aria-label={preset.label}
+                              role="radio"
+                              aria-checked={isActive}
                               onClick={() => item.onChange(preset.value)}
                               className={cn(
-                                "size-5 rounded-full relative shrink-0 transition-transform duration-[130ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                                "size-5 rounded-full relative shrink-0 transition-transform duration-[130ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                 isActive ? "scale-110" : "hover:scale-[1.2]",
                               )}
                               style={{ backgroundColor: preset.ring }}
@@ -260,7 +266,11 @@ export function AppearanceSection({
             Customize content density and spacing
           </p>
         </div>
-        <div className="border border-border rounded-[9px] overflow-hidden bg-muted/20">
+        <div
+          className="border border-border rounded-[9px] overflow-hidden bg-muted/20"
+          role="radiogroup"
+          aria-label="Display density"
+        >
           {UI_SCALE_OPTIONS.map((option, idx) => {
             const isActive = uiScale === option.value;
             const Icon = option.icon;
@@ -268,6 +278,8 @@ export function AppearanceSection({
               <button
                 key={option.value}
                 type="button"
+                role="radio"
+                aria-checked={isActive}
                 onClick={() => onUiScaleChange(option.value)}
                 className={cn(
                   "relative w-full flex items-center gap-2.5 px-3 py-[11px] text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
@@ -303,7 +315,7 @@ export function AppearanceSection({
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5">
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
                     {option.description}
                   </p>
                 </div>
@@ -347,7 +359,7 @@ export function AppearanceSection({
                 <Icon className="size-4 shrink-0 text-muted-foreground" />
                 <span className="flex-1 text-sm font-medium">{item.label}</span>
                 {isPinned ? (
-                  <div className="flex items-center gap-1.5 text-muted-foreground/60">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
                     <Pin className="size-3" />
                     <span className="text-xs">Pinned</span>
                   </div>
@@ -357,7 +369,7 @@ export function AppearanceSection({
                       type="button"
                       onClick={() => moveNavItem(index, -1)}
                       disabled={index <= 1}
-                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-8 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} up`}
                     >
                       <ChevronUp className="size-4" />
@@ -366,7 +378,7 @@ export function AppearanceSection({
                       type="button"
                       onClick={() => moveNavItem(index, 1)}
                       disabled={index === navOrderedItems.length - 1}
-                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-8 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} down`}
                     >
                       <ChevronDown className="size-4" />

@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -17,6 +15,8 @@ import { Progress } from "@/components/ui/progress";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -56,6 +56,9 @@ function GoalDialogInner({
   const [activeTab, setActiveTab] = useState<DialogTab>("details");
   const [milestoneInput, setMilestoneInput] = useState("");
   const [taskInput, setTaskInput] = useState("");
+  const [manualComplete, setManualComplete] = useState(
+    goal?.status === "completed",
+  );
   const isEditing = !!goal;
   const activeContext = useSelector((state: RootState) => state.app.activeContext);
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
@@ -170,6 +173,9 @@ function GoalDialogInner({
   const onSubmit = async (data: Goal) => {
     if (!currentEmail) return;
 
+    if (milestoneInput.trim()) addMilestone();
+    if (taskInput.trim()) addTask();
+
     if (!isEditing) {
       const isDup = await isDuplicateGoal(data.title, currentEmail);
       if (isDup) {
@@ -182,14 +188,23 @@ function GoalDialogInner({
       }
     }
 
-    const status = progress === 100 ? "completed" : "active";
+    const milestones = watch("milestones") ?? [];
+    const tasks = watch("tasks") ?? [];
+    const total = milestones.length + tasks.length;
+    const done =
+      milestones.filter((m) => m.completed).length +
+      tasks.filter((t) => t.completed).length;
+    const computedProgress =
+      total === 0 ? (goal?.progress ?? 0) : Math.round((done / total) * 100);
+    const status =
+      manualComplete || computedProgress === 100 ? "completed" : "active";
 
     await onSave({
       ...(goal && { id: goal.id }),
       ...data,
-      milestones: watch("milestones") ?? [],
-      tasks: watch("tasks") ?? [],
-      progress,
+      milestones,
+      tasks,
+      progress: computedProgress,
       status,
     });
     onOpenChange?.(false);
@@ -218,14 +233,14 @@ function GoalDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
             {isEditing
               ? "Update goal details, milestones and tasks."
               : "Set a new outcome-based goal to track your progress."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <NavTabs
             value={activeTab}
@@ -250,9 +265,11 @@ function GoalDialogInner({
                         data-cy="goal-title-input"
                         placeholder="e.g. Learn a new language"
                         maxLength={100}
+                        aria-invalid={!!errors.title}
+                        aria-describedby={errors.title ? "title-error" : undefined}
                       />
                       {errors.title && (
-                        <p className="text-xs text-destructive">
+                        <p id="title-error" role="alert" className="text-xs text-destructive">
                           {errors.title.message}
                         </p>
                       )}
@@ -274,10 +291,12 @@ function GoalDialogInner({
                         data-cy="goal-description-input"
                         placeholder="Describe your goal..."
                         rows={10}
-                        maxLength={500}
+                        maxLength={1000}
+                        aria-invalid={!!errors.description}
+                        aria-describedby={errors.description ? "description-error" : undefined}
                       />
                       {errors.description && (
-                        <p className="text-xs text-destructive">
+                        <p id="description-error" role="alert" className="text-xs text-destructive">
                           {errors.description.message}
                         </p>
                       )}
@@ -312,7 +331,11 @@ function GoalDialogInner({
                           value={field.value}
                           onValueChange={field.onChange}
                         >
-                          <SelectTrigger data-cy="goal-priority-select">
+                          <SelectTrigger
+                            data-cy="goal-priority-select"
+                            aria-invalid={!!errors.priority}
+                            aria-describedby={errors.priority ? "priority-error" : undefined}
+                          >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -322,7 +345,7 @@ function GoalDialogInner({
                           </SelectContent>
                         </Select>
                         {errors.priority && (
-                          <p className="text-xs text-destructive">
+                          <p id="priority-error" role="alert" className="text-xs text-destructive">
                             {errors.priority.message}
                           </p>
                         )}
@@ -345,7 +368,7 @@ function GoalDialogInner({
                           dataCy="goal-due-date-input"
                         />
                         {errors.dueDate && (
-                          <p className="text-xs text-destructive">
+                          <p id="dueDate-error" role="alert" className="text-xs text-destructive">
                             {errors.dueDate.message}
                           </p>
                         )}
@@ -368,6 +391,15 @@ function GoalDialogInner({
                 <Progress value={progress} className="h-2" />
               </div>
 
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={manualComplete}
+                  onCheckedChange={(v) => setManualComplete(!!v)}
+                  data-cy="goal-mark-complete-checkbox"
+                />
+                Mark goal as complete
+              </label>
+
               <Separator />
 
               {/* Milestones */}
@@ -376,7 +408,7 @@ function GoalDialogInner({
                 <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
                   {(watch("milestones") ?? []).length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center">
-                      <Flag className="size-6 text-muted-foreground/50" />
+                      <Flag className="size-6 text-muted-foreground" />
                       <p className="text-xs text-center text-muted-foreground">
                         No milestones added yet.
                       </p>
@@ -440,7 +472,7 @@ function GoalDialogInner({
                 <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
                   {(watch("tasks") ?? []).length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center">
-                      <ListTodo className="size-6 text-muted-foreground/50" />
+                      <ListTodo className="size-6 text-muted-foreground" />
                       <p className="text-xs text-center text-muted-foreground">
                         No tasks added yet.
                       </p>
@@ -500,24 +532,19 @@ function GoalDialogInner({
           )}
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
             className="flex-1"
             onClick={handleSubmit(onSubmit)}
-            disabled={
-              !isValid ||
-              isSubmitting ||
-              !!milestoneInput.trim() ||
-              !!taskInput.trim()
-            }
+            disabled={!isValid || isSubmitting}
             data-cy="goal-save-button"
           >
             {isEditing ? "Save Changes" : "Create Goal"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

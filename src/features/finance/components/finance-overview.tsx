@@ -1,6 +1,17 @@
 "use client";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -98,7 +109,7 @@ function SummaryStrip({
                 >
                   <Icon className={cn("size-3.5", iconColor)} />
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-xs text-muted-foreground leading-none">
                   {label}
                 </p>
                 <p className={cn("text-base font-bold leading-tight", color)}>
@@ -126,6 +137,7 @@ export function BudgetsOverview({
   const { budgets } = useBudgets({ userEmail: currentEmail });
   const { transactions } = useTransactions({
     userEmail: currentEmail,
+    all: true,
   });
 
   const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
@@ -264,11 +276,11 @@ export function BudgetsOverview({
                       <span className="flex-1 truncate text-sm font-medium">
                         {b.category}
                       </span>
-                      <div className="flex gap-0.5 sm:hidden shrink-0">
+                      <div className="flex gap-1.5 sm:hidden shrink-0">
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary"
+                          className="h-9 w-9 text-muted-foreground hover:text-primary"
                           onClick={() => {
                             dispatch(setAppLoading(true));
                             router.push(`/finance/budget/edit/${b.id}`);
@@ -276,36 +288,60 @@ export function BudgetsOverview({
                           disabled={isLoading}
                         >
                           {isLoading ? (
-                            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="h-3.5 w-3.5" />
+                            <Pencil className="h-4 w-4" />
                           )}
+                          <span className="sr-only">Edit budget</span>
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                          onClick={async () => {
-                            try {
-                              await budgetsRepo.delete(String(b.id));
-                              toast({
-                                title: "Budget deleted",
-                                description: "The budget has been removed.",
-                              });
-                            } catch (error) {
-                              toast({
-                                variant: "destructive",
-                                title: "Failed to delete budget",
-                                description:
-                                  error instanceof Error
-                                    ? error.message
-                                    : "Something went wrong while deleting the budget.",
-                              });
-                            }
-                          }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete budget</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete budget?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This budget will be permanently deleted.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="flex-row justify-end">
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={async (e) => {
+                                  e.stopPropagation();
+                                  try {
+                                    await budgetsRepo.delete(String(b.id));
+                                    toast({
+                                      title: "Budget deleted",
+                                      description: "The budget has been removed.",
+                                    });
+                                  } catch (error) {
+                                    toast({
+                                      variant: "destructive",
+                                      title: "Failed to delete budget",
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Something went wrong while deleting the budget.",
+                                    });
+                                  }
+                                }}
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
 
@@ -340,33 +376,56 @@ export function BudgetsOverview({
                         }
                       >
                         <Pencil className="h-3.5 w-3.5" />
+                        <span className="sr-only">Edit budget</span>
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                        data-cy="budget-delete-button"
-                        onClick={async () => {
-                          try {
-                            await budgetsRepo.delete(String(b.id));
-                            toast({
-                              title: "Budget deleted",
-                              description: "The budget has been removed.",
-                            });
-                          } catch (error) {
-                            toast({
-                              variant: "destructive",
-                              title: "Failed to delete budget",
-                              description:
-                                error instanceof Error
-                                  ? error.message
-                                  : "Something went wrong while deleting the budget.",
-                            });
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            data-cy="budget-delete-button"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span className="sr-only">Delete budget</span>
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete budget?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This budget will be permanently deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="flex-row justify-end">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              data-cy="budget-confirm-delete"
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={async () => {
+                                try {
+                                  await budgetsRepo.delete(String(b.id));
+                                  toast({
+                                    title: "Budget deleted",
+                                    description: "The budget has been removed.",
+                                  });
+                                } catch (error) {
+                                  toast({
+                                    variant: "destructive",
+                                    title: "Failed to delete budget",
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Something went wrong while deleting the budget.",
+                                  });
+                                }
+                              }}
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                 );
@@ -454,33 +513,56 @@ export function BudgetsOverview({
                         ) : (
                           <Pencil className="h-4 w-4" />
                         )}
+                        <span className="sr-only">Edit budget</span>
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-cy="budget-delete-button"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={async () => {
-                          try {
-                            await budgetsRepo.delete(String(b.id));
-                            toast({
-                              title: "Budget deleted",
-                              description: "The budget has been removed.",
-                            });
-                          } catch (error) {
-                            toast({
-                              variant: "destructive",
-                              title: "Failed to delete budget",
-                              description:
-                                error instanceof Error
-                                  ? error.message
-                                  : "Something went wrong while deleting the budget.",
-                            });
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            data-cy="budget-delete-button"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete budget</span>
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete budget?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This budget will be permanently deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="flex-row justify-end">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              data-cy="budget-confirm-delete"
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={async () => {
+                                try {
+                                  await budgetsRepo.delete(String(b.id));
+                                  toast({
+                                    title: "Budget deleted",
+                                    description: "The budget has been removed.",
+                                  });
+                                } catch (error) {
+                                  toast({
+                                    variant: "destructive",
+                                    title: "Failed to delete budget",
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Something went wrong while deleting the budget.",
+                                  });
+                                }
+                              }}
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
                     </div>
                   </div>
                   <CardDescription>{b.month}</CardDescription>

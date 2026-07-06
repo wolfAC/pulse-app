@@ -2,8 +2,8 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { typedDb } from "@/db/dexie";
 import { LearningAnalytics } from "@/lib/analytics/types";
 
-export function useLearningStats(userEmail: string | null | undefined): LearningAnalytics | undefined {
-  return useLiveQuery(
+export function useLearningStats(userEmail: string | null | undefined) {
+  const stats = useLiveQuery(
     () =>
       userEmail
         ? typedDb.analyticsCache
@@ -12,4 +12,6 @@ export function useLearningStats(userEmail: string | null | undefined): Learning
         : undefined,
     [userEmail],
   );
+
+  return { stats, isLoading: stats === undefined };
 }

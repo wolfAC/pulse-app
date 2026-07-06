@@ -19,7 +19,6 @@ import {
 } from "@/features/finance/types";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
 import { toTimestamp } from "@/utils/date";
 import {
@@ -190,7 +189,7 @@ function StatementImportStepContent({
               key={label}
               className="rounded-xl border border-border p-3 text-center"
             >
-              <p className="text-[11px] text-muted-foreground">{label}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
               <p className={`text-base font-bold mt-0.5 ${color}`}>{value}</p>
             </div>
           ))}
@@ -335,10 +334,12 @@ export function StatementImportDialog({
   open,
   onOpenChange,
   currentEmail,
+  onImport,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentEmail: string;
+  onImport: (transactions: Transaction[]) => Promise<void>;
 }) {
   const { toast } = useToast();
   const parser = useStatementParser();
@@ -500,9 +501,14 @@ export function StatementImportDialog({
       });
     }
 
-    await transactionsRepo.createMany(filteredTransactions);
-    setImportedCount(filteredTransactions.length);
-    setStatementImportStep("done");
+    try {
+      await onImport(filteredTransactions);
+      setImportedCount(filteredTransactions.length);
+      setStatementImportStep("done");
+    } catch {
+      // Persistence errors are surfaced by the parent (toast); keep the
+      // dialog on the preview step so the user can retry the import.
+    }
   };
 
   const titles: Record<StatementImportStep, string> = {

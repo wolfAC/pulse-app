@@ -73,7 +73,6 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
               <RadialScore
                 score={review.overallScore}
                 size="md"
-                color={styles.radialColor}
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -91,12 +90,12 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <Button
                 data-cy="review-edit-button"
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+                className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent"
                 onClick={() => { setEditLoading(true); onEdit(review); }}
                 disabled={editLoading}
               >
@@ -106,13 +105,20 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                 <span className="sr-only">Edit review</span>
               </Button>
 
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-10 w-10 hover:bg-transparent">
+                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  <span className="sr-only">{isExpanded ? "Collapse review" : "Expand review"}</span>
+                </Button>
+              </CollapsibleTrigger>
+
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
                     data-cy="review-delete-trigger"
                     variant="ghost"
                     size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                    className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-transparent"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span className="sr-only">Delete review</span>
@@ -138,12 +144,6 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-transparent">
-                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                </Button>
-              </CollapsibleTrigger>
             </div>
           </div>
 

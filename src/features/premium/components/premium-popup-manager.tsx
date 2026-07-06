@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/providers/AuthProvider";
 import { PremiumDialog } from "./premium-dialog";
+import { usePremium } from "../hooks/usePremium";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/index";
 import {
@@ -13,6 +14,7 @@ import {
 export function PremiumPopupManager() {
   const dispatch = useDispatch();
   const { isAuthenticated } = useAuth();
+  const { premiumStatus } = usePremium();
   const isPremiumModalOpen = useSelector(
     (state: RootState) => state.app.premiumModalOpen,
   );
@@ -25,6 +27,10 @@ export function PremiumPopupManager() {
   useEffect(() => {
     if (!isAuthenticated) return;
 
+    // Existing paying customers should never see the upsell popup, regardless
+    // of the dismissal timestamp.
+    if (premiumStatus.isPremium) return;
+
     if (premiumPopupDismissedAt) {
       const diff = Date.now() - premiumPopupDismissedAt;
       const twentyFourHours = 24 * 60 * 60 * 1000;
@@ -35,7 +41,7 @@ export function PremiumPopupManager() {
     }
 
     setAutoOpen(true);
-  }, [isAuthenticated, premiumPopupDismissedAt]);
+  }, [isAuthenticated, premiumPopupDismissedAt, premiumStatus.isPremium]);
 
   const handleClose = () => {
     dispatch(setPremiumPopupDismissedAt(Date.now()));

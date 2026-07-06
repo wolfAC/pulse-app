@@ -32,11 +32,11 @@ function KpiPill({
         <Icon className={cn("size-4", iconColor)} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
           {label}
         </p>
         <p className="text-xl font-bold tracking-tight mt-0.5 tabular-nums">{value}</p>
-        <p className={cn("text-[10px] mt-0.5", subPositive ? "text-emerald-500" : "text-destructive")}>
+        <p className={cn("text-xs mt-0.5", subPositive ? "text-emerald-500" : "text-destructive")}>
           {sub}
         </p>
       </div>

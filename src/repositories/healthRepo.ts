@@ -62,6 +62,33 @@ export const healthRepo = {
     return { id, isDuplicate: false };
   },
 
+  async updateEntry(
+    id: string,
+    updates: Partial<HealthEntry>,
+  ): Promise<boolean> {
+    const record = await typedDb.healthEntries.get(id);
+    if (!record) return false;
+    const updated = await typedDb.healthEntries.update(id, {
+      ...updates,
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+    return updated > 0;
+  },
+
+  async deleteEntry(id: string): Promise<void> {
+    const record = await typedDb.healthEntries.get(id);
+    if (!record) return;
+    await typedDb.healthEntries.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+  },
+
   // =========================
   // Workouts
   // =========================

@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -7,10 +18,13 @@ import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import {
   Bell,
+  BookOpen,
   Calendar,
   Check,
   Clock,
   Heart,
+  Repeat,
+  Star,
   Target,
   Trash2,
   TrendingUp,
@@ -30,19 +44,19 @@ const CATEGORY_CONFIG = {
     bg: "bg-purple-500/10",
   },
   performance: {
-    icon: TrendingUp,
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    icon: Star,
+    color: "text-amber-500",
+    bg: "bg-amber-500/10",
   },
   habits: {
-    icon: Check,
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    icon: Repeat,
+    color: "text-teal-500",
+    bg: "bg-teal-500/10",
   },
   learning: {
-    icon: TrendingUp,
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    icon: BookOpen,
+    color: "text-sky-500",
+    bg: "bg-sky-500/10",
   },
   events: { icon: Calendar, color: "text-orange-500", bg: "bg-orange-500/10" },
   general: { icon: Bell, color: "text-gray-500", bg: "bg-gray-500/10" },
@@ -95,11 +109,11 @@ export const NotificationCard = React.memo(function NotificationCard({
               <div className="flex items-center gap-2">
                 <Badge
                   variant="secondary"
-                  className="text-[10px] font-medium px-1.5 py-0"
+                  className="text-xs font-medium px-1.5 py-0"
                 >
                   {notification.category}
                 </Badge>
-                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Clock className="size-3" />
                   {formatDistanceToNow(new Date(notification.createdAt), {
                     addSuffix: true,
@@ -117,6 +131,8 @@ export const NotificationCard = React.memo(function NotificationCard({
             </div>
             <div className="flex items-center gap-1">
               <div
+                role="img"
+                aria-label={`${notification.priority.charAt(0).toUpperCase()}${notification.priority.slice(1)} priority`}
                 className={cn(
                   "size-2 rounded-full",
                   PRIORITY_CONFIG[notification.priority],
@@ -141,7 +157,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
+                  className="px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
                   onClick={() => onMarkRead(notification.id)}
                   data-cy="mark-as-read-button"
                 >
@@ -150,16 +166,39 @@ export const NotificationCard = React.memo(function NotificationCard({
                 </Button>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                onClick={() => onDelete(notification.id)}
-                data-cy="delete-notification-button"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
+            <div className="flex items-center gap-3">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-destructive"
+                    aria-label="Delete notification"
+                    data-cy="delete-notification-button"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Delete notification?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      &quot;{notification.title}&quot; will be permanently
+                      deleted.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter className="flex-row justify-end">
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      data-cy="confirm-delete-notification-button"
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      onClick={() => onDelete(notification.id)}
+                    >
+                      Delete
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
               {notification.actionUrl && (
                 <Button
                   variant="outline"

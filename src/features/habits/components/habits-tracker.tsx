@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
-import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { useHabits, useTodayCheckIns, useWeekCheckIns } from "@/features/habits/hooks/useHabits";
 import { habitsRepo } from "@/repositories/habitsRepo";
 import { toast } from "@/hooks/use-toast";
 import { useAppLoading } from "@/hooks/use-app-loading";
@@ -35,10 +35,30 @@ export function HabitsTracker() {
   const habits = activeContext === "all" ? allHabits : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const { checkInIds } = useTodayCheckIns();
   const { checkIn, undoCheckIn } = useHabitCheckIn();
+  const { checkInDatesByHabit } = useWeekCheckIns(habits.map((h) => h.id));
 
   const [activeTab, setActiveTab] = useState<TabValue>("today");
 
+  // Last 7 calendar days (oldest first, today last), as epoch-ms start-of-day.
+  const last7Days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - (6 - i));
+      return d.getTime();
+    });
+  }, []);
+
+  const getWeekCompletions = (habitId: string): boolean[] => {
+    const dates = checkInDatesByHabit.get(habitId);
+    return last7Days.map((day) => Boolean(dates?.has(day)));
+  };
+
+  const [pendingHabitIds, setPendingHabitIds] = useState<Set<string>>(new Set());
+
   const handleCheckInToday = async (habitId: string) => {
+    if (pendingHabitIds.has(habitId)) return;
+    setPendingHabitIds((prev) => new Set(prev).add(habitId));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
@@ -50,10 +70,18 @@ export function HabitsTracker() {
         title: "Check-in failed",
         description: error instanceof Error ? error.message : "Could not check in for this habit.",
       });
+    } finally {
+      setPendingHabitIds((prev) => {
+        const next = new Set(prev);
+        next.delete(habitId);
+        return next;
+      });
     }
   };
 
   const handleUndoToday = async (habitId: string) => {
+    if (pendingHabitIds.has(habitId)) return;
+    setPendingHabitIds((prev) => new Set(prev).add(habitId));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
@@ -64,6 +92,12 @@ export function HabitsTracker() {
         variant: "destructive",
         title: "Failed to undo check-in",
         description: error instanceof Error ? error.message : "Could not undo the check-in.",
+      });
+    } finally {
+      setPendingHabitIds((prev) => {
+        const next = new Set(prev);
+        next.delete(habitId);
+        return next;
       });
     }
   };
@@ -216,6 +250,8 @@ export function HabitsTracker() {
                       habit={habit}
                       viewMode="grid"
                       isCheckedInToday={checkInIds.has(habit.id)}
+                      weekCompletions={getWeekCompletions(habit.id)}
+                      isCheckInPending={pendingHabitIds.has(habit.id)}
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}
                       onEdit={() => router.push(`/habits/edit/${habit.id}`)}

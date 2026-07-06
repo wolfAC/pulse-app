@@ -594,6 +594,21 @@ export function useDrive() {
     }
   };
 
+  // Called when the conflict dialog is dismissed without an explicit resolution
+  // (e.g. the user navigates away). Clears the pending conflict state so the
+  // dialog isn't stuck unable to reopen, and makes clear the sync did not
+  // finish — any conflicts already resolved earlier in a multi-conflict batch
+  // are discarded along with the rest of `pendingSyncResult`.
+  const dismissConflict = () => {
+    setActiveConflict(null);
+    window.pendingSyncResult = undefined;
+    toast({
+      variant: "destructive",
+      title: "Sync left unresolved",
+      description: "The conflict wasn't resolved, so this sync was skipped. Tap Sync Now to try again.",
+    });
+  };
+
   const applySyncResult = async (result: SyncResult, uid: string) => {
     const { mergedData } = result;
 
@@ -653,6 +668,21 @@ export function useDrive() {
     setSyncSummary(result.summary);
   };
 
+  // Derived "N of M" progress for the conflict-resolution queue. Both
+  // activeConflict and window.pendingSyncResult.conflicts are already
+  // tracked above; this just reads their current position/length so the
+  // dialog can show progress without any extra state.
+  const conflictProgress =
+    activeConflict && window.pendingSyncResult
+      ? {
+          current:
+            window.pendingSyncResult.conflicts.findIndex(
+              (c) => c === activeConflict,
+            ) + 1,
+          total: window.pendingSyncResult.conflicts.length,
+        }
+      : null;
+
   return {
     driveToken,
     isConnecting,
@@ -661,6 +691,7 @@ export function useDrive() {
     isDisconnecting,
     activeConflict,
     setActiveConflict,
+    conflictProgress,
     syncSummary,
     setSyncSummary,
     connectDrive,
@@ -670,5 +701,6 @@ export function useDrive() {
     restoreNow,
     syncNow,
     resolveConflict,
+    dismissConflict,
   };
 }

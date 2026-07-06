@@ -12,9 +12,8 @@ src/features/settings/
     ├── settings-ui.tsx                     # Shared layout primitives: SettingsSection, SettingsRow
     └── sections/
         ├── profile-section.tsx             # Name/email display and edit
+        ├── plan-section.tsx                # Premium plan status + upgrade CTA
         ├── appearance-section.tsx          # Theme, currency, color, display density, nav order
-        ├── preferences-section.tsx         # Standalone display-density picker (UiScale)
-        ├── navigation-section.tsx          # Standalone nav reorder + show-labels toggle
         ├── notifications-section.tsx       # Budget alerts toggle + Remember Me toggle
         ├── security-section.tsx            # PIN update form
         ├── data-management-section.tsx     # Google Drive card (premium-gated) + JSON export/import
@@ -43,11 +42,8 @@ Contains all visual customization in a single card:
 - **Display Density** — See uiScale section below. Inline picker inside this card; dispatches `setUiScale`.
 - **Navigation order / show-labels** — See Navigation section below. Inline in this card on mobile; dispatches `setNavItemOrder` / `setNavShowLabels`.
 
-### Preferences (`preferences-section.tsx`)
-A standalone section that also exposes the uiScale picker (same four options). Used when the density control needs to live outside the Appearance card.
-
-### Navigation (`navigation-section.tsx`)
-A standalone section for nav reordering and show-labels toggle. The Dashboard (`/`) item is pinned and cannot be moved. Up/down chevron buttons swap adjacent items. Dispatches `setNavItemOrder(hrefs[])` and `setNavShowLabels(boolean)`.
+### Navigation
+Nav reordering and show-labels toggle live inline inside `AppearanceSection` (not a standalone section — the previous standalone `preferences-section.tsx` and `navigation-section.tsx` duplicates were unused dead code and have been removed). The Dashboard (`/`) item is pinned and cannot be moved. Up/down chevron buttons swap adjacent items. Dispatches `setNavItemOrder(hrefs[])` and `setNavShowLabels(boolean)`.
 
 The **Show Labels** toggle is `lg:hidden` inside `AppearanceSection`, meaning it is only rendered on mobile viewports.
 

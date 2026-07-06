@@ -81,7 +81,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         >
           <Bell className={cn("size-5", isOnNotifications && "text-primary")} />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-0.5 -right-0.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[6px] bg-primary pointer-events-none">
+            <Badge className="absolute -top-0.5 -right-0.5 size-5 min-w-5 rounded-full p-0 flex items-center justify-center text-[10px] bg-primary pointer-events-none">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
@@ -99,7 +99,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
             onClick={() => router.push("/settings")}
           >
             <Avatar className="size-8">
-              <AvatarImage alt="User" />
+              <AvatarImage src={user?.avatar} alt={user?.name ?? "User"} />
               <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
                 {initials}
               </AvatarFallback>

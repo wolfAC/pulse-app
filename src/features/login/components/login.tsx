@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Zap, ChevronDown } from "lucide-react";
 import { useSelector } from "react-redux";
+import { getRedirectResult } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
@@ -15,9 +16,8 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import { auth, signInWithGoogleRedirect } from "@/lib/firebase/auth";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
 import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
@@ -52,6 +52,28 @@ const GoogleIcon = () => (
   </svg>
 );
 
+// Maps Firebase Auth error codes to user-facing copy, shared by the popup and
+// TWA redirect sign-in paths. Returns null for errors that don't warrant a
+// message (e.g. the user intentionally closing the sign-in popup).
+function getGoogleSignInErrorMessage(error: unknown): string | null {
+  const code = (error as { code?: string }).code;
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return null;
+    case "auth/popup-blocked":
+      return "Pop-up was blocked. Please allow pop-ups for this site and try again.";
+    case "auth/network-request-failed":
+      return "Check your internet connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email using a different sign-in method.";
+    case "auth/user-disabled":
+      return "This account has been disabled. Contact support for help.";
+    default:
+      return "Google sign-in failed. Please try again.";
+  }
+}
+
 export function Login() {
   const router = useRouter();
   const { setManualSession, isAuthenticated } = useAuth();
@@ -84,6 +106,16 @@ export function Login() {
     }
   }, [registeredEmails, email]);
 
+  // TWA/Android sign-in uses a full-page redirect (signInWithGoogleRedirect);
+  // the outcome only surfaces here, after the page reloads.
+  useEffect(() => {
+    getRedirectResult(auth).catch((error: unknown) => {
+      console.error("Google redirect sign-in error:", error);
+      const message = getGoogleSignInErrorMessage(error);
+      if (message) setGoogleError(message);
+    });
+  }, []);
+
   const handlePinChange = (value: string) => {
     const numericValue = value.replace(/\D/g, "").slice(0, 6);
     setPin(numericValue);
@@ -106,13 +138,9 @@ export function Login() {
         await signInWithGoogleWebPopup();
       }
     } catch (error: unknown) {
-      const code = (error as { code?: string }).code;
-      if (code === "auth/popup-blocked") {
-        setGoogleError("Pop-up was blocked. Please allow pop-ups for this site and try again.");
-      } else {
-        console.error("Google sign-in error:", error);
-        setGoogleError("Google sign-in failed. Please try again.");
-      }
+      console.error("Google sign-in error:", error);
+      const message = getGoogleSignInErrorMessage(error);
+      if (message) setGoogleError(message);
       setGoogleLoading(false);
     }
   };
@@ -197,10 +225,11 @@ export function Login() {
           <div className="space-y-6 px-4 sm:px-6 pt-6 pb-6">
             {/* Account selector */}
             <div className="space-y-2">
-              <Label>{AUTH_LABELS.account}</Label>
+              <Label htmlFor="login-email">{AUTH_LABELS.account}</Label>
               {registeredEmails.length > 1 ? (
                 <div className="relative">
                   <select
+                    id="login-email"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
@@ -209,6 +238,8 @@ export function Login() {
                     }}
                     className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
                     data-cy="login-email-select"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "login-email-error" : undefined}
                   >
                     {registeredEmails.map((e) => {
                       const user = registeredUsers.find((u) => u.email === e);
@@ -221,8 +252,18 @@ export function Login() {
                   </select>
                   <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
                 </div>
+              ) : registeredEmails.length === 1 ? (
+                <Input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  readOnly
+                  className="h-12 text-base bg-muted/50 cursor-default"
+                  data-cy="login-email-input"
+                />
               ) : (
                 <Input
+                  id="login-email"
                   type="email"
                   inputMode="email"
                   placeholder="you@example.com"
@@ -234,6 +275,8 @@ export function Login() {
                   }}
                   className="h-12 text-base"
                   data-cy="login-email-input"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "login-email-error" : undefined}
                 />
               )}
               {email &&
@@ -253,6 +296,8 @@ export function Login() {
                 )}
               {errors.email && (
                 <p
+                  id="login-email-error"
+                  role="alert"
                   className="text-sm text-destructive"
                   data-cy="login-email-error"
                 >
@@ -273,17 +318,16 @@ export function Login() {
                   autoFocus
                   containerClassName="w-full"
                   data-cy="login-pin-input"
+                  aria-invalid={!!errors.pin}
+                  aria-describedby={errors.pin ? "login-pin-error" : undefined}
                 >
                   <InputOTPGroup className="w-full">
                     {[0, 1, 2, 3, 4, 5].map((index) => (
                       <InputOTPSlot
                         key={index}
                         index={index}
-                        className={cn(
-                          "flex-1 h-12 min-w-0 text-base font-bold",
-                          errors.pin &&
-                            "border-destructive aria-invalid:border-destructive",
-                        )}
+                        aria-invalid={errors.pin ? true : undefined}
+                        className="flex-1 h-12 min-w-0 text-base font-bold"
                       />
                     ))}
                   </InputOTPGroup>
@@ -291,6 +335,8 @@ export function Login() {
               </div>
               {errors.pin && (
                 <p
+                  id="login-pin-error"
+                  role="alert"
                   className="text-sm text-destructive"
                   data-cy="login-pin-error"
                 >

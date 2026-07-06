@@ -14,6 +14,7 @@ import {
   setUiScale,
   setNavItemOrder,
   setNavShowLabels,
+  togglePremiumModal,
   type Theme,
   type UiScale,
 } from "@/store/slices/app";
@@ -25,7 +26,9 @@ import { setPersistence, browserLocalPersistence, browserSessionPersistence } fr
 import { auth } from "@/lib/firebase/firebase";
 import { useDispatch, useSelector } from "react-redux";
 import { useAuth } from "@/providers/AuthProvider";
+import { usePremium } from "@/features/premium/hooks/usePremium";
 import { ProfileSection } from "./sections/profile-section";
+import { PlanSection } from "./sections/plan-section";
 import { AppearanceSection } from "./sections/appearance-section";
 import { NotificationsSection } from "./sections/notifications-section";
 import { SecuritySection } from "./sections/security-section";
@@ -46,14 +49,18 @@ export function SettingsPage() {
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
   const { isMobile } = useMobileContext();
+  const { premiumStatus } = usePremium();
 
   const { setTheme: setNextTheme } = useTheme();
 
   // ── local ui state ───────────────────────────────────────────────────────
   const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(currentEmail ?? "");
   const [newPin, setNewPin] = useState("");
-  const [notifications, setNotifications] = useState(true);
+  const [notifications, setNotifications] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("budgetAlerts") !== "false"
+      : true,
+  );
   const [rememberMe, setRememberMe] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("rememberMe") !== "false"
@@ -72,10 +79,13 @@ export function SettingsPage() {
     setRememberMe(val);
   };
 
+  const handleNotificationsChange = (val: boolean) => {
+    localStorage.setItem("budgetAlerts", String(val));
+    setNotifications(val);
+  };
+
   const savedName = useRef(user?.name ?? "");
-  const savedEmail = useRef(currentEmail ?? "");
-  const isProfileDirty =
-    name !== savedName.current || email !== savedEmail.current;
+  const isProfileDirty = name !== savedName.current;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -114,7 +124,6 @@ export function SettingsPage() {
     try {
       await userRepo.updateProfile(currentEmail, { name });
       savedName.current = name;
-      savedEmail.current = email;
       flash();
     } catch (error) {
       toast({
@@ -159,6 +168,7 @@ export function SettingsPage() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    flash();
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -169,8 +179,13 @@ export function SettingsPage() {
       try {
         const parsed = JSON.parse(ev.target?.result as string) as AppState;
         dispatch({ type: "IMPORT_STATE", payload: parsed });
-      } catch {
-        // Error is handled by the store or can be added back to UI if needed
+        flash();
+      } catch (error) {
+        toast({
+          variant: "destructive",
+          title: "Import failed",
+          description: error instanceof Error ? error.message : "The selected file is not a valid backup.",
+        });
       }
     };
     reader.readAsText(file);
@@ -178,19 +193,35 @@ export function SettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
-    // Clear all IndexedDB tables so data doesn't persist across logins
-    await Promise.all(typedDb.tables.map((t) => t.clear()));
-    // Clear localStorage (search history, preferences, etc.)
-    localStorage.clear();
-    await signOut();
-    dispatch(logout());
-    router.push("/login");
+    try {
+      // Clear all IndexedDB tables so data doesn't persist across logins
+      await Promise.all(typedDb.tables.map((t) => t.clear()));
+      // Clear localStorage (search history, preferences, etc.)
+      localStorage.clear();
+      await signOut();
+      dispatch(logout());
+      router.push("/login");
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete data",
+        description: error instanceof Error ? error.message : "Could not delete your data.",
+      });
+    }
   };
 
   const handleLogout = async () => {
-    await signOut();
-    dispatch(logout());
-    router.push("/login");
+    try {
+      await signOut();
+      dispatch(logout());
+      router.push("/login");
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to sign out",
+        description: error instanceof Error ? error.message : "Could not sign you out.",
+      });
+    }
   };
 
   const colorPresets = [
@@ -269,12 +300,17 @@ export function SettingsPage() {
         <div className="space-y-6 max-w-2xl pt-4">
           <ProfileSection
             name={name}
-            email={email}
+            email={currentEmail}
             onNameChange={setName}
-            onEmailChange={setEmail}
             onSave={handleSaveProfile}
             canSave={!!currentEmail && isProfileDirty}
             id="profile"
+          />
+
+          <PlanSection
+            premiumStatus={premiumStatus}
+            onUpgrade={() => dispatch(togglePremiumModal(true))}
+            id="plan"
           />
 
           <AppearanceSection
@@ -301,7 +337,7 @@ export function SettingsPage() {
           <NotificationsSection
             notifications={notifications}
             rememberMe={rememberMe}
-            onNotificationsChange={setNotifications}
+            onNotificationsChange={handleNotificationsChange}
             onRememberMeChange={handleRememberMeChange}
           />
 

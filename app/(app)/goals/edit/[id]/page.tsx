@@ -21,6 +21,19 @@ export default function EditGoalPage() {
     dispatch(setLoading(false));
   }, [dispatch]);
 
+  // If the id doesn't resolve to a real record (e.g. deleted from another
+  // device), let the user know instead of leaving a blank screen. Guarded on
+  // `id` and `isFetching` so this never fires during the initial loading tick.
+  useEffect(() => {
+    if (!id || isFetching || goal) return;
+    toast({
+      variant: "destructive",
+      title: "Goal not found",
+      description: "It may have been deleted.",
+    });
+    router.back();
+  }, [id, isFetching, goal, router]);
+
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
     try {

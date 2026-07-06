@@ -2,13 +2,15 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DialogTitle } from "@/components/ui/dialog";
 import {
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { ArrowRightLeft, CheckCircle2, RotateCcw } from "lucide-react";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
+import { ArrowRightLeft, Cloud, Smartphone } from "lucide-react";
 import { SyncConflict } from "../workers/sync.worker";
 interface ConflictField {
   field: string;
@@ -18,12 +20,14 @@ interface ConflictField {
 
 interface ConflictDialogProps {
   conflict: SyncConflict;
+  conflictProgress?: { current: number; total: number } | null;
   onResolve: (resolution: "local" | "remote" | "merge") => void;
   onClose: () => void;
 }
 
 export function ConflictDialog({
   conflict,
+  conflictProgress,
   onResolve,
   onClose,
 }: ConflictDialogProps) {
@@ -46,22 +50,31 @@ export function ConflictDialog({
 
   return (
     <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
-        <ResponsiveDialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
+        <ResponsiveDialogContent
+          className="max-w-3xl max-h-[80vh] overflow-y-auto"
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
+        <ResponsiveDialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRightLeft className="size-5 text-primary" />
             Sync Conflict: {entityType}
+            {conflictProgress && (
+              <span className="ml-auto text-xs font-normal text-muted-foreground">
+                Conflict {conflictProgress.current} of {conflictProgress.total}
+              </span>
+            )}
           </DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <ResponsiveDialogDescription>
             Both this device and Google Drive have modified this record since
             the last sync.
-          </p>
-        </DialogHeader>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <Card className="p-4 space-y-4 border-primary/20 bg-primary/5">
-            <div className="flex items-center gap-2 font-bold text-primary">
-              <CheckCircle2 className="size-4" />
+          <Card className="p-4 space-y-4 border-border bg-muted/30">
+            <div className="flex items-center gap-2 font-bold text-foreground">
+              <Smartphone className="size-4" />
               Local Version
             </div>
             <div className="space-y-3">
@@ -83,7 +96,7 @@ export function ConflictDialog({
 
           <Card className="p-4 space-y-4 border-primary/20 bg-primary/5">
             <div className="flex items-center gap-2 font-bold text-primary">
-              <RotateCcw className="size-4" />
+              <Cloud className="size-4" />
               Drive Version
             </div>
             <div className="space-y-3">
@@ -104,11 +117,11 @@ export function ConflictDialog({
           </Card>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="ghost" className="flex-1" onClick={() => onResolve("merge")}>
-            Merge Fields Manually
+            Accept Remote Changes
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

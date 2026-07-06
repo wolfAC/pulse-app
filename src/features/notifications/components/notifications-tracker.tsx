@@ -156,7 +156,7 @@ export function NotificationsTracker() {
             />
           ) : (
             <NotificationEmptyState
-              onCreate={handleTestNotification}
+              onCreate={process.env.NODE_ENV !== "production" ? handleTestNotification : undefined}
               title={selectedStatus === "unread" ? "No unread notifications" : "No notifications found"}
               description={selectedStatus === "unread" ? "You're all caught up!" : "Adjust your filters to find notifications."}
               icon={Bell}

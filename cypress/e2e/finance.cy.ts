@@ -92,6 +92,7 @@ describe("Finance Management", () => {
 
     // Delete Budget
     cy.get('[data-cy="budget-delete-button"]').first().click();
+    cy.get('[data-cy="budget-confirm-delete"]').click();
     // Feedback: delete success toast
     cy.contains("Budget deleted").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("not.exist");
@@ -190,7 +191,46 @@ describe("Finance Management", () => {
 
     // Delete Transaction
     cy.get('[data-cy="transaction-delete-button"]').first().click();
+    cy.get('[data-cy="transaction-confirm-delete"]').click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
+  });
+
+  it("allows editing all fields of an existing transaction, not just the note", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/finance");
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+
+    // Add Transaction
+    cy.get('[data-cy="finance-add-button"]').click();
+    cy.get('[data-cy="currency-amount-input"]').type("100");
+    selectOption('[data-cy="transaction-category-select"]', "Shopping");
+    cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
+
+    // After save, router.back() resets activeTab — re-click Transactions tab
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="transaction-item"]').should("contain", "Shopping");
+
+    // Open the Edit dialog — regression guard for the bug where every field
+    // except Note was disabled while editing, even though the dialog says
+    // "Edit Transaction" / "Save Changes".
+    cy.get('[data-cy="transaction-edit-button"]').first().click();
+    cy.contains("Edit Transaction").should("be.visible");
+    cy.get('[data-cy="transaction-category-select"]').should("not.be.disabled");
+    cy.get('[data-cy="currency-amount-input"]').should("not.be.disabled");
+    cy.get('[data-cy="transaction-date-input"]').should("not.be.disabled");
+
+    // Actually change the amount and category, then save the edit
+    cy.get('[data-cy="currency-amount-input"]').clear().type("250");
+    selectOption('[data-cy="transaction-category-select"]', "Food & Dining");
+    cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
+
+    // Success toast, and the edit actually persisted
+    cy.contains("Transaction updated").should("be.visible");
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="transaction-item"]')
+      .should("contain", "Food & Dining")
+      .and("contain", "250");
   });
 
   it("should manage savings goals", () => {
@@ -219,6 +259,7 @@ describe("Finance Management", () => {
 
     // Delete Savings Goal
     cy.get('[data-cy="savings-delete-button"]').first().click();
+    cy.get('[data-cy="savings-confirm-delete"]').click();
     cy.contains("New Car").should("not.exist");
   });
 
@@ -410,6 +451,7 @@ describe("Fix C1 & C2 — Soft-delete", () => {
     });
 
     cy.get('[data-cy="transaction-delete-button"]').first().click();
+    cy.get('[data-cy="transaction-confirm-delete"]').click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
 
     cy.get("@txId").then((txId) => {
@@ -436,5 +478,97 @@ describe("Fix C1 & C2 — Soft-delete", () => {
     cy.visit("/finance");
     cy.contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fix — Budgets & Transactions must aggregate the full transaction history,
+// not an arbitrary <=50-row subset (useTransactions default limit=50/all=false)
+// ---------------------------------------------------------------------------
+describe("Fix — Finance uses full transaction history (not a capped subset)", () => {
+  const user = {
+    email: "audit-fullhistory-finance@example.com",
+    name: "Audit FullHistory",
+    pin: "123456",
+  };
+
+  beforeEach(() => {
+    cy.clearLocalStorage();
+    cy.visit("/login");
+    clearIDB();
+    cy.reload();
+  });
+
+  // Local copy of the top-level `selectOption` helper — that one is scoped to
+  // the "Finance Management" describe block above and isn't visible here.
+  function selectOption(triggerSelector: string, optionText: string) {
+    cy.get(triggerSelector).click();
+    cy.get('[data-radix-popper-content-wrapper]').should('be.visible')
+      .contains(optionText).click();
+  }
+
+  it("Budgets spent total and Transactions list reflect all 60 transactions in the month, not just the first 50", () => {
+    createAndLoginUser(user);
+
+    const now = new Date();
+    const txDate = now.toISOString().split("T")[0];
+    const TOTAL_TX = 60;
+    const AMOUNT_EACH = 100;
+
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const txn = db.transaction("transactions", "readwrite");
+          const store = txn.objectStore("transactions");
+          for (let i = 0; i < TOTAL_TX; i++) {
+            const createdAt = Date.now() + i;
+            store.add({
+              id: `tx-fullhistory-${i}-${createdAt}`,
+              userEmail: user.email,
+              amount: AMOUNT_EACH,
+              type: "expense",
+              category: "Food & Dining",
+              transactionDate: txDate,
+              counterParty: `FullHistory-${i}`,
+              note: "audit-fullhistory",
+              currency: "INR",
+              createdAt,
+              updatedAt: createdAt,
+              deleted: false,
+              syncStatus: "pending",
+              sourceDevice: "web",
+              syncVersion: 1,
+              duplicateKey: `audit-fullhistory-${i}-${createdAt}`,
+            });
+          }
+          txn.oncomplete = () => { db.close(); resolve(); };
+          txn.onerror = () => { db.close(); resolve(); };
+        };
+        req.onerror = () => resolve();
+      });
+    });
+
+    cy.visit("/finance");
+
+    // Transactions tab: all 60 rows for the current month must be counted,
+    // not capped at the hook's old default limit of 50.
+    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.contains(`${TOTAL_TX} transactions`).should("be.visible");
+    cy.get('[data-cy="transaction-item"]').should("have.length", TOTAL_TX);
+
+    // Budgets tab: spent total for the category must sum all 60 transactions
+    // (₹6,000), not an arbitrary <=50-row subset (which would under-report).
+    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="finance-add-button"]').click();
+    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    cy.get('[placeholder="0.00"]').first().type("100000");
+    cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
+    cy.contains("Budget added").should("be.visible");
+
+    cy.get('[data-cy="budget-item"]')
+      .should("contain", "Food & Dining")
+      .and("contain", `${TOTAL_TX * AMOUNT_EACH}`.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
   });
 });

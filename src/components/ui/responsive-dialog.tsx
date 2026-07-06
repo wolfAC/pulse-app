@@ -8,12 +8,14 @@ import {
   DialogContent,
   DialogHeader,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerContent,
   DrawerHeader,
   DrawerFooter,
+  DrawerDescription,
 } from "@/components/ui/drawer";
 
 const ResponsiveDialogContext = React.createContext<boolean>(false);
@@ -116,6 +118,18 @@ export function ResponsiveDialogHeader({
     );
   }
   return <DialogHeader className={className} {...props} />;
+}
+
+export function ResponsiveDialogDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogDescription>) {
+  const isMobile = React.useContext(ResponsiveDialogContext);
+
+  if (isMobile) {
+    return <DrawerDescription className={className} {...props} />;
+  }
+  return <DialogDescription className={className} {...props} />;
 }
 
 export function ResponsiveDialogFooter({

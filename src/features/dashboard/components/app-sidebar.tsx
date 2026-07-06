@@ -2,14 +2,15 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Sidebar,
   SidebarContent,
@@ -113,7 +114,7 @@ export function AppSidebar(_props: AppSidebarProps) {
         </SidebarHeader>
 
         {/* Content */}
-        <SidebarContent>
+        <SidebarContent role="navigation" aria-label="Main navigation">
           {/* Main */}
           <SidebarGroup>
             <SidebarGroupLabel>Main</SidebarGroupLabel>
@@ -133,7 +134,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                         isActive={isActive}
                         tooltip={item.label}
                       >
-                        <Link href={item.href}>
+                        <Link href={item.href} aria-current={isActive ? "page" : undefined}>
                           <item.icon className="size-4" />
                           <span>{item.label}</span>
                         </Link>
@@ -164,7 +165,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                         isActive={isActive}
                         tooltip={item.label}
                       >
-                        <Link href={item.href}>
+                        <Link href={item.href} aria-current={isActive ? "page" : undefined}>
                           <item.icon className="size-4" />
                           <span>{item.label}</span>
                         </Link>
@@ -183,7 +184,7 @@ export function AppSidebar(_props: AppSidebarProps) {
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" className="gap-3">
                 <Avatar className="size-8">
-                  <AvatarImage alt="User" />
+                  <AvatarImage src={user?.avatar} alt={user?.name ?? "User"} />
                   <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
                     {getInitials(user?.name)}
                   </AvatarFallback>
@@ -216,28 +217,23 @@ export function AppSidebar(_props: AppSidebarProps) {
       </Sidebar>
 
       {/* Sign Out Confirmation Dialog — rendered outside Sidebar to avoid z-index issues */}
-      <Dialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sign out?</DialogTitle>
-            <DialogDescription>
+      <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign out?</AlertDialogTitle>
+            <AlertDialogDescription>
               You will be returned to the login screen. Any unsaved changes will
               be lost.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setSignOutDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button variant="default" onClick={handleSignOut}>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-end">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSignOut}>
               Sign Out
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

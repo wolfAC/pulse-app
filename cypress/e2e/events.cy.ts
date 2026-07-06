@@ -17,7 +17,7 @@ describe("Events Management", () => {
   const setDateInput = (dataCy: string, value: string) =>
     selectFullDate(`[data-cy="${dataCy}"]`, value);
 
-  it("should prevent creating duplicate events", () => {
+  it("should update (upsert) an existing event when resubmitted for the same title/date", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
@@ -26,13 +26,14 @@ describe("Events Management", () => {
     setDateInput("event-start-date-input", "2026-06-15");
     cy.get('[data-cy="event-save-button"]').click();
 
+    // Resubmitting the same title/date (case-insensitive) should correct the
+    // existing event instead of being blocked as a duplicate.
     cy.contains("Add Event").click();
     cy.get('[data-cy="event-title-input"]').type("CONFERENCE 2026");
     setDateInput("event-start-date-input", "2026-06-15");
     cy.get('[data-cy="event-save-button"]').click();
 
-    cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("This event already exists.").should("be.visible");
+    cy.contains("Record Updated").should("be.visible");
   });
 
   it("should create a new event with valid details", () => {
@@ -101,7 +102,42 @@ describe("Events Management", () => {
     cy.get('[data-cy="event-title-input"]').clear().type("Updated Event");
     cy.get('[data-cy="event-save-button"]').click();
 
+    // The tracker resets to its default "Upcoming" tab after the edit
+    // dialog closes, and this event's date is in the past — switch back to
+    // "All" to see it.
+    cy.contains(/^All/).click();
     cy.contains("Updated Event").should("exist");
+  });
+
+  it("should file an event dated today under Upcoming, not Past", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/events");
+
+    // Regression guard: startDate is a bare "YYYY-MM-DD" string. Parsing it
+    // with a UTC-anchored `new Date(...)` instead of a local-midnight parse
+    // can shift it a day and misfile "today" as Past in timezones behind UTC.
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+    cy.contains("Add Event").click();
+    cy.get('[data-cy="event-title-input"]').type("Today Checkpoint");
+    setDateInput("event-start-date-input", todayKey);
+    cy.get('[data-cy="event-save-button"]').click();
+
+    cy.url().should("eq", Cypress.config().baseUrl + "/events");
+
+    // Assert on the tab count badges rather than tab content: the tabs are
+    // rendered inside a swipeable carousel that keeps every panel mounted in
+    // the DOM at once (for smooth swiping), so a plain `cy.contains(...)`
+    // after clicking a tab can still match text sitting in an
+    // off-screen-but-mounted sibling panel. The count badges are computed
+    // directly from the same upcomingEvents/pastEvents split under test and
+    // aren't subject to that carousel quirk.
+    cy.contains(/^Upcoming \(1\)/).should("exist");
+    cy.contains(/^Past \(0\)/).should("exist");
+
+    cy.contains(/^Upcoming/).click();
+    cy.contains("Today Checkpoint").should("exist");
   });
 
   it("should cancel adding an event", () => {
