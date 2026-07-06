@@ -111,9 +111,27 @@ export function AppearanceSection({
     setOpenContext((prev) => (prev === ctx ? null : ctx));
 
   const colorContextItems = [
-    { key: "all" as ColorContext,      label: "All",      Icon: Layers,    activeColor: primaryColor, onChange: onColorChange },
-    { key: "work" as ColorContext,     label: "Work",     Icon: Briefcase, activeColor: workColor,    onChange: onWorkColorChange },
-    { key: "personal" as ColorContext, label: "Personal", Icon: Home,      activeColor: personalColor, onChange: onPersonalColorChange },
+    {
+      key: "all" as ColorContext,
+      label: "All",
+      Icon: Layers,
+      activeColor: primaryColor,
+      onChange: onColorChange,
+    },
+    {
+      key: "work" as ColorContext,
+      label: "Work",
+      Icon: Briefcase,
+      activeColor: workColor,
+      onChange: onWorkColorChange,
+    },
+    {
+      key: "personal" as ColorContext,
+      label: "Personal",
+      Icon: Home,
+      activeColor: personalColor,
+      onChange: onPersonalColorChange,
+    },
   ];
 
   const PINNED_HREF = "/";
@@ -122,7 +140,8 @@ export function AppearanceSection({
     const next = [...navOrderedItems];
     const target = index + direction;
     if (target < 0 || target >= next.length) return;
-    if (next[index].href === PINNED_HREF || next[target].href === PINNED_HREF) return;
+    if (next[index].href === PINNED_HREF || next[target].href === PINNED_HREF)
+      return;
     [next[index], next[target]] = [next[target], next[index]];
     onNavReorder(next.map((i) => i.href));
   };
@@ -179,10 +198,16 @@ export function AppearanceSection({
             const isOpen = openContext === item.key;
             const { Icon } = item;
             return (
-              <div key={item.key} className={cn("relative", idx > 0 && "border-t border-border")}>
+              <div
+                key={item.key}
+                className={cn("relative", idx > 0 && "border-t border-border")}
+              >
                 {/* Active accent bar */}
                 <div
-                  className={cn("absolute left-0 top-2 bottom-2 w-0.5 rounded-r-sm transition-opacity duration-200", isOpen ? "opacity-100" : "opacity-0")}
+                  className={cn(
+                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-sm transition-opacity duration-200",
+                    isOpen ? "opacity-100" : "opacity-0",
+                  )}
                   style={{ background: item.activeColor }}
                 />
 
@@ -191,13 +216,21 @@ export function AppearanceSection({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleContext(item.key)}
-                  className="w-full flex items-center gap-2.5 px-3 py-[11px] text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.75 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <Icon
-                    className={cn("size-3.5 shrink-0 transition-colors duration-200", isOpen ? "" : "text-muted-foreground/50")}
+                    className={cn(
+                      "size-3.5 shrink-0 transition-colors duration-200",
+                      isOpen ? "" : "text-muted-foreground/50",
+                    )}
                     style={isOpen ? { color: item.activeColor } : {}}
                   />
-                  <span className={cn("text-xs font-medium tracking-[0.01em] flex-1 transition-colors duration-200", isOpen ? "text-foreground/80" : "text-muted-foreground")}>
+                  <span
+                    className={cn(
+                      "text-xs font-medium tracking-[0.01em] flex-1 transition-colors duration-200",
+                      isOpen ? "text-foreground/80" : "text-muted-foreground",
+                    )}
+                  >
                     {item.label}
                   </span>
                   <span
@@ -205,7 +238,10 @@ export function AppearanceSection({
                     style={{ background: item.activeColor }}
                   />
                   <ChevronDown
-                    className={cn("size-3.5 text-muted-foreground/40 transition-transform duration-250 shrink-0", isOpen && "rotate-180")}
+                    className={cn(
+                      "size-3.5 text-muted-foreground/40 transition-transform duration-250 shrink-0",
+                      isOpen && "rotate-180",
+                    )}
                   />
                 </button>
 
@@ -214,7 +250,8 @@ export function AppearanceSection({
                   className="grid overflow-hidden"
                   style={{
                     gridTemplateRows: isOpen ? "1fr" : "0fr",
-                    transition: "grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1)",
+                    transition:
+                      "grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1)",
                   }}
                 >
                   <div className="overflow-hidden">
@@ -236,13 +273,13 @@ export function AppearanceSection({
                               aria-checked={isActive}
                               onClick={() => item.onChange(preset.value)}
                               className={cn(
-                                "size-5 rounded-full relative shrink-0 transition-transform duration-[130ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                                "size-5 rounded-full relative shrink-0 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                 isActive ? "scale-110" : "hover:scale-[1.2]",
                               )}
                               style={{ backgroundColor: preset.ring }}
                             >
                               {isActive && (
-                                <span className="absolute -inset-[3px] rounded-full border-2 border-white/85 pointer-events-none" />
+                                <span className="absolute -inset-0.75 rounded-full border-2 border-white/85 pointer-events-none" />
                               )}
                             </button>
                           );
@@ -282,7 +319,7 @@ export function AppearanceSection({
                 aria-checked={isActive}
                 onClick={() => onUiScaleChange(option.value)}
                 className={cn(
-                  "relative w-full flex items-center gap-2.5 px-3 py-[11px] text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "relative w-full flex items-center gap-2.5 px-3 py-2.75 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   idx > 0 && "border-t border-border",
                 )}
               >
@@ -304,13 +341,18 @@ export function AppearanceSection({
                     <span
                       className={cn(
                         "text-xs font-medium tracking-[0.01em] transition-colors duration-200",
-                        isActive ? "text-foreground/80" : "text-muted-foreground",
+                        isActive
+                          ? "text-foreground/80"
+                          : "text-muted-foreground",
                       )}
                     >
                       {option.label}
                     </span>
                     {option.recommended && (
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5 leading-none">
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] h-4 px-1.5 leading-none"
+                      >
                         Default
                       </Badge>
                     )}
@@ -322,7 +364,9 @@ export function AppearanceSection({
                 <div
                   className={cn(
                     "size-3.5 rounded-full border-2 shrink-0 transition-colors duration-200",
-                    isActive ? "border-primary bg-primary" : "border-muted-foreground/30",
+                    isActive
+                      ? "border-primary bg-primary"
+                      : "border-muted-foreground/30",
                   )}
                 />
               </button>
@@ -342,8 +386,14 @@ export function AppearanceSection({
         </div>
 
         <div className="lg:hidden">
-          <SettingsRow label="Show Labels" hint="Display item names below icons in the mobile nav bar">
-            <Switch checked={navShowLabels} onCheckedChange={onNavShowLabelsChange} />
+          <SettingsRow
+            label="Show Labels"
+            hint="Display item names below icons in the mobile nav bar"
+          >
+            <Switch
+              checked={navShowLabels}
+              onCheckedChange={onNavShowLabelsChange}
+            />
           </SettingsRow>
         </div>
 

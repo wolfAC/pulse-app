@@ -57,7 +57,7 @@ export function DriveConnectionCard() {
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <div className="size-1.5 rounded-full bg-emerald-500" />
+            <div className="size-1.5 rounded-full bg-success" />
             <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
 
@@ -111,7 +111,7 @@ export function DriveConnectionCard() {
             <Button
               variant="outline"
               size="sm"
-              className="gap-2 shrink-0 border-rose-200 text-rose-600 dark:border-rose-800"
+              className="gap-2 shrink-0 border-destructive/40 text-destructive"
               onClick={disconnectDrive}
               disabled={isDisconnecting || isSyncing}
             >

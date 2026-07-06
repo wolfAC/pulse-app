@@ -22,20 +22,126 @@ describe("Premium Payment Flow", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
   }
 
+  /**
+   * Premium purchase is verified server-side via a Firebase ID token, which a
+   * local/PIN-only session (what createUser() above creates) never has. This
+   * populates localStorage with a mock Firebase auth user so the upgrade
+   * page's `auth.currentUser` gate passes without a real Firebase session.
+   * Mirrors the identical helper in drive-sync.cy.ts (Drive connect needs the
+   * same thing) — must run before visiting /payments/upgrade.
+   */
+  function mockFirebaseAuth() {
+    cy.intercept("POST", "https://identitytoolkit.googleapis.com/**", {
+      statusCode: 200,
+      body: { users: [{ localId: "payment-test-uid", email: "payment-test@example.com", emailVerified: true }] },
+    });
+    cy.intercept("POST", "https://securetoken.googleapis.com/**", {
+      statusCode: 200,
+      body: { id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
+    });
+
+    cy.task<{ apiKey: string; projectId: string }>("getFirebaseConfig").then(({ apiKey, projectId }) => {
+      cy.window().then((win) => {
+        const b64u = (obj: object) =>
+          win.btoa(JSON.stringify(obj)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+
+        const fakeIdToken = [
+          b64u({ alg: "RS256", typ: "JWT" }),
+          b64u({
+            iss: `https://securetoken.google.com/${projectId}`,
+            aud: projectId,
+            sub: "payment-test-uid",
+            user_id: "payment-test-uid",
+            email: "payment-test@example.com",
+            email_verified: true,
+            exp: 9_999_999_999,
+            iat: 1_000_000_000,
+            auth_time: 1_000_000_000,
+          }),
+          "FAKE_SIGNATURE",
+        ].join(".");
+
+        win.localStorage.setItem(
+          `firebase:authUser:${apiKey}:[DEFAULT]`,
+          JSON.stringify({
+            uid: "payment-test-uid",
+            email: "payment-test@example.com",
+            emailVerified: true,
+            isAnonymous: false,
+            providerData: [{ uid: "payment-test@example.com", email: "payment-test@example.com", providerId: "password", displayName: null, photoURL: null, phoneNumber: null }],
+            stsTokenManager: {
+              refreshToken: "mock-refresh-token",
+              accessToken: fakeIdToken,
+              expirationTime: 9_999_999_999_000,
+            },
+            createdAt: "1000000000000",
+            lastLoginAt: "1000000000000",
+            apiKey,
+            appName: "[DEFAULT]",
+          })
+        );
+      });
+    });
+  }
+
+  /**
+   * pricingService.getPricing() reads directly from the Firestore client SDK
+   * (there is no real "/api/premium/pricing" REST call to intercept — that
+   * mock never matched anything). It previously succeeded here as an
+   * unauthenticated read against the real project; once mockFirebaseAuth()
+   * attaches a token, Firestore's backend rejects it as invalid auth instead
+   * of allowing the anonymous read, so pricing must come from the local
+   * cache instead, same as drive-sync.cy.ts's seedPricingCache()/blockFirestore().
+   */
+  function blockFirestore() {
+    cy.intercept("GET", "https://firestore.googleapis.com/**", {
+      statusCode: 403,
+      body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } },
+    });
+    cy.intercept("POST", "https://firestore.googleapis.com/**", {
+      statusCode: 403,
+      body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } },
+    });
+  }
+
+  function seedPricingCache() {
+    cy.window().then((win) => {
+      return new Cypress.Promise<void>((resolve) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          try {
+            const tx = db.transaction("pricingCache", "readwrite");
+            tx.objectStore("pricingCache").put({
+              id: "current",
+              data: {
+                plans: {
+                  "premium-monthly": { name: "Monthly", actualPrice: 299, features: ["Advanced Analytics"] },
+                  "premium-yearly": { name: "Yearly", actualPrice: 2499, features: ["Advanced Analytics"] },
+                  "premium-lifetime": { name: "Lifetime", actualPrice: 9999, offerPrice: 5999, offerEnabled: true, features: ["Advanced Analytics"] },
+                },
+                updatedAt: 1_000_000_000_000,
+              },
+              updatedAt: 1_000_000_000_000,
+            });
+            tx.oncomplete = () => { db.close(); resolve(); };
+            tx.onerror = () => { db.close(); resolve(); };
+          } catch {
+            db.close();
+            resolve();
+          }
+        };
+        req.onerror = () => resolve();
+        req.onblocked = () => resolve();
+      });
+    });
+  }
+
   it("should successfully upgrade to premium via mock Razorpay flow", () => {
     createUser(testUser);
-
-    // Intercept pricing request to ensure plans are available
-    cy.intercept("GET", "**/api/premium/pricing", {
-      statusCode: 200,
-      body: {
-        plans: {
-          "premium-monthly": { name: "Monthly", actualPrice: 299, features: ["Advanced Analytics"] },
-          "premium-yearly": { name: "Yearly", actualPrice: 2499, features: ["Advanced Analytics"] },
-          "premium-lifetime": { name: "Lifetime", actualPrice: 9999, offerPrice: 5999, offerEnabled: true, features: ["Advanced Analytics"] },
-        },
-      },
-    });
+    mockFirebaseAuth();
+    blockFirestore();
+    seedPricingCache();
 
     cy.visit("/payments/upgrade?plan=premium-monthly", {
       onBeforeLoad(win) {
@@ -112,15 +218,8 @@ describe("Premium Payment Flow", () => {
     // failure in premiumService.syncPremiumStatus()/refreshProfile() must
     // never be reported back to the user as a failed/unconfirmed payment.
     createUser({ ...testUser, email: "payment-sync-fail@example.com" });
-
-    cy.intercept("GET", "**/api/premium/pricing", {
-      statusCode: 200,
-      body: {
-        plans: {
-          "premium-monthly": { name: "Monthly", actualPrice: 299, features: ["Advanced Analytics"] },
-        },
-      },
-    });
+    mockFirebaseAuth();
+    seedPricingCache();
 
     cy.visit("/payments/upgrade?plan=premium-monthly", {
       onBeforeLoad(win) {

@@ -18,25 +18,25 @@ export const HabitStats: React.FC<HabitStatsProps> = ({
   return (
     <div className="grid grid-cols-2 gap-4">
       <Card className="p-3 flex flex-col items-center text-center gap-1">
-        <Flame className="w-5 h-5 text-orange-500" />
+        <Flame className="w-5 h-5 text-warning" />
         <span className="text-2xl font-bold">{streak}</span>
         <span className="text-xs text-muted-foreground">Current Streak</span>
       </Card>
 
       <Card className="p-3 flex flex-col items-center text-center gap-1">
-        <Trophy className="w-5 h-5 text-yellow-500" />
+        <Trophy className="w-5 h-5 text-success" />
         <span className="text-2xl font-bold">{longestStreak}</span>
         <span className="text-xs text-muted-foreground">Best Streak</span>
       </Card>
 
       <Card className="p-3 flex flex-col items-center text-center gap-1">
-        <Target className="w-5 h-5 text-blue-500" />
+        <Target className="w-5 h-5 text-info" />
         <span className="text-2xl font-bold">{totalCheckIns}</span>
         <span className="text-xs text-muted-foreground">Total Check-ins</span>
       </Card>
 
       <Card className="p-3 flex flex-col items-center text-center gap-1">
-        <div className="w-5 h-5 rounded-full border-2 border-green-500 flex items-center justify-center text-[10px] font-bold text-green-500">
+        <div className="w-5 h-5 rounded-full border-2 border-success flex items-center justify-center text-[10px] font-bold text-success">
           %
         </div>
         <span className="text-2xl font-bold">{completionRate}%</span>

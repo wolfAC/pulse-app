@@ -116,7 +116,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
                   data-cy-warning={`${isWarning}`}
                   className={cn(
                     "mt-1 size-1.5 shrink-0 rounded-full",
-                    isWarning ? "bg-amber-500" : "bg-green-500"
+                    isWarning ? "bg-warning" : "bg-success"
                   )}
                 />
                 <p className="text-muted-foreground leading-tight">{text}</p>

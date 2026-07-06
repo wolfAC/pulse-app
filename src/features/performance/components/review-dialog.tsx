@@ -334,10 +334,10 @@ function ReviewDialogInner({
                     const score = field.value ?? 75;
                     const scoreColor =
                       score >= 80
-                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                        ? "text-success bg-success/10 border-success/20"
                         : score >= 60
-                          ? "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20"
-                          : "text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/20";
+                          ? "text-warning bg-warning/10 border-warning/20"
+                          : "text-destructive bg-destructive/10 border-destructive/20";
                     return (
                       <div className="rounded-lg border bg-muted/30 px-3 py-2.5 space-y-2">
                         <div className="flex items-center justify-between">
@@ -375,9 +375,9 @@ function ReviewDialogInner({
             items={highlights}
             onRemove={(idx) => handleRemoveItem("highlight", idx)}
             type="highlight"
-            labelClass="text-emerald-600 dark:text-emerald-400"
-            chipClass="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
-            inputClass="border-emerald-500/30 focus:ring-emerald-500/40"
+            labelClass="text-success"
+            chipClass="bg-success/10 text-success border-success/25"
+            inputClass="border-success/30 focus:ring-success/40"
             dataCy="review-highlight-section"
           />
 
@@ -389,9 +389,9 @@ function ReviewDialogInner({
             items={blockers}
             onRemove={(idx) => handleRemoveItem("blocker", idx)}
             type="blocker"
-            labelClass="text-red-600 dark:text-red-400"
-            chipClass="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25"
-            inputClass="border-red-500/30 focus:ring-red-500/40"
+            labelClass="text-destructive"
+            chipClass="bg-destructive/10 text-destructive border-destructive/25"
+            inputClass="border-destructive/30 focus:ring-destructive/40"
             dataCy="review-blocker-section"
           />
 
@@ -403,9 +403,9 @@ function ReviewDialogInner({
             items={improvements}
             onRemove={(idx) => handleRemoveItem("improvement", idx)}
             type="improvement"
-            labelClass="text-amber-600 dark:text-amber-400"
-            chipClass="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
-            inputClass="border-amber-500/30 focus:ring-amber-500/40"
+            labelClass="text-warning"
+            chipClass="bg-warning/10 text-warning border-warning/25"
+            inputClass="border-warning/30 focus:ring-warning/40"
             dataCy="review-improvement-section"
           />
 

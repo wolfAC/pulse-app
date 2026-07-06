@@ -85,9 +85,9 @@ function SummaryStrip({
       icon: PiggyBank,
       label: remaining >= 0 ? "Left" : "Over",
       value: fmtCompact(Math.abs(remaining)),
-      color: remaining >= 0 ? "text-green-600" : "text-destructive",
-      bgColor: remaining >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
-      iconColor: remaining >= 0 ? "text-emerald-500" : "text-destructive",
+      color: remaining >= 0 ? "text-success" : "text-destructive",
+      bgColor: remaining >= 0 ? "bg-success/10" : "bg-destructive/10",
+      iconColor: remaining >= 0 ? "text-success" : "text-destructive",
     },
   ];
 
@@ -588,7 +588,7 @@ export function BudgetsOverview({
                       <span
                         className={cn(
                           "font-medium",
-                          over ? "text-destructive" : "text-green-600",
+                          over ? "text-destructive" : "text-success",
                         )}
                       >
                         {over ? "−" : "+"}
@@ -600,8 +600,8 @@ export function BudgetsOverview({
                           over
                             ? "bg-destructive/10 text-destructive"
                             : pct >= 80
-                              ? "bg-amber-100 text-amber-700"
-                              : "bg-green-100 text-green-700",
+                              ? "bg-warning/20 text-warning-foreground"
+                              : "bg-success/20 text-success",
                         )}
                       >
                         {pct.toFixed(0)}% used

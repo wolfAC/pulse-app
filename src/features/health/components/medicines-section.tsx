@@ -47,7 +47,7 @@ function MedicineCard({
       className={cn(
         "transition-colors",
         taken
-          ? "border-emerald-500/30 bg-emerald-500/5"
+          ? "border-success/30 bg-success/5"
           : "hover:border-primary/30",
       )}
     >
@@ -58,8 +58,8 @@ function MedicineCard({
           className={cn(
             "size-8 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all",
             taken
-              ? "bg-emerald-500 border-emerald-500 text-white"
-              : "border-border hover:border-emerald-500/60",
+              ? "bg-success border-success text-success-foreground"
+              : "border-border hover:border-success/60",
           )}
           aria-label={taken ? "Mark as not taken" : "Mark as taken"}
         >
@@ -84,7 +84,7 @@ function MedicineCard({
         {taken && (
           <Badge
             variant="secondary"
-            className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0"
+            className="text-xs bg-success/10 text-success shrink-0"
           >
             Taken
           </Badge>
@@ -209,17 +209,17 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                 icon: Check,
                 label: "Taken",
                 value: String(takenCount),
-                bgColor: "bg-emerald-500/10",
-                iconColor: "text-emerald-500",
-                color: "text-emerald-600",
+                bgColor: "bg-success/10",
+                iconColor: "text-success",
+                color: "text-success",
               },
               {
                 icon: X,
                 label: "Missed",
                 value: String(missedCount),
-                bgColor: missedCount > 0 ? "bg-amber-500/10" : "bg-emerald-500/10",
-                iconColor: missedCount > 0 ? "text-amber-500" : "text-emerald-500",
-                color: missedCount > 0 ? "text-amber-600" : "text-emerald-600",
+                bgColor: missedCount > 0 ? "bg-warning/10" : "bg-success/10",
+                iconColor: missedCount > 0 ? "text-warning" : "text-success",
+                color: missedCount > 0 ? "text-warning" : "text-success",
               },
             ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
               <div
@@ -285,9 +285,9 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                       className={cn(
                         "size-8 rounded-full flex items-center justify-center text-xs font-medium border transition-all",
                         allTaken
-                          ? "bg-emerald-500 border-emerald-500 text-white"
+                          ? "bg-success border-success text-success-foreground"
                           : someTaken
-                            ? "bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-400"
+                            ? "bg-warning/20 border-warning/40 text-warning"
                             : "bg-muted border-border text-muted-foreground",
                         isSelected && !allTaken && !someTaken
                           ? "border-primary ring-2 ring-primary/20"

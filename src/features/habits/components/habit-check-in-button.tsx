@@ -27,7 +27,7 @@ export const HabitCheckInButton: React.FC<HabitCheckInButtonProps> = ({
       data-cy="habit-checkin-button"
       className={cn(
         "transition-all duration-200",
-        isCheckedIn && "bg-green-100/60 dark:bg-green-900/30 border-green-400/50 text-green-800 dark:text-green-300 dark:hover:bg-green-900/50"
+        isCheckedIn && "bg-success/15 border-success/50 text-success hover:bg-success/20"
       )}
     >
       {isPending ? (

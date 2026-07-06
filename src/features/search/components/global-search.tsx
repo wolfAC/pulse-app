@@ -189,7 +189,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         category: "Finance",
         badge: tx.type === "expense" ? "Expense" : "Income",
         badgeColor:
-          tx.type === "expense" ? "text-rose-500" : "text-emerald-500",
+          tx.type === "expense" ? "text-destructive" : "text-success",
       }),
     );
 
@@ -260,7 +260,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         subtitle: n.message,
         category: "Notifications",
         badge: n.read ? "Read" : "Unread",
-        badgeColor: n.read ? undefined : "text-blue-500",
+        badgeColor: n.read ? undefined : "text-info",
       }),
     );
 
@@ -280,7 +280,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           category: "Events",
           badge: e.impactLevel > 3 ? "High Impact" : "Normal",
           badgeColor:
-            e.impactLevel > 3 ? "text-rose-500" : "text-muted-foreground",
+            e.impactLevel > 3 ? "text-warning" : "text-muted-foreground",
         }),
       );
 

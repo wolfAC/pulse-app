@@ -63,9 +63,9 @@ const CATEGORY_CONFIG = {
 };
 
 const PRIORITY_CONFIG = {
-  low: "bg-slate-400",
-  medium: "bg-yellow-500",
-  high: "bg-red-500",
+  low: "bg-muted-foreground",
+  medium: "bg-warning",
+  high: "bg-destructive",
 };
 
 interface NotificationCardProps {

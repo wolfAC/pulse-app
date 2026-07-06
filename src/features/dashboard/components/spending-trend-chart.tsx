@@ -71,7 +71,7 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
             </span>
             <Badge
               variant="secondary"
-              className="bg-green-100 text-green-700 gap-1"
+              className="bg-success/15 text-success gap-1"
             >
               <TrendingUp className="size-3" />
               6-month

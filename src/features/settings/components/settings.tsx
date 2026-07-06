@@ -1,43 +1,47 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { typedDb } from "@/db/dexie";
+import { primaryNavItems } from "@/features/navigation/constants";
+import { usePremium } from "@/features/premium/hooks/usePremium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { auth } from "@/lib/firebase/firebase";
+import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
+import { useMobileContext } from "@/src/contexts/mobile-context";
 import { RootState, store } from "@/store";
 import { AppState } from "@/store/rootReducer";
 import {
   setCurrency,
-  setPrimaryColor,
-  setWorkColor,
-  setPersonalColor,
-  setTheme,
-  setUiScale,
   setNavItemOrder,
   setNavShowLabels,
+  setPersonalColor,
+  setPrimaryColor,
+  setTheme,
+  setUiScale,
+  setWorkColor,
   togglePremiumModal,
   type Theme,
   type UiScale,
 } from "@/store/slices/app";
 import { logout } from "@/store/slices/auth";
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  setPersistence,
+} from "firebase/auth";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useEffect } from "react";
-import { setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
-import { auth } from "@/lib/firebase/firebase";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useAuth } from "@/providers/AuthProvider";
-import { usePremium } from "@/features/premium/hooks/usePremium";
-import { ProfileSection } from "./sections/profile-section";
-import { PlanSection } from "./sections/plan-section";
 import { AppearanceSection } from "./sections/appearance-section";
-import { NotificationsSection } from "./sections/notifications-section";
-import { SecuritySection } from "./sections/security-section";
-import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
-import { primaryNavItems } from "@/features/navigation/constants";
-import { useMobileContext } from "@/src/contexts/mobile-context";
-import { useToast } from "@/hooks/use-toast";
-import { typedDb } from "@/db/dexie";
+import { DataManagementSection } from "./sections/data-management-section";
+import { NotificationsSection } from "./sections/notifications-section";
+import { PlanSection } from "./sections/plan-section";
+import { ProfileSection } from "./sections/profile-section";
+import { SecuritySection } from "./sections/security-section";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -71,7 +75,10 @@ export function SettingsPage() {
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
   useEffect(() => {
-    setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+    setPersistence(
+      auth,
+      rememberMe ? browserLocalPersistence : browserSessionPersistence,
+    );
   }, [rememberMe]);
 
   const handleRememberMeChange = (val: boolean) => {
@@ -105,9 +112,11 @@ export function SettingsPage() {
     setNextTheme(value);
     setTimeout(() => {
       const effectiveColor =
-        activeContext === "work" ? workColor :
-        activeContext === "personal" ? personalColor :
-        primaryColor;
+        activeContext === "work"
+          ? workColor
+          : activeContext === "personal"
+            ? personalColor
+            : primaryColor;
       const root = document.documentElement;
       root.style.setProperty("--primary", effectiveColor);
       root.style.setProperty("--ring", effectiveColor);
@@ -129,7 +138,10 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Failed to save profile",
-        description: error instanceof Error ? error.message : "Could not save your profile.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not save your profile.",
       });
     }
   };
@@ -149,7 +161,8 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Failed to update PIN",
-        description: error instanceof Error ? error.message : "Could not update your PIN.",
+        description:
+          error instanceof Error ? error.message : "Could not update your PIN.",
       });
     }
   };
@@ -184,7 +197,10 @@ export function SettingsPage() {
         toast({
           variant: "destructive",
           title: "Import failed",
-          description: error instanceof Error ? error.message : "The selected file is not a valid backup.",
+          description:
+            error instanceof Error
+              ? error.message
+              : "The selected file is not a valid backup.",
         });
       }
     };
@@ -205,7 +221,10 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Failed to delete data",
-        description: error instanceof Error ? error.message : "Could not delete your data.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete your data.",
       });
     }
   };
@@ -219,7 +238,8 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Failed to sign out",
-        description: error instanceof Error ? error.message : "Could not sign you out.",
+        description:
+          error instanceof Error ? error.message : "Could not sign you out.",
       });
     }
   };
@@ -235,14 +255,24 @@ export function SettingsPage() {
     { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
   ];
 
-  const primaryColor = useSelector((state: RootState) => state.app.primaryColor);
+  const primaryColor = useSelector(
+    (state: RootState) => state.app.primaryColor,
+  );
   const workColor = useSelector((state: RootState) => state.app.workColor);
-  const personalColor = useSelector((state: RootState) => state.app.personalColor);
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const personalColor = useSelector(
+    (state: RootState) => state.app.personalColor,
+  );
+  const activeContext = useSelector(
+    (state: RootState) => state.app.activeContext,
+  );
 
   const uiScale = useSelector((state: RootState) => state.app.uiScale);
-  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
-  const navShowLabels = useSelector((state: RootState) => state.app.navShowLabels);
+  const navItemOrder = useSelector(
+    (state: RootState) => state.app.navItemOrder,
+  );
+  const navShowLabels = useSelector(
+    (state: RootState) => state.app.navShowLabels,
+  );
 
   const orderedNavItems = navItemOrder?.length
     ? navItemOrder
@@ -254,7 +284,11 @@ export function SettingsPage() {
     dispatch(setUiScale(scale));
   };
 
-  const applyColorVars = (effectiveColor: string, wColor: string, pColor: string) => {
+  const applyColorVars = (
+    effectiveColor: string,
+    wColor: string,
+    pColor: string,
+  ) => {
     const root = document.documentElement;
     root.style.setProperty("--primary", effectiveColor);
     root.style.setProperty("--ring", effectiveColor);
@@ -269,21 +303,33 @@ export function SettingsPage() {
   const handleColorChange = (oklchValue: string) => {
     dispatch(setPrimaryColor(oklchValue));
     const effective =
-      activeContext === "work" ? workColor :
-      activeContext === "personal" ? personalColor :
-      oklchValue;
+      activeContext === "work"
+        ? workColor
+        : activeContext === "personal"
+          ? personalColor
+          : oklchValue;
     applyColorVars(effective, workColor, personalColor);
   };
 
   const handleWorkColorChange = (oklchValue: string) => {
     dispatch(setWorkColor(oklchValue));
-    const effective = activeContext === "work" ? oklchValue : (activeContext === "personal" ? personalColor : primaryColor);
+    const effective =
+      activeContext === "work"
+        ? oklchValue
+        : activeContext === "personal"
+          ? personalColor
+          : primaryColor;
     applyColorVars(effective, oklchValue, personalColor);
   };
 
   const handlePersonalColorChange = (oklchValue: string) => {
     dispatch(setPersonalColor(oklchValue));
-    const effective = activeContext === "personal" ? oklchValue : (activeContext === "work" ? workColor : primaryColor);
+    const effective =
+      activeContext === "personal"
+        ? oklchValue
+        : activeContext === "work"
+          ? workColor
+          : primaryColor;
     applyColorVars(effective, workColor, oklchValue);
   };
 

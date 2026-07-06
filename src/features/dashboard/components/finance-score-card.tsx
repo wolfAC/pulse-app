@@ -46,7 +46,7 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
         <div className="mt-3 flex items-center gap-2">
           <Badge
             variant="secondary"
-            className={`${trendPositive ? "bg-green-100 text-green-700" : "bg-destructive/20 text-destructive"} gap-1`}
+            className={`${trendPositive ? "bg-success/15 text-success" : "bg-destructive/20 text-destructive"} gap-1`}
           >
             {trendPositive ? (
               <TrendingUp className="size-3" />
@@ -68,7 +68,7 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
         <div className="grid grid-cols-3 divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4">
           <div className="px-3 py-2.5 text-center">
             <p className="text-[9px] text-muted-foreground uppercase tracking-wider mb-0.5">Income</p>
-            <p className="text-xs font-semibold text-emerald-600 tabular-nums truncate">
+            <p className="text-xs font-semibold text-success tabular-nums truncate">
               {formatCompact(stats.currentMonth.totalIncome)}
             </p>
           </div>

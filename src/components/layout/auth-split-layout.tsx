@@ -71,9 +71,9 @@ export function AuthSplitLayout({
           ))}
         </ul>
 
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 w-fit">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-          <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-success/10 border border-success/20 w-fit">
+          <ShieldCheck className="h-3.5 w-3.5 text-success shrink-0" />
+          <span className="text-xs text-success font-medium">
             {ONBOARDING_MESSAGES.welcomeBanner}
           </span>
         </div>

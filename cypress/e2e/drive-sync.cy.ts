@@ -290,8 +290,12 @@ describe("Google Drive Sync Flow", () => {
 
   it("should successfully backup data to Google Drive", () => {
     createUser(testUser);
-    upgradeToPremium();
+    // Premium purchase itself now requires a Firebase-authenticated session
+    // (the create-order/verify routes verify a Bearer ID token), so this must
+    // run before upgradeToPremium(), not just before the later Drive-connect
+    // step it originally targeted.
     mockFirebaseAuth();
+    upgradeToPremium();
 
     // Mock the connection check to return 200 so isConnected becomes true
     // and the Backup/Restore buttons are rendered.
@@ -319,8 +323,12 @@ describe("Google Drive Sync Flow", () => {
 
   it("should successfully restore data from Google Drive", () => {
     createUser(testUser);
-    upgradeToPremium();
+    // Premium purchase itself now requires a Firebase-authenticated session
+    // (the create-order/verify routes verify a Bearer ID token), so this must
+    // run before upgradeToPremium(), not just before the later Drive-connect
+    // step it originally targeted.
     mockFirebaseAuth();
+    upgradeToPremium();
 
     // Mock the connection check to return 200 so isConnected becomes true
     // and the Backup/Restore buttons are rendered.
@@ -371,8 +379,12 @@ describe("Google Drive Sync Flow", () => {
 
   it("Electron: should successfully backup data to Google Drive", () => {
     createUser(testUser);
-    upgradeToPremium();
+    // Premium purchase itself now requires a Firebase-authenticated session
+    // (the create-order/verify routes verify a Bearer ID token), so this must
+    // run before upgradeToPremium(), not just before the later Drive-connect
+    // step it originally targeted.
     mockFirebaseAuth();
+    upgradeToPremium();
 
     // Override Firestore block for the Drive integration doc so
     // checkConnectionElectron() and getElectronDriveToken() return a connected
@@ -403,8 +415,12 @@ describe("Google Drive Sync Flow", () => {
 
   it("Electron: should successfully restore data from Google Drive", () => {
     createUser(testUser);
-    upgradeToPremium();
+    // Premium purchase itself now requires a Firebase-authenticated session
+    // (the create-order/verify routes verify a Bearer ID token), so this must
+    // run before upgradeToPremium(), not just before the later Drive-connect
+    // step it originally targeted.
     mockFirebaseAuth();
+    upgradeToPremium();
 
     mockFirestoreIntegrationConnected();
 
@@ -452,8 +468,12 @@ describe("Google Drive Sync Flow", () => {
 
   it("should keep the sync conflict dialog open on Escape and recover cleanly when dismissed", () => {
     createUser(testUser);
-    upgradeToPremium();
+    // Premium purchase itself now requires a Firebase-authenticated session
+    // (the create-order/verify routes verify a Bearer ID token), so this must
+    // run before upgradeToPremium(), not just before the later Drive-connect
+    // step it originally targeted.
     mockFirebaseAuth();
+    upgradeToPremium();
 
     cy.intercept("GET", "**/api/drive/access-token", {
       statusCode: 200,

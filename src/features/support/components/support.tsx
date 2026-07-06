@@ -124,7 +124,7 @@ export default function SupportPage() {
           {status === "success" ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-green-500">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <div className="space-y-1">

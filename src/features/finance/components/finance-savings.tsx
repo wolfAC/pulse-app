@@ -226,7 +226,7 @@ export function SavingsSection({
                 key={goal.id}
                 className={cn(
                   "transition-colors",
-                  isCompleted && "border-green-500/50 bg-green-50/30",
+                  isCompleted && "border-success/50 bg-success/10",
                 )}
               >
                 <CardHeader className="pb-2">
@@ -236,7 +236,7 @@ export function SavingsSection({
                         className={cn(
                           "flex h-10 w-10 items-center justify-center rounded-xl",
                           isCompleted
-                            ? "bg-green-100 text-green-600"
+                            ? "bg-success/20 text-success"
                             : "bg-primary/10 text-primary",
                         )}
                       >
@@ -332,7 +332,7 @@ export function SavingsSection({
                       <span
                         className={cn(
                           "font-medium",
-                          isCompleted ? "text-green-600" : "text-foreground",
+                          isCompleted ? "text-success" : "text-foreground",
                         )}
                       >
                         {Math.min(pct, 100).toFixed(0)}%
@@ -342,7 +342,7 @@ export function SavingsSection({
                       value={Math.min(pct, 100)}
                       className={cn(
                         "h-3",
-                        isCompleted && "[&>div]:bg-green-500",
+                        isCompleted && "[&>div]:bg-success",
                       )}
                     />
                     <div className="flex justify-between text-sm text-muted-foreground">
@@ -351,7 +351,7 @@ export function SavingsSection({
                     </div>
 
                     {isCompleted ? (
-                      <p className="text-center text-sm font-medium text-green-600">
+                      <p className="text-center text-sm font-medium text-success">
                         🎉 Goal Achieved!
                       </p>
                     ) : (
