@@ -14,16 +14,17 @@ describe("Goals Management", () => {
     cy.reload();
   });
 
-  it("should show validation errors when required fields are missing", () => {
+  it("should disable the save button when required fields are missing, without showing a premature error", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
 
-    // Try to save with empty title
+    // Emptying a required field keeps Save disabled, but shouldn't nag with
+    // an inline error until the user has actually entered something invalid.
     cy.get('[data-cy="goal-title-input"]').type(" ").clear();
     cy.get('[data-cy="goal-save-button"]').should("be.disabled");
-    cy.contains("Title is required").should("be.visible");
+    cy.contains("Title is required").should("not.exist");
 
     cy.contains("Cancel").click();
   });
@@ -63,7 +64,11 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-title-input"]').type("Learn Cypress");
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
     cy.get('[data-cy="goal-priority-select"]').click();
-    cy.contains("High").click();
+    // Scoped to the visible popover: now that the dialog's fields sit in a
+    // real <form>, Radix Select also renders a visually-hidden native
+    // <select><option> for form participation, and a bare cy.contains()
+    // can match that instead of the visible dropdown item.
+    cy.get('[role="option"]').contains("High").click();
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Switch to Progress tab to access milestone and task inputs

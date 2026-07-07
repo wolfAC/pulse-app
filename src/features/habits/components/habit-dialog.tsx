@@ -123,7 +123,11 @@ function HabitDialogInner({
               : "Set up a new daily or weekly habit to track your progress."}
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <form
+          id="habit-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-5"
+        >
           {habit && (
             <HabitStats
               streak={habit.streak}
@@ -161,10 +165,10 @@ function HabitDialogInner({
                       placeholder="e.g. Morning Yoga"
                       data-cy="habit-name-input"
                       maxLength={80}
-                      aria-invalid={!!errors.name}
-                      aria-describedby={errors.name ? "name-error" : undefined}
+                      aria-invalid={!!errors.name && !!(field.value as string)}
+                      aria-describedby={errors.name && (field.value as string) ? "name-error" : undefined}
                     />
-                    {errors.name && (
+                    {errors.name && (field.value as string) && (
                       <p id="name-error" role="alert" className="text-xs text-destructive">
                         {errors.name.message}
                       </p>
@@ -188,10 +192,10 @@ function HabitDialogInner({
                       placeholder="Why is this habit important?"
                       rows={4}
                       maxLength={300}
-                      aria-invalid={!!errors.description}
-                      aria-describedby={errors.description ? "description-error" : undefined}
+                      aria-invalid={!!errors.description && !!(field.value as string)}
+                      aria-describedby={errors.description && (field.value as string) ? "description-error" : undefined}
                     />
-                    {errors.description && (
+                    {errors.description && (field.value as string) && (
                       <p id="description-error" role="alert" className="text-xs text-destructive">
                         {errors.description.message}
                       </p>
@@ -214,8 +218,8 @@ function HabitDialogInner({
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger
-                          aria-invalid={!!errors.frequency}
-                          aria-describedby={errors.frequency ? "frequency-error" : undefined}
+                          aria-invalid={!!errors.frequency && !!(field.value as string)}
+                          aria-describedby={errors.frequency && (field.value as string) ? "frequency-error" : undefined}
                         >
                           <SelectValue placeholder="Select frequency" />
                         </SelectTrigger>
@@ -225,7 +229,7 @@ function HabitDialogInner({
                           <SelectItem value="custom">Custom Days</SelectItem>
                         </SelectContent>
                       </Select>
-                      {errors.frequency && (
+                      {errors.frequency && (field.value as string) && (
                         <p id="frequency-error" role="alert" className="text-xs text-destructive">
                           {errors.frequency.message}
                         </p>
@@ -246,7 +250,7 @@ function HabitDialogInner({
                         onChange={field.onChange}
                         dataCy="habit-reminder-time-input"
                       />
-                      {errors.reminderTime && (
+                      {errors.reminderTime && (field.value as string) && (
                         <p id="reminderTime-error" role="alert" className="text-xs text-destructive">
                           {errors.reminderTime.message}
                         </p>
@@ -267,8 +271,8 @@ function HabitDialogInner({
                         onValueChange={field.onChange}
                       >
                         <SelectTrigger
-                          aria-invalid={!!errors.color}
-                          aria-describedby={errors.color ? "color-error" : undefined}
+                          aria-invalid={!!errors.color && !!(field.value as string)}
+                          aria-describedby={errors.color && (field.value as string) ? "color-error" : undefined}
                         >
                           <SelectValue>
                             {(() => {
@@ -301,7 +305,7 @@ function HabitDialogInner({
                           ))}
                         </SelectContent>
                       </Select>
-                      {errors.color && (
+                      {errors.color && (field.value as string) && (
                         <p id="color-error" role="alert" className="text-xs text-destructive">
                           {errors.color.message}
                         </p>
@@ -359,7 +363,7 @@ function HabitDialogInner({
               <span className="text-sm leading-none">Archive Habit</span>
             </Label>
           </div>
-        </div>
+        </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
@@ -371,11 +375,12 @@ function HabitDialogInner({
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
+            type="submit"
+            form="habit-dialog-form"
             disabled={!isValid || isSubmitting}
             data-cy="habit-submit-button"
           >
-            {habit ? "Save Changes" : "Create Habit"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

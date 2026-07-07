@@ -241,7 +241,11 @@ function GoalDialogInner({
               : "Set a new outcome-based goal to track your progress."}
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <form
+          id="goal-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-5"
+        >
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -279,10 +283,10 @@ function GoalDialogInner({
                         data-cy="goal-title-input"
                         placeholder="e.g. Learn a new language"
                         maxLength={100}
-                        aria-invalid={!!errors.title}
-                        aria-describedby={errors.title ? "title-error" : undefined}
+                        aria-invalid={!!errors.title && !!field.value}
+                        aria-describedby={errors.title && field.value ? "title-error" : undefined}
                       />
-                      {errors.title && (
+                      {errors.title && field.value && (
                         <p id="title-error" role="alert" className="text-xs text-destructive">
                           {errors.title.message}
                         </p>
@@ -306,10 +310,10 @@ function GoalDialogInner({
                         placeholder="Describe your goal..."
                         rows={10}
                         maxLength={1000}
-                        aria-invalid={!!errors.description}
-                        aria-describedby={errors.description ? "description-error" : undefined}
+                        aria-invalid={!!errors.description && !!field.value}
+                        aria-describedby={errors.description && field.value ? "description-error" : undefined}
                       />
-                      {errors.description && (
+                      {errors.description && field.value && (
                         <p id="description-error" role="alert" className="text-xs text-destructive">
                           {errors.description.message}
                         </p>
@@ -333,8 +337,8 @@ function GoalDialogInner({
                         >
                           <SelectTrigger
                             data-cy="goal-priority-select"
-                            aria-invalid={!!errors.priority}
-                            aria-describedby={errors.priority ? "priority-error" : undefined}
+                            aria-invalid={!!errors.priority && !!field.value}
+                            aria-describedby={errors.priority && field.value ? "priority-error" : undefined}
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -344,7 +348,7 @@ function GoalDialogInner({
                             <SelectItem value="high">High</SelectItem>
                           </SelectContent>
                         </Select>
-                        {errors.priority && (
+                        {errors.priority && field.value && (
                           <p id="priority-error" role="alert" className="text-xs text-destructive">
                             {errors.priority.message}
                           </p>
@@ -367,7 +371,7 @@ function GoalDialogInner({
                           variant="full"
                           dataCy="goal-due-date-input"
                         />
-                        {errors.dueDate && (
+                        {errors.dueDate && field.value && (
                           <p id="dueDate-error" role="alert" className="text-xs text-destructive">
                             {errors.dueDate.message}
                           </p>
@@ -432,6 +436,7 @@ function GoalDialogInner({
                           </span>
                         </label>
                         <Button
+                          type="button"
                           variant="ghost"
                           size="icon"
                           className="size-8 text-muted-foreground hover:text-destructive"
@@ -457,6 +462,7 @@ function GoalDialogInner({
                     maxLength={100}
                   />
                   <Button
+                    type="button"
                     size="sm"
                     variant="outline"
                     onClick={addMilestone}
@@ -500,6 +506,7 @@ function GoalDialogInner({
                           </span>
                         </label>
                         <Button
+                          type="button"
                           variant="ghost"
                           size="icon"
                           className="size-8 text-muted-foreground hover:text-destructive"
@@ -525,6 +532,7 @@ function GoalDialogInner({
                     maxLength={100}
                   />
                   <Button
+                    type="button"
                     size="sm"
                     variant="outline"
                     onClick={addTask}
@@ -538,19 +546,20 @@ function GoalDialogInner({
               </div>
             </div>
           )}
-        </div>
+        </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
+          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="goal-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="goal-save-button"
           >
-            {isEditing ? "Save Changes" : "Create Goal"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

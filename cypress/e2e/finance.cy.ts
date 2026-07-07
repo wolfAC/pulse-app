@@ -27,12 +27,13 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
     cy.get('[data-cy="finance-add-button"]').click();
 
-    // Trigger amount validation: type then clear to get amount=0 error
+    // Clearing the amount back to 0 keeps Save disabled, but no longer shows
+    // an inline error until the user enters something invalid (non-empty).
     cy.get('[data-cy="currency-amount-input"]').type("100").clear();
-    cy.contains("Amount must be greater than zero").should("be.visible");
+    cy.contains("Amount must be greater than zero").should("not.exist");
     // The dialog submit button has form="finance-transaction-form" — use that to avoid
     // matching the background empty-state "Add Transaction" button
     cy.get('button[form="finance-transaction-form"]').should("be.disabled");
@@ -44,7 +45,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Create first transaction
@@ -54,7 +55,7 @@ describe("Finance Management", () => {
 
     // After save, router.back() resets activeTab — re-click Transactions tab
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
 
     // Try to create duplicate
     cy.get('[data-cy="finance-add-button"]').click();
@@ -157,7 +158,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Default currency is INR — test INR formatting (Indian numbering system)
@@ -171,7 +172,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -199,7 +200,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -237,7 +238,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
 
     // Add Savings Goal
     cy.get('[data-cy="finance-add-button"]').click();

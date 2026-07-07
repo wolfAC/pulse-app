@@ -15,8 +15,12 @@ function TimelineGroup({ date, events, onEdit, onDelete }: TimelineGroupProps) {
       {/* Vertical Line */}
       <div className="absolute left-2.75 top-2 bottom-2 w-px bg-border" />
 
-      <div className="flex items-center gap-3 mb-4">
-        <div className="absolute left-0 z-10 size-6 rounded-full bg-background border-2 border-primary shadow-sm flex items-center justify-center">
+      {/* Marker + date label pin together to the top of the scroll
+          container while this group's events are in view. The wrapper's
+          `sticky` makes it the dot's new containing block, so `-left-8`
+          compensates for the group's `pl-8` to keep the dot on the line. */}
+      <div className="sticky top-0 z-20 flex items-center gap-3 mb-4 bg-background py-1">
+        <div className="absolute -left-8 z-10 size-6 rounded-full bg-background border-2 border-primary shadow-sm flex items-center justify-center">
           <div className="size-2 rounded-full bg-primary" />
         </div>
         <h3 className="text-sm font-semibold text-foreground/80">{formatEventDate(date)}</h3>

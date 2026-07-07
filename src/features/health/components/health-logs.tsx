@@ -294,6 +294,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
         <EmptyState
           icon={Activity}
           isLoading={isLoading}
+          centered
           title="No entries found"
           description="Adjust your filters or add a new health entry to start tracking."
           action={{

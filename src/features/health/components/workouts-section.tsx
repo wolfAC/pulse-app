@@ -117,6 +117,7 @@ export function WorkoutsSection({
           icon={Dumbbell}
           title="No workouts yet"
           isLoading={isLoading}
+          centered
           description="Log your first workout to start monitoring your fitness activity."
           action={{
             label: "Add Entry",

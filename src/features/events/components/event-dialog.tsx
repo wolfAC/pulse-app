@@ -101,7 +101,11 @@ function EventDialogInner({
               : "Track a key milestone or contextual life event."}
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <form
+          id="event-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
+        >
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
             <Controller
@@ -115,10 +119,10 @@ function EventDialogInner({
                     value={field.value as string || ""}
                     placeholder="e.g. Product Launch"
                     data-cy="event-title-input"
-                    aria-invalid={!!errors.title}
-                    aria-describedby={errors.title ? "title-error" : undefined}
+                    aria-invalid={!!errors.title && !!field.value}
+                    aria-describedby={errors.title && field.value ? "title-error" : undefined}
                   />
-                  {errors.title && (
+                  {errors.title && field.value && (
                     <p id="title-error" role="alert" className="text-xs text-destructive">
                       {errors.title.message}
                     </p>
@@ -141,10 +145,10 @@ function EventDialogInner({
                     value={field.value as string || ""}
                     placeholder="Add more details..."
                     data-cy="event-description-input"
-                    aria-invalid={!!errors.description}
-                    aria-describedby={errors.description ? "description-error" : undefined}
+                    aria-invalid={!!errors.description && !!field.value}
+                    aria-describedby={errors.description && field.value ? "description-error" : undefined}
                   />
-                  {errors.description && (
+                  {errors.description && field.value && (
                     <p id="description-error" role="alert" className="text-xs text-destructive">
                       {errors.description.message}
                     </p>
@@ -169,8 +173,8 @@ function EventDialogInner({
                       <SelectTrigger
                         id="category"
                         data-cy="event-category-select"
-                        aria-invalid={!!errors.category}
-                        aria-describedby={errors.category ? "category-error" : undefined}
+                        aria-invalid={!!errors.category && !!field.value}
+                        aria-describedby={errors.category && field.value ? "category-error" : undefined}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -182,7 +186,7 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.category && (
+                    {errors.category && field.value && (
                       <p id="category-error" role="alert" className="text-xs text-destructive">
                         {errors.category.message}
                       </p>
@@ -206,8 +210,8 @@ function EventDialogInner({
                       <SelectTrigger
                         id="impactLevel"
                         data-cy="event-impact-select"
-                        aria-invalid={!!errors.impactLevel}
-                        aria-describedby={errors.impactLevel ? "impactLevel-error" : undefined}
+                        aria-invalid={!!errors.impactLevel && !!field.value}
+                        aria-describedby={errors.impactLevel && !!field.value ? "impactLevel-error" : undefined}
                       >
                         <SelectValue />
                       </SelectTrigger>
@@ -222,7 +226,7 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.impactLevel && (
+                    {errors.impactLevel && !!field.value && (
                       <p id="impactLevel-error" role="alert" className="text-xs text-destructive">
                         {errors.impactLevel.message}
                       </p>
@@ -247,10 +251,10 @@ function EventDialogInner({
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-start-date-input"
-                      ariaInvalid={!!errors.startDate}
-                      ariaDescribedby={errors.startDate ? "startDate-error" : undefined}
+                      ariaInvalid={!!errors.startDate && !!field.value}
+                      ariaDescribedby={errors.startDate && field.value ? "startDate-error" : undefined}
                     />
-                    {errors.startDate && (
+                    {errors.startDate && field.value && (
                       <p id="startDate-error" role="alert" className="text-xs text-destructive">
                         {errors.startDate.message}
                       </p>
@@ -273,10 +277,10 @@ function EventDialogInner({
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-end-date-input"
-                      ariaInvalid={!!errors.endDate}
-                      ariaDescribedby={errors.endDate ? "endDate-error" : undefined}
+                      ariaInvalid={!!errors.endDate && !!field.value}
+                      ariaDescribedby={errors.endDate && field.value ? "endDate-error" : undefined}
                     />
-                    {errors.endDate && (
+                    {errors.endDate && field.value && (
                       <p id="endDate-error" role="alert" className="text-xs text-destructive">
                         {errors.endDate.message}
                       </p>
@@ -307,10 +311,10 @@ function EventDialogInner({
                       )
                     }
                     placeholder="work, milestone, urgent"
-                    aria-invalid={!!errors.tags}
-                    aria-describedby={errors.tags ? "tags-error" : undefined}
+                    aria-invalid={!!errors.tags && (field.value?.length ?? 0) > 0}
+                    aria-describedby={errors.tags && (field.value?.length ?? 0) > 0 ? "tags-error" : undefined}
                   />
-                  {errors.tags && (
+                  {errors.tags && field.value?.length > 0 && (
                     <p id="tags-error" role="alert" className="text-xs text-destructive">
                       {errors.tags.message}
                     </p>
@@ -319,7 +323,7 @@ function EventDialogInner({
               )}
             />
           </div>
-        </div>
+        </form>
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
@@ -331,12 +335,13 @@ function EventDialogInner({
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
+            type="submit"
+            form="event-dialog-form"
             disabled={!isValid || isSubmitting}
             data-cy="event-save-button"
           >
             {isSubmitting && "Saving..."}
-            {!isSubmitting && (event ? "Save Changes" : "Save Event")}
+            {!isSubmitting && "Save"}
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

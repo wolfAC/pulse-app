@@ -161,6 +161,7 @@ export function NotificationsTracker() {
               title={selectedStatus === "unread" ? "No unread notifications" : "No notifications found"}
               description={selectedStatus === "unread" ? "You're all caught up!" : "Adjust your filters to find notifications."}
               icon={Bell}
+              centered
             />
           )}
         </div>

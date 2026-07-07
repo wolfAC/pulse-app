@@ -138,10 +138,10 @@ function SavingsFormInner({
                 {...field}
                 id={`${formId}-title`}
                 placeholder="e.g. Emergency Fund"
-                aria-invalid={!!errors.title}
-                aria-describedby={errors.title ? `${formId}-title-error` : undefined}
+                aria-invalid={!!errors.title && !!field.value}
+                aria-describedby={errors.title && field.value ? `${formId}-title-error` : undefined}
               />
-              {errors.title && (
+              {errors.title && field.value && (
                 <p id={`${formId}-title-error`} role="alert" className="text-xs text-destructive">{errors.title.message}</p>
               )}
             </div>
@@ -158,8 +158,8 @@ function SavingsFormInner({
             <div className="space-y-1">
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger
-                  aria-invalid={!!errors.icon}
-                  aria-describedby={errors.icon ? `${formId}-icon-error` : undefined}
+                  aria-invalid={!!errors.icon && !!field.value}
+                  aria-describedby={errors.icon && field.value ? `${formId}-icon-error` : undefined}
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -177,7 +177,7 @@ function SavingsFormInner({
                   })}
                 </SelectContent>
               </Select>
-              {errors.icon && (
+              {errors.icon && field.value && (
                 <p id={`${formId}-icon-error`} role="alert" className="text-xs text-destructive">{errors.icon.message}</p>
               )}
             </div>
@@ -199,10 +199,10 @@ function SavingsFormInner({
                   value={field.value}
                   currency={selectedCurrency || defaultCurrency}
                   onValueChange={field.onChange}
-                  aria-invalid={!!errors.targetAmount}
-                  aria-describedby={errors.targetAmount ? `${formId}-target-error` : undefined}
+                  aria-invalid={!!errors.targetAmount && !!field.value}
+                  aria-describedby={errors.targetAmount && field.value ? `${formId}-target-error` : undefined}
                 />
-                {errors.targetAmount && (
+                {errors.targetAmount && !!field.value && (
                   <p id={`${formId}-target-error`} role="alert" className="text-xs text-destructive">
                     {errors.targetAmount.message}
                   </p>
@@ -223,10 +223,10 @@ function SavingsFormInner({
                   value={field.value}
                   currency={selectedCurrency || defaultCurrency}
                   onValueChange={field.onChange}
-                  aria-invalid={!!errors.currentAmount}
-                  aria-describedby={errors.currentAmount ? `${formId}-current-error` : undefined}
+                  aria-invalid={!!errors.currentAmount && !!field.value}
+                  aria-describedby={errors.currentAmount && field.value ? `${formId}-current-error` : undefined}
                 />
-                {errors.currentAmount && (
+                {errors.currentAmount && !!field.value && (
                   <p id={`${formId}-current-error`} role="alert" className="text-xs text-destructive">
                     {errors.currentAmount.message}
                   </p>
@@ -250,7 +250,7 @@ function SavingsFormInner({
                 variant="full"
                 dataCy="savings-deadline-input"
               />
-              {errors.deadline && (
+              {errors.deadline && field.value && (
                 <p id={`${formId}-deadline-error`} role="alert" className="text-xs text-destructive">{errors.deadline.message}</p>
               )}
             </div>
@@ -310,7 +310,7 @@ function SavingsGoalDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {isEditing ? "Update Goal" : "Create Goal"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

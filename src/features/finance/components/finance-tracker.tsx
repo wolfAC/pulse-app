@@ -106,7 +106,7 @@ export function FinanceTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>

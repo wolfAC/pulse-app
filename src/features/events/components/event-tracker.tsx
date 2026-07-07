@@ -31,18 +31,26 @@ export default function EventTracker() {
   const isLoading = useAppLoading();
   const currentEmail = useCurrentEmail();
   const { toast } = useToast();
-  const { events, isLoading: eventsLoading } = useEvents({ userEmail: currentEmail });
+  const { events, isLoading: eventsLoading } = useEvents({
+    userEmail: currentEmail,
+  });
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
-  const [selectedCategory, setSelectedCategory] = useState<EventCategory | "all">("all");
+  const [selectedCategory, setSelectedCategory] = useState<
+    EventCategory | "all"
+  >("all");
   const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
   // TabbedCarousel (Embla) keeps all slides mounted at once, so all three
   // tabs' card lists would otherwise render simultaneously regardless of
   // which is active. Render a tab's content only once it has been visited
   // (and keep it mounted afterwards) instead of always rendering all three.
-  const [visitedTabs, setVisitedTabs] = useState<Set<EventTab>>(() => new Set(["upcoming"]));
+  const [visitedTabs, setVisitedTabs] = useState<Set<EventTab>>(
+    () => new Set(["upcoming"]),
+  );
 
   useEffect(() => {
-    setVisitedTabs((prev) => (prev.has(activeTab) ? prev : new Set(prev).add(activeTab)));
+    setVisitedTabs((prev) =>
+      prev.has(activeTab) ? prev : new Set(prev).add(activeTab),
+    );
   }, [activeTab]);
 
   const filteredEvents = useMemo(() => {
@@ -51,7 +59,8 @@ export default function EventTracker() {
       const matchesCategory =
         selectedCategory === "all" || event.category === selectedCategory;
       const matchesImpact =
-        selectedImpact === "all" || event.impactLevel === Number(selectedImpact);
+        selectedImpact === "all" ||
+        event.impactLevel === Number(selectedImpact);
       return matchesCategory && matchesImpact;
     });
   }, [events, selectedCategory, selectedImpact]);
@@ -90,13 +99,19 @@ export default function EventTracker() {
       toast({
         variant: "destructive",
         title: "Failed to delete event",
-        description: error instanceof Error ? error.message : "Something went wrong while deleting the event.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Something went wrong while deleting the event.",
       });
     }
   };
 
   const tabs = [
-    { value: "upcoming" as EventTab, label: `Upcoming (${upcomingEvents.length})` },
+    {
+      value: "upcoming" as EventTab,
+      label: `Upcoming (${upcomingEvents.length})`,
+    },
     { value: "past" as EventTab, label: `Past (${pastEvents.length})` },
     { value: "all" as EventTab, label: `All (${filteredEvents.length})` },
   ];
@@ -131,7 +146,7 @@ export default function EventTracker() {
                 router.push("/events/add");
               }}
               disabled={isLoading}
-              className="gap-2 min-w-[140px]"
+              className="gap-2 min-w-35"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
@@ -141,7 +156,7 @@ export default function EventTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>
@@ -158,67 +173,79 @@ export default function EventTracker() {
           tabs={tabs}
         >
           {/* Upcoming */}
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full flex flex-col overflow-hidden">
             {filters}
-            {visitedTabs.has("upcoming") &&
-              (upcomingEvents.length > 0 ? (
-                <EventTimeline
-                  events={upcomingEvents}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteEvent}
-                  sortDirection="asc"
-                />
-              ) : (
-                <EmptyState
-                  icon={Calendar}
-                  title="No upcoming events"
-                  description="No events scheduled from today onwards. Add one to track what's ahead."
-                  isLoading={isLoading}
-                  action={{ label: "Add Event", onClick: openCreateDialog }}
-                />
-              ))}
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+              {visitedTabs.has("upcoming") &&
+                (upcomingEvents.length > 0 ? (
+                  <EventTimeline
+                    events={upcomingEvents}
+                    onEdit={openEditDialog}
+                    onDelete={handleDeleteEvent}
+                    sortDirection="asc"
+                  />
+                ) : (
+                  <EmptyState
+                    icon={Calendar}
+                    centered
+                    title="No upcoming events"
+                    description="No events scheduled from today onwards. Add one to track what's ahead."
+                    isLoading={isLoading}
+                    action={{ label: "Add Event", onClick: openCreateDialog }}
+                  />
+                ))}
+            </div>
           </div>
 
           {/* Past */}
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full flex flex-col overflow-hidden">
             {filters}
-            {visitedTabs.has("past") &&
-              (pastEvents.length > 0 ? (
-                <EventTimeline
-                  events={pastEvents}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteEvent}
-                />
-              ) : (
-                <EmptyState
-                  icon={Calendar}
-                  title="No past events"
-                  description="No events before today. Your history will appear here."
-                  isLoading={isLoading}
-                  action={{ label: "Add Event", onClick: openCreateDialog }}
-                />
-              ))}
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+              {visitedTabs.has("past") &&
+                (pastEvents.length > 0 ? (
+                  <EventTimeline
+                    events={pastEvents}
+                    onEdit={openEditDialog}
+                    onDelete={handleDeleteEvent}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={Calendar}
+                    centered
+                    title="No past events"
+                    description="No events before today. Your history will appear here."
+                    isLoading={isLoading}
+                    action={{ label: "Add Event", onClick: openCreateDialog }}
+                  />
+                ))}
+            </div>
           </div>
 
           {/* All */}
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full flex flex-col overflow-hidden">
             {filters}
-            {visitedTabs.has("all") &&
-              (filteredEvents.length > 0 ? (
-                <EventTimeline
-                  events={filteredEvents}
-                  onEdit={openEditDialog}
-                  onDelete={handleDeleteEvent}
-                />
-              ) : (
-                <EmptyState
-                  icon={Calendar}
-                  title="No events found"
-                  description="Try adjusting your filters or create your first event to start tracking your journey."
-                  isLoading={isLoading}
-                  action={{ label: "Create Event", onClick: openCreateDialog }}
-                />
-              ))}
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+              {visitedTabs.has("all") &&
+                (filteredEvents.length > 0 ? (
+                  <EventTimeline
+                    events={filteredEvents}
+                    onEdit={openEditDialog}
+                    onDelete={handleDeleteEvent}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={Calendar}
+                    centered
+                    title="No events found"
+                    description="Try adjusting your filters or create your first event to start tracking your journey."
+                    isLoading={isLoading}
+                    action={{
+                      label: "Create Event",
+                      onClick: openCreateDialog,
+                    }}
+                  />
+                ))}
+            </div>
           </div>
         </TabbedCarousel>
       </div>

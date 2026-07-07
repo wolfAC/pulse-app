@@ -83,13 +83,6 @@ function FinanceDialogInner({
       ? "Update the details of this transaction."
       : "Record a new income or expense transaction.";
 
-  const saveLabel =
-    activeTab === "budget"
-      ? isEditingBudget ? "Update Budget" : "Create Budget"
-      : activeTab === "savings"
-      ? isEditingSavings ? "Update Goal" : "Create Goal"
-      : isEditingTransaction ? "Save Changes" : "Add Transaction";
-
   const formId = `finance-${activeTab}-form`;
 
   return (
@@ -150,7 +143,7 @@ function FinanceDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {saveLabel}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

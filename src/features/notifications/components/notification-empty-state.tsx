@@ -8,6 +8,7 @@ interface NotificationEmptyStateProps {
   title?: string;
   description?: string;
   icon?: LucideIcon;
+  centered?: boolean;
 }
 
 export const NotificationEmptyState = ({
@@ -15,12 +16,14 @@ export const NotificationEmptyState = ({
   title = "No notifications",
   description = "Your inbox is empty. We'll let you know when there's something important to see.",
   icon = Bell,
+  centered,
 }: NotificationEmptyStateProps) => {
   return (
     <EmptyState
       icon={icon}
       title={title}
       description={description}
+      centered={centered}
       action={
         onCreate
           ? {

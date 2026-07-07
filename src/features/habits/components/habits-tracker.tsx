@@ -202,7 +202,7 @@ export function HabitsTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>
@@ -227,6 +227,7 @@ export function HabitsTracker() {
               {activeTab === tab.value && filteredHabits.length === 0 ? (
                 <EmptyState
                   icon={Flame}
+                  centered
                   title={`No habits ${tab.value}`}
                   description={
                     tab.value === "today"

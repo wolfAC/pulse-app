@@ -109,7 +109,7 @@ export function LearningTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>
@@ -137,6 +137,7 @@ export function LearningTracker() {
                 {tabItems.length === 0 ? (
                   <EmptyState
                     icon={GraduationCap}
+                    centered
                     title="No items found"
                     description="Start tracking your learning journey by adding your first item!"
                     isLoading={isLoading}

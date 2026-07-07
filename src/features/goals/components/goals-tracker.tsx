@@ -102,7 +102,7 @@ export function GoalsTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>
@@ -133,6 +133,7 @@ export function GoalsTracker() {
             {goals.filter((g) => g.status === "active").length === 0 ? (
               <EmptyState
                 icon={Target}
+                centered
                 title="No active goals"
                 description="You don't have any active goals. Create one to start tracking your progress!"
                 isLoading={isLoading}
@@ -163,6 +164,7 @@ export function GoalsTracker() {
             {goals.filter((g) => g.status === "completed").length === 0 ? (
               <EmptyState
                 icon={Target}
+                centered
                 title="No completed goals"
                 description="You haven't completed any goals yet. Keep pushing!"
                 isLoading={isLoading}
@@ -193,6 +195,7 @@ export function GoalsTracker() {
             {goals.length === 0 ? (
               <EmptyState
                 icon={Target}
+                centered
                 title="No goals found"
                 description="Create your first goal to start tracking your progress and achieving your milestones."
                 isLoading={isLoading}

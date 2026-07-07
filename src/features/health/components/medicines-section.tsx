@@ -330,6 +330,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
           icon={Pill}
           title="No medicines set up yet"
           isLoading={isLoading}
+          centered
           description="Use the add entry button to set up your medications and track your intake."
           action={{
             label: "Add Medicine",

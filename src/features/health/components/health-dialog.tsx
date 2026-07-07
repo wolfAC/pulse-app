@@ -331,7 +331,11 @@ function HealthDialogInner({
                   : "Track your daily health metrics and vitals."}
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
+        <form
+          id="health-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-hidden px-6 py-4 space-y-5"
+        >
           <NavTabs
             value={currentTab}
             onValueChange={(val) => setValue("tab", val)}
@@ -355,9 +359,9 @@ function HealthDialogInner({
                           >
                             <SelectTrigger
                               id="metricType"
-                              aria-invalid={!!errors.metricType}
+                              aria-invalid={!!errors.metricType && !!field.value}
                               aria-describedby={
-                                errors.metricType
+                                errors.metricType && field.value
                                   ? "metricType-error"
                                   : undefined
                               }
@@ -378,7 +382,7 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.metricType && (
+                          {errors.metricType && field.value && (
                             <p
                               id="metricType-error"
                               role="alert"
@@ -405,7 +409,7 @@ function HealthDialogInner({
                             variant="full"
                             dataCy="health-metric-date-input"
                           />
-                          {errors.date && (
+                          {errors.date && field.value && (
                             <p
                               id="date-error"
                               role="alert"
@@ -430,15 +434,15 @@ function HealthDialogInner({
                           id="metricValue"
                           type="number"
                           placeholder={selectedMetricConfig?.placeholder}
-                          aria-invalid={!!errors.metricValue}
+                          aria-invalid={!!errors.metricValue && !!field.value}
                           aria-describedby={
-                            errors.metricValue
+                            errors.metricValue && field.value
                               ? "metricValue-error"
                               : undefined
                           }
                           {...field}
                         />
-                        {errors.metricValue && (
+                        {errors.metricValue && field.value && (
                           <p
                             id="metricValue-error"
                             role="alert"
@@ -488,7 +492,7 @@ function HealthDialogInner({
                             variant="full"
                             dataCy="health-workout-date-input"
                           />
-                          {errors.date && (
+                          {errors.date && field.value && (
                             <p
                               id="date-error"
                               role="alert"
@@ -514,9 +518,9 @@ function HealthDialogInner({
                           >
                             <SelectTrigger
                               id="workoutType"
-                              aria-invalid={!!errors.workoutType}
+                              aria-invalid={!!errors.workoutType && !!field.value}
                               aria-describedby={
-                                errors.workoutType
+                                errors.workoutType && field.value
                                   ? "workoutType-error"
                                   : undefined
                               }
@@ -534,7 +538,7 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.workoutType && (
+                          {errors.workoutType && field.value && (
                             <p
                               id="workoutType-error"
                               role="alert"
@@ -558,15 +562,15 @@ function HealthDialogInner({
                         <Input
                           id="workoutName"
                           placeholder="e.g. Morning Run"
-                          aria-invalid={!!errors.workoutName}
+                          aria-invalid={!!errors.workoutName && !!field.value}
                           aria-describedby={
-                            errors.workoutName
+                            errors.workoutName && field.value
                               ? "workoutName-error"
                               : undefined
                           }
                           {...field}
                         />
-                        {errors.workoutName && (
+                        {errors.workoutName && field.value && (
                           <p
                             id="workoutName-error"
                             role="alert"
@@ -591,15 +595,15 @@ function HealthDialogInner({
                             id="workoutDuration"
                             type="number"
                             placeholder="45"
-                            aria-invalid={!!errors.workoutDuration}
+                            aria-invalid={!!errors.workoutDuration && !!field.value}
                             aria-describedby={
-                              errors.workoutDuration
+                              errors.workoutDuration && field.value
                                 ? "workoutDuration-error"
                                 : undefined
                             }
                             {...field}
                           />
-                          {errors.workoutDuration && (
+                          {errors.workoutDuration && field.value && (
                             <p
                               id="workoutDuration-error"
                               role="alert"
@@ -623,15 +627,15 @@ function HealthDialogInner({
                             id="workoutCalories"
                             type="number"
                             placeholder="300"
-                            aria-invalid={!!errors.workoutCalories}
+                            aria-invalid={!!errors.workoutCalories && !!field.value}
                             aria-describedby={
-                              errors.workoutCalories
+                              errors.workoutCalories && field.value
                                 ? "workoutCalories-error"
                                 : undefined
                             }
                             {...field}
                           />
-                          {errors.workoutCalories && (
+                          {errors.workoutCalories && field.value && (
                             <p
                               id="workoutCalories-error"
                               role="alert"
@@ -655,15 +659,15 @@ function HealthDialogInner({
                             id="workoutDistance"
                             type="number"
                             placeholder="5.0"
-                            aria-invalid={!!errors.workoutDistance}
+                            aria-invalid={!!errors.workoutDistance && !!field.value}
                             aria-describedby={
-                              errors.workoutDistance
+                              errors.workoutDistance && field.value
                                 ? "workoutDistance-error"
                                 : undefined
                             }
                             {...field}
                           />
-                          {errors.workoutDistance && (
+                          {errors.workoutDistance && field.value && (
                             <p
                               id="workoutDistance-error"
                               role="alert"
@@ -709,13 +713,13 @@ function HealthDialogInner({
                         <Input
                           id="medName"
                           placeholder="e.g. Vitamin D"
-                          aria-invalid={!!errors.medName}
+                          aria-invalid={!!errors.medName && !!field.value}
                           aria-describedby={
-                            errors.medName ? "medName-error" : undefined
+                            errors.medName && field.value ? "medName-error" : undefined
                           }
                           {...field}
                         />
-                        {errors.medName && (
+                        {errors.medName && field.value && (
                           <p
                             id="medName-error"
                             role="alert"
@@ -739,13 +743,13 @@ function HealthDialogInner({
                           <Input
                             id="medDose"
                             placeholder="e.g. 500"
-                            aria-invalid={!!errors.medDose}
+                            aria-invalid={!!errors.medDose && !!field.value}
                             aria-describedby={
-                              errors.medDose ? "medDose-error" : undefined
+                              errors.medDose && field.value ? "medDose-error" : undefined
                             }
                             {...field}
                           />
-                          {errors.medDose && (
+                          {errors.medDose && field.value && (
                             <p
                               id="medDose-error"
                               role="alert"
@@ -771,9 +775,9 @@ function HealthDialogInner({
                           >
                             <SelectTrigger
                               id="medUnit"
-                              aria-invalid={!!errors.medUnit}
+                              aria-invalid={!!errors.medUnit && !!field.value}
                               aria-describedby={
-                                errors.medUnit ? "medUnit-error" : undefined
+                                errors.medUnit && field.value ? "medUnit-error" : undefined
                               }
                             >
                               <SelectValue />
@@ -786,7 +790,7 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.medUnit && (
+                          {errors.medUnit && field.value && (
                             <p
                               id="medUnit-error"
                               role="alert"
@@ -812,9 +816,9 @@ function HealthDialogInner({
                           >
                             <SelectTrigger
                               id="medFrequency"
-                              aria-invalid={!!errors.medFrequency}
+                              aria-invalid={!!errors.medFrequency && !!field.value}
                               aria-describedby={
-                                errors.medFrequency
+                                errors.medFrequency && field.value
                                   ? "medFrequency-error"
                                   : undefined
                               }
@@ -829,7 +833,7 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.medFrequency && (
+                          {errors.medFrequency && field.value && (
                             <p
                               id="medFrequency-error"
                               role="alert"
@@ -861,7 +865,7 @@ function HealthDialogInner({
               </FieldGroup>
             </div>
           )}
-        </div>
+        </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
@@ -874,12 +878,13 @@ function HealthDialogInner({
           </Button>
           <Button
             data-cy="health-submit-button"
+            type="submit"
+            form="health-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
             disabled={!isCurrentTabValid || isSubmitting}
           >
             {isSubmitting && "Saving..."}
-            {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
+            {!isSubmitting && "Save"}
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

@@ -137,10 +137,12 @@ function NumberField({
                 )
               }
               placeholder={placeholder}
-              aria-invalid={!!error}
-              aria-describedby={error ? `${name}-error` : undefined}
+              aria-invalid={!!error && !!field.value}
+              aria-describedby={
+                error && !!field.value ? `${name}-error` : undefined
+              }
             />
-            {error && (
+            {error && !!field.value && (
               <p
                 id={`${name}-error`}
                 role="alert"
@@ -188,10 +190,12 @@ function LearningDateField({
               onChange={(val) =>
                 field.onChange(val ? new Date(val).getTime() : undefined)
               }
-              ariaInvalid={!!error}
-              ariaDescribedby={error ? `${name}-error` : undefined}
+              ariaInvalid={!!error && !!field.value}
+              ariaDescribedby={
+                error && !!field.value ? `${name}-error` : undefined
+              }
             />
-            {error && (
+            {error && !!field.value && (
               <p
                 id={`${name}-error`}
                 role="alert"
@@ -230,8 +234,10 @@ function RatingField({
             >
               <SelectTrigger
                 id="rating"
-                aria-invalid={!!error}
-                aria-describedby={error ? "rating-error" : undefined}
+                aria-invalid={!!error && !!field.value}
+                aria-describedby={
+                  error && !!field.value ? "rating-error" : undefined
+                }
               >
                 <SelectValue placeholder="Rate 1-5" />
               </SelectTrigger>
@@ -243,7 +249,7 @@ function RatingField({
                 ))}
               </SelectContent>
             </Select>
-            {error && (
+            {error && !!field.value && (
               <p
                 id="rating-error"
                 role="alert"
@@ -374,7 +380,11 @@ function LearningDialogInner({
               : "Track a new course, book, certification or skill."}
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <form
+          id="learning-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-5"
+        >
           <NavTabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as "details" | "progress")}
@@ -404,12 +414,14 @@ function LearningDialogInner({
                         id="title"
                         placeholder="e.g. Advanced React Patterns"
                         maxLength={100}
-                        aria-invalid={!!errors.title}
+                        aria-invalid={!!errors.title && !!field.value}
                         aria-describedby={
-                          errors.title ? "title-error" : undefined
+                          errors.title && field.value
+                            ? "title-error"
+                            : undefined
                         }
                       />
-                      {errors.title && (
+                      {errors.title && field.value && (
                         <p
                           id="title-error"
                           role="alert"
@@ -518,7 +530,7 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && !!field.value
                               }
                               aria-describedby={
                                 (
@@ -526,13 +538,13 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && field.value
                                   ? "url-error"
                                   : undefined
                               }
                             />
                             {(errors as Record<string, FieldError | undefined>)
-                              .url && (
+                              .url && field.value && (
                               <p
                                 id="url-error"
                                 role="alert"
@@ -570,17 +582,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).author
+                              ).author && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .author
+                                .author && field.value
                                 ? "author-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .author && (
+                            .author && field.value && (
                             <p
                               id="author-error"
                               role="alert"
@@ -650,7 +662,7 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && !!field.value
                               }
                               aria-describedby={
                                 (
@@ -658,13 +670,13 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && field.value
                                   ? "url-error"
                                   : undefined
                               }
                             />
                             {(errors as Record<string, FieldError | undefined>)
-                              .url && (
+                              .url && field.value && (
                               <p
                                 id="url-error"
                                 role="alert"
@@ -795,7 +807,7 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && !!field.value
                               }
                               aria-describedby={
                                 (
@@ -803,13 +815,13 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && field.value
                                   ? "url-error"
                                   : undefined
                               }
                             />
                             {(errors as Record<string, FieldError | undefined>)
-                              .url && (
+                              .url && field.value && (
                               <p
                                 id="url-error"
                                 role="alert"
@@ -864,7 +876,7 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && !!field.value
                               }
                               aria-describedby={
                                 (
@@ -872,13 +884,13 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).url
+                                ).url && field.value
                                   ? "url-error"
                                   : undefined
                               }
                             />
                             {(errors as Record<string, FieldError | undefined>)
-                              .url && (
+                              .url && field.value && (
                               <p
                                 id="url-error"
                                 role="alert"
@@ -948,7 +960,7 @@ function LearningDialogInner({
                                       string,
                                       FieldError | undefined
                                     >
-                                  ).difficulty
+                                  ).difficulty && !!field.value
                                 }
                                 aria-describedby={
                                   (
@@ -956,7 +968,7 @@ function LearningDialogInner({
                                       string,
                                       FieldError | undefined
                                     >
-                                  ).difficulty
+                                  ).difficulty && field.value
                                     ? "difficulty-error"
                                     : undefined
                                 }
@@ -970,7 +982,7 @@ function LearningDialogInner({
                               </SelectContent>
                             </Select>
                             {(errors as Record<string, FieldError | undefined>)
-                              .difficulty && (
+                              .difficulty && field.value && (
                               <p
                                 id="difficulty-error"
                                 role="alert"
@@ -1025,7 +1037,7 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).resourceUrl
+                                ).resourceUrl && !!field.value
                               }
                               aria-describedby={
                                 (
@@ -1033,13 +1045,13 @@ function LearningDialogInner({
                                     string,
                                     FieldError | undefined
                                   >
-                                ).resourceUrl
+                                ).resourceUrl && field.value
                                   ? "resourceUrl-error"
                                   : undefined
                               }
                             />
                             {(errors as Record<string, FieldError | undefined>)
-                              .resourceUrl && (
+                              .resourceUrl && field.value && (
                               <p
                                 id="resourceUrl-error"
                                 role="alert"
@@ -1077,17 +1089,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).customTypeName
+                              ).customTypeName && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .customTypeName
+                                .customTypeName && field.value
                                 ? "customTypeName-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .customTypeName && (
+                            .customTypeName && field.value && (
                             <p
                               id="customTypeName-error"
                               role="alert"
@@ -1146,9 +1158,11 @@ function LearningDialogInner({
                       >
                         <SelectTrigger
                           id="status"
-                          aria-invalid={!!errors.status}
+                          aria-invalid={!!errors.status && !!field.value}
                           aria-describedby={
-                            errors.status ? "status-error" : undefined
+                            errors.status && field.value
+                              ? "status-error"
+                              : undefined
                           }
                         >
                           <SelectValue placeholder="Select status" />
@@ -1163,7 +1177,7 @@ function LearningDialogInner({
                           )}
                         </SelectContent>
                       </Select>
-                      {errors.status && (
+                      {errors.status && field.value && (
                         <p
                           id="status-error"
                           role="alert"
@@ -1318,17 +1332,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).totalHours
+                              ).totalHours && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .totalHours
+                                .totalHours && !!field.value
                                 ? "totalHours-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .totalHours && (
+                            .totalHours && !!field.value && (
                             <p
                               id="totalHours-error"
                               role="alert"
@@ -1370,17 +1384,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).completedHours
+                              ).completedHours && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .completedHours
+                                .completedHours && !!field.value
                                 ? "completedHours-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .completedHours && (
+                            .completedHours && !!field.value && (
                             <p
                               id="completedHours-error"
                               role="alert"
@@ -1427,17 +1441,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).totalPages
+                              ).totalPages && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .totalPages
+                                .totalPages && !!field.value
                                 ? "totalPages-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .totalPages && (
+                            .totalPages && !!field.value && (
                             <p
                               id="totalPages-error"
                               role="alert"
@@ -1479,17 +1493,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).currentPage
+                              ).currentPage && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .currentPage
+                                .currentPage && !!field.value
                                 ? "currentPage-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .currentPage && (
+                            .currentPage && !!field.value && (
                             <p
                               id="currentPage-error"
                               role="alert"
@@ -1536,17 +1550,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).totalReps
+                              ).totalReps && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .totalReps
+                                .totalReps && !!field.value
                                 ? "totalReps-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .totalReps && (
+                            .totalReps && !!field.value && (
                             <p
                               id="totalReps-error"
                               role="alert"
@@ -1588,17 +1602,17 @@ function LearningDialogInner({
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
-                              ).completedReps
+                              ).completedReps && !!field.value
                             }
                             aria-describedby={
                               (errors as Record<string, FieldError | undefined>)
-                                .completedReps
+                                .completedReps && !!field.value
                                 ? "completedReps-error"
                                 : undefined
                             }
                           />
                           {(errors as Record<string, FieldError | undefined>)
-                            .completedReps && (
+                            .completedReps && !!field.value && (
                             <p
                               id="completedReps-error"
                               role="alert"
@@ -1633,12 +1647,14 @@ function LearningDialogInner({
                         id="notes"
                         placeholder="Additional notes..."
                         rows={10}
-                        aria-invalid={!!errors.notes}
+                        aria-invalid={!!errors.notes && !!field.value}
                         aria-describedby={
-                          errors.notes ? "notes-error" : undefined
+                          errors.notes && field.value
+                            ? "notes-error"
+                            : undefined
                         }
                       />
-                      {errors.notes && (
+                      {errors.notes && field.value && (
                         <p
                           id="notes-error"
                           role="alert"
@@ -1653,10 +1669,11 @@ function LearningDialogInner({
               </div>
             </div>
           )}
-        </div>
+        </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
+            type="button"
             variant="outline"
             className="flex-1"
             onClick={() => onOpenChange?.(false)}
@@ -1664,12 +1681,13 @@ function LearningDialogInner({
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="learning-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="learning-save-button"
           >
-            {item ? "Save Changes" : "Create Item"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

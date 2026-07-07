@@ -230,7 +230,7 @@ function ReviewDialogInner({
           </DialogDescription>
         </ResponsiveDialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <div className="space-y-2">
             <Label>Context</Label>
             <Controller
@@ -265,7 +265,7 @@ function ReviewDialogInner({
                       onChange={(v) => field.onChange(new Date(v).getTime())}
                       dataCy="review-date-input"
                     />
-                    {errors.createdAt && (
+                    {errors.createdAt && field.value && (
                       <p
                         id="createdAt-error"
                         role="alert"
@@ -289,9 +289,9 @@ function ReviewDialogInner({
                       <SelectTrigger
                         data-cy="review-period-tabs"
                         className="w-full"
-                        aria-invalid={!!errors.period}
+                        aria-invalid={!!errors.period && !!field.value}
                         aria-describedby={
-                          errors.period ? "period-error" : undefined
+                          errors.period && field.value ? "period-error" : undefined
                         }
                       >
                         <SelectValue />
@@ -304,7 +304,7 @@ function ReviewDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.period && (
+                    {errors.period && field.value && (
                       <p
                         id="period-error"
                         role="alert"
@@ -420,12 +420,12 @@ function ReviewDialogInner({
                     placeholder="Any additional notes..."
                     rows={3}
                     data-cy="review-notes-input"
-                    aria-invalid={!!errors.notes}
+                    aria-invalid={!!errors.notes && !!field.value}
                     aria-describedby={
-                      errors.notes ? "notes-error" : undefined
+                      errors.notes && field.value ? "notes-error" : undefined
                     }
                   />
-                  {errors.notes && (
+                  {errors.notes && field.value && (
                     <p
                       id="notes-error"
                       role="alert"
@@ -438,20 +438,21 @@ function ReviewDialogInner({
               )}
             />
           </div>
-        </div>
+        </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
+          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="review-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="review-save-button"
           >
             {isSubmitting && "Saving..."}
-            {!isSubmitting && (isEditing ? "Save Changes" : "Add Review")}
+            {!isSubmitting && "Save"}
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

@@ -28,7 +28,9 @@ export function PerformanceTracker() {
   const currentEmail = useCurrentEmail();
   const isLoading = useAppLoading();
   const { toast } = useToast();
-  const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
+  const { reviews, isLoading: reviewsLoading } = usePerformance({
+    userEmail: currentEmail,
+  });
 
   const [filter, setFilter] = useState<FilterType>("all");
 
@@ -96,7 +98,7 @@ export function PerformanceTracker() {
                 router.push("/performance/add");
               }}
               disabled={isLoading}
-              className="gap-2 min-w-[140px]"
+              className="gap-2 min-w-35"
               data-cy="performance-add-button"
             >
               {isLoading ? (
@@ -107,7 +109,7 @@ export function PerformanceTracker() {
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  Create
+                  Add New
                 </>
               )}
             </Button>
@@ -141,21 +143,20 @@ export function PerformanceTracker() {
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => filter === "all" || r.period === filter)
               .length === 0 ? (
-              <div className="pb-4">
-                <EmptyState
-                  icon={Award}
-                  title="No reviews found"
-                  description="Create your first review to start tracking your performance and growth."
-                  isLoading={isLoading}
-                  action={{
-                    label: "Add Review",
-                    onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/performance/add");
-                    },
-                  }}
-                />
-              </div>
+              <EmptyState
+                icon={Award}
+                centered
+                title="No reviews found"
+                description="Create your first review to start tracking your performance and growth."
+                isLoading={isLoading}
+                action={{
+                  label: "Add Review",
+                  onClick: () => {
+                    dispatch(setLoading(true));
+                    router.push("/performance/add");
+                  },
+                }}
+              />
             ) : (
               <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
@@ -176,6 +177,7 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No daily reviews"
                   description="Start tracking your daily wins!"
                   isLoading={isLoading}
@@ -208,6 +210,7 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No weekly reviews"
                   description="Review your week to stay on track."
                   isLoading={isLoading}
@@ -240,6 +243,7 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No monthly reviews"
                   description="Reflect on your month's achievements."
                   isLoading={isLoading}

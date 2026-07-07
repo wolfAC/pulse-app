@@ -35,9 +35,14 @@ describe("Habits Management", () => {
     cy.get('button[role="combobox"]').first().click();
     cy.get('[role="option"]').contains("Custom Days").click();
 
-    cy.contains("label", "Mon").prev().click();
-    cy.contains("label", "Wed").prev().click();
-    cy.contains("label", "Fri").prev().click();
+    // Click the <label> itself rather than a sibling checkbox element —
+    // native label-click-forwarding toggles the associated control via
+    // htmlFor/id regardless of the checkbox's internal DOM structure (which
+    // gained an extra hidden bubble-input sibling once the dialog's fields
+    // moved into a real <form>, for native form participation).
+    cy.contains("label", "Mon").click();
+    cy.contains("label", "Wed").click();
+    cy.contains("label", "Fri").click();
 
     cy.get('[data-cy="habit-submit-button"]').click();
 

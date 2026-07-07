@@ -233,6 +233,7 @@ export function TransactionsSection({
       {filtered.length === 0 ? (
         <EmptyState
           icon={CreditCard}
+          centered
           title="No transactions found"
           description={`No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`}
           action={{

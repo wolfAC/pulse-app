@@ -137,7 +137,7 @@ function BudgetFormInner({
                 variant="month"
                 dataCy="budget-month-input"
               />
-              {errors.month && (
+              {errors.month && field.value && (
                 <p id="month-error" role="alert" className="text-xs text-destructive">
                   {errors.month.message}
                 </p>
@@ -157,8 +157,8 @@ function BudgetFormInner({
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger
                   data-cy="budget-category-select"
-                  aria-invalid={!!errors.category}
-                  aria-describedby={errors.category ? "category-error" : undefined}
+                  aria-invalid={!!errors.category && !!field.value}
+                  aria-describedby={errors.category && field.value ? "category-error" : undefined}
                 >
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
@@ -176,7 +176,7 @@ function BudgetFormInner({
                   ))}
                 </SelectContent>
               </Select>
-              {errors.category && (
+              {errors.category && field.value && (
                 <p id="category-error" role="alert" className="text-xs text-destructive">
                   {errors.category.message}
                 </p>
@@ -199,10 +199,10 @@ function BudgetFormInner({
                 onValueChange={field.onChange}
                 placeholder="0.00"
                 currency="INR"
-                aria-invalid={!!errors.limit}
-                aria-describedby={errors.limit ? `${formId}-limit-error` : undefined}
+                aria-invalid={!!errors.limit && !!field.value}
+                aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
               />
-              {errors.limit && (
+              {errors.limit && !!field.value && (
                 <p id={`${formId}-limit-error`} role="alert" className="text-xs text-destructive">
                   {errors.limit.message}
                 </p>
@@ -271,7 +271,7 @@ function BudgetDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {isEditing ? "Update Budget" : "Create Budget"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

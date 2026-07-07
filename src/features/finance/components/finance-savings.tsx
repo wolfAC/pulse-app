@@ -201,6 +201,7 @@ export function SavingsSection({
       {filteredGoals.length === 0 ? (
         <EmptyState
           icon={PiggyBank}
+          centered
           title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
           description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
           action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}

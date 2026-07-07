@@ -195,8 +195,8 @@ function TransactionFormInner({
               >
                 <SelectTrigger
                   data-cy="transaction-category-select"
-                  aria-invalid={!!errors.category}
-                  aria-describedby={errors.category ? `${formId}-category-error` : undefined}
+                  aria-invalid={!!errors.category && !!field.value}
+                  aria-describedby={errors.category && field.value ? `${formId}-category-error` : undefined}
                 >
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
@@ -208,7 +208,7 @@ function TransactionFormInner({
                   ))}
                 </SelectContent>
               </Select>
-              {errors.category && (
+              {errors.category && field.value && (
                 <p id={`${formId}-category-error`} role="alert" className="text-xs text-destructive">{errors.category.message}</p>
               )}
             </>
@@ -229,10 +229,10 @@ function TransactionFormInner({
                 value={field.value}
                 currency={defaultCurrency}
                 onValueChange={field.onChange}
-                aria-invalid={!!errors.amount}
-                aria-describedby={errors.amount ? `${formId}-amount-error` : undefined}
+                aria-invalid={!!errors.amount && !!field.value}
+                aria-describedby={errors.amount && field.value ? `${formId}-amount-error` : undefined}
               />
-              {errors.amount && (
+              {errors.amount && !!field.value && (
                 <p id={`${formId}-amount-error`} role="alert" className="text-xs text-destructive">{errors.amount.message}</p>
               )}
             </>
@@ -330,7 +330,7 @@ function TransactionDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {isEditing ? "Save Changes" : "Add Transaction"}
+            Save
           </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

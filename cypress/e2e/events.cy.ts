@@ -60,7 +60,7 @@ describe("Events Management", () => {
     cy.contains("Summer Festival").should("exist");
   });
 
-  it("should disable save button and show errors when required fields are missing", () => {
+  it("should disable the save button when required fields are missing, without showing a premature error", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
@@ -68,8 +68,11 @@ describe("Events Management", () => {
 
     cy.get('[data-cy="event-save-button"]').should("be.disabled");
 
+    // Emptying a required field keeps Save disabled, but shouldn't nag with
+    // an inline error until the user has actually entered something invalid.
     cy.get('[data-cy="event-title-input"]').type(" ").clear();
-    cy.contains("Title is required").should("be.visible");
+    cy.contains("Title is required").should("not.exist");
+    cy.get('[data-cy="event-save-button"]').should("be.disabled");
   });
 
   it("should show error when end date is before start date", () => {
