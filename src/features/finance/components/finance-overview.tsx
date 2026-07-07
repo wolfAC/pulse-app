@@ -280,7 +280,7 @@ export function BudgetsOverview({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 text-muted-foreground hover:text-primary"
+                          className="h-9 w-9 text-muted-foreground hover:text-primary hover:bg-transparent!"
                           onClick={() => {
                             dispatch(setAppLoading(true));
                             router.push(`/finance/budget/edit/${b.id}`);
@@ -299,7 +299,7 @@ export function BudgetsOverview({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                              className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <Trash2 className="h-4 w-4" />
@@ -369,7 +369,7 @@ export function BudgetsOverview({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-primary"
+                        className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-transparent!"
                         data-cy="budget-edit-button"
                         onClick={() =>
                           router.push(`/finance/budget/edit/${b.id}`)
@@ -383,7 +383,7 @@ export function BudgetsOverview({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                             data-cy="budget-delete-button"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -501,7 +501,7 @@ export function BudgetsOverview({
                         variant="ghost"
                         size="icon"
                         data-cy="budget-edit-button"
-                        className="h-8 w-8 text-muted-foreground hover:text-primary"
+                        className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
                         onClick={() => {
                           dispatch(setAppLoading(true));
                           router.push(`/finance/budget/edit/${b.id}`);
@@ -521,7 +521,7 @@ export function BudgetsOverview({
                             variant="ghost"
                             size="icon"
                             data-cy="budget-delete-button"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                           >
                             <Trash2 className="h-4 w-4" />
                             <span className="sr-only">Delete budget</span>

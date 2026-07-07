@@ -89,7 +89,7 @@ function HealthLogEntry({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
             data-cy="vital-edit-button"
             onClick={() => onEdit(entry.id)}
           >
@@ -101,7 +101,7 @@ function HealthLogEntry({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                 data-cy="vital-delete-button"
               >
                 <Trash2 className="size-3.5" />

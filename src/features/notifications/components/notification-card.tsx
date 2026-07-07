@@ -172,7 +172,7 @@ export const NotificationCard = React.memo(function NotificationCard({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-muted-foreground hover:text-destructive"
+                    className="text-muted-foreground hover:text-destructive hover:bg-transparent!"
                     aria-label="Delete notification"
                     data-cy="delete-notification-button"
                   >

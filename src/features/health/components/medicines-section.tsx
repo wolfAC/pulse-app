@@ -94,7 +94,7 @@ function MedicineCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
             onClick={() => onEdit(medicine.id)}
           >
             <Pencil className="size-3.5" />
@@ -105,7 +105,7 @@ function MedicineCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Trash2 className="size-3.5" />

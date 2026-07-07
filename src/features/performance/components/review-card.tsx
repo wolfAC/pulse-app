@@ -95,7 +95,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                 data-cy="review-edit-button"
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent"
+                className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent!"
                 onClick={() => { setEditLoading(true); onEdit(review); }}
                 disabled={editLoading}
               >
@@ -118,7 +118,7 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
                     data-cy="review-delete-trigger"
                     variant="ghost"
                     size="icon"
-                    className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                    className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span className="sr-only">Delete review</span>

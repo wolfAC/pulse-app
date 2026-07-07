@@ -63,7 +63,7 @@ export const EventCard = React.memo(function EventCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="text-muted-foreground hover:text-foreground hover:bg-transparent"
+                className="text-muted-foreground hover:text-foreground hover:bg-transparent!"
                 onClick={() => { setEditLoading(true); onEdit(event); }}
                 disabled={editLoading}
                 data-cy="event-edit-trigger"
@@ -78,7 +78,7 @@ export const EventCard = React.memo(function EventCard({
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    className="text-muted-foreground hover:text-destructive hover:bg-transparent"
+                    className="text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   >
                     <Trash2 className="size-3.5" />
                     <span className="sr-only">Delete event</span>

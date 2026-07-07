@@ -324,7 +324,7 @@ export function TransactionsSection({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="size-9 shrink-0 text-muted-foreground hover:text-destructive"
+                              className="size-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                               data-cy="transaction-delete-button"
                             >
                               <Trash2 className="size-4" />
