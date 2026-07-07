@@ -7,13 +7,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DateFilter } from "@/components/ui/date-filter";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
@@ -22,65 +17,8 @@ import { useTransactions } from "@/features/finance/hooks/useTransactions";
 import { useBudgets } from "@/features/finance/hooks/useBudgets";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
-import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
+import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { MonthFilterProps } from "../types";
-
-function MonthFilter({
-  selectedYear,
-  selectedMonth,
-  availableYears,
-  onChange,
-}: MonthFilterProps) {
-  const now = new Date();
-
-  return (
-    <div className="flex items-center gap-2">
-      <Select
-        value={String(selectedYear)}
-        onValueChange={(val) => {
-          const yr = Number(val);
-          const newMonth =
-            yr === now.getFullYear() && selectedMonth > now.getMonth()
-              ? now.getMonth()
-              : selectedMonth;
-          onChange(yr, newMonth);
-        }}
-      >
-        <SelectTrigger aria-label="Select year" className="w-24 h-9 text-sm">
-          <SelectValue placeholder="Year" />
-        </SelectTrigger>
-        <SelectContent>
-          {availableYears.map((yr) => (
-            <SelectItem key={yr} value={String(yr)}>
-              {yr}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select
-        value={String(selectedMonth)}
-        onValueChange={(val) => onChange(selectedYear, Number(val))}
-      >
-        <SelectTrigger aria-label="Select month" className="w-36 h-9 text-sm">
-          <SelectValue placeholder="Month" />
-        </SelectTrigger>
-        <SelectContent>
-          {MONTH_NAMES.map((name, i) => {
-            const isFuture =
-              selectedYear === now.getFullYear() && i > now.getMonth();
-            return (
-              <SelectItem key={i} value={String(i)} disabled={isFuture}>
-                {name}
-              </SelectItem>
-            );
-          })}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 function SummaryStrip({
@@ -178,16 +116,6 @@ export default function BudgetAnalytics({
   });
 
   const transactions = useMemo(() => allTransactions, [allTransactions]);
-
-  // ── Available years derived from transactions ─────────────────────────────
-  const availableYears = useMemo(() => {
-    const years = new Set<number>();
-    years.add(new Date().getFullYear());
-    transactions.forEach((tx) =>
-      years.add(new Date(tx.transactionDate).getFullYear()),
-    );
-    return [...years].sort((a, b) => b - a);
-  }, [transactions]);
 
   // ── Filter state ──────────────────────────────────────────────────────────
   const [selectedYear, setSelectedYear] = useState(() =>
@@ -299,34 +227,25 @@ export default function BudgetAnalytics({
 
   const topCategories = categoryData.slice(0, 5);
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
-  const now = new Date();
-  const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* ── Filter Bar ─────────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <div>
-            <CardTitle className="text-base">{filterLabel}</CardTitle>
-            {!isCurrentMonth && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Viewing historical data
-              </p>
-            )}
-          </div>
-          <MonthFilter
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            availableYears={availableYears}
-            onChange={handleFilterChange}
-          />
-        </CardHeader>
-      </Card>
-
       {/* ── Summary ────────────────────────────────────────────────────────── */}
       <SummaryStrip {...stats} />
+
+      {/* ── Filters ───────────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <DateFilter
+          value={selectedMonthKey}
+          onChange={(v) => {
+            const [y, m] = v.split("-").map(Number);
+            handleFilterChange(y, m - 1);
+          }}
+          variant="month"
+          dataCy="analytics-month-filter"
+          fitContent
+        />
+      </div>
 
       {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
       <Card>
@@ -338,9 +257,12 @@ export default function BudgetAnalytics({
         </CardHeader>
         <CardContent>
           {budgetComparison.length === 0 ? (
-            <p className="text-center text-muted-foreground py-4">
-              No budgets set for {filterLabel}
-            </p>
+            <EmptyState
+              icon={Wallet}
+              title="No budgets set"
+              description={`No budgets set for ${filterLabel}. Create a budget to track your spending against a limit.`}
+              className="py-6"
+            />
           ) : (
             <div className="space-y-4">
               {budgetComparison.map((b) => {
@@ -411,9 +333,12 @@ export default function BudgetAnalytics({
           <CardContent>
             <div className="space-y-4">
               {topCategories.length === 0 ? (
-                <p className="text-center text-muted-foreground py-4">
-                  No expense data for {filterLabel}
-                </p>
+                <EmptyState
+                  icon={TrendingDown}
+                  title="No expense data"
+                  description={`No expense data for ${filterLabel}. Log a transaction to see your top categories.`}
+                  className="py-6"
+                />
               ) : (
                 topCategories.map((cat, index) => (
                   <div key={cat.category} className="flex items-center gap-3">

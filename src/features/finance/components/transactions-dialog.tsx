@@ -29,10 +29,10 @@ import {
 } from "@/features/finance/types";
 import type { Transaction } from "@/db/types";
 import type { RootState } from "@/store/index";
-import { ArrowDownRight, ArrowUpRight, Briefcase, Home } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { cn } from "@/lib/utils";
+import { ContextPicker } from "@/components/ui/context-picker";
 import {
   transactionSchema,
   type Transaction as TransactionSchemaType,
@@ -146,36 +146,15 @@ function TransactionFormInner({
 
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      {/* Context toggle */}
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Context">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={txContext === "work"}
-          onClick={() => { setTxContext("work"); setValue("category", ""); }}
-          className={cn(
-            "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
-            txContext === "work"
-              ? "border-context-work bg-context-work/10 text-context-work"
-              : "border-border hover:border-context-work/50",
-          )}
-        >
-          <Briefcase className="size-4" /> Work
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={txContext === "personal"}
-          onClick={() => { setTxContext("personal"); setValue("category", ""); }}
-          className={cn(
-            "flex items-center justify-center gap-2 rounded-lg border p-2 text-sm transition-all",
-            txContext === "personal"
-              ? "border-context-personal bg-context-personal/10 text-context-personal"
-              : "border-border hover:border-context-personal/50",
-          )}
-        >
-          <Home className="size-4" /> Personal
-        </button>
+      <div className="space-y-2">
+        <Label>Context</Label>
+        <ContextPicker
+          value={txContext}
+          onChange={(ctx) => {
+            setTxContext(ctx);
+            setValue("category", "");
+          }}
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Transaction type">

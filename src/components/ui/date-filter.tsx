@@ -47,6 +47,7 @@ interface DateFilterProps {
   id?: string;
   ariaInvalid?: boolean;
   ariaDescribedby?: string;
+  fitContent?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -61,6 +62,7 @@ function PickerTrigger({
   id,
   ariaInvalid,
   ariaDescribedby,
+  fitContent,
   onClick,
 }: {
   icon: typeof CalendarDays;
@@ -70,6 +72,7 @@ function PickerTrigger({
   id?: string;
   ariaInvalid?: boolean;
   ariaDescribedby?: string;
+  fitContent?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -81,10 +84,13 @@ function PickerTrigger({
       data-cy={dataCy}
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedby}
-      className="h-11 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
+      className={cn(
+        "h-9 flex items-center gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        fitContent ? "w-fit" : "w-full",
+      )}
     >
       <Icon className="size-3.5 text-muted-foreground shrink-0" />
-      <span className="flex-1 truncate">{label}</span>
+      <span className={cn("truncate", !fitContent && "flex-1")}>{label}</span>
       <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
     </button>
   );
@@ -223,6 +229,7 @@ function MonthYearPicker({
   id,
   ariaInvalid,
   ariaDescribedby,
+  fitContent,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -231,6 +238,7 @@ function MonthYearPicker({
   id?: string;
   ariaInvalid?: boolean;
   ariaDescribedby?: string;
+  fitContent?: boolean;
 }) {
   const now = new Date();
   const [y, m] = value
@@ -271,6 +279,7 @@ function MonthYearPicker({
         id={id}
         ariaInvalid={ariaInvalid}
         ariaDescribedby={ariaDescribedby}
+        fitContent={fitContent}
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
@@ -339,6 +348,7 @@ function CalendarPicker({
   id,
   ariaInvalid,
   ariaDescribedby,
+  fitContent,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -347,6 +357,7 @@ function CalendarPicker({
   id?: string;
   ariaInvalid?: boolean;
   ariaDescribedby?: string;
+  fitContent?: boolean;
 }) {
   const now = new Date();
   const parsed = value ? value.split("-").map(Number) : null;
@@ -424,6 +435,7 @@ function CalendarPicker({
         id={id}
         ariaInvalid={ariaInvalid}
         ariaDescribedby={ariaDescribedby}
+        fitContent={fitContent}
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
@@ -540,6 +552,7 @@ export function DateFilter({
   id,
   ariaInvalid,
   ariaDescribedby,
+  fitContent = false,
 }: DateFilterProps) {
   if (variant === "month") {
     return (
@@ -551,6 +564,7 @@ export function DateFilter({
         id={id}
         ariaInvalid={ariaInvalid}
         ariaDescribedby={ariaDescribedby}
+        fitContent={fitContent}
       />
     );
   }
@@ -564,6 +578,7 @@ export function DateFilter({
       id={id}
       ariaInvalid={ariaInvalid}
       ariaDescribedby={ariaDescribedby}
+      fitContent={fitContent}
     />
   );
 }

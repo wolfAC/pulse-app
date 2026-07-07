@@ -265,6 +265,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           }}
           variant="month"
           dataCy="health-logs-month-filter"
+          fitContent
         />
 
         <Select

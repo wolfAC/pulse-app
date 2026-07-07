@@ -47,13 +47,6 @@ export function FinanceTracker() {
     else router.push("/finance/transaction/add");
   };
 
-  const addLabel =
-    activeTab === "overview"
-      ? "Add Budget"
-      : activeTab === "savings"
-        ? "Add Goal"
-        : "Add Transaction";
-
   const handleImportTransactions = async (transactions: Transaction[]) => {
     try {
       await transactionsRepo.createMany(transactions);
@@ -102,7 +95,7 @@ export function FinanceTracker() {
             <Button
               onClick={handleAdd}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
               data-cy="finance-add-button"
             >
               {isLoading ? (
@@ -113,7 +106,7 @@ export function FinanceTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  {addLabel}
+                  Create
                 </>
               )}
             </Button>

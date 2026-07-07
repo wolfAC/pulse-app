@@ -131,7 +131,7 @@ export default function EventTracker() {
                 router.push("/events/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
@@ -141,7 +141,7 @@ export default function EventTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Add Event
+                  Create
                 </>
               )}
             </Button>

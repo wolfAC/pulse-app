@@ -255,4 +255,32 @@ describe("Goals Management", () => {
     cy.visit("/goals");
     cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
   });
+
+  it("should show a newly-created goal immediately when created while Work context is active", () => {
+    createAndLoginUser(testUser);
+
+    // Fix: AddGoalPage's handleSave rebuilt the payload passed to
+    // goalsRepo.createGoal field-by-field and omitted `context` entirely,
+    // even though GoalDialog always computes one from the active context.
+    // The new goal silently saved with context=undefined, which the list's
+    // `(g.context ?? "personal") === activeContext` filter only matches
+    // against "personal" — so a goal created while in Work context vanished
+    // from the Goals page immediately after creation.
+    cy.window().then((win) => {
+      const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+      const app = JSON.parse(stored.app || "{}");
+      app.activeContext = "work";
+      stored.app = JSON.stringify(app);
+      win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+    });
+    cy.reload();
+
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Work Context Goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    cy.get('[data-cy="goal-card"]').should("contain", "Work Context Goal");
+  });
 });

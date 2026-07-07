@@ -191,7 +191,7 @@ export function HabitsTracker() {
                 router.push("/habits/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
               data-cy="habits-add-button"
             >
               {isLoading ? (
@@ -202,7 +202,7 @@ export function HabitsTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create Habit
+                  Create
                 </>
               )}
             </Button>

@@ -91,7 +91,7 @@ export function GoalsTracker() {
                 router.push("/goals/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
               data-cy="goals-create-button"
             >
               {isLoading ? (
@@ -102,7 +102,7 @@ export function GoalsTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create Goal
+                  Create
                 </>
               )}
             </Button>

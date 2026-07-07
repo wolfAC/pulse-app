@@ -196,12 +196,13 @@ export function TransactionsSection({
             onChange={setSelectedMonthKey}
             variant="month"
             dataCy="transaction-month-filter"
+            fitContent
           />
           <Select
             value={categoryFilter}
             onValueChange={setCategoryFilter}
           >
-            <SelectTrigger aria-label="Filter by category" data-cy="finance-category-filter" className="h-8 flex-1 text-xs min-w-30">
+            <SelectTrigger aria-label="Filter by category" data-cy="finance-category-filter" className="h-8 w-fit shrink-0 text-xs">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>

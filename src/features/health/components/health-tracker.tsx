@@ -68,7 +68,7 @@ export function HealthTracker() {
                 else if (activeTab === "medicines") router.push("/health/medicine/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
               data-cy="health-add-button"
             >
               {isLoading ? (
@@ -79,11 +79,7 @@ export function HealthTracker() {
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  {activeTab === "workouts"
-                    ? "Add Workout"
-                    : activeTab === "medicines"
-                      ? "Add Medicine"
-                      : "Add Vital"}
+                  Create
                 </>
               )}
             </Button>

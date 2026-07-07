@@ -27,7 +27,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Trigger amount validation: type then clear to get amount=0 error
@@ -44,7 +44,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Create first transaction
@@ -54,7 +54,7 @@ describe("Finance Management", () => {
 
     // After save, router.back() resets activeTab — re-click Transactions tab
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
 
     // Try to create duplicate
     cy.get('[data-cy="finance-add-button"]').click();
@@ -157,7 +157,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Default currency is INR — test INR formatting (Indian numbering system)
@@ -171,7 +171,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -199,7 +199,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Transaction");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -237,7 +237,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add Goal");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Create");
 
     // Add Savings Goal
     cy.get('[data-cy="finance-add-button"]').click();

@@ -62,7 +62,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         onClick={openPicker}
         disabled={disabled}
         data-cy={dataCy}
-        className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-background px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Clock className="size-3.5 text-muted-foreground shrink-0" />
         <span className="flex-1 truncate">{formatTime(value)}</span>

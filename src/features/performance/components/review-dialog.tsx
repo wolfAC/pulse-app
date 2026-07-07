@@ -231,6 +231,26 @@ function ReviewDialogInner({
         </ResponsiveDialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+          <div className="space-y-2">
+            <Label>Context</Label>
+            <Controller
+              control={control}
+              name="context"
+              render={({ field }) => (
+                <ContextPicker
+                  value={field.value as "work" | "personal" | undefined}
+                  onChange={(ctx) => {
+                    field.onChange(ctx);
+                    const defaults = ctx === "personal"
+                      ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
+                      : { productivity: 75, quality: 75, communication: 75, learning: 75 };
+                    setValue("metrics", defaults);
+                  }}
+                />
+              )}
+            />
+          </div>
+
           {/* Date + Period — single row */}
           <div className="flex items-end gap-3">
             <div className="space-y-2 flex-1">
@@ -297,27 +317,6 @@ function ReviewDialogInner({
                 )}
               />
             </div>
-          </div>
-
-          {/* Context Picker */}
-          <div className="space-y-2" role="group" aria-labelledby="context-group-label">
-            <Label id="context-group-label">Context</Label>
-            <Controller
-              control={control}
-              name="context"
-              render={({ field }) => (
-                <ContextPicker
-                  value={field.value as "work" | "personal" | undefined}
-                  onChange={(ctx) => {
-                    field.onChange(ctx);
-                    const defaults = ctx === "personal"
-                      ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
-                      : { productivity: 75, quality: 75, communication: 75, learning: 75 };
-                    setValue("metrics", defaults);
-                  }}
-                />
-              )}
-            />
           </div>
 
           {/* Performance Metrics */}

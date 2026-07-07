@@ -33,6 +33,7 @@ export default function AddGoalPage() {
         milestones: goalData.milestones ?? [],
         tasks: goalData.tasks ?? [],
         progress: goalData.progress ?? 0,
+        context: goalData.context ?? "personal",
       });
       toast({
         title: "Goal added",

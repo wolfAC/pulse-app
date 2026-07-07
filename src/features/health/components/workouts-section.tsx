@@ -109,7 +109,7 @@ export function WorkoutsSection({
       </Card>
 
       {/* Filter */}
-      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" dataCy="workouts-month-filter" />
+      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" dataCy="workouts-month-filter" fitContent />
 
       {/* Workout cards */}
       {workouts.length === 0 ? (

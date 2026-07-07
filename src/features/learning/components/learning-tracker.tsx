@@ -100,7 +100,7 @@ export function LearningTracker() {
             />
           </div>
           {isMobile === false && (
-            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0">
+            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0 min-w-[140px]">
               {isLoading ? (
                 <span className="flex items-center gap-2">
                   <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
@@ -109,7 +109,7 @@ export function LearningTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Add Item
+                  Create
                 </>
               )}
             </Button>

@@ -96,7 +96,7 @@ export function PerformanceTracker() {
                 router.push("/performance/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-[140px]"
               data-cy="performance-add-button"
             >
               {isLoading ? (
@@ -107,7 +107,7 @@ export function PerformanceTracker() {
               ) : (
                 <>
                   <Plus className="h-4 w-4" />
-                  Add Review
+                  Create
                 </>
               )}
             </Button>

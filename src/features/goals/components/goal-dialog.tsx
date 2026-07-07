@@ -253,6 +253,20 @@ function GoalDialogInner({
           {activeTab === "details" && (
             <div className="mt-4 space-y-4">
               <div className="space-y-2">
+                <Label>Context</Label>
+                <Controller
+                  control={control}
+                  name="context"
+                  render={({ field }) => (
+                    <ContextPicker
+                      value={field.value as "work" | "personal" | undefined}
+                      onChange={field.onChange}
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="space-y-2">
                 <Label htmlFor="title">Title</Label>
                 <Controller
                   control={control}
@@ -301,20 +315,6 @@ function GoalDialogInner({
                         </p>
                       )}
                     </div>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Context</Label>
-                <Controller
-                  control={control}
-                  name="context"
-                  render={({ field }) => (
-                    <ContextPicker
-                      value={field.value as "work" | "personal" | undefined}
-                      onChange={field.onChange}
-                    />
                   )}
                 />
               </div>
