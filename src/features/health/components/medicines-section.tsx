@@ -195,50 +195,45 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
       {/* Summary strip */}
       <Card className="overflow-hidden">
         <CardContent className="p-0">
-          <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="grid grid-cols-3">
             {[
               {
                 icon: Pill,
                 label: "Set Up",
                 value: String(medicines.length),
-                bgColor: "bg-violet-500/10",
                 iconColor: "text-violet-500",
-                color: "text-violet-600",
               },
               {
                 icon: Check,
                 label: "Taken",
                 value: String(takenCount),
-                bgColor: "bg-success/10",
                 iconColor: "text-success",
-                color: "text-success",
               },
               {
                 icon: X,
                 label: "Missed",
                 value: String(missedCount),
-                bgColor: missedCount > 0 ? "bg-warning/10" : "bg-success/10",
                 iconColor: missedCount > 0 ? "text-warning" : "text-success",
-                color: missedCount > 0 ? "text-warning" : "text-success",
               },
-            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+            ].map(({ icon: Icon, label, value, iconColor }, index) => (
               <div
                 key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+                className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
               >
-                <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
-                >
+                {index > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  />
+                )}
+                <div className="flex items-baseline justify-center gap-1.5">
                   <Icon className={cn("size-3.5", iconColor)} />
+                  <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                    {value}
+                  </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
-                  {value}
                 </p>
               </div>
             ))}

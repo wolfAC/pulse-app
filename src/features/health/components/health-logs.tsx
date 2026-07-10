@@ -11,7 +11,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -48,88 +47,93 @@ function HealthLogEntry({
   entry,
   onEdit,
   onDelete,
+  isLast,
 }: {
   entry: ReturnType<typeof useHealth>["entries"][0];
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  isLast: boolean;
 }) {
   const config = metricTypes.find((m) => m.type === entry.type);
   const Icon = config?.icon;
 
   return (
-    <Card className="hover:border-primary/30 transition-colors">
-      <CardContent className="flex items-center gap-3 p-3">
-        <div
-          className={cn(
-            "flex size-9 items-center justify-center rounded-lg shrink-0",
-            config?.bgColor,
-          )}
+    <div
+      className={cn(
+        "group flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/50",
+        !isLast && "border-b border-border",
+      )}
+    >
+      <div
+        className={cn(
+          "flex size-8 items-center justify-center rounded-full shrink-0",
+          config?.bgColor,
+        )}
+      >
+        {Icon && <Icon className={cn("size-3.5", config?.color)} />}
+      </div>
+      <div className="flex-1 min-w-0">
+        <span className="text-sm font-medium">
+          {config?.label ?? entry.type}
+        </span>
+        {entry.notes && (
+          <p className="text-xs text-muted-foreground truncate mt-0.5">
+            {entry.notes}
+          </p>
+        )}
+      </div>
+      <div className="shrink-0 whitespace-nowrap text-right">
+        <span className="font-mono text-sm font-semibold tabular-nums">
+          {formatValue(entry)}
+        </span>
+        <span className="ml-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          {entry.unit}
+        </span>
+      </div>
+      <div className="ml-1 flex items-center gap-0.5 shrink-0 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+          data-cy="vital-edit-button"
+          onClick={() => onEdit(entry.id)}
         >
-          {Icon && <Icon className={cn("size-4", config?.color)} />}
-        </div>
-        <div className="flex-1 min-w-0">
-          <span className="text-sm font-medium">
-            {config?.label ?? entry.type}
-          </span>
-          {entry.notes && (
-            <p className="text-xs text-muted-foreground truncate mt-0.5">
-              {entry.notes}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-sm font-semibold tabular-nums">
-            {formatValue(entry)}
-          </span>
-          <Badge variant="secondary" className="text-xs font-normal">
-            {entry.unit}
-          </Badge>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
-            data-cy="vital-edit-button"
-            onClick={() => onEdit(entry.id)}
-          >
-            <Pencil className="size-3.5" />
-            <span className="sr-only">Edit entry</span>
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                data-cy="vital-delete-button"
+          <Pencil className="size-3.5" />
+          <span className="sr-only">Edit entry</span>
+        </Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+              data-cy="vital-delete-button"
+            >
+              <Trash2 className="size-3.5" />
+              <span className="sr-only">Delete entry</span>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete entry?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This {config?.label ?? entry.type} reading will be permanently deleted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row justify-end">
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                data-cy="vital-confirm-delete"
+                onClick={() => onDelete(entry.id)}
               >
-                <Trash2 className="size-3.5" />
-                <span className="sr-only">Delete entry</span>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete entry?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  This {config?.label ?? entry.type} reading will be permanently deleted.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter className="flex-row justify-end">
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  data-cy="vital-confirm-delete"
-                  onClick={() => onDelete(entry.id)}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </CardContent>
-    </Card>
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </div>
   );
 }
 
@@ -200,54 +204,49 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const resetPage = () => setCurrentPage(1);
 
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col">
       {/* Summary strip */}
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden shrink-0">
         <CardContent className="p-0">
-          <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="grid grid-cols-3">
             {[
               {
                 icon: Activity,
                 label: "Entries",
                 value: String(summaryStats.total),
-                bgColor: "bg-primary/10",
                 iconColor: "text-primary",
-                color: "text-foreground",
               },
               {
                 icon: Layers,
                 label: "Types",
                 value: String(summaryStats.uniqueTypes),
-                bgColor: "bg-violet-500/10",
                 iconColor: "text-violet-500",
-                color: "text-violet-600",
               },
               {
                 icon: CalendarDays,
                 label: "Days",
                 value: String(summaryStats.uniqueDays),
-                bgColor: "bg-blue-500/10",
                 iconColor: "text-blue-500",
-                color: "text-blue-600",
               },
-            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+            ].map(({ icon: Icon, label, value, iconColor }, index) => (
               <div
                 key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+                className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
               >
-                <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
-                >
+                {index > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  />
+                )}
+                <div className="flex items-baseline justify-center gap-1.5">
                   <Icon className={cn("size-3.5", iconColor)} />
+                  <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                    {value}
+                  </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
-                  {value}
                 </p>
               </div>
             ))}
@@ -256,7 +255,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
       </Card>
 
       {/* Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar mt-4">
         <DateFilter
           value={selectedMonthKey}
           onChange={(v) => {
@@ -289,73 +288,79 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
         </Select>
       </div>
 
-      {/* Entries */}
-      {filteredEntries.length === 0 ? (
-        <EmptyState
-          icon={Activity}
-          isLoading={isLoading}
-          centered
-          title="No entries found"
-          description="Adjust your filters or add a new health entry to start tracking."
-          action={{
-            label: "Add Entry",
-            onClick: () => router.push("/health/vital/add"),
-          }}
-        />
-      ) : (
-        <div className="space-y-6">
-          {paginatedGrouped.map(([date, dateEntries]) => (
-            <div key={date} className="space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                {formatDate(new Date(date).getTime(), { includeWeekday: true })}
-              </p>
-              <div className="space-y-2">
-                {dateEntries.map((entry) => (
-                  <HealthLogEntry
-                    key={entry.id}
-                    entry={entry}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                  />
-                ))}
+      {/* Scrollable data below filters */}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-6 pb-1">
+        {/* Entries */}
+        {filteredEntries.length === 0 ? (
+          <EmptyState
+            icon={Activity}
+            isLoading={isLoading}
+            centered
+            title="No entries found"
+            description="Adjust your filters or add a new health entry to start tracking."
+            action={{
+              label: "Add Entry",
+              onClick: () => router.push("/health/vital/add"),
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            {paginatedGrouped.map(([date, dateEntries]) => (
+              <div key={date}>
+                <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  {formatDate(new Date(date).getTime(), { includeWeekday: true })}
+                </p>
+                <Card className="overflow-hidden">
+                  <CardContent className="p-0">
+                    {dateEntries.map((entry, i) => (
+                      <HealthLogEntry
+                        key={entry.id}
+                        entry={entry}
+                        onEdit={handleEdit}
+                        onDelete={handleDelete}
+                        isLast={i === dateEntries.length - 1}
+                      />
+                    ))}
+                  </CardContent>
+                </Card>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-muted-foreground">
-            Showing {(currentPage - 1) * entriesPerPage + 1}–
-            {Math.min(currentPage * entriesPerPage, filteredEntries.length)} of{" "}
-            {filteredEntries.length}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-8"
-              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
-              aria-label="Previous page of health logs"
-            >
-              <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="size-8"
-              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
-              aria-label="Next page of health logs"
-            >
-              <ChevronRight className="size-4" />
-            </Button>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground">
+              Showing {(currentPage - 1) * entriesPerPage + 1}–
+              {Math.min(currentPage * entriesPerPage, filteredEntries.length)} of{" "}
+              {filteredEntries.length}
+            </span>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-8"
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                aria-label="Previous page of health logs"
+              >
+                <ChevronLeft className="size-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-8"
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                aria-label="Next page of health logs"
+              >
+                <ChevronRight className="size-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

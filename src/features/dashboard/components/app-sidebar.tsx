@@ -71,7 +71,7 @@ export function AppSidebar(_props: AppSidebarProps) {
     <>
       <Sidebar collapsible="icon">
         {/* Header */}
-        <SidebarHeader className="border-b border-sidebar-border pb-4">
+        <SidebarHeader className="h-14 justify-center border-b border-sidebar-border p-0">
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton

@@ -69,24 +69,18 @@ function SummaryStrip({
       icon: Wallet,
       label: "Budget",
       value: fmtCompact(totalBudget),
-      color: "text-foreground",
-      bgColor: "bg-blue-500/10",
       iconColor: "text-blue-500",
     },
     {
       icon: CreditCard,
       label: "Spent",
       value: fmtCompact(totalSpent),
-      color: "text-foreground",
-      bgColor: "bg-orange-500/10",
       iconColor: "text-orange-500",
     },
     {
       icon: PiggyBank,
       label: remaining >= 0 ? "Left" : "Over",
       value: fmtCompact(Math.abs(remaining)),
-      color: remaining >= 0 ? "text-success" : "text-destructive",
-      bgColor: remaining >= 0 ? "bg-success/10" : "bg-destructive/10",
       iconColor: remaining >= 0 ? "text-success" : "text-destructive",
     },
   ];
@@ -94,30 +88,29 @@ function SummaryStrip({
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(
-            ({ icon: Icon, label, value, color, bgColor, iconColor }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
-              >
-                <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
-                >
-                  <Icon className={cn("size-3.5", iconColor)} />
-                </div>
-                <p className="text-xs text-muted-foreground leading-none">
-                  {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
+        <div className="grid grid-cols-3">
+          {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
+            <div
+              key={label}
+              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
+            >
+              {index > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                />
+              )}
+              <div className="flex items-baseline justify-center gap-1.5">
+                <Icon className={cn("size-3.5", iconColor)} />
+                <span className="font-mono text-lg font-bold tabular-nums leading-none">
                   {value}
-                </p>
+                </span>
               </div>
-            ),
-          )}
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {label}
+              </p>
+            </div>
+          ))}
         </div>
       </CardContent>
     </Card>

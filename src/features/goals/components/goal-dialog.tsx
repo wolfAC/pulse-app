@@ -11,7 +11,6 @@ import { DateFilter } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import { Progress } from "@/components/ui/progress";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -25,7 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import type { DialogTab, GoalDialogProps } from "@/features/goals/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -33,6 +31,7 @@ import { useToast } from "@/hooks/use-toast";
 import { generateId } from "@/lib/utils";
 import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
 import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
+import { RadialScore } from "@/features/performance/components/radial-score";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2, Flag, ListTodo } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -386,162 +385,192 @@ function GoalDialogInner({
 
           {/* ── Progress tab (goals only) ── */}
           {activeTab === "progress" && (
-            <div className="mt-4 flex min-h-0 flex-col space-y-5">
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="font-medium">Overall Progress</span>
-                  <span className="text-muted-foreground">{progress}%</span>
-                </div>
-                <Progress value={progress} className="h-2" />
-              </div>
-
-              <label className="flex items-center gap-2 text-sm">
-                <Checkbox
-                  checked={manualComplete}
-                  onCheckedChange={(v) => setManualComplete(!!v)}
-                  data-cy="goal-mark-complete-checkbox"
-                />
-                Mark goal as complete
-              </label>
-
-              <Separator />
-
-              {/* Milestones */}
-              <div className="space-y-3">
-                <Label>Milestones</Label>
-                <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
-                  {(watch("milestones") ?? []).length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center">
-                      <Flag className="size-6 text-muted-foreground" />
-                      <p className="text-xs text-center text-muted-foreground">
-                        No milestones added yet.
+            <div className="mt-4 flex min-h-0 flex-col">
+              <div className="rounded-xl border overflow-hidden">
+                {/* Overview: radial progress + goal name + mark complete */}
+                <div className="flex items-center gap-4 p-4">
+                  <RadialScore
+                    score={progress}
+                    size="md"
+                    color="text-primary stroke-primary"
+                  />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <p className="truncate text-sm font-semibold">
+                        {watch("title") || "Untitled goal"}
+                      </p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {(watch("milestones") ?? []).filter((m) => m.completed).length} of{" "}
+                        {(watch("milestones") ?? []).length} milestones ·{" "}
+                        {(watch("tasks") ?? []).filter((t) => t.completed).length} of{" "}
+                        {(watch("tasks") ?? []).length} tasks done
                       </p>
                     </div>
-                  ) : (
-                    (watch("milestones") ?? []).map((m) => (
-                      <div key={m.id} className="flex items-center gap-2">
-                        <label className="flex flex-1 items-center gap-2">
-                          <Checkbox
-                            checked={m.completed}
-                            onCheckedChange={() => toggleMilestone(m.id)}
-                          />
-                          <span
-                            className={`flex-1 text-sm ${
-                              m.completed
-                                ? "line-through text-muted-foreground"
-                                : ""
-                            }`}
-                          >
-                            {m.title}
-                          </span>
-                        </label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => deleteMilestone(m.id)}
-                          aria-label={`Remove ${m.title}`}
-                        >
-                          <Trash2 className="size-3" />
-                        </Button>
-                      </div>
-                    ))
-                  )}
+                    <label className="flex items-center gap-2 text-sm">
+                      <Checkbox
+                        checked={manualComplete}
+                        onCheckedChange={(v) => setManualComplete(!!v)}
+                        data-cy="goal-mark-complete-checkbox"
+                      />
+                      Mark goal as complete
+                    </label>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Input
-                    data-cy="goal-milestone-input"
-                    placeholder="Add milestone…"
-                    className="h-8 text-sm"
-                    value={milestoneInput}
-                    onChange={(e) => setMilestoneInput(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === "Enter" && (e.preventDefault(), addMilestone())
-                    }
-                    maxLength={100}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={addMilestone}
-                    data-cy="goal-milestone-add-button"
-                    className="shrink-0"
-                    aria-label="Add milestone"
-                  >
-                    <Plus className="size-3.5" />
-                  </Button>
-                </div>
-              </div>
-              <div className="p-0.5" />
 
-              {/* Tasks */}
-              <div className="space-y-3">
-                <Label>Tasks</Label>
-                <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
-                  {(watch("tasks") ?? []).length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center">
-                      <ListTodo className="size-6 text-muted-foreground" />
-                      <p className="text-xs text-center text-muted-foreground">
-                        No tasks added yet.
-                      </p>
-                    </div>
-                  ) : (
-                    (watch("tasks") ?? []).map((t) => (
-                      <div key={t.id} className="flex items-center gap-2">
-                        <label className="flex flex-1 items-center gap-2">
-                          <Checkbox
-                            checked={t.completed}
-                            onCheckedChange={() => toggleTask(t.id)}
-                          />
-                          <span
-                            className={`flex-1 text-sm ${
-                              t.completed
-                                ? "line-through text-muted-foreground"
-                                : ""
-                            }`}
-                          >
-                            {t.title}
-                          </span>
-                        </label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => deleteTask(t.id)}
-                          aria-label={`Remove ${t.title}`}
-                        >
-                          <Trash2 className="size-3" />
-                        </Button>
+                {/* Milestones */}
+                <div className="space-y-3 border-t p-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-1.5">
+                      <Flag className="size-3.5 text-muted-foreground" />
+                      Milestones
+                    </Label>
+                    <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+                      {(watch("milestones") ?? []).filter((m) => m.completed).length}/
+                      {(watch("milestones") ?? []).length}
+                    </span>
+                  </div>
+                  <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
+                    {(watch("milestones") ?? []).length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center">
+                        <Flag className="size-6 text-muted-foreground" />
+                        <p className="text-xs text-center text-muted-foreground">
+                          No milestones added yet.
+                        </p>
                       </div>
-                    ))
-                  )}
+                    ) : (
+                      (watch("milestones") ?? []).map((m) => (
+                        <div key={m.id} className="group flex items-center gap-2">
+                          <label className="flex flex-1 items-center gap-2">
+                            <Checkbox
+                              checked={m.completed}
+                              onCheckedChange={() => toggleMilestone(m.id)}
+                            />
+                            <span
+                              className={`flex-1 text-sm ${
+                                m.completed
+                                  ? "line-through text-muted-foreground"
+                                  : ""
+                              }`}
+                            >
+                              {m.title}
+                            </span>
+                          </label>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground hover:text-destructive transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                            onClick={() => deleteMilestone(m.id)}
+                            aria-label={`Remove ${m.title}`}
+                          >
+                            <Trash2 className="size-3" />
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      data-cy="goal-milestone-input"
+                      placeholder="Add milestone…"
+                      className="h-8 text-sm"
+                      value={milestoneInput}
+                      onChange={(e) => setMilestoneInput(e.target.value)}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" && (e.preventDefault(), addMilestone())
+                      }
+                      maxLength={100}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={addMilestone}
+                      data-cy="goal-milestone-add-button"
+                      className="shrink-0"
+                      aria-label="Add milestone"
+                    >
+                      <Plus className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Input
-                    data-cy="goal-task-input"
-                    placeholder="Add task…"
-                    className="h-8 text-sm"
-                    value={taskInput}
-                    onChange={(e) => setTaskInput(e.target.value)}
-                    onKeyDown={(e) =>
-                      e.key === "Enter" && (e.preventDefault(), addTask())
-                    }
-                    maxLength={100}
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={addTask}
-                    data-cy="goal-task-add-button"
-                    className="shrink-0"
-                    aria-label="Add task"
-                  >
-                    <Plus className="size-3.5" />
-                  </Button>
+
+                {/* Tasks */}
+                <div className="space-y-3 border-t p-4">
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-1.5">
+                      <ListTodo className="size-3.5 text-muted-foreground" />
+                      Tasks
+                    </Label>
+                    <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+                      {(watch("tasks") ?? []).filter((t) => t.completed).length}/
+                      {(watch("tasks") ?? []).length}
+                    </span>
+                  </div>
+                  <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
+                    {(watch("tasks") ?? []).length === 0 ? (
+                      <div className="h-full flex flex-col items-center justify-center">
+                        <ListTodo className="size-6 text-muted-foreground" />
+                        <p className="text-xs text-center text-muted-foreground">
+                          No tasks added yet.
+                        </p>
+                      </div>
+                    ) : (
+                      (watch("tasks") ?? []).map((t) => (
+                        <div key={t.id} className="group flex items-center gap-2">
+                          <label className="flex flex-1 items-center gap-2">
+                            <Checkbox
+                              checked={t.completed}
+                              onCheckedChange={() => toggleTask(t.id)}
+                            />
+                            <span
+                              className={`flex-1 text-sm ${
+                                t.completed
+                                  ? "line-through text-muted-foreground"
+                                  : ""
+                              }`}
+                            >
+                              {t.title}
+                            </span>
+                          </label>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 text-muted-foreground hover:text-destructive transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+                            onClick={() => deleteTask(t.id)}
+                            aria-label={`Remove ${t.title}`}
+                          >
+                            <Trash2 className="size-3" />
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      data-cy="goal-task-input"
+                      placeholder="Add task…"
+                      className="h-8 text-sm"
+                      value={taskInput}
+                      onChange={(e) => setTaskInput(e.target.value)}
+                      onKeyDown={(e) =>
+                        e.key === "Enter" && (e.preventDefault(), addTask())
+                      }
+                      maxLength={100}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={addTask}
+                      data-cy="goal-task-add-button"
+                      className="shrink-0"
+                      aria-label="Add task"
+                    >
+                      <Plus className="size-3.5" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

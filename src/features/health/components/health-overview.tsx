@@ -92,26 +92,27 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
       {/* Metrics strip */}
       <Card className="overflow-hidden">
         <CardContent className="p-0">
-          <div className="grid grid-cols-4 divide-x divide-border">
+          <div className="grid grid-cols-4">
             {getHealthOverviewMetrics(latest).map(
-              ({ title, value, icon: Icon, color, bgColor }) => (
+              ({ title, value, icon: Icon, color }, index) => (
                 <div
                   key={title}
-                  className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
                 >
-                  <div
-                    className={cn(
-                      "flex size-7 items-center justify-center rounded-lg",
-                      bgColor,
-                    )}
-                  >
+                  {index > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                    />
+                  )}
+                  <div className="flex items-baseline justify-center gap-1.5">
                     <Icon className={cn("size-3.5", color)} />
+                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                      {value}
+                    </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-none">
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     {title}
-                  </p>
-                  <p className={cn("text-base font-bold leading-tight", color)}>
-                    {value}
                   </p>
                 </div>
               ),

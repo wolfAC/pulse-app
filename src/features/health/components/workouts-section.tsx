@@ -57,50 +57,45 @@ export function WorkoutsSection({
       {/* Stats strip */}
       <Card className="overflow-hidden">
         <CardContent className="p-0">
-          <div className="grid grid-cols-3 divide-x divide-border">
+          <div className="grid grid-cols-3">
             {[
               {
                 icon: Dumbbell,
                 label: "Workouts",
                 value: String(workouts.length),
-                bgColor: "bg-primary/10",
                 iconColor: "text-primary",
-                color: "text-foreground",
               },
               {
                 icon: Flame,
                 label: "Calories",
                 value: totalCalories.toLocaleString(),
-                bgColor: "bg-orange-500/10",
                 iconColor: "text-orange-500",
-                color: "text-orange-600",
               },
               {
                 icon: Clock,
                 label: "Duration",
                 value: formatDuration(totalDuration),
-                bgColor: "bg-emerald-500/10",
                 iconColor: "text-emerald-500",
-                color: "text-emerald-600",
               },
-            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
+            ].map(({ icon: Icon, label, value, iconColor }, index) => (
               <div
                 key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+                className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
               >
-                <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
-                >
+                {index > 0 && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  />
+                )}
+                <div className="flex items-baseline justify-center gap-1.5">
                   <Icon className={cn("size-3.5", iconColor)} />
+                  <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                    {value}
+                  </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
+                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
-                  {value}
                 </p>
               </div>
             ))}

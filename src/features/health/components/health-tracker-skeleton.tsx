@@ -1,16 +1,25 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 function SummaryStripSkeleton() {
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid grid-cols-3 divide-x divide-border">
+        <div className="grid grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center justify-center gap-1 p-3 text-center">
-              <Skeleton className="size-7 rounded-lg" />
+            <div key={i} className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center">
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                />
+              )}
+              <div className="flex items-baseline justify-center gap-1.5">
+                <Skeleton className="size-3.5 rounded-full" />
+                <Skeleton className="h-5 w-10" />
+              </div>
               <Skeleton className="h-2.5 w-12 mt-0.5" />
-              <Skeleton className="h-5 w-10 mt-0.5" />
             </div>
           ))}
         </div>
@@ -19,33 +28,35 @@ function SummaryStripSkeleton() {
   );
 }
 
-function HealthLogEntrySkeleton() {
+function HealthLogRowSkeleton({ isLast }: { isLast?: boolean }) {
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-3">
-        <Skeleton className="size-9 rounded-lg shrink-0" />
-        <div className="flex-1 min-w-0 space-y-1">
-          <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-3 w-48" />
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Skeleton className="h-4 w-12" />
-          <Skeleton className="h-5 w-10 rounded-md" />
-        </div>
-      </CardContent>
-    </Card>
+    <div
+      className={cn(
+        "flex items-center gap-3 px-3.5 py-2.5",
+        !isLast && "border-b border-border",
+      )}
+    >
+      <Skeleton className="size-8 rounded-full shrink-0" />
+      <div className="flex-1 min-w-0 space-y-1">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-3 w-48" />
+      </div>
+      <Skeleton className="h-4 w-14 shrink-0" />
+    </div>
   );
 }
 
 function DateGroupSkeleton() {
   return (
-    <div className="space-y-2">
-      <Skeleton className="h-3 w-32" />
-      <div className="space-y-2">
-        <HealthLogEntrySkeleton />
-        <HealthLogEntrySkeleton />
-        <HealthLogEntrySkeleton />
-      </div>
+    <div>
+      <Skeleton className="h-3 w-32 mb-2" />
+      <Card className="overflow-hidden">
+        <CardContent className="p-0">
+          <HealthLogRowSkeleton />
+          <HealthLogRowSkeleton />
+          <HealthLogRowSkeleton isLast />
+        </CardContent>
+      </Card>
     </div>
   );
 }
@@ -80,7 +91,7 @@ export function HealthTrackerSkeleton() {
             <Skeleton className="h-8 w-36 rounded-md" />
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             <DateGroupSkeleton />
             <DateGroupSkeleton />
           </div>

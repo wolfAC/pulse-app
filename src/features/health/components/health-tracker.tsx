@@ -101,7 +101,7 @@ export function HealthTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">

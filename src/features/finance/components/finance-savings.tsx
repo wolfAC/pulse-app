@@ -61,24 +61,18 @@ function SummaryStrip({
       icon: PiggyBank,
       label: "Saved",
       value: fmtCompact(totalSaved),
-      color: "text-green-600",
-      bgColor: "bg-green-500/10",
       iconColor: "text-green-500",
     },
     {
       icon: Target,
       label: "Target",
       value: fmtCompact(totalTarget),
-      color: "text-foreground",
-      bgColor: "bg-blue-500/10",
       iconColor: "text-blue-500",
     },
     {
       icon: Trophy,
       label: "Done",
       value: `${completed}/${total}`,
-      color: "text-primary",
-      bgColor: "bg-primary/10",
       iconColor: "text-primary",
     },
   ];
@@ -86,30 +80,29 @@ function SummaryStrip({
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(
-            ({ icon: Icon, label, value, color, bgColor, iconColor }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
-              >
-                <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
-                >
-                  <Icon className={cn("size-3.5", iconColor)} />
-                </div>
-                <p className="text-xs text-muted-foreground leading-none">
-                  {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
+        <div className="grid grid-cols-3">
+          {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
+            <div
+              key={label}
+              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
+            >
+              {index > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                />
+              )}
+              <div className="flex items-baseline justify-center gap-1.5">
+                <Icon className={cn("size-3.5", iconColor)} />
+                <span className="font-mono text-lg font-bold tabular-nums leading-none">
                   {value}
-                </p>
+                </span>
               </div>
-            ),
-          )}
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                {label}
+              </p>
+            </div>
+          ))}
         </div>
       </CardContent>
     </Card>
