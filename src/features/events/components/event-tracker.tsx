@@ -108,12 +108,12 @@ export default function EventTracker() {
   };
 
   const tabs = [
+    { value: "all" as EventTab, label: `All (${filteredEvents.length})` },
     {
       value: "upcoming" as EventTab,
       label: `Upcoming (${upcomingEvents.length})`,
     },
     { value: "past" as EventTab, label: `Past (${pastEvents.length})` },
-    { value: "all" as EventTab, label: `All (${filteredEvents.length})` },
   ];
 
   const filters = (
@@ -172,6 +172,33 @@ export default function EventTracker() {
           onValueChange={(v) => setActiveTab(v as EventTab)}
           tabs={tabs}
         >
+          {/* All */}
+          <div className="h-full w-full flex flex-col overflow-hidden">
+            {filters}
+            <div className="flex-1 overflow-y-auto no-scrollbar">
+              {visitedTabs.has("all") &&
+                (filteredEvents.length > 0 ? (
+                  <EventTimeline
+                    events={filteredEvents}
+                    onEdit={openEditDialog}
+                    onDelete={handleDeleteEvent}
+                  />
+                ) : (
+                  <EmptyState
+                    icon={Calendar}
+                    centered
+                    title="No events found"
+                    description="Try adjusting your filters or create your first event to start tracking your journey."
+                    isLoading={isLoading}
+                    action={{
+                      label: "Create Event",
+                      onClick: openCreateDialog,
+                    }}
+                  />
+                ))}
+            </div>
+          </div>
+
           {/* Upcoming */}
           <div className="h-full w-full flex flex-col overflow-hidden">
             {filters}
@@ -216,33 +243,6 @@ export default function EventTracker() {
                     description="No events before today. Your history will appear here."
                     isLoading={isLoading}
                     action={{ label: "Add Event", onClick: openCreateDialog }}
-                  />
-                ))}
-            </div>
-          </div>
-
-          {/* All */}
-          <div className="h-full w-full flex flex-col overflow-hidden">
-            {filters}
-            <div className="flex-1 overflow-y-auto no-scrollbar">
-              {visitedTabs.has("all") &&
-                (filteredEvents.length > 0 ? (
-                  <EventTimeline
-                    events={filteredEvents}
-                    onEdit={openEditDialog}
-                    onDelete={handleDeleteEvent}
-                  />
-                ) : (
-                  <EmptyState
-                    icon={Calendar}
-                    centered
-                    title="No events found"
-                    description="Try adjusting your filters or create your first event to start tracking your journey."
-                    isLoading={isLoading}
-                    action={{
-                      label: "Create Event",
-                      onClick: openCreateDialog,
-                    }}
                   />
                 ))}
             </div>

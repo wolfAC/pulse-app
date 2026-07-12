@@ -72,6 +72,7 @@ export function GoalsTracker() {
               value={activeTab}
               onValueChange={setActiveTab}
               tabs={[
+                { value: "all", label: `All (${goals.length})` },
                 {
                   value: "active",
                   label: `Active (${goals.filter((g) => g.status === "active").length})`,
@@ -80,7 +81,6 @@ export function GoalsTracker() {
                   value: "completed",
                   label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
                 },
-                { value: "all", label: `All (${goals.length})` },
               ]}
             />
           </div>
@@ -118,6 +118,7 @@ export function GoalsTracker() {
           value={activeTab}
           onValueChange={setActiveTab}
           tabs={[
+            { value: "all", label: `All (${goals.length})` },
             {
               value: "active",
               label: `Active (${goals.filter((g) => g.status === "active").length})`,
@@ -126,9 +127,37 @@ export function GoalsTracker() {
               value: "completed",
               label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
             },
-            { value: "all", label: `All (${goals.length})` },
           ]}
         >
+          <div className="h-full w-full overflow-y-auto no-scrollbar">
+            {goals.length === 0 ? (
+              <EmptyState
+                icon={Target}
+                centered
+                title="No goals found"
+                description="Create your first goal to start tracking your progress and achieving your milestones."
+                isLoading={isLoading}
+                action={{
+                  label: "Create Goal",
+                  onClick: () => {
+                    dispatch(setLoading(true));
+                    router.push("/goals/add");
+                  },
+                }}
+              />
+            ) : (
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {goals.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onEdit={handleEditGoal}
+                    onDelete={handleDeleteGoal}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {goals.filter((g) => g.status === "active").length === 0 ? (
               <EmptyState
@@ -188,35 +217,6 @@ export function GoalsTracker() {
                       onDelete={handleDeleteGoal}
                     />
                   ))}
-              </div>
-            )}
-          </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
-            {goals.length === 0 ? (
-              <EmptyState
-                icon={Target}
-                centered
-                title="No goals found"
-                description="Create your first goal to start tracking your progress and achieving your milestones."
-                isLoading={isLoading}
-                action={{
-                  label: "Create Goal",
-                  onClick: () => {
-                    dispatch(setLoading(true));
-                    router.push("/goals/add");
-                  },
-                }}
-              />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {goals.map((goal) => (
-                  <GoalCard
-                    key={goal.id}
-                    goal={goal}
-                    onEdit={handleEditGoal}
-                    onDelete={handleDeleteGoal}
-                  />
-                ))}
               </div>
             )}
           </div>

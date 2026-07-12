@@ -143,6 +143,10 @@ export function HabitsTracker() {
   // Correct tab labels based on counts
   const tabConfigs = [
     {
+      value: "all" as TabValue,
+      label: `All (${habits.length})`,
+    },
+    {
       value: "today" as TabValue,
       label: `Today (${
         habits.filter((h) => {
@@ -162,10 +166,6 @@ export function HabitsTracker() {
     {
       value: "archived" as TabValue,
       label: `Archived (${habits.filter((h) => h.isArchived).length})`,
-    },
-    {
-      value: "all" as TabValue,
-      label: `All (${habits.length})`,
     },
   ];
 
