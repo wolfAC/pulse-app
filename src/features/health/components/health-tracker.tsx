@@ -59,16 +59,18 @@ export function HealthTracker() {
               { value: "analytics", label: "Analytics" },
             ]}
           />
-          {isMobile === false && activeTab !== "analytics" && (
+          {isMobile === false && (
             <Button
               onClick={() => {
                 dispatch(setLoading(true));
                 if (activeTab === "vitals") router.push("/health/vital/add");
-                else if (activeTab === "workouts") router.push("/health/workout/add");
-                else if (activeTab === "medicines") router.push("/health/medicine/add");
+                else if (activeTab === "workouts")
+                  router.push("/health/workout/add");
+                else if (activeTab === "medicines")
+                  router.push("/health/medicine/add");
               }}
-              disabled={isLoading}
-              className="gap-2 min-w-[140px]"
+              disabled={isLoading || activeTab === "analytics"}
+              className="gap-2 min-w-35"
               data-cy="health-add-button"
             >
               {isLoading ? (
@@ -104,13 +106,13 @@ export function HealthTracker() {
           <div className="h-full w-full overflow-hidden">
             <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <WorkoutsSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
               <HealthOverview userEmail={currentEmail} isLoading={isLoading} />
             </FeatureGate>
@@ -124,8 +126,10 @@ export function HealthTracker() {
           onClick={() => {
             dispatch(setLoading(true));
             if (activeTab === "vitals") router.push("/health/vital/add");
-            else if (activeTab === "workouts") router.push("/health/workout/add");
-            else if (activeTab === "medicines") router.push("/health/medicine/add");
+            else if (activeTab === "workouts")
+              router.push("/health/workout/add");
+            else if (activeTab === "medicines")
+              router.push("/health/medicine/add");
           }}
           disabled={isLoading}
           size="icon"

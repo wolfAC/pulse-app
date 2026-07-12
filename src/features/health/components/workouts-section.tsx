@@ -46,91 +46,112 @@ export function WorkoutsSection({
   const handleDelete = async (id: string) => {
     try {
       await healthRepo.deleteWorkout(id);
-      toast({ title: "Workout deleted", description: "The workout has been removed." });
+      toast({
+        title: "Workout deleted",
+        description: "The workout has been removed.",
+      });
     } catch (error) {
-      toast({ variant: "destructive", title: "Failed to delete workout", description: error instanceof Error ? error.message : "Could not delete the workout. Please try again." });
+      toast({
+        variant: "destructive",
+        title: "Failed to delete workout",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete the workout. Please try again.",
+      });
     }
   };
 
   return (
-    <div className="space-y-4">
-      {/* Stats strip */}
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="grid grid-cols-3">
-            {[
-              {
-                icon: Dumbbell,
-                label: "Workouts",
-                value: String(workouts.length),
-                iconColor: "text-primary",
-              },
-              {
-                icon: Flame,
-                label: "Calories",
-                value: totalCalories.toLocaleString(),
-                iconColor: "text-orange-500",
-              },
-              {
-                icon: Clock,
-                label: "Duration",
-                value: formatDuration(totalDuration),
-                iconColor: "text-emerald-500",
-              },
-            ].map(({ icon: Icon, label, value, iconColor }, index) => (
-              <div
-                key={label}
-                className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-              >
-                {index > 0 && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
-                  />
-                )}
-                <div className="flex items-baseline justify-center gap-1.5">
-                  <Icon className={cn("size-3.5", iconColor)} />
-                  <span className="font-mono text-lg font-bold tabular-nums leading-none">
-                    {value}
-                  </span>
+    <div className="flex h-full flex-col">
+      {/* Fixed header */}
+      <div className="shrink-0 space-y-4">
+        {/* Stats strip */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="grid grid-cols-3">
+              {[
+                {
+                  icon: Dumbbell,
+                  label: "Workouts",
+                  value: String(workouts.length),
+                  iconColor: "text-primary",
+                },
+                {
+                  icon: Flame,
+                  label: "Calories",
+                  value: totalCalories.toLocaleString(),
+                  iconColor: "text-orange-500",
+                },
+                {
+                  icon: Clock,
+                  label: "Duration",
+                  value: formatDuration(totalDuration),
+                  iconColor: "text-emerald-500",
+                },
+              ].map(({ icon: Icon, label, value, iconColor }, index) => (
+                <div
+                  key={label}
+                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
+                >
+                  {index > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-[22%] left-0 w-px bg-linear-to-b from-transparent via-border to-transparent"
+                    />
+                  )}
+                  <div className="flex items-baseline justify-center gap-1.5">
+                    <Icon className={cn("size-3.5", iconColor)} />
+                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                      {value}
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {label}
+                  </p>
                 </div>
-                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                  {label}
-                </p>
-              </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Filter */}
+        <DateFilter
+          value={selectedMonthKey}
+          onChange={setSelectedMonthKey}
+          variant="month"
+          dataCy="workouts-month-filter"
+          fitContent
+        />
+      </div>
+
+      {/* Scrollable workout cards */}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        {workouts.length === 0 ? (
+          <EmptyState
+            icon={Dumbbell}
+            title="No workouts yet"
+            isLoading={isLoading}
+            centered
+            description="Log your first workout to start monitoring your fitness activity."
+            action={{
+              label: "Add Entry",
+              onClick: () => router.push("/health/workout/add"),
+            }}
+          />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {workouts.map((workout) => (
+              <WorkoutCard
+                key={workout.id}
+                workout={workout}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+              />
             ))}
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Filter */}
-      <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" dataCy="workouts-month-filter" fitContent />
-
-      {/* Workout cards */}
-      {workouts.length === 0 ? (
-        <EmptyState
-          icon={Dumbbell}
-          title="No workouts yet"
-          isLoading={isLoading}
-          centered
-          description="Log your first workout to start monitoring your fitness activity."
-          action={{
-            label: "Add Entry",
-            onClick: () => router.push("/health/workout/add"),
-          }}
-        />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {workouts.map((workout) => (
-            <WorkoutCard
-              key={workout.id}
-              workout={workout}
-              onEdit={handleEdit}
-              onDelete={handleDelete}
-            />
-          ))}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

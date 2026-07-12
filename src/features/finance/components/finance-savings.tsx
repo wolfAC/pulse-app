@@ -174,238 +174,241 @@ export function SavingsSection({
   const isGrid = viewMode === "grid";
 
   return (
-    <div className="space-y-4">
-      {/* ── Summary ───────────────────────────────────────────────────────── */}
-      <SummaryStrip {...stats} />
+    <div className="flex h-full flex-col">
+      {/* ── Fixed header ──────────────────────────────────────────────────── */}
+      <div className="shrink-0 space-y-4">
+        <SummaryStrip {...stats} />
 
-      {/* ── Filter ────────────────────────────────────────────────────────── */}
-      <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-        <SelectTrigger aria-label="Filter by goal status" className="h-8 w-40 text-xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All Goals</SelectItem>
-          <SelectItem value="in-progress">In Progress</SelectItem>
-          <SelectItem value="completed">Completed</SelectItem>
-        </SelectContent>
-      </Select>
+        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
+          <SelectTrigger aria-label="Filter by goal status" className="h-8 w-40 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Goals</SelectItem>
+            <SelectItem value="in-progress">In Progress</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
-      {filteredGoals.length === 0 ? (
-        <EmptyState
-          icon={PiggyBank}
-          centered
-          title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
-          description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
-          action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}
-        />
-      ) : (
-        <div
-          className={cn(
-            "gap-4",
-            isGrid ? "grid md:grid-cols-2 lg:grid-cols-3" : "flex flex-col",
-          )}
-        >
-          {filteredGoals.map((goal) => {
-            const pct =
-              goal.targetAmount > 0
-                ? (goal.currentAmount / goal.targetAmount) * 100
-                : 0;
-            const isCompleted = pct >= 100;
-            const remaining = goal.targetAmount - goal.currentAmount;
-            const Icon = ICON_MAP[goal.icon ?? "Target"] ?? Target;
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        {filteredGoals.length === 0 ? (
+          <EmptyState
+            icon={PiggyBank}
+            centered
+            title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
+            description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
+            action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}
+          />
+        ) : (
+          <div
+            className={cn(
+              "gap-4",
+              isGrid ? "grid md:grid-cols-2 lg:grid-cols-3" : "flex flex-col",
+            )}
+          >
+            {filteredGoals.map((goal) => {
+              const pct =
+                goal.targetAmount > 0
+                  ? (goal.currentAmount / goal.targetAmount) * 100
+                  : 0;
+              const isCompleted = pct >= 100;
+              const remaining = goal.targetAmount - goal.currentAmount;
+              const Icon = ICON_MAP[goal.icon ?? "Target"] ?? Target;
 
-            return (
-              <Card
-                key={goal.id}
-                className={cn(
-                  "transition-colors",
-                  isCompleted && "border-success/50 bg-success/10",
-                )}
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={cn(
-                          "flex h-10 w-10 items-center justify-center rounded-xl",
-                          isCompleted
-                            ? "bg-success/20 text-success"
-                            : "bg-primary/10 text-primary",
-                        )}
-                      >
-                        <Icon className="h-5 w-5" />
+              return (
+                <Card
+                  key={goal.id}
+                  className={cn(
+                    "transition-colors",
+                    isCompleted && "border-success/50 bg-success/10",
+                  )}
+                >
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={cn(
+                            "flex h-10 w-10 items-center justify-center rounded-xl",
+                            isCompleted
+                              ? "bg-success/20 text-success"
+                              : "bg-primary/10 text-primary",
+                          )}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base">
+                            {goal.title}
+                          </CardTitle>
+                          {goal.deadline && (
+                            <CardDescription>
+                              Due {fmtDate(goal.deadline)}
+                            </CardDescription>
+                          )}
+                        </div>
                       </div>
-                      <div>
-                        <CardTitle className="text-base">
-                          {goal.title}
-                        </CardTitle>
-                        {goal.deadline && (
-                          <CardDescription>
-                            Due {fmtDate(goal.deadline)}
-                          </CardDescription>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
-                        data-cy="savings-edit-button"
-                        onClick={() => {
-                          dispatch(setLoading(true));
-                          router.push(`/finance/savings/edit/${goal.id}`);
-                        }}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                        ) : (
-                          <Pencil className="h-4 w-4" />
-                        )}
-                        <span className="sr-only">Edit savings goal</span>
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                            data-cy="savings-delete-button"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Delete savings goal</span>
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete savings goal?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This savings goal and its progress will be permanently deleted.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter className="flex-row justify-end">
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              data-cy="savings-confirm-delete"
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              onClick={async () => {
-                                try {
-                                  await goalsRepo.deleteSavingsGoal(goal.id);
-                                  toast({
-                                    title: "Savings goal deleted",
-                                    description:
-                                      "The savings goal has been removed.",
-                                  });
-                                } catch (error) {
-                                  toast({
-                                    variant: "destructive",
-                                    title: "Failed to delete savings goal",
-                                    description:
-                                      error instanceof Error
-                                        ? error.message
-                                        : "Something went wrong while deleting the savings goal.",
-                                  });
-                                }
-                              }}
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Progress</span>
-                      <span
-                        className={cn(
-                          "font-medium",
-                          isCompleted ? "text-success" : "text-foreground",
-                        )}
-                      >
-                        {Math.min(pct, 100).toFixed(0)}%
-                      </span>
-                    </div>
-                    <Progress
-                      value={Math.min(pct, 100)}
-                      className={cn(
-                        "h-3",
-                        isCompleted && "[&>div]:bg-success",
-                      )}
-                    />
-                    <div className="flex justify-between text-sm text-muted-foreground">
-                      <span>{fmt(goal.currentAmount)}</span>
-                      <span>{fmt(goal.targetAmount)}</span>
-                    </div>
-
-                    {isCompleted ? (
-                      <p className="text-center text-sm font-medium text-success">
-                        🎉 Goal Achieved!
-                      </p>
-                    ) : (
-                      <>
-                        <p className="text-center text-sm text-muted-foreground">
-                          {fmt(remaining)} to go
-                        </p>
-                        {contributionGoalId === String(goal.id) ? (
-                          <div className="flex gap-2">
-                            <CurrencyInput
-                              data-cy="savings-contribution-input"
-                              value={contributionAmount}
-                              onValueChange={setContributionAmount}
-                              currency={currentCurrency}
-                              placeholder="Amount"
-                              className="flex-1"
-                            />
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                          data-cy="savings-edit-button"
+                          onClick={() => {
+                            dispatch(setLoading(true));
+                            router.push(`/finance/savings/edit/${goal.id}`);
+                          }}
+                          disabled={isLoading}
+                        >
+                          {isLoading ? (
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          ) : (
+                            <Pencil className="h-4 w-4" />
+                          )}
+                          <span className="sr-only">Edit savings goal</span>
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
                             <Button
-                              size="sm"
-                              data-cy="savings-contribution-add-button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                              data-cy="savings-delete-button"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete savings goal</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete savings goal?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This savings goal and its progress will be permanently deleted.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="flex-row justify-end">
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                data-cy="savings-confirm-delete"
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={async () => {
+                                  try {
+                                    await goalsRepo.deleteSavingsGoal(goal.id);
+                                    toast({
+                                      title: "Savings goal deleted",
+                                      description:
+                                        "The savings goal has been removed.",
+                                    });
+                                  } catch (error) {
+                                    toast({
+                                      variant: "destructive",
+                                      title: "Failed to delete savings goal",
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Something went wrong while deleting the savings goal.",
+                                    });
+                                  }
+                                }}
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Progress</span>
+                        <span
+                          className={cn(
+                            "font-medium",
+                            isCompleted ? "text-success" : "text-foreground",
+                          )}
+                        >
+                          {Math.min(pct, 100).toFixed(0)}%
+                        </span>
+                      </div>
+                      <Progress
+                        value={Math.min(pct, 100)}
+                        className={cn(
+                          "h-3",
+                          isCompleted && "[&>div]:bg-success",
+                        )}
+                      />
+                      <div className="flex justify-between text-sm text-muted-foreground">
+                        <span>{fmt(goal.currentAmount)}</span>
+                        <span>{fmt(goal.targetAmount)}</span>
+                      </div>
+
+                      {isCompleted ? (
+                        <p className="text-center text-sm font-medium text-success">
+                          🎉 Goal Achieved!
+                        </p>
+                      ) : (
+                        <>
+                          <p className="text-center text-sm text-muted-foreground">
+                            {fmt(remaining)} to go
+                          </p>
+                          {contributionGoalId === String(goal.id) ? (
+                            <div className="flex gap-2">
+                              <CurrencyInput
+                                data-cy="savings-contribution-input"
+                                value={contributionAmount}
+                                onValueChange={setContributionAmount}
+                                currency={currentCurrency}
+                                placeholder="Amount"
+                                className="flex-1"
+                              />
+                              <Button
+                                size="sm"
+                                data-cy="savings-contribution-add-button"
+                                onClick={() =>
+                                  handleContribution(String(goal.id))
+                                }
+                              >
+                                Add
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                data-cy="savings-contribution-cancel-button"
+                                onClick={() => {
+                                  setContributionGoalId(null);
+                                  setContributionAmount(0);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              className="w-full"
+                              data-cy="savings-open-contribution-button"
                               onClick={() =>
-                                handleContribution(String(goal.id))
+                                setContributionGoalId(String(goal.id))
                               }
                             >
-                              Add
+                              <Plus className="mr-2 h-4 w-4" />
+                              Add Contribution
                             </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              data-cy="savings-contribution-cancel-button"
-                              onClick={() => {
-                                setContributionGoalId(null);
-                                setContributionAmount(0);
-                              }}
-                            >
-                              Cancel
-                            </Button>
-                          </div>
-                        ) : (
-                          <Button
-                            variant="outline"
-                            className="w-full"
-                            data-cy="savings-open-contribution-button"
-                            onClick={() =>
-                              setContributionGoalId(String(goal.id))
-                            }
-                          >
-                            <Plus className="mr-2 h-4 w-4" />
-                            Add Contribution
-                          </Button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

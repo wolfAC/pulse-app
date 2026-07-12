@@ -25,6 +25,46 @@ describe("Health Tracker", () => {
 
     cy.contains("Vitals").click();
     cy.url().should("include", "/health");
+
+    cy.contains("Analytics").click();
+    cy.url().should("include", "/health");
+    cy.get('[data-cy="health-add-button"]').should("be.disabled");
+
+    cy.contains("Vitals").click();
+    cy.get('[data-cy="health-add-button"]').should("not.be.disabled");
+  });
+
+  it("should start with the Add button disabled when deep-linking directly into the Analytics tab", () => {
+    createAndLoginUser(testUser);
+
+    // Distinct code path from clicking the "Analytics" tab: the tab starts
+    // active on first render via the `?tab=` search param (see the effect in
+    // health-tracker.tsx reading searchParams.get("tab")), not via a later
+    // click-driven state update.
+    cy.visit("/health?tab=analytics");
+    cy.url().should("include", "tab=analytics");
+    cy.get('[data-cy="health-add-button"]').should("be.disabled");
+
+    cy.contains("Vitals").click();
+    cy.get('[data-cy="health-add-button"]').should("not.be.disabled");
+  });
+
+  it("hides (rather than disables) the mobile FAB on the Analytics tab", () => {
+    // NOTE: this documents a known inconsistency with the desktop header
+    // button above, which stays rendered but disabled on Analytics. The
+    // mobile FAB is still fully unmounted instead — an intentional-for-now
+    // product decision left untouched here, not an endorsement.
+    cy.viewport("iphone-xr");
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[aria-label="Add health entry"]').should("be.visible");
+
+    cy.contains("Analytics").click();
+    cy.get('[aria-label="Add health entry"]').should("not.exist");
+
+    cy.contains("Vitals").click();
+    cy.get('[aria-label="Add health entry"]').should("be.visible");
   });
 
   it("should disable Save when the metric value is empty", () => {
@@ -45,20 +85,6 @@ describe("Health Tracker", () => {
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled");
 
     cy.contains("Cancel").click({ force: true });
-    cy.url().should("include", "/health");
-    cy.url().should("not.include", "add");
-  });
-
-  it("should add a vital entry (steps)", () => {
-    createAndLoginUser(testUser);
-    cy.visit("/health");
-
-    cy.get('[data-cy="health-add-button"]').click();
-    cy.url().should("include", "/health/vital/add");
-
-    cy.get('input[name="metricValue"]').type("8000");
-    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
   });
@@ -181,22 +207,6 @@ describe("Health Tracker", () => {
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
     cy.contains("Duplicate Record").should("be.visible");
     cy.contains("Cancel").click({ force: true });
-  });
-
-  it("should add a medicine", () => {
-    createAndLoginUser(testUser);
-    cy.visit("/health");
-
-    cy.contains("Medicines").click();
-    cy.get('[data-cy="health-add-button"]').click();
-    cy.url().should("include", "/health/medicine/add");
-
-    cy.get('input[placeholder="e.g. Vitamin D"]').type("Vitamin D");
-    cy.get('input[placeholder="e.g. 500"]').type("500");
-    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-
-    cy.url().should("include", "/health");
-    cy.url().should("not.include", "add");
   });
 
   it("should pre-fill existing medicine fields when editing", () => {

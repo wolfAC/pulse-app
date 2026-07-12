@@ -178,12 +178,12 @@ export function TransactionsSection({
   }, [filtered]);
 
   return (
-    <div className="space-y-4">
-      {/* ── Summary ───────────────────────────────────────────────────────── */}
-      <SummaryStrip {...totals} />
+    <div className="flex h-full flex-col">
+      {/* ── Fixed header ──────────────────────────────────────────────────── */}
+      <div className="shrink-0 space-y-4">
+        <SummaryStrip {...totals} />
 
-      {/* ── Filters ───────────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <DateFilter
             value={selectedMonthKey}
             onChange={setSelectedMonthKey}
@@ -220,157 +220,160 @@ export function TransactionsSection({
               <SelectItem value="expense">Expense</SelectItem>
             </SelectContent>
           </Select>
+        </div>
       </div>
 
       {/* ── Transaction list ──────────────────────────────────────────────── */}
-      {filtered.length === 0 ? (
-        <EmptyState
-          icon={CreditCard}
-          centered
-          title="No transactions found"
-          description={`No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`}
-          action={{
-            label: "Add Transaction",
-            onClick: onAddTransaction,
-          }}
-        />
-      ) : (
-        <>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground font-medium">
-              {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
-            </span>
-            <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-              <Button size="sm" variant="outline" onClick={onImportTransaction}>
-                <Download className="mr-1 h-3.5 w-3.5" />
-                Import
-              </Button>
-            </FeatureGate>
-          </div>
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-4">
+        {filtered.length === 0 ? (
+          <EmptyState
+            icon={CreditCard}
+            centered
+            title="No transactions found"
+            description={`No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`}
+            action={{
+              label: "Add Transaction",
+              onClick: onAddTransaction,
+            }}
+          />
+        ) : (
+          <>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground font-medium">
+                {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
+              </span>
+              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
+                <Button size="sm" variant="outline" onClick={onImportTransaction}>
+                  <Download className="mr-1 h-3.5 w-3.5" />
+                  Import
+                </Button>
+              </FeatureGate>
+            </div>
 
-          <div className="space-y-6">
-            {grouped.map(([date, txs]) => (
-              <div key={date} className="space-y-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  {formatDate(new Date(date + "T12:00:00").getTime(), {
-                    includeWeekday: true,
-                  })}
-                </p>
-                <div className="space-y-2">
-                  {txs.map((tx) => (
-                    <Card
-                      key={tx.id}
-                      data-cy="transaction-item"
-                      className="transition-colors hover:border-primary/30"
-                    >
-                      <CardContent className="flex items-center gap-3 p-3">
-                        <div
-                          className={cn(
-                            "flex size-9 items-center justify-center rounded-lg shrink-0",
-                            tx.type === "income"
-                              ? "bg-green-500/10 text-green-600"
-                              : "bg-destructive/10 text-destructive",
-                          )}
-                        >
-                          {tx.type === "income" ? (
-                            <TrendingUp className="size-4" />
-                          ) : (
-                            <TrendingDown className="size-4" />
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium">
-                            {tx.counterParty || tx.note || tx.category}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {tx.category}
-                          </p>
-                        </div>
-                        <span
-                          className={cn(
-                            "shrink-0 text-sm font-semibold",
-                            tx.type === "income"
-                              ? "text-green-600"
-                              : "text-foreground",
-                          )}
-                        >
-                          {tx.type === "income" ? "+" : "−"}
-                          {formatCurrency(tx.amount)}
-                        </span>
-                        <Link
-                          href={`/finance/transaction/edit/${tx.id}`}
-                          className={cn(
-                            "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
-                            isLoading && "pointer-events-none opacity-50",
-                          )}
-                          data-cy="transaction-edit-button"
-                        >
-                          {isLoading ? (
-                            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          ) : (
-                            <Pencil className="size-4" />
-                          )}
-                          <span className="sr-only">Edit transaction</span>
-                        </Link>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                              data-cy="transaction-delete-button"
-                            >
-                              <Trash2 className="size-4" />
-                              <span className="sr-only">Delete transaction</span>
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This transaction will be permanently deleted.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter className="flex-row justify-end">
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                data-cy="transaction-confirm-delete"
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                onClick={async () => {
-                                  if (!tx.id) return;
-                                  try {
-                                    await transactionsRepo.delete(tx.id);
-                                    toast({
-                                      title: "Transaction deleted",
-                                      description:
-                                        "The transaction has been removed.",
-                                    });
-                                  } catch (error) {
-                                    toast({
-                                      variant: "destructive",
-                                      title: "Failed to delete transaction",
-                                      description:
-                                        error instanceof Error
-                                          ? error.message
-                                          : "Something went wrong while deleting the transaction.",
-                                    });
-                                  }
-                                }}
+            <div className="space-y-6">
+              {grouped.map(([date, txs]) => (
+                <div key={date} className="space-y-2">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    {formatDate(new Date(date + "T12:00:00").getTime(), {
+                      includeWeekday: true,
+                    })}
+                  </p>
+                  <div className="space-y-2">
+                    {txs.map((tx) => (
+                      <Card
+                        key={tx.id}
+                        data-cy="transaction-item"
+                        className="transition-colors hover:border-primary/30"
+                      >
+                        <CardContent className="flex items-center gap-3 p-3">
+                          <div
+                            className={cn(
+                              "flex size-9 items-center justify-center rounded-lg shrink-0",
+                              tx.type === "income"
+                                ? "bg-green-500/10 text-green-600"
+                                : "bg-destructive/10 text-destructive",
+                            )}
+                          >
+                            {tx.type === "income" ? (
+                              <TrendingUp className="size-4" />
+                            ) : (
+                              <TrendingDown className="size-4" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">
+                              {tx.counterParty || tx.note || tx.category}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {tx.category}
+                            </p>
+                          </div>
+                          <span
+                            className={cn(
+                              "shrink-0 text-sm font-semibold",
+                              tx.type === "income"
+                                ? "text-green-600"
+                                : "text-foreground",
+                            )}
+                          >
+                            {tx.type === "income" ? "+" : "−"}
+                            {formatCurrency(tx.amount)}
+                          </span>
+                          <Link
+                            href={`/finance/transaction/edit/${tx.id}`}
+                            className={cn(
+                              "flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
+                              isLoading && "pointer-events-none opacity-50",
+                            )}
+                            data-cy="transaction-edit-button"
+                          >
+                            {isLoading ? (
+                              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            ) : (
+                              <Pencil className="size-4" />
+                            )}
+                            <span className="sr-only">Edit transaction</span>
+                          </Link>
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                                data-cy="transaction-delete-button"
                               >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </CardContent>
-                    </Card>
-                  ))}
+                                <Trash2 className="size-4" />
+                                <span className="sr-only">Delete transaction</span>
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  This transaction will be permanently deleted.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter className="flex-row justify-end">
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  data-cy="transaction-confirm-delete"
+                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                  onClick={async () => {
+                                    if (!tx.id) return;
+                                    try {
+                                      await transactionsRepo.delete(tx.id);
+                                      toast({
+                                        title: "Transaction deleted",
+                                        description:
+                                          "The transaction has been removed.",
+                                      });
+                                    } catch (error) {
+                                      toast({
+                                        variant: "destructive",
+                                        title: "Failed to delete transaction",
+                                        description:
+                                          error instanceof Error
+                                            ? error.message
+                                            : "Something went wrong while deleting the transaction.",
+                                      });
+                                    }
+                                  }}
+                                >
+                                  Delete
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

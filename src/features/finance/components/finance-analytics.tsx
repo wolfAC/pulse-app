@@ -248,7 +248,7 @@ export default function BudgetAnalytics({
       </div>
 
       {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
-      <Card>
+      <Card className={cn(budgetComparison.length === 0 && "border-2 border-dashed shadow-none")}>
         <CardHeader>
           <CardTitle>Budget vs Actual</CardTitle>
           <CardDescription>
@@ -259,6 +259,7 @@ export default function BudgetAnalytics({
           {budgetComparison.length === 0 ? (
             <EmptyState
               icon={Wallet}
+              bordered={false}
               title="No budgets set"
               description={`No budgets set for ${filterLabel}. Create a budget to track your spending against a limit.`}
               className="py-6"
@@ -325,7 +326,7 @@ export default function BudgetAnalytics({
             <SpendingTrendChart transactions={selectedMonthTransactions} />
           </CardContent>
         </Card>
-        <Card>
+        <Card className={cn(topCategories.length === 0 && "border-2 border-dashed shadow-none")}>
           <CardHeader>
             <CardTitle>Top Spending Categories</CardTitle>
             <CardDescription>Biggest areas in {filterLabel}</CardDescription>
@@ -335,6 +336,7 @@ export default function BudgetAnalytics({
               {topCategories.length === 0 ? (
                 <EmptyState
                   icon={TrendingDown}
+                  bordered={false}
                   title="No expense data"
                   description={`No expense data for ${filterLabel}. Log a transaction to see your top categories.`}
                   className="py-6"

@@ -117,7 +117,8 @@ function HealthLogEntry({
             <AlertDialogHeader>
               <AlertDialogTitle>Delete entry?</AlertDialogTitle>
               <AlertDialogDescription>
-                This {config?.label ?? entry.type} reading will be permanently deleted.
+                This {config?.label ?? entry.type} reading will be permanently
+                deleted.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-row justify-end">
@@ -148,12 +149,18 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const handleDelete = async (id: string) => {
     try {
       await healthRepo.deleteEntry(id);
-      toast({ title: "Entry deleted", description: "The health entry has been removed." });
+      toast({
+        title: "Entry deleted",
+        description: "The health entry has been removed.",
+      });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to delete entry",
-        description: error instanceof Error ? error.message : "Could not delete the entry. Please try again.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete the entry. Please try again.",
       });
     }
   };
@@ -236,7 +243,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
                 {index > 0 && (
                   <span
                     aria-hidden
-                    className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                    className="absolute inset-y-[22%] left-0 w-px bg-linear-to-b from-transparent via-border to-transparent"
                   />
                 )}
                 <div className="flex items-baseline justify-center gap-1.5">
@@ -274,7 +281,10 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
             resetPage();
           }}
         >
-          <SelectTrigger aria-label="Filter by log type" className="h-8 w-36 shrink-0 text-xs">
+          <SelectTrigger
+            aria-label="Filter by log type"
+            className="h-8 w-36 shrink-0 text-xs"
+          >
             <SelectValue placeholder="All Types" />
           </SelectTrigger>
           <SelectContent>
@@ -308,7 +318,9 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
             {paginatedGrouped.map(([date, dateEntries]) => (
               <div key={date}>
                 <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  {formatDate(new Date(date).getTime(), { includeWeekday: true })}
+                  {formatDate(new Date(date).getTime(), {
+                    includeWeekday: true,
+                  })}
                 </p>
                 <Card className="overflow-hidden">
                   <CardContent className="p-0">
@@ -333,8 +345,8 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           <div className="flex items-center justify-between">
             <span className="text-xs text-muted-foreground">
               Showing {(currentPage - 1) * entriesPerPage + 1}–
-              {Math.min(currentPage * entriesPerPage, filteredEntries.length)} of{" "}
-              {filteredEntries.length}
+              {Math.min(currentPage * entriesPerPage, filteredEntries.length)}{" "}
+              of {filteredEntries.length}
             </span>
             <div className="flex items-center gap-1">
               <Button
@@ -351,7 +363,9 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
                 variant="outline"
                 size="icon"
                 className="size-8"
-                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                onClick={() =>
+                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                }
                 disabled={currentPage === totalPages}
                 aria-label="Next page of health logs"
               >

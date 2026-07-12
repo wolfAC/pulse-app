@@ -432,181 +432,186 @@ export function BudgetsOverview({
 
   // ── GRID MODE ──────────────────────────────────────────────────────────────
   return (
-    <div className="space-y-4 pb-4">
-      {overAlert}
+    <div className="flex h-full flex-col">
+      <div className="shrink-0 space-y-4">
+        {overAlert}
 
-      <SummaryStrip {...stats} />
+        <SummaryStrip {...stats} />
 
-      {filterBar}
+        {filterBar}
+      </div>
 
-      {filteredEnriched.length === 0 ? (
-        <EmptyState
-          icon={Wallet}
-          title="No budgets found"
-          description="Set a monthly spending limit for a category to stay on track."
-          action={{
-            label: "Add Budget",
-            onClick: () => {
-              dispatch(setAppLoading(true));
-              onAddBudget();
-            },
-          }}
-        />
-      ) : (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredEnriched.map((b: Budget & { spent: number }) => {
-            const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
-            const over = pct > 100;
-            const remaining = b.limit - b.spent;
-            return (
-              <Card
-                key={b.id}
-                data-cy="budget-item"
-                className={cn(
-                  "transition-colors",
-                  over && "border-destructive/50",
-                )}
-              >
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      {(() => {
-                        const {
-                          icon: Icon,
-                          color,
-                          bgColor,
-                        } = getCategoryIcon(b.category);
-                        return (
-                          <div
-                            className={cn(
-                              "flex size-9 items-center justify-center rounded-xl",
-                              bgColor,
-                            )}
-                          >
-                            <Icon className={cn("size-5", color)} />
-                          </div>
-                        );
-                      })()}
-                      <CardTitle className="text-lg">{b.category}</CardTitle>
-                    </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        data-cy="budget-edit-button"
-                        className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
-                        onClick={() => {
-                          dispatch(setAppLoading(true));
-                          router.push(`/finance/budget/edit/${b.id}`);
-                        }}
-                        disabled={isLoading}
-                      >
-                        {isLoading ? (
-                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                        ) : (
-                          <Pencil className="h-4 w-4" />
-                        )}
-                        <span className="sr-only">Edit budget</span>
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            data-cy="budget-delete-button"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            <span className="sr-only">Delete budget</span>
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete budget?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This budget will be permanently deleted.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter className="flex-row justify-end">
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              data-cy="budget-confirm-delete"
-                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              onClick={async () => {
-                                try {
-                                  await budgetsRepo.delete(String(b.id));
-                                  toast({
-                                    title: "Budget deleted",
-                                    description: "The budget has been removed.",
-                                  });
-                                } catch (error) {
-                                  toast({
-                                    variant: "destructive",
-                                    title: "Failed to delete budget",
-                                    description:
-                                      error instanceof Error
-                                        ? error.message
-                                        : "Something went wrong while deleting the budget.",
-                                  });
-                                }
-                              }}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 pb-4">
+        {filteredEnriched.length === 0 ? (
+          <EmptyState
+            icon={Wallet}
+            centered
+            title="No budgets found"
+            description="Set a monthly spending limit for a category to stay on track."
+            action={{
+              label: "Add Budget",
+              onClick: () => {
+                dispatch(setAppLoading(true));
+                onAddBudget();
+              },
+            }}
+          />
+        ) : (
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredEnriched.map((b: Budget & { spent: number }) => {
+              const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
+              const over = pct > 100;
+              const remaining = b.limit - b.spent;
+              return (
+                <Card
+                  key={b.id}
+                  data-cy="budget-item"
+                  className={cn(
+                    "transition-colors",
+                    over && "border-destructive/50",
+                  )}
+                >
+                  <CardHeader className="pb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        {(() => {
+                          const {
+                            icon: Icon,
+                            color,
+                            bgColor,
+                          } = getCategoryIcon(b.category);
+                          return (
+                            <div
+                              className={cn(
+                                "flex size-9 items-center justify-center rounded-xl",
+                                bgColor,
+                              )}
                             >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                              <Icon className={cn("size-5", color)} />
+                            </div>
+                          );
+                        })()}
+                        <CardTitle className="text-lg">{b.category}</CardTitle>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          data-cy="budget-edit-button"
+                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                          onClick={() => {
+                            dispatch(setAppLoading(true));
+                            router.push(`/finance/budget/edit/${b.id}`);
+                          }}
+                          disabled={isLoading}
+                        >
+                          {isLoading ? (
+                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                          ) : (
+                            <Pencil className="h-4 w-4" />
+                          )}
+                          <span className="sr-only">Edit budget</span>
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              data-cy="budget-delete-button"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span className="sr-only">Delete budget</span>
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete budget?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This budget will be permanently deleted.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter className="flex-row justify-end">
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                data-cy="budget-confirm-delete"
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                onClick={async () => {
+                                  try {
+                                    await budgetsRepo.delete(String(b.id));
+                                    toast({
+                                      title: "Budget deleted",
+                                      description: "The budget has been removed.",
+                                    });
+                                  } catch (error) {
+                                    toast({
+                                      variant: "destructive",
+                                      title: "Failed to delete budget",
+                                      description:
+                                        error instanceof Error
+                                          ? error.message
+                                          : "Something went wrong while deleting the budget.",
+                                    });
+                                  }
+                                }}
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </div>
-                  </div>
-                  <CardDescription>{b.month}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Spent</span>
-                      <span
-                        className={cn(
-                          "font-medium",
-                          over ? "text-destructive" : "text-foreground",
-                        )}
-                      >
-                        {fmt(b.spent)} / {fmt(b.limit)}
-                      </span>
+                    <CardDescription>{b.month}</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Spent</span>
+                        <span
+                          className={cn(
+                            "font-medium",
+                            over ? "text-destructive" : "text-foreground",
+                          )}
+                        >
+                          {fmt(b.spent)} / {fmt(b.limit)}
+                        </span>
+                      </div>
+                      <Progress
+                        value={Math.min(pct, 100)}
+                        className={cn("h-3", over && "[&>div]:bg-destructive")}
+                      />
+                      <div className="flex items-center justify-between text-sm">
+                        <span
+                          className={cn(
+                            "font-medium",
+                            over ? "text-destructive" : "text-success",
+                          )}
+                        >
+                          {over ? "−" : "+"}
+                          {fmt(Math.abs(remaining))}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-xs px-2 py-0.5 rounded-full font-medium",
+                            over
+                              ? "bg-destructive/10 text-destructive"
+                              : pct >= 80
+                                ? "bg-warning/20 text-warning-foreground"
+                                : "bg-success/20 text-success",
+                          )}
+                        >
+                          {pct.toFixed(0)}% used
+                        </span>
+                      </div>
                     </div>
-                    <Progress
-                      value={Math.min(pct, 100)}
-                      className={cn("h-3", over && "[&>div]:bg-destructive")}
-                    />
-                    <div className="flex items-center justify-between text-sm">
-                      <span
-                        className={cn(
-                          "font-medium",
-                          over ? "text-destructive" : "text-success",
-                        )}
-                      >
-                        {over ? "−" : "+"}
-                        {fmt(Math.abs(remaining))}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-xs px-2 py-0.5 rounded-full font-medium",
-                          over
-                            ? "bg-destructive/10 text-destructive"
-                            : pct >= 80
-                              ? "bg-warning/20 text-warning-foreground"
-                              : "bg-success/20 text-success",
-                        )}
-                      >
-                        {pct.toFixed(0)}% used
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

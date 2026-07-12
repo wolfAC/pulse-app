@@ -28,8 +28,8 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
   if (!hasFeature(feature)) {
     return (
       fallback || (
-        <div className="relative group">
-          <div className="opacity-40 grayscale pointer-events-none">
+        <div className="relative group h-full">
+          <div className="opacity-40 grayscale pointer-events-none h-full">
             {children}
           </div>
           <div

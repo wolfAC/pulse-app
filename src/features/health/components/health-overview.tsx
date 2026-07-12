@@ -87,179 +87,192 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
     water: getLatestByType(monthEntries, "water"),
   };
 
-  return (
-    <div className="space-y-6 pb-4">
-      {/* Metrics strip */}
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="grid grid-cols-4">
-            {getHealthOverviewMetrics(latest).map(
-              ({ title, value, icon: Icon, color }, index) => (
-                <div
-                  key={title}
-                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-                >
-                  {index > 0 && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
-                    />
-                  )}
-                  <div className="flex items-baseline justify-center gap-1.5">
-                    <Icon className={cn("size-3.5", color)} />
-                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
-                      {value}
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                    {title}
-                  </p>
-                </div>
-              ),
-            )}
-          </div>
-        </CardContent>
-      </Card>
+  const isEmpty = monthEntries.length === 0;
 
-      {/* Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <DateFilter
-          value={selectedMonthKey}
-          onChange={(v) => {
-            const [y, m] = v.split("-").map(Number);
-            handleFilterChange(y, m - 1);
-          }}
-          variant="month"
-          dataCy="health-overview-month-filter"
-          fitContent
-        />
+  return (
+    <div className="flex h-full flex-col">
+      {/* Fixed header */}
+      <div className="shrink-0 space-y-6">
+        {/* Metrics strip */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="grid grid-cols-4">
+              {getHealthOverviewMetrics(latest).map(
+                ({ title, value, icon: Icon, color }, index) => (
+                  <div
+                    key={title}
+                    className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
+                  >
+                    {index > 0 && (
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                      />
+                    )}
+                    <div className="flex items-baseline justify-center gap-1.5">
+                      <Icon className={cn("size-3.5", color)} />
+                      <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                        {value}
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                      {title}
+                    </p>
+                  </div>
+                ),
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Filters */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <DateFilter
+            value={selectedMonthKey}
+            onChange={(v) => {
+              const [y, m] = v.split("-").map(Number);
+              handleFilterChange(y, m - 1);
+            }}
+            variant="month"
+            dataCy="health-overview-month-filter"
+            fitContent
+          />
+        </div>
       </div>
 
       {/* Weekly Trends */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-base font-medium">Weekly Trends</CardTitle>
-          <div
-            className={cn(
-              "flex items-center gap-1.5 text-xs",
-              trend === "up" && "text-emerald-500",
-              trend === "down" && "text-destructive",
-              trend === "flat" && "text-muted-foreground",
-            )}
-          >
-            {trend === "up" && <TrendingUp className="size-4" />}
-            {trend === "down" && <TrendingDown className="size-4" />}
-            {trend === "flat" && <Minus className="size-4" />}
-            <span className="font-medium">
-              {trend === "up"
-                ? `${selectedMetric.label} improving`
-                : trend === "down"
-                  ? `${selectedMetric.label} declining`
-                  : `${selectedMetric.label} steady`}
-            </span>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {monthEntries.length === 0 ? (
-            <EmptyState
-              icon={Activity}
-              title="No health data"
-              description={`No health entries logged for ${filterLabel}. Log a vital or workout to see trends.`}
-              className="py-6"
-            />
-          ) : (
-            <>
-              <div className="h-56 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={weeklyData}
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                  >
-                    <defs>
-                      {METRICS.map((metric) => (
-                        <linearGradient
-                          key={metric.gradientId}
-                          id={metric.gradientId}
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
-                        >
-                          <stop
-                            offset="5%"
-                            stopColor={metric.color}
-                            stopOpacity={0.25}
-                          />
-                          <stop
-                            offset="95%"
-                            stopColor={metric.color}
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-                      ))}
-                    </defs>
-                    <XAxis
-                      dataKey="day"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                    />
-                    <YAxis hide />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        border: "1px solid hsl(var(--border))",
-                        borderRadius: "8px",
-                        fontSize: "12px",
-                      }}
-                      labelStyle={{ color: "hsl(var(--foreground))" }}
-                      formatter={(value: number) => [
-                        selectedMetric.formatter(value),
-                        selectedMetric.label,
-                      ]}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey={selectedMetric.key}
-                      stroke={selectedMetric.color}
-                      strokeWidth={3}
-                      fill={`url(#${selectedMetric.gradientId})`}
-                      dot={{ r: 3, fill: selectedMetric.color, strokeWidth: 0 }}
-                      activeDot={{ r: 5, strokeWidth: 0 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-4">
-                {METRICS.map((metric) => {
-                  const active = selectedMetric.key === metric.key;
-                  return (
-                    <button
-                      key={metric.key}
-                      type="button"
-                      onClick={() => setSelectedMetric(metric)}
-                      className={cn(
-                        "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all",
-                        active
-                          ? "border-border bg-muted text-foreground"
-                          : "border-transparent text-muted-foreground hover:bg-muted/50",
-                      )}
-                    >
-                      <div
-                        className="size-3 rounded-full"
-                        style={{ backgroundColor: metric.color }}
-                      />
-                      <span>{metric.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </>
+      <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar mt-6 pb-4">
+        <Card
+          className={cn(
+            "flex flex-col",
+            isEmpty && "flex-1 overflow-hidden border-2 border-dashed shadow-none",
           )}
-        </CardContent>
-      </Card>
+        >
+          <CardHeader className="flex flex-row items-center justify-between pb-2 shrink-0">
+            <CardTitle className="text-base font-medium">Weekly Trends</CardTitle>
+            <div
+              className={cn(
+                "flex items-center gap-1.5 text-xs",
+                trend === "up" && "text-emerald-500",
+                trend === "down" && "text-destructive",
+                trend === "flat" && "text-muted-foreground",
+              )}
+            >
+              {trend === "up" && <TrendingUp className="size-4" />}
+              {trend === "down" && <TrendingDown className="size-4" />}
+              {trend === "flat" && <Minus className="size-4" />}
+              <span className="font-medium">
+                {trend === "up"
+                  ? `${selectedMetric.label} improving`
+                  : trend === "down"
+                    ? `${selectedMetric.label} declining`
+                    : `${selectedMetric.label} steady`}
+              </span>
+            </div>
+          </CardHeader>
+
+          <CardContent className={cn(isEmpty && "flex-1 flex flex-col")}>
+            {isEmpty ? (
+              <EmptyState
+                icon={Activity}
+                centered
+                bordered={false}
+                title="No health data"
+                description={`No health entries logged for ${filterLabel}. Log a vital or workout to see trends.`}
+              />
+            ) : (
+              <>
+                <div className="h-56 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={weeklyData}
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                      <defs>
+                        {METRICS.map((metric) => (
+                          <linearGradient
+                            key={metric.gradientId}
+                            id={metric.gradientId}
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="5%"
+                              stopColor={metric.color}
+                              stopOpacity={0.25}
+                            />
+                            <stop
+                              offset="95%"
+                              stopColor={metric.color}
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                        ))}
+                      </defs>
+                      <XAxis
+                        dataKey="day"
+                        axisLine={false}
+                        tickLine={false}
+                        tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+                      />
+                      <YAxis hide />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "hsl(var(--card))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: "8px",
+                          fontSize: "12px",
+                        }}
+                        labelStyle={{ color: "hsl(var(--foreground))" }}
+                        formatter={(value: number) => [
+                          selectedMetric.formatter(value),
+                          selectedMetric.label,
+                        ]}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey={selectedMetric.key}
+                        stroke={selectedMetric.color}
+                        strokeWidth={3}
+                        fill={`url(#${selectedMetric.gradientId})`}
+                        dot={{ r: 3, fill: selectedMetric.color, strokeWidth: 0 }}
+                        activeDot={{ r: 5, strokeWidth: 0 }}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-3 border-t border-border pt-4">
+                  {METRICS.map((metric) => {
+                    const active = selectedMetric.key === metric.key;
+                    return (
+                      <button
+                        key={metric.key}
+                        type="button"
+                        onClick={() => setSelectedMetric(metric)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all",
+                          active
+                            ? "border-border bg-muted text-foreground"
+                            : "border-transparent text-muted-foreground hover:bg-muted/50",
+                        )}
+                      >
+                        <div
+                          className="size-3 rounded-full"
+                          style={{ backgroundColor: metric.color }}
+                        />
+                        <span>{metric.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

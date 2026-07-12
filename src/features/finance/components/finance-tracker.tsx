@@ -94,7 +94,7 @@ export function FinanceTracker() {
           {isMobile === false && (
             <Button
               onClick={handleAdd}
-              disabled={isLoading}
+              disabled={isLoading || activeTab === "analytics"}
               className="gap-2 min-w-[140px]"
               data-cy="finance-add-button"
             >
@@ -128,21 +128,21 @@ export function FinanceTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <BudgetsOverview
               viewMode="grid"
               currentEmail={currentEmail}
               onAddBudget={() => router.push("/finance/budget/add")}
             />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <SavingsSection
               viewMode="grid"
               currentEmail={currentEmail}
               onAddSavingsGoal={handleAdd}
             />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <TransactionsSection
               viewMode="grid"
               currentEmail={currentEmail}
@@ -169,7 +169,7 @@ export function FinanceTracker() {
       {isMobile === true && (
         <Button
           onClick={handleAdd}
-          disabled={isLoading}
+          disabled={isLoading || activeTab === "analytics"}
           size="icon"
           data-cy="finance-fab-button"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"

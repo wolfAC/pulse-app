@@ -230,6 +230,14 @@ function HealthDialogInner({
   const currentTab = watch("tab");
   const selectedMetric = watch("metricType");
 
+  // Every route that opens this dialog is scoped to exactly one entity type
+  // (edit routes via isEdit, add routes via defaultTab) — the page-level
+  // onSave handler only ever persists the tab it was built for, so letting
+  // the user switch tabs mid-edit/add would silently discard whatever they
+  // entered. Lock the switcher down to the single active tab in that case.
+  const isTabLocked = isEdit || !!defaultTab;
+  const visibleTabs = isTabLocked ? tabs.filter((t) => t.value === currentTab) : tabs;
+
   // react-hook-form's `isValid` comes from `healthFormSchema`, which makes
   // every tab-specific field optional (so one flat schema can back all three
   // tabs) — it never reflects the CURRENT tab's actual required fields.
@@ -339,7 +347,7 @@ function HealthDialogInner({
           <NavTabs
             value={currentTab}
             onValueChange={(val) => setValue("tab", val)}
-            tabs={tabs}
+            tabs={visibleTabs}
             fullWidthOnMobile
           />
           {currentTab === "metric" && (

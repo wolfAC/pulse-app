@@ -47,7 +47,7 @@ export function HabitStreakSummary() {
 
   if (total === 0) {
     return (
-      <Card data-cy="habit-streak-summary-card" className="h-full">
+      <Card data-cy="habit-streak-summary-card" className="h-full border-2 border-dashed shadow-none">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Today&apos;s Habits
@@ -59,6 +59,7 @@ export function HabitStreakSummary() {
         <CardContent className="pt-6">
           <EmptyState
             icon={Flame}
+            bordered={false}
             title="No habits yet"
             description="Add a habit to start building your streak."
             action={{

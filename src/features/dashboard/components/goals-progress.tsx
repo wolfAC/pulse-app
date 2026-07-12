@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
+import { cn } from "@/lib/utils";
 
 const statusColors = {
   "on-track": "bg-accent/20 text-accent",
@@ -42,7 +43,10 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const abandoned = goals.filter((g) => g.status === "abandoned").length;
 
   return (
-    <Card data-cy="goals-progress-card" className="h-full">
+    <Card
+      data-cy="goals-progress-card"
+      className={cn("h-full", goals.length === 0 && "border-2 border-dashed shadow-none")}
+    >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           Goals Progress
@@ -76,6 +80,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
         {goals.length === 0 ? (
           <EmptyState
             icon={Target}
+            bordered={false}
             title="No goals yet"
             description="Create a goal to start tracking your progress and achieving milestones."
             className="py-4 h-82"
