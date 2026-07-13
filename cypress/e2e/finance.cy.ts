@@ -647,10 +647,27 @@ describe("Fix — Finance uses full transaction history (not a capped subset)", 
     cy.visit("/finance");
 
     // Transactions tab: all 60 rows for the current month must be counted,
-    // not capped at the hook's old default limit of 50.
+    // not capped at the hook's old default limit of 50. The list paginates
+    // at 10/page (see finance-transaction.tsx), so verify completeness via
+    // the header count plus by paging to the last page and confirming every
+    // row is actually reachable, rather than assuming an unpaginated render.
     cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
     cy.contains(`${TOTAL_TX} transactions`).should("be.visible");
-    cy.get('[data-cy="transaction-item"]').should("have.length", TOTAL_TX);
+
+    const entriesPerPage = 10;
+    const totalPages = Math.ceil(TOTAL_TX / entriesPerPage);
+    cy.get('[data-cy="transaction-item"]').should("have.length", entriesPerPage);
+    cy.contains(`Showing 1–${entriesPerPage} of ${TOTAL_TX}`).should("be.visible");
+
+    for (let page = 2; page <= totalPages; page++) {
+      cy.get('[aria-label="Next page of transactions"]').click();
+    }
+    const lastPageCount = TOTAL_TX - entriesPerPage * (totalPages - 1);
+    cy.get('[data-cy="transaction-item"]').should("have.length", lastPageCount);
+    cy.contains(
+      `Showing ${entriesPerPage * (totalPages - 1) + 1}–${TOTAL_TX} of ${TOTAL_TX}`,
+    ).should("be.visible");
+    cy.get('[aria-label="Next page of transactions"]').should("be.disabled");
 
     // Budgets tab: spent total for the category must sum all 60 transactions
     // (₹6,000), not an arbitrary <=50-row subset (which would under-report).

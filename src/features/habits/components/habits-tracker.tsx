@@ -7,7 +7,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
-import { useHabits, useTodayCheckIns, useWeekCheckIns } from "@/features/habits/hooks/useHabits";
+import {
+  useHabits,
+  useTodayCheckIns,
+  useWeekCheckIns,
+} from "@/features/habits/hooks/useHabits";
 import { habitsRepo } from "@/repositories/habitsRepo";
 import { toast } from "@/hooks/use-toast";
 import { useAppLoading } from "@/hooks/use-app-loading";
@@ -30,9 +34,16 @@ export function HabitsTracker() {
   const isLoading = useAppLoading();
 
   const currentEmail = useCurrentEmail();
-  const { habits: allHabits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
-  const habits = activeContext === "all" ? allHabits : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
+  const { habits: allHabits, isLoading: habitsLoading } = useHabits(
+    currentEmail ?? undefined,
+  );
+  const activeContext = useSelector(
+    (state: RootState) => state.app.activeContext,
+  );
+  const habits =
+    activeContext === "all"
+      ? allHabits
+      : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const { checkInIds } = useTodayCheckIns();
   const { checkIn, undoCheckIn } = useHabitCheckIn();
   const { checkInDatesByHabit } = useWeekCheckIns(habits.map((h) => h.id));
@@ -54,7 +65,9 @@ export function HabitsTracker() {
     return last7Days.map((day) => Boolean(dates?.has(day)));
   };
 
-  const [pendingHabitIds, setPendingHabitIds] = useState<Set<string>>(new Set());
+  const [pendingHabitIds, setPendingHabitIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   const handleCheckInToday = async (habitId: string) => {
     if (pendingHabitIds.has(habitId)) return;
@@ -63,12 +76,18 @@ export function HabitsTracker() {
     today.setHours(0, 0, 0, 0);
     try {
       await checkIn(habitId, today.getTime());
-      toast({ title: "Checked in", description: "Nice work — your habit is marked done for today." });
+      toast({
+        title: "Checked in",
+        description: "Nice work — your habit is marked done for today.",
+      });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Check-in failed",
-        description: error instanceof Error ? error.message : "Could not check in for this habit.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not check in for this habit.",
       });
     } finally {
       setPendingHabitIds((prev) => {
@@ -86,12 +105,18 @@ export function HabitsTracker() {
     today.setHours(0, 0, 0, 0);
     try {
       await undoCheckIn(habitId, today.getTime());
-      toast({ title: "Check-in undone", description: "Today's check-in has been removed." });
+      toast({
+        title: "Check-in undone",
+        description: "Today's check-in has been removed.",
+      });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to undo check-in",
-        description: error instanceof Error ? error.message : "Could not undo the check-in.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not undo the check-in.",
       });
     } finally {
       setPendingHabitIds((prev) => {
@@ -105,12 +130,18 @@ export function HabitsTracker() {
   const handleDelete = async (habitId: string) => {
     try {
       await habitsRepo.softDelete(habitId);
-      toast({ title: "Habit deleted", description: "The habit has been removed." });
+      toast({
+        title: "Habit deleted",
+        description: "The habit has been removed.",
+      });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to delete habit",
-        description: error instanceof Error ? error.message : "Could not delete the habit.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete the habit.",
       });
     }
   };
@@ -191,7 +222,7 @@ export function HabitsTracker() {
                 router.push("/habits/add");
               }}
               disabled={isLoading}
-              className="gap-2 min-w-[140px]"
+              className="gap-2 min-w-35"
               data-cy="habits-add-button"
             >
               {isLoading ? (
