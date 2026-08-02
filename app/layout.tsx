@@ -65,8 +65,8 @@ export default function RootLayout({
               <AnalyticsProvider>
                 <AuthProvider>
                   <AuthGuard>{children}</AuthGuard>
-                  {process.env.NODE_ENV === "production" && <SpeedInsights />}
-                  {process.env.NODE_ENV === "production" && <Analytics />}
+                  {process.env.NODE_ENV === "production" && !!process.env.NEXT_PUBLIC_VERCEL_ENV && <SpeedInsights />}
+                  {process.env.NODE_ENV === "production" && !!process.env.NEXT_PUBLIC_VERCEL_ENV && <Analytics />}
                 </AuthProvider>
               </AnalyticsProvider>
             </AppContextProvider>
