@@ -7,10 +7,17 @@ import { toast } from "@/hooks/use-toast";
 import { ToastAction } from "@/components/ui/toast";
 import { syncRepo } from "@/repositories/syncRepo";
 import { API_BASE } from "@/lib/api";
+import { registerAutoBackupHooks } from "@/features/drive/lib/auto-backup";
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { syncNow, isConnected } = useDrive();
+
+  // Registered once, independent of connection/auth state — the hooks
+  // themselves check Drive connectivity lazily each time they fire.
+  useEffect(() => {
+    registerAutoBackupHooks();
+  }, []);
 
   useEffect(() => {
     async function checkRemoteBackup() {

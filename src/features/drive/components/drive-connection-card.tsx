@@ -20,7 +20,6 @@ import { ConflictDialog } from "./conflict-dialog";
 import {
   Cloud,
   Loader2,
-  ArrowUpCircle,
   ArrowDownCircle,
   RefreshCw,
   Unplug,
@@ -35,7 +34,6 @@ export function DriveConnectionCard() {
     isConnecting,
     isDisconnecting,
     isSyncing,
-    backupNow,
     restoreNow,
     syncNow,
     activeConflict,
@@ -71,21 +69,6 @@ export function DriveConnectionCard() {
             <div className="size-1.5 rounded-full bg-success" />
             <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
-
-          <Separator />
-
-          <SettingsRow label="Backup" hint="Upload current data to Drive">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 shrink-0"
-              onClick={() => backupNow(user.id)}
-              disabled={isSyncing || isDisconnecting}
-            >
-              <ArrowUpCircle className="size-3.5" />
-              Backup
-            </Button>
-          </SettingsRow>
 
           <Separator />
 

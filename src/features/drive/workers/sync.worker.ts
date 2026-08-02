@@ -1,5 +1,6 @@
 import { SyncableEntity } from "@/src/db/base/syncable";
 import { BackupData } from "./backup.worker";
+import { SYNCABLE_TABLES } from "./syncable-tables";
 
 export interface SyncConflict {
   entityType: string;
@@ -34,29 +35,12 @@ export const syncWorker = {
       conflictsFound: 0,
     };
 
-    const mergedData: BackupData = {
-      goals: [],
-      reviews: [],
-      healthEntries: [],
-      healthWorkouts: [],
-      transactions: [],
-      budgets: [],
-      savingsGoals: [],
-      events: [],
-      notifications: [],
-    };
-
-    const businessKeys: Record<string, string> = {
-      goals: "normalizedTitle",
-      reviews: "reviewKey",
-      healthEntries: "healthKey",
-      healthWorkouts: "workoutKey",
-      transactions: "duplicateKey",
-      budgets: "id", // Budgets use ID as business key usually
-      savingsGoals: "normalizedTitle",
-      events: "eventKey",
-      notifications: "notificationKey",
-    };
+    const mergedData: BackupData = {};
+    const businessKeys: Record<string, string> = {};
+    for (const { key, businessKey } of SYNCABLE_TABLES) {
+      mergedData[key] = [];
+      if (businessKey) businessKeys[key] = businessKey;
+    }
 
     for (const entityType of Object.keys(mergedData) as Array<
       keyof BackupData

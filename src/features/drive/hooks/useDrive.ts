@@ -14,124 +14,19 @@ import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
 import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
+import { SYNCABLE_TABLES } from "../workers/syncable-tables";
 import { FieldChoices } from "../types";
+import { performBackup } from "../services/backup.service";
+import {
+  driveDownloadDirect,
+  driveUploadDirect,
+  getElectronDriveToken,
+} from "../services/drive-transport";
 
 declare global {
   interface Window {
     pendingSyncResult?: SyncResult;
   }
-}
-
-// --- Electron-only Drive helpers (bypass the Vercel proxy) ---
-// Electron stores tokens directly in Firestore; these helpers read them back
-// and call Google Drive's REST API directly, the same way connect does.
-
-interface ElectronDriveIntegration {
-  accessToken: string;
-  refreshToken: string;
-  expiry: number;
-  connected: boolean;
-}
-
-async function getElectronDriveToken(forceRefresh = false): Promise<string> {
-  const { auth, db } = await import("@/lib/firebase/firebase");
-  const { doc, getDoc, updateDoc } = await import("firebase/firestore");
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error("User must be signed in");
-
-  const snap = await getDoc(doc(db, "users", uid, "integrations", "googleDrive"));
-  if (!snap.exists()) throw new Error("Drive not connected");
-  const data = snap.data() as ElectronDriveIntegration;
-  if (!data.connected) throw new Error("Drive not connected");
-
-  if (forceRefresh || data.expiry - Date.now() < 60_000) {
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
-    const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
-    if (!clientId || !clientSecret) throw new Error("Desktop OAuth client not configured");
-    const res = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: data.refreshToken,
-        grant_type: "refresh_token",
-      }),
-    });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error_description ?? `Token refresh failed (${res.status})`);
-    }
-    const { access_token, expires_in } = await res.json();
-    await updateDoc(doc(db, "users", uid, "integrations", "googleDrive"), {
-      accessToken: access_token,
-      expiry: Date.now() + expires_in * 1000,
-      updatedAt: Date.now(),
-    });
-    return access_token;
-  }
-
-  return data.accessToken;
-}
-
-async function driveUploadDirect(token: string, content: string): Promise<void> {
-  const listRes = await fetch(
-    "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'pulse-backup.json'&fields=files(id)",
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!listRes.ok) throw new Error(`Drive file list failed (${listRes.status})`);
-  const { files } = await listRes.json();
-  const fileId: string | null = files?.[0]?.id ?? null;
-
-  const metadata = fileId
-    ? { name: "pulse-backup.json" }
-    : { name: "pulse-backup.json", parents: ["appDataFolder"] };
-  const boundary = "pulse_boundary";
-  const multipartBody = [
-    `--${boundary}\r\n`,
-    `Content-Type: application/json; charset=UTF-8\r\n\r\n`,
-    JSON.stringify(metadata),
-    `\r\n--${boundary}\r\n`,
-    `Content-Type: application/json\r\n\r\n`,
-    content,
-    `\r\n--${boundary}--`,
-  ].join("");
-
-  const uploadRes = await fetch(
-    fileId
-      ? `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=multipart`
-      : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`,
-    {
-      method: fileId ? "PATCH" : "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": `multipart/related; boundary=${boundary}`,
-      },
-      body: multipartBody,
-    },
-  );
-  if (!uploadRes.ok) {
-    const err = await uploadRes.json().catch(() => ({}));
-    throw new Error(err?.error?.message ?? `Drive upload failed (${uploadRes.status})`);
-  }
-}
-
-async function driveDownloadDirect(token: string): Promise<string> {
-  const listRes = await fetch(
-    "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'pulse-backup.json'&fields=files(id)",
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!listRes.ok) throw new Error(`Drive file list failed (${listRes.status})`);
-  const { files } = await listRes.json();
-  const fileId: string | null = files?.[0]?.id ?? null;
-  if (!fileId) throw new Error("No backup found on Drive");
-
-  const downloadRes = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  );
-  if (!downloadRes.ok) throw new Error(`Drive download failed (${downloadRes.status})`);
-  return await downloadRes.text();
 }
 
 export function useDrive() {
@@ -421,36 +316,7 @@ export function useDrive() {
   const backupNow = async (uid: string) => {
     try {
       setIsSyncing(true);
-      const deviceId = await syncRepo.getDeviceId();
-      const state = await syncRepo.getSyncState(uid);
-      const lastSyncAt = state?.lastSyncAt || 0;
-      const backup = await backupWorker.createBackup(deviceId, lastSyncAt);
-      const content = JSON.stringify(backup);
-
-      if (window.desktop) {
-        let token = await getElectronDriveToken();
-        try {
-          await driveUploadDirect(token, content);
-        } catch (err) {
-          if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
-            token = await getElectronDriveToken(true);
-            await driveUploadDirect(token, content);
-          } else throw err;
-        }
-      } else {
-        const authToken = await driveService.getAuthToken();
-        const response = await electronFetch(`${API_BASE}/api/drive/upload-backup`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
-          body: JSON.stringify({ content }),
-        });
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error ?? `Upload failed (${response.status})`);
-        }
-      }
-
-      await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
+      await performBackup(uid);
       toast({ title: "Backup complete", description: "Backup uploaded successfully to Google Drive!" });
     } catch (error) {
       console.error("Backup failed:", error);
@@ -625,27 +491,11 @@ export function useDrive() {
 
     await typedDb.transaction(
       "rw",
-      [
-        typedDb.goals,
-        typedDb.reviews,
-        typedDb.healthEntries,
-        typedDb.healthWorkouts,
-        typedDb.transactions,
-        typedDb.budgets,
-        typedDb.savingsGoals,
-        typedDb.events,
-        typedDb.notifications,
-      ],
+      SYNCABLE_TABLES.map(({ table }) => table()),
       async () => {
-        await typedDb.goals.bulkPut(mergedData.goals);
-        await typedDb.reviews.bulkPut(mergedData.reviews);
-        await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
-        await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
-        await typedDb.transactions.bulkPut(mergedData.transactions);
-        await typedDb.budgets.bulkPut(mergedData.budgets);
-        await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
-        await typedDb.events.bulkPut(mergedData.events);
-        await typedDb.notifications.bulkPut(mergedData.notifications);
+        for (const { key, table } of SYNCABLE_TABLES) {
+          await table().bulkPut(mergedData[key] ?? []);
+        }
       },
     );
 

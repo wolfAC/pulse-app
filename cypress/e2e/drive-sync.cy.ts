@@ -1,3 +1,5 @@
+import { selectFullDate } from "../support/date-picker";
+
 describe("Google Drive Sync Flow", () => {
   const testUser = {
     email: "drive-test@example.com",
@@ -288,7 +290,7 @@ describe("Google Drive Sync Flow", () => {
     });
   }
 
-  it("should successfully backup data to Google Drive", () => {
+  it("should automatically back up to Google Drive after saving a goal, with no manual Backup button", () => {
     createUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
@@ -298,27 +300,34 @@ describe("Google Drive Sync Flow", () => {
     upgradeToPremium();
 
     // Mock the connection check to return 200 so isConnected becomes true
-    // and the Backup/Restore buttons are rendered.
+    // and the Restore/Sync buttons are rendered.
     cy.intercept("GET", "**/api/drive/access-token", {
       statusCode: 200,
       body: { accessToken: "mock_access_token", expiry: 3600 },
     }).as("checkConnection");
 
-    // Mock the internal upload-backup API route used by backupNow()
+    // Mock the internal upload-backup API route used by the auto-backup
+    // Dexie hook (src/features/drive/lib/auto-backup.ts).
     cy.intercept("POST", "**/api/drive/upload-backup", {
       statusCode: 200,
       body: { success: true },
     }).as("uploadBackup");
 
     cy.visit("/settings");
-    // Wait for the Drive section to show connected state before clicking
     cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
-    // Payment dialog may leave scroll-lock on body after client-side nav; force click
-    cy.get('button').contains("Backup").click({ force: true });
+    // Backup is automatic now — the manual button is gone.
+    cy.contains("button", "Backup").should("not.exist");
 
-    cy.wait("@uploadBackup");
+    // Any save (here: creating a goal) fires the Dexie `creating` hook,
+    // which schedules a debounced auto-backup upload.
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Auto-backup goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
 
-    cy.contains("Backup uploaded successfully").should("be.visible");
+    // Auto-backup debounces ~8s of inactivity before uploading.
+    cy.wait("@uploadBackup", { timeout: 15000 });
   });
 
   it("should successfully restore data from Google Drive", () => {
@@ -377,7 +386,7 @@ describe("Google Drive Sync Flow", () => {
   // All Drive operations go directly to Google's API (driveUploadDirect /
   // driveDownloadDirect) — the Vercel proxy is never called.
 
-  it("Electron: should successfully backup data to Google Drive", () => {
+  it("Electron: should automatically back up to Google Drive after saving a goal", () => {
     createUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
@@ -405,12 +414,17 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings", { onBeforeLoad: stubWindowDesktop });
     cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
-    cy.get("button").contains("Backup").click({ force: true });
+    cy.contains("button", "Backup").should("not.exist");
 
-    cy.wait("@driveListFiles");
-    cy.wait("@driveUpload");
+    // window.desktop must be re-stubbed on this second full navigation.
+    cy.visit("/goals", { onBeforeLoad: stubWindowDesktop });
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Auto-backup goal (electron)");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
 
-    cy.contains("Backup uploaded successfully").should("be.visible");
+    cy.wait("@driveListFiles", { timeout: 15000 });
+    cy.wait("@driveUpload", { timeout: 15000 });
   });
 
   it("Electron: should successfully restore data from Google Drive", () => {
