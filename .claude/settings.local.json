@@ -91,8 +91,6 @@
       "Bash(xargs sed -i 's|@/lib/types/goal|@/features/goals/types/goal|g')",
       "Bash(xargs sed -i 's|@/lib/types/health|@/features/health/types/health|g')",
       "Bash(xargs sed -i 's|@/lib/types/performance|@/features/performance/types/performance|g')",
-      "mcp__gitnexus__impact",
-      "mcp__gitnexus__query",
       "mcp__ide__getDiagnostics",
       "Read(//home/wolf/.nvm/versions/node/**)",
       "Read(//usr/local/bin/**)",
