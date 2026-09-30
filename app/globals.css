@@ -309,10 +309,8 @@ html.ui-scale-large {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    transition: font-size 200ms ease;
-  }
+html {
+  transition: font-size 200ms ease;
 }
 
 @keyframes ripple {
