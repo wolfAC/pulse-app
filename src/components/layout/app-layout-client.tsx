@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
@@ -11,16 +10,13 @@ import { PremiumPopupManager } from "@/features/premium/components/premium-popup
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { Toaster } from "@/components/ui/toaster";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
-import { setLoading } from "@/store/slices/app";
 import { PageTransition } from "@/components/layout/page-transition";
 
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
-  const dispatch = useDispatch();
   const currentEmail = useCurrentEmail();
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
-    dispatch(setLoading(false));
     reminderWorkerManager.init();
 
     if (
@@ -34,7 +30,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
           .catch((err) => console.error("SW registration failed:", err));
       });
     }
-  }, [dispatch]);
+  }, []);
 
   useEffect(() => {
     if (currentEmail) {

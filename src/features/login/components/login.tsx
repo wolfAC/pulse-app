@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useUsers } from "@/lib/auth/useUsers";
 import { useRouter } from "next/navigation";
 import { Zap, ArrowRight, ChevronDown, UserPlus } from "lucide-react";
-import { useSelector } from "react-redux";
 
 import { AuthBrand } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
@@ -24,10 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { signInWithGoogleCredential } from "@/lib/firebase/auth";
-import { RootState } from "@/store/index";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
-import { userRepo } from "@/repositories/userRepo";
-import { User } from "@/db/types";
 
 const GoogleIcon = () => (
   <svg
@@ -58,18 +55,10 @@ const GoogleIcon = () => (
 export function Login() {
   const router = useRouter();
   const { setManualSession, isAuthenticated } = useAuth();
-  const isLoading = useSelector((state: RootState) => state.app.loading);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const [registeredUsers, setRegisteredUsers] = useState<User[]>([]);
+  const { users: registeredUsers, fetchUsers } = useUsers();
   const registeredEmails = registeredUsers.map((u) => u.email);
-
-  useEffect(() => {
-    async function fetchUsers() {
-      const users = await userRepo.getAllUsers();
-      setRegisteredUsers(users);
-    }
-    fetchUsers();
-  }, []);
 
   const [email, setEmail] = useState("");
   const [pin, setPin] = useState("");
@@ -147,6 +136,7 @@ export function Login() {
   };
 
   const handleLocalLogin = async () => {
+    setIsLoading(true);
     try {
       const normalizedEmail = email.trim().toLowerCase();
       const newErrors: { email?: string; pin?: string } = {};
@@ -168,7 +158,7 @@ export function Login() {
         return;
       }
 
-      const targetUser = await userRepo.getUser(normalizedEmail);
+      const targetUser = (await fetchUsers()).find((u) => u.email === normalizedEmail);
 
       if (!targetUser) {
         setErrors({ email: AUTH_MESSAGES.accountNotFound });
@@ -181,11 +171,13 @@ export function Login() {
         return;
       }
 
-      setManualSession(normalizedEmail);
+      await setManualSession(normalizedEmail);
       router.replace("/");
     } catch (error) {
       console.error(error);
       setErrors({ email: "An unexpected error occurred. Please try again." });
+    } finally {
+      setIsLoading(false);
     }
   };
 

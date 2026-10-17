@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "../settings-ui";
-import { Theme, type UiScale } from "@/store/slices/app";
+import { Theme, type UiScale } from "@/lib/prefs/types";
 import { currencies } from "@/features/finance/constants";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/features/navigation/constants";

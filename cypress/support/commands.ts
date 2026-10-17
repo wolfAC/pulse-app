@@ -43,16 +43,19 @@
 // secret is supplied via `--env vercelBypass=<secret>`, send Vercel's bypass
 // headers on every visit. `x-vercel-set-bypass-cookie` makes Vercel set a
 // cookie so the app's own API/XHR requests pass too. Unset locally → no-op.
-const vercelBypass = Cypress.env("vercelBypass") as string | undefined;
-if (vercelBypass) {
-  const bypassHeaders = {
-    "x-vercel-protection-bypass": vercelBypass,
-    "x-vercel-set-bypass-cookie": "true",
-  };
-  Cypress.Commands.overwrite("visit", (originalFn, url, options) => {
-    if (typeof url === "object" && url !== null) {
-      return originalFn({ ...url, headers: { ...url.headers, ...bypassHeaders } });
-    }
-    return originalFn(url, { ...options, headers: { ...options?.headers, ...bypassHeaders } });
-  });
-}
+// `allowCypressEnv: false` blocks the sync `Cypress.env()`, so read it via `cy.env()` per visit.
+type VisitArg = string | (Partial<Cypress.VisitOptions> & { url: string });
+Cypress.Commands.overwrite<"visit">(
+  "visit",
+  (originalFn, url: VisitArg, options?: Partial<Cypress.VisitOptions>) =>
+    // `.then()` defaults to a 4s timeout; let it wait as long as the visit itself may.
+    cy.env(["vercelBypass"]).then({ timeout: Cypress.config("pageLoadTimeout") }, ({ vercelBypass }) => {
+      const bypassHeaders: Record<string, string> = vercelBypass
+        ? { "x-vercel-protection-bypass": vercelBypass, "x-vercel-set-bypass-cookie": "true" }
+        : {};
+      if (typeof url === "object" && url !== null) {
+        return originalFn({ ...url, headers: { ...url.headers, ...bypassHeaders } });
+      }
+      return originalFn({ ...options, url: url as string, headers: { ...options?.headers, ...bypassHeaders } });
+    }),
+);

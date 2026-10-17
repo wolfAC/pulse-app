@@ -13,12 +13,11 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
-import { setCurrency } from "@/store/slices/app";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { useDispatch } from "react-redux";
 import { OnboardingFlowProps, OnboardingFormData } from "../types";
 import { FinanceStep } from "./steps/finance-step";
 import { FinishStep } from "./steps/finish-step";
@@ -26,7 +25,7 @@ import { GoalsStep } from "./steps/goals-step";
 import { ProfileStep } from "./steps/profile-step";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
-  const dispatch = useDispatch();
+  const updatePrefs = useUpdatePrefs();
   const router = useRouter();
   const { user, currentEmail, setManualSession } = useAuth();
 
@@ -94,7 +93,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     setIsSubmitting(true);
     try {
       await handleSubmit(async (data) => {
-        dispatch(setCurrency(data.selectedCurrency));
+        await updatePrefs.mutateAsync({ currency: data.selectedCurrency });
 
         const email = data.email.trim().toLowerCase();
         await userRepo.updateProfile(email, {

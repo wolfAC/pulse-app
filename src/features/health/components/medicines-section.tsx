@@ -18,9 +18,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { FREQUENCY_LABELS } from "@/features/health/constants";
 import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
 import { getDateLogMap, getStreakData } from "@/features/health/utils";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import { cn } from "@/lib/utils";
-import { healthRepo } from "@/repositories/healthRepo";
+import { useDeleteMedicine, useLogMedicine, useUnlogMedicine } from "@/features/health/hooks/mutations";
 import { DateFilter } from "@/components/ui/date-filter";
 import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -139,6 +139,9 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
+  const logMedicine = useLogMedicine();
+  const unlogMedicine = useUnlogMedicine();
+  const deleteMedicine = useDeleteMedicine();
 
   const [selectedDate, setSelectedDate] = useState(() => {
     const d = new Date();
@@ -163,10 +166,10 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
     const taken = dateLogMap.get(medicine.id);
     try {
       if (taken) {
-        await healthRepo.unlogMedicine(userEmail, medicine.id, selectedDate);
+        await unlogMedicine.mutateAsync({ userEmail, medicineId: medicine.id, date: selectedDate });
         toast({ title: "Marked as not taken", description: `${medicine.name} was unmarked for this date.` });
       } else {
-        await healthRepo.logMedicine({
+        await logMedicine.mutateAsync({
           userEmail,
           medicineId: medicine.id,
           takenAt: Date.now(),
@@ -181,7 +184,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
 
   const handleDelete = async (id: string) => {
     try {
-      await healthRepo.deleteMedicine(id);
+      await deleteMedicine.mutateAsync(id);
       toast({ title: "Medicine deleted", description: "The medicine has been removed from your list." });
     } catch (error) {
       toast({ variant: "destructive", title: "Failed to delete medicine", description: error instanceof Error ? error.message : "Could not delete the medicine. Please try again." });

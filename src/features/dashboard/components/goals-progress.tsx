@@ -3,7 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useGoals } from "@/features/goals/hooks/useGoals";
+import { useGoals } from "@/features/goals/hooks/queries";
 import { CheckCircle2, Target } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";

@@ -19,7 +19,6 @@ import {
 } from "@/features/finance/types";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
 import { DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
 import { toTimestamp } from "@/utils/date";
 import {
@@ -335,10 +334,13 @@ export function StatementImportDialog({
   open,
   onOpenChange,
   currentEmail,
+  onImport,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentEmail: string;
+  /** Persists the parsed transactions. The caller owns success/error feedback. */
+  onImport: (transactions: Transaction[]) => Promise<void>;
 }) {
   const { toast } = useToast();
   const parser = useStatementParser();
@@ -500,7 +502,11 @@ export function StatementImportDialog({
       });
     }
 
-    await transactionsRepo.createMany(filteredTransactions);
+    try {
+      await onImport(filteredTransactions);
+    } catch {
+      return; // the caller already showed the error; stay on the preview step
+    }
     setImportedCount(filteredTransactions.length);
     setStatementImportStep("done");
   };

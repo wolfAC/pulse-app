@@ -1,5 +1,7 @@
 "use client";
 
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -25,7 +27,6 @@ import {
   TransactionType,
 } from "@/features/finance/types";
 import type { Transaction } from "@/db/types";
-import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,7 +38,6 @@ import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transa
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
@@ -61,7 +61,7 @@ function TransactionFormInner({
 }: TransactionFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const defaultCurrency = useSelector((state: RootState) => state.app.currency);
+  const defaultCurrency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
 
   const isEditing = !!transaction;
 

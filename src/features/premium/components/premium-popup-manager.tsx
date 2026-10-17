@@ -1,59 +1,58 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useAuth } from "@/providers/AuthProvider";
-import { PremiumDialog } from "./premium-dialog";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store/index";
-import {
-  setPremiumPopupDismissedAt,
-  togglePremiumModal,
-} from "@/store/slices/app";
+import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
-export function PremiumPopupManager() {
-  const dispatch = useDispatch();
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
+import { useAuth } from "@/providers/AuthProvider";
+
+import { useIsPremiumModalRequested, useOpenPremiumModal } from "../hooks/usePremiumModal";
+import { PremiumDialog } from "./premium-dialog";
+
+const AUTO_OPEN_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+function PremiumPopupManagerInner() {
+  const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const isPremiumModalOpen = useSelector(
-    (state: RootState) => state.app.premiumModalOpen,
-  );
-  const premiumPopupDismissedAt = useSelector(
-    (state: RootState) => state.app.premiumPopupDismissedAt,
-  );
+  const isRequested = useIsPremiumModalRequested();
+  const openPremiumModal = useOpenPremiumModal();
+  const { data: dismissedAt, isPending: prefsPending } = usePrefs((p) => p.premiumPopupDismissedAt);
+  const updatePrefs = useUpdatePrefs();
 
   const [autoOpen, setAutoOpen] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-
-    if (premiumPopupDismissedAt) {
-      const diff = Date.now() - premiumPopupDismissedAt;
-      const twentyFourHours = 24 * 60 * 60 * 1000;
-
-      if (diff < twentyFourHours) {
-        return;
-      }
-    }
-
+    if (!isAuthenticated || prefsPending) return;
+    if (dismissedAt && Date.now() - dismissedAt < AUTO_OPEN_COOLDOWN_MS) return;
     setAutoOpen(true);
-  }, [isAuthenticated, premiumPopupDismissedAt]);
+  }, [isAuthenticated, prefsPending, dismissedAt]);
 
   const handleClose = () => {
-    dispatch(setPremiumPopupDismissedAt(Date.now()));
+    updatePrefs.mutate({ premiumPopupDismissedAt: Date.now() });
     setAutoOpen(false);
-    dispatch(togglePremiumModal(false));
+    if (isRequested) router.back();
   };
 
   return (
     <PremiumDialog
-      open={isPremiumModalOpen || autoOpen}
+      open={isRequested || autoOpen}
       onOpenChange={(open) => {
         if (!open) {
           handleClose();
-        } else if (!isPremiumModalOpen) {
-          dispatch(togglePremiumModal(true));
+        } else if (!isRequested) {
+          openPremiumModal();
         }
       }}
       variant="plans"
     />
+  );
+}
+
+export function PremiumPopupManager() {
+  return (
+    <Suspense fallback={null}>
+      <PremiumPopupManagerInner />
+    </Suspense>
   );
 }

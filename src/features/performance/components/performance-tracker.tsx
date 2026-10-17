@@ -7,30 +7,29 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { usePerformance } from "@/features/performance/hooks/usePerformance";
+import { usePerformance } from "@/features/performance/hooks/queries";
 import { Review, ReviewPeriod } from "@/features/performance/types";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { performanceRepo } from "@/repositories/performanceRepo";
-import { setLoading } from "@/store/slices/app";
+import { useDeleteReview } from "@/features/performance/hooks/mutations";
 import { Award, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useState, useTransition } from "react";
 import { ReviewCard } from "./review-card";
 import { PerformanceTrackerSkeleton } from "./performance-tracker-skeleton";
 type FilterType = "all" | ReviewPeriod;
 
 export function PerformanceTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
   const { toast } = useToast();
   const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
+  const deleteReview = useDeleteReview();
 
   const [filter, setFilter] = useState<FilterType>("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -38,13 +37,12 @@ export function PerformanceTracker() {
   if (reviewsLoading) return <PerformanceTrackerSkeleton />;
 
   const handleEdit = (review: Review) => {
-    dispatch(setLoading(true));
-    router.push(`/performance/edit/${review.id}`);
+    navigate(`/performance/edit/${review.id}`);
   };
 
   const handleDelete = async (id: string) => {
     try {
-      await performanceRepo.deleteReview(id);
+      await deleteReview.mutateAsync(id);
       toast({
         title: "Review Deleted",
         description: "The performance review has been removed.",
@@ -73,8 +71,7 @@ export function PerformanceTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/performance/add");
+                navigate("/performance/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -159,8 +156,7 @@ export function PerformanceTracker() {
                   action={{
                     label: "Add Review",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/performance/add");
+                      navigate("/performance/add");
                     },
                   }}
                 />
@@ -198,8 +194,7 @@ export function PerformanceTracker() {
                   action={{
                     label: "Add Review",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/performance/add");
+                      navigate("/performance/add");
                     },
                   }}
                 />
@@ -237,8 +232,7 @@ export function PerformanceTracker() {
                   action={{
                     label: "Add Review",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/performance/add");
+                      navigate("/performance/add");
                     },
                   }}
                 />
@@ -275,8 +269,7 @@ export function PerformanceTracker() {
                   action={{
                     label: "Add Review",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/performance/add");
+                      navigate("/performance/add");
                     },
                   }}
                 />
@@ -309,8 +302,7 @@ export function PerformanceTracker() {
       {isMobile === true && (
         <Button
           onClick={() => {
-            dispatch(setLoading(true));
-            router.push("/performance/add");
+            navigate("/performance/add");
           }}
           disabled={isLoading}
           size="icon"

@@ -2,30 +2,24 @@
 
 import { EventDialog } from "@/features/events/components/event-dialog";
 import type { Event } from "@/features/events/types";
-import { eventsRepo } from "@/repositories/eventsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCreateEvent } from "@/features/events/hooks/mutations";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { useAppContext } from "@/contexts/app-context";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddEventPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createEvent = useCreateEvent();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 
     try {
-      const { isDuplicate } = await eventsRepo.createEvent({
+      const { isDuplicate } = await createEvent.mutateAsync({
         title: eventData.title ?? "Untitled Event",
         description: eventData.description ?? "",
         category: eventData.category ?? "personal",
@@ -64,7 +58,6 @@ export default function AddEventPage() {
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
         if (!isOpen) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

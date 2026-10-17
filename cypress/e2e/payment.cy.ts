@@ -194,18 +194,7 @@ describe("Fix F1 — Premium expiry", () => {
   it("expired plan (planExpiresAt in past) still shows Upgrade lock", () => {
     createAndLoginUser(user);
 
-    cy.window().then((win) => {
-      try {
-        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-        const auth = JSON.parse(stored.auth || "{}");
-        auth.user = { ...(auth.user || {}), planId: "pro", planExpiresAt: String(Date.now() - 1000) };
-        stored.auth = JSON.stringify(auth);
-        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      } catch (_) { /* ignore */ }
-    });
-
-    cy.reload();
-    cy.wait(500);
+    // Plan fields cannot be injected: local (PIN) sessions are always "free" (see F1).
 
     cy.visit("/finance");
     cy.contains("Analytics").click();
@@ -215,22 +204,7 @@ describe("Fix F1 — Premium expiry", () => {
   it("future planExpiresAt: Upgrade lock visible (PENDING FIX F1 — local sessions hardcode free)", () => {
     createAndLoginUser(user);
 
-    cy.window().then((win) => {
-      try {
-        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-        const auth = JSON.parse(stored.auth || "{}");
-        auth.user = {
-          ...(auth.user || {}),
-          planId: "pro",
-          planExpiresAt: String(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        };
-        stored.auth = JSON.stringify(auth);
-        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      } catch (_) { /* ignore */ }
-    });
-
-    cy.reload();
-    cy.wait(500);
+    // Plan fields cannot be injected: local (PIN) sessions are always "free" (see F1).
 
     cy.visit("/finance");
     cy.contains("Analytics").click();

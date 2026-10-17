@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { METRICS } from "@/features/health/constants";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import {
   buildWeeklyData,
   getHealthOverviewMetrics,

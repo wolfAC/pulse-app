@@ -6,40 +6,38 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useGoals } from "@/features/goals/hooks/useGoals";
+import { useGoals } from "@/features/goals/hooks/queries";
 import { Goal, TabValue } from "@/features/goals/types";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useDeleteGoal } from "@/features/goals/hooks/mutations";
 import { Plus, Target } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useState, useTransition } from "react";
 import { GoalCard } from "./goal-card";
 import { GoalsTrackerSkeleton } from "./goals-tracker-skeleton";
 
 export function GoalsTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
   const { goals, isLoading: goalsLoading } = useGoals({ userEmail: currentEmail });
+  const deleteGoal = useDeleteGoal();
   const [activeTab, setActiveTab] = useState<TabValue>("active");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   if (goalsLoading) return <GoalsTrackerSkeleton />;
 
   const handleEditGoal = (goal: Goal) => {
-    dispatch(setLoading(true));
-    router.push(`/goals/edit/${goal.id}`);
+    navigate(`/goals/edit/${goal.id}`);
   };
 
   const handleDeleteGoal = async (id: string) => {
     try {
-      await goalsRepo.deleteGoal(id);
+      await deleteGoal.mutateAsync(id);
       toast({
         title: "Goal deleted",
         description: "Your goal has been deleted successfully.",
@@ -68,8 +66,7 @@ export function GoalsTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/goals/add");
+                navigate("/goals/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -142,8 +139,7 @@ export function GoalsTracker() {
                 action={{
                   label: "Create Goal",
                   onClick: () => {
-                    dispatch(setLoading(true));
-                    router.push("/goals/add");
+                    navigate("/goals/add");
                   },
                 }}
               />
@@ -178,8 +174,7 @@ export function GoalsTracker() {
                 action={{
                   label: "Create Goal",
                   onClick: () => {
-                    dispatch(setLoading(true));
-                    router.push("/goals/add");
+                    navigate("/goals/add");
                   },
                 }}
               />
@@ -214,8 +209,7 @@ export function GoalsTracker() {
                 action={{
                   label: "Create Goal",
                   onClick: () => {
-                    dispatch(setLoading(true));
-                    router.push("/goals/add");
+                    navigate("/goals/add");
                   },
                 }}
               />
@@ -245,8 +239,7 @@ export function GoalsTracker() {
       {isMobile === true && (
         <Button
           onClick={() => {
-            dispatch(setLoading(true));
-            router.push("/goals/add");
+            navigate("/goals/add");
           }}
           disabled={isLoading}
           size="icon"

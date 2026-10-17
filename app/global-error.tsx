@@ -3,21 +3,24 @@
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useState } from "react";
 
+import { DEFAULT_PRIMARY_COLOR } from "@/lib/prefs/types";
+
+// Rendered outside all providers, so it can't read prefs; use the default brand color.
 function readTheme() {
+  const primary = DEFAULT_PRIMARY_COLOR;
   if (typeof window === "undefined") {
-    return { isDark: true, primary: "oklch(0.65 0.2 250)" };
+    return { isDark: true, primary };
   }
   try {
-    const s = localStorage.getItem("persist:pulse-app");
-    const app = s ? JSON.parse(JSON.parse(s).app || "{}") : {};
-    const t = app.theme || "dark";
+    // next-themes persists the chosen theme under "theme".
+    const t = localStorage.getItem("theme") || "dark";
     const isDark =
       t === "dark" ||
       (t === "system" &&
         window.matchMedia("(prefers-color-scheme: dark)").matches);
-    return { isDark, primary: app.primaryColor || "oklch(0.65 0.2 250)" };
+    return { isDark, primary };
   } catch {
-    return { isDark: true, primary: "oklch(0.65 0.2 250)" };
+    return { isDark: true, primary };
   }
 }
 

@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useEffect } from "react";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { analyticsWorkerManager } from "@/lib/analytics/analytics-worker-manager";
 
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
 
   useEffect(() => {
     if (!currentEmail) return;

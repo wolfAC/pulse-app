@@ -3,8 +3,8 @@ import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
 import { db } from "@/lib/firebase/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { store } from "@/store";
-import { setDeviceId } from "@/store/slices/app";
+import type { BackupData } from "@/features/drive/workers/backup.worker";
+import { prefsRepo } from "./prefsRepo";
 
 export interface SyncState {
   lastSyncAt: number;
@@ -39,11 +39,40 @@ export const syncRepo = {
     }
   },
 
+  /** Writes a merged sync result into every synced table in one transaction. */
+  async applyMergedData(mergedData: BackupData): Promise<void> {
+    await typedDb.transaction(
+      "rw",
+      [
+        typedDb.goals,
+        typedDb.reviews,
+        typedDb.healthEntries,
+        typedDb.healthWorkouts,
+        typedDb.transactions,
+        typedDb.budgets,
+        typedDb.savingsGoals,
+        typedDb.events,
+        typedDb.notifications,
+      ],
+      async () => {
+        await typedDb.goals.bulkPut(mergedData.goals);
+        await typedDb.reviews.bulkPut(mergedData.reviews);
+        await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
+        await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
+        await typedDb.transactions.bulkPut(mergedData.transactions);
+        await typedDb.budgets.bulkPut(mergedData.budgets);
+        await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
+        await typedDb.events.bulkPut(mergedData.events);
+        await typedDb.notifications.bulkPut(mergedData.notifications);
+      },
+    );
+  },
+
   async getDeviceId(): Promise<string> {
-    let deviceId = store.getState().app.deviceId;
+    let { deviceId } = await prefsRepo.getPrefs();
     if (!deviceId) {
       deviceId = generateId();
-      store.dispatch(setDeviceId(deviceId));
+      await prefsRepo.updatePrefs({ deviceId });
     }
     return deviceId;
   },

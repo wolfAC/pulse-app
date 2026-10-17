@@ -1,34 +1,28 @@
 "use client";
 
 import { EventDialog } from "@/features/events/components/event-dialog";
-import { useEvent } from "@/features/events/hooks/useEvents";
+import { useEvent } from "@/features/events/hooks/queries";
 import type { Event } from "@/features/events/types";
-import { eventsRepo } from "@/repositories/eventsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useUpdateEvent } from "@/features/events/hooks/mutations";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { useAppContext } from "@/contexts/app-context";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditEventPage() {
   const router = useRouter();
   const { id } = useParams<{ id: string }>();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const updateEvent = useUpdateEvent();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
   const { event, isLoading: isFetching } = useEvent(id);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
 
     try {
-      await eventsRepo.updateEvent(id, eventData);
+      await updateEvent.mutateAsync({ id, updates: eventData });
       toast({
         title: "Event updated",
         description: "Your changes to the event have been saved.",
@@ -52,7 +46,6 @@ export default function EditEventPage() {
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
         if (!isOpen) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

@@ -89,12 +89,16 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-title-input"]').type("Original Title");
     cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
+    cy.contains("Goal added").should("be.visible");
+    cy.get('[data-cy="goal-card"]').should("contain", "Original Title");
 
     // Edit
     cy.get('[data-cy="goal-edit-button"]').first().click();
     cy.get('[data-cy="goal-title-input"]').clear().type("Updated Title");
     cy.get('[data-cy="goal-save-button"]').click();
 
+    // Feedback + the list refetches after the update mutation invalidates goals
+    cy.contains("Goal updated").should("be.visible");
     cy.get('[data-cy="goal-card"]').should("contain", "Updated Title");
   });
 

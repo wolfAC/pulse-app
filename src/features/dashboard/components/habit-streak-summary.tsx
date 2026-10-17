@@ -3,8 +3,8 @@
 import React from "react";
 import { Flame } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { useHabits } from "@/features/habits/hooks/useHabits";
-import { useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { useHabits } from "@/features/habits/hooks/queries";
+import { useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 
 export function HabitStreakSummary() {

@@ -1,51 +1,29 @@
 "use client";
 import { Dashboard } from "@/features/dashboard/components/dashboard";
-import { RootState } from "@/store/index";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
+import { useEffect } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAuth } from "@/providers/AuthProvider";
-import { userRepo } from "@/repositories/userRepo";
+import { useUser } from "@/lib/auth/useUsers";
 
 export default function DashboardPage() {
   const router = useRouter();
   const currentEmail = useCurrentEmail();
   const { isAuthenticated } = useAuth();
-  const appLocked = useSelector((state: RootState) => state.app.appLocked);
-  const [onboardingCompleted, setOnboardingCompleted] = useState(false);
-  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  const { user, isLoading: checkingOnboarding } = useUser(currentEmail);
+  const onboardingCompleted = !!user;
 
   useEffect(() => {
-    const checkOnboarding = async () => {
-      if (!currentEmail) {
-        setCheckingOnboarding(false);
-        return;
-      }
-      try {
-        const user = await userRepo.getUser(currentEmail);
-        setOnboardingCompleted(!!user);
-      } catch (error) {
-        console.error("Error checking onboarding status:", error);
-        setOnboardingCompleted(false);
-      } finally {
-        setCheckingOnboarding(false);
-      }
-    };
-    checkOnboarding();
-  }, [currentEmail]);
-
-  useEffect(() => {
-    if (!isAuthenticated || appLocked) {
+    if (!isAuthenticated) {
       router.replace("/login");
     }
     if (!checkingOnboarding && !onboardingCompleted) {
       router.replace("/onboarding");
       return;
     }
-  }, [onboardingCompleted, isAuthenticated, appLocked, router, checkingOnboarding]);
+  }, [onboardingCompleted, isAuthenticated, router, checkingOnboarding]);
 
-  if (!isAuthenticated || appLocked || checkingOnboarding || !onboardingCompleted) {
+  if (!isAuthenticated || checkingOnboarding || !onboardingCompleted) {
     return null;
   }
 

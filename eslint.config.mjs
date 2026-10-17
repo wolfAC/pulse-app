@@ -15,7 +15,7 @@ export default [
       "build/**",
       "out/**",
       "coverage/**",
-      ".gitnexus/**",
+      "graphify-out/**",
       "public/**",
     ],
   },

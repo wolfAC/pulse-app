@@ -1,26 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { HealthDialog } from "@/features/health/components/health-dialog";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
-import { setLoading } from "@/store/slices/app";
-import { useAppContext } from "@/contexts/app-context";
-import { healthRepo } from "@/repositories/healthRepo";
+
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateWorkout } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddWorkoutPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createWorkout = useCreateWorkout();
   const { toast } = useToast();
-  useEffect(() => { dispatch(setLoading(false)); }, [dispatch]);
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail || tab !== "workout") return;
     if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
     try {
-      const { isDuplicate } = await healthRepo.createWorkout({
+      const { isDuplicate } = await createWorkout.mutateAsync({
         userEmail: currentEmail,
         type: data.workoutType,
         name: data.workoutName,

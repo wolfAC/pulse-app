@@ -1,3 +1,5 @@
+import { clearIDB } from "../support/constants";
+
 describe("Onboarding Flow", () => {
   const user = {
     name: "Test User",
@@ -7,6 +9,8 @@ describe("Onboarding Flow", () => {
   };
 
   beforeEach(() => {
+    // Cypress clears localStorage between tests but not IndexedDB (session, prefs, data)
+    clearIDB();
     cy.visit("/onboarding");
   });
 

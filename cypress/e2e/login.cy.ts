@@ -1,3 +1,5 @@
+import { clearIDB, clearSession } from "../support/constants";
+
 describe("Login Screen", () => {
   const testUser = {
     email: "test@example.com",
@@ -12,18 +14,8 @@ describe("Login Screen", () => {
   };
 
   beforeEach(() => {
-    cy.clearLocalStorage();
-    cy.visit("/login");
-    // Delete IndexedDB to ensure no user data bleeds between tests
-    cy.window().then((win) => {
-      return new Cypress.Promise<void>((resolve) => {
-        const req = win.indexedDB.deleteDatabase("PulseFinanceDB");
-        req.onsuccess = () => resolve();
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
-      });
-    });
-    cy.reload();
+    // Delete all app storage so no user data or session bleeds between tests
+    clearIDB();
   });
 
   function createUser(user: typeof testUser) {
@@ -48,8 +40,7 @@ describe("Login Screen", () => {
     cy.url().should("eq", Cypress.config().baseUrl + "/");
 
     // Clear the auth session written during onboarding so /login is accessible
-    cy.clearLocalStorage();
-    cy.visit("/login");
+    clearSession();
   }
 
   it("should log in successfully with valid credentials", () => {

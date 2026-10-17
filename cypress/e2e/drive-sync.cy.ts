@@ -1,3 +1,5 @@
+import { clearIDB } from "../support/constants";
+
 describe("Google Drive Sync Flow", () => {
   const testUser = {
     email: "drive-test@example.com",
@@ -6,8 +8,8 @@ describe("Google Drive Sync Flow", () => {
   };
 
   beforeEach(() => {
-    cy.clearLocalStorage();
-    cy.visit("/login");
+    // Cypress clears localStorage between tests but not IndexedDB (session, prefs, data)
+    clearIDB();
   });
 
   function createUser(user: { email: string; name: string; pin: string }) {

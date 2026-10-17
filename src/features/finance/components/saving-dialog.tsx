@@ -1,5 +1,7 @@
 "use client";
 
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -23,7 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ICON_MAP, ICON_OPTIONS } from "@/features/finance/constants";
-import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
+import { useSavingsGoals } from "@/features/goals/hooks/queries";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import { isDuplicateSavingsGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
@@ -31,11 +33,9 @@ import {
   savingsGoalSchema,
   type SavingsGoal,
 } from "@/lib/validation/schemas/goal.schema";
-import type { RootState } from "@/store/index";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useSelector } from "react-redux";
 import { SavingsGoalDialogProps, SavingsGoalFormData } from "../types";
 
 // ---------------------------------------------------------------------------
@@ -59,7 +59,7 @@ function SavingsFormInner({
 }: SavingsFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const defaultCurrency = useSelector((state: RootState) => state.app.currency);
+  const defaultCurrency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
 
   const editingGoal = editingGoalId

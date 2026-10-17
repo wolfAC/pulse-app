@@ -1,43 +1,23 @@
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
+# graphify — Code Intelligence
 
-This project is indexed by GitNexus as **pulse-app** (2805 symbols, 7695 relationships, 216 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+This project uses the `graphify` CLI for a code graph (AST-only, no LLM, free). The graph lives in
+`graphify-out/graph.json` (gitignored) and is kept fresh by git hooks (`graphify hook install`).
 
-> Index stale? Run `node .gitnexus/run.cjs analyze` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? `npx gitnexus analyze` (npm 11 crash → `npm i -g gitnexus`; #1939).
+> Graph missing or stale? Run `graphify extract . --code-only` from the project root. Always pass
+> `--code-only`: without it, non-code assets go through LLM extraction and cost tokens.
 
 ## Always Do
 
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows. For regression review, compare against the default branch: `detect_changes({scope: "compare", base_ref: "main"})`.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `context({name: "symbolName"})`.
+- **Before editing or deleting a function, hook, component or repo method**, run
+  `graphify affected "<symbol>" --depth 2` and report the blast radius (direct callers, affected
+  features) to the user. Warn before proceeding if it reaches many features or core providers.
+- Before committing, check the scope of the change with `git diff --stat` plus `graphify affected`
+  on the changed symbols.
+- On an unfamiliar area, prefer one bounded `graphify query "<concept>"` over grepping several trees.
+  Use `graphify path "A" "B"` to see how two symbols connect.
 
 ## Never Do
 
-- NEVER edit a function, class, or method without first running `impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit changes without running `detect_changes()` to check affected scope.
-
-## Resources
-
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/pulse-app/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/pulse-app/clusters` | All functional areas |
-| `gitnexus://repo/pulse-app/processes` | All execution flows |
-| `gitnexus://repo/pulse-app/process/{name}` | Step-by-step execution trace |
-
-## CLI
-
-| Task | Read this skill file |
-|------|---------------------|
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->
+- Don't trust an empty or thin graphify result. Its matcher is literal-substring, so fall back to
+  `grep -rn` to confirm.
+- Never rename symbols with blind find-and-replace. Run `affected` first and update every caller.

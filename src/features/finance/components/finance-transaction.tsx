@@ -11,14 +11,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import { useTransactions } from "@/features/finance/hooks/queries";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { RootState } from "@/store/index";
+import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
 import { getLocalMonthKey } from "@/utils/date";
 import {
   formatINR as formatCurrency,
@@ -36,7 +35,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { useSelector } from "react-redux";
 import { TransactionsSectionProps, TransactionType } from "../types";
 
 function SummaryStrip({
@@ -115,7 +113,7 @@ export function TransactionsSection({
   onImportTransaction,
   onAddTransaction,
 }: TransactionsSectionProps) {
-  const isLoading = useSelector((state: RootState) => state.app.loading);
+  const deleteTransaction = useDeleteTransaction();
   const { transactions } = useTransactions({
     userEmail: currentEmail,
   });
@@ -291,17 +289,10 @@ export function TransactionsSection({
                         </span>
                         <Link
                           href={`/finance/transaction/edit/${tx.id}`}
-                          className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors",
-                            isLoading && "pointer-events-none opacity-50",
-                          )}
+                          className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors"
                           data-cy="transaction-edit-button"
                         >
-                          {isLoading ? (
-                            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          ) : (
-                            <Pencil className="size-3.5" />
-                          )}
+                          <Pencil className="size-3.5" />
                         </Link>
                         <Button
                           variant="ghost"
@@ -311,7 +302,7 @@ export function TransactionsSection({
                           onClick={async () => {
                             if (!tx.id) return;
                             try {
-                              await transactionsRepo.delete(tx.id);
+                              await deleteTransaction.mutateAsync(tx.id);
                               toast({
                                 title: "Transaction deleted",
                                 description:

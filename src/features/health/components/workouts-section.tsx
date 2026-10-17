@@ -3,9 +3,9 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import { formatDuration } from "@/features/health/utils";
-import { healthRepo } from "@/repositories/healthRepo";
+import { useDeleteWorkout } from "@/features/health/hooks/mutations";
 import { DateFilter } from "@/components/ui/date-filter";
 import { Clock, Dumbbell, Flame } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -20,6 +20,7 @@ export function WorkoutsSection({
 }: WorkoutsSectionProps) {
   const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
+  const deleteWorkout = useDeleteWorkout();
 
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => {
     const d = new Date();
@@ -41,7 +42,7 @@ export function WorkoutsSection({
 
   const handleDelete = async (id: string) => {
     try {
-      await healthRepo.deleteWorkout(id);
+      await deleteWorkout.mutateAsync(id);
       toast({ title: "Workout deleted", description: "The workout has been removed." });
     } catch (error) {
       toast({ variant: "destructive", title: "Failed to delete workout", description: error instanceof Error ? error.message : "Could not delete the workout. Please try again." });

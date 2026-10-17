@@ -23,6 +23,11 @@ export const goalsRepo = {
     return await typedDb.goals.filter((g) => !g.deleted).toArray();
   },
 
+  async getGoal(id: string): Promise<Goal | undefined> {
+    const goal = await typedDb.goals.get(id);
+    return goal && !goal.deleted ? goal : undefined;
+  },
+
   async createGoal(
     goal: Omit<Goal, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<{ id: string, isDuplicate: boolean }> {
@@ -99,6 +104,11 @@ export const goalsRepo = {
         .toArray();
     }
     return await typedDb.savingsGoals.filter((g) => !g.deleted).toArray();
+  },
+
+  async getSavingsGoal(id: string): Promise<SavingsGoal | undefined> {
+    const goal = await typedDb.savingsGoals.get(id);
+    return goal && !goal.deleted ? goal : undefined;
   },
 
   async createSavingsGoal(

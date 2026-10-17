@@ -1,16 +1,21 @@
 "use client";
 
-import { typedDb } from "@/db/dexie";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { keys } from "@/lib/query/keys";
 import { syncRepo } from "@/repositories/syncRepo";
 import { SyncableEntity } from "@/src/db/base/syncable";
 import { useAuth } from "@/src/providers/AuthProvider";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
 import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
+
+/** Returned by the sync mutation when conflicts need user resolution first. */
+const CONFLICT = "conflict" as const;
 
 declare global {
   interface Window {
@@ -21,10 +26,8 @@ declare global {
 export function useDrive() {
   const { currentEmail } = useAuth();
   const [driveToken, setDriveToken] = useState<DriveToken | null>(null);
+  const queryClient = useQueryClient();
   const [isConnecting, setIsConnecting] = useState(false);
-  const [isConnected, setIsConnected] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [activeConflict, setActiveConflict] = useState<SyncConflict | null>(
     null,
   );
@@ -32,23 +35,25 @@ export function useDrive() {
     null,
   );
 
-  useEffect(() => {
-    async function init() {
-      if (!currentEmail) return;
+  const statusKey = keys.drive.status(currentEmail ?? "");
+  const { data: isConnected = false } = useQuery({
+    queryKey: statusKey,
+    queryFn: async () => {
       try {
-        const connected = await driveService.checkConnection();
-        setIsConnected(connected);
+        return await driveService.checkConnection();
       } catch (error) {
-        // Only log errors if we are actually attempting a connection.
-        // Avoid logging "User must be signed in" during the brief window
-        // where auth is still hydrating.
+        // Avoid logging "User must be signed in" during the brief window where auth is hydrating.
         if ((error as Error).message !== "User must be signed in") {
           console.error("Failed to initialize drive connection:", error);
         }
+        return false;
       }
-    }
-    init();
-  }, [currentEmail]);
+    },
+    enabled: !!currentEmail,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  const setConnected = (connected: boolean) => queryClient.setQueryData(statusKey, connected);
 
   const connectDrive = async () => {
     setIsConnecting(true);
@@ -63,18 +68,21 @@ export function useDrive() {
     }
   };
 
-  const disconnectDrive = async () => {
-    setIsDisconnecting(true);
-    try {
-      await driveService.revokeToken();
+  const disconnectMutation = useMutation({
+    mutationFn: () => driveService.revokeToken(),
+    onSuccess: () => {
       setDriveToken(null);
-      setIsConnected(false);
+      setConnected(false);
+    },
+  });
+
+  const disconnectDrive = async () => {
+    try {
+      await disconnectMutation.mutateAsync();
       toast({ title: "Drive disconnected", description: "Google Drive disconnected." });
     } catch (error) {
       console.error("Drive disconnection failed:", error);
       toast({ variant: "destructive", title: "Error", description: error instanceof Error ? error.message : "Failed to disconnect Drive" });
-    } finally {
-      setIsDisconnecting(false);
     }
   };
 
@@ -84,15 +92,14 @@ export function useDrive() {
       setDriveToken(tokens);
       return tokens.accessToken;
     } catch (error) {
-      setIsConnected(false);
+      setConnected(false);
       setDriveToken(null);
       throw error;
     }
   };
 
-  const backupNow = async (uid: string) => {
-    try {
-      setIsSyncing(true);
+  const backupMutation = useMutation({
+    mutationFn: async (uid: string) => {
       const deviceId = await syncRepo.getDeviceId();
       const state = await syncRepo.getSyncState(uid);
       const lastSyncAt = state?.lastSyncAt || 0;
@@ -113,18 +120,21 @@ export function useDrive() {
       if (!response.ok) throw new Error("Failed to upload backup to Drive");
 
       await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
+    },
+  });
+
+  const backupNow = async (uid: string) => {
+    try {
+      await backupMutation.mutateAsync(uid);
       toast({ title: "Backup complete", description: "Backup uploaded successfully to Google Drive!" });
     } catch (error) {
       console.error("Backup failed:", error);
       toast({ variant: "destructive", title: "Backup failed", description: error instanceof Error ? error.message : "Backup failed" });
-    } finally {
-      setIsSyncing(false);
     }
   };
 
-  const restoreNow = async (uid: string) => {
-    try {
-      setIsSyncing(true);
+  const restoreMutation = useMutation({
+    mutationFn: async (uid: string) => {
       const authToken = await driveService.getAuthToken();
       const response = await fetch("/api/drive/download-backup", {
         headers: { "Authorization": `Bearer ${authToken}` },
@@ -138,19 +148,22 @@ export function useDrive() {
       await syncRepo.updateSyncState(uid, {
         lastSyncAt: backup.metadata.lastSyncAt,
       });
+      return result;
+    },
+  });
 
+  const restoreNow = async (uid: string) => {
+    try {
+      const result = await restoreMutation.mutateAsync(uid);
       toast({ title: "Restore complete", description: `Restored ${result.count} records from Drive backup!` });
     } catch (error) {
       console.error("Restore failed:", error);
       toast({ variant: "destructive", title: "Restore failed", description: error instanceof Error ? error.message : "Restore failed" });
-    } finally {
-      setIsSyncing(false);
     }
   };
 
-  const syncNow = async (uid: string) => {
-    try {
-      setIsSyncing(true);
+  const syncMutation = useMutation({
+    mutationFn: async (uid: string) => {
       const state = await syncRepo.getSyncState(uid);
       const lastSyncAt = state?.lastSyncAt || 0;
       const deviceId = await syncRepo.getDeviceId();
@@ -179,16 +192,21 @@ export function useDrive() {
       if (result.conflicts.length > 0) {
         setActiveConflict(result.conflicts[0]);
         window.pendingSyncResult = result;
-        return;
+        return CONFLICT;
       }
 
       await applySyncResult(result, uid);
+    },
+  });
+
+  const syncNow = async (uid: string) => {
+    try {
+      const result = await syncMutation.mutateAsync(uid);
+      if (result === CONFLICT) return;
       toast({ title: "Sync complete", description: "Sync completed successfully!" });
     } catch (error) {
       console.error("Sync failed:", error);
       toast({ variant: "destructive", title: "Sync failed", description: error instanceof Error ? error.message : "Sync failed" });
-    } finally {
-      setIsSyncing(false);
     }
   };
 
@@ -229,31 +247,7 @@ export function useDrive() {
   const applySyncResult = async (result: SyncResult, uid: string) => {
     const { mergedData } = result;
 
-    await typedDb.transaction(
-      "rw",
-      [
-        typedDb.goals,
-        typedDb.reviews,
-        typedDb.healthEntries,
-        typedDb.healthWorkouts,
-        typedDb.transactions,
-        typedDb.budgets,
-        typedDb.savingsGoals,
-        typedDb.events,
-        typedDb.notifications,
-      ],
-      async () => {
-        await typedDb.goals.bulkPut(mergedData.goals);
-        await typedDb.reviews.bulkPut(mergedData.reviews);
-        await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
-        await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
-        await typedDb.transactions.bulkPut(mergedData.transactions);
-        await typedDb.budgets.bulkPut(mergedData.budgets);
-        await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
-        await typedDb.events.bulkPut(mergedData.events);
-        await typedDb.notifications.bulkPut(mergedData.notifications);
-      },
-    );
+    await syncRepo.applyMergedData(mergedData);
 
     const deviceId = await syncRepo.getDeviceId();
     const state = await syncRepo.getSyncState(uid);
@@ -280,8 +274,8 @@ export function useDrive() {
     driveToken,
     isConnecting,
     isConnected,
-    isSyncing,
-    isDisconnecting,
+    isSyncing: backupMutation.isPending || restoreMutation.isPending || syncMutation.isPending,
+    isDisconnecting: disconnectMutation.isPending,
     activeConflict,
     setActiveConflict,
     syncSummary,

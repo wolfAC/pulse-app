@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { metricTypes } from "@/features/health/constants";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import { formatValue } from "@/features/health/utils";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/utils/formatters";

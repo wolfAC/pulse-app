@@ -44,7 +44,9 @@ async function validateAndAdd<T, S>(
     }
 
     try {
-      await table.put(result.data as unknown as T);
+      // The schemas cover the editable fields only, and zod strips unknown keys — keep the
+      // record's identity/sync fields (id, userEmail, deleted, syncVersion, ...) from the source.
+      await table.put({ ...(item as object), ...(result.data as object) } as unknown as T);
       imported++;
     } catch (e) {
       console.error(`[Import] Error adding ${entityName}:`, e);

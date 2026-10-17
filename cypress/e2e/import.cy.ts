@@ -33,4 +33,38 @@ describe("Data Import Validation", () => {
 
     // To fully test this in Cypress, we'd need a way to trigger the import with this payload.
   });
+
+  it("round-trips data through Export Data → Import Data", () => {
+    createAndLoginUser(testUser);
+
+    // Create a goal to export
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Roundtrip Goal");
+    cy.get('[data-cy="goal-due-date-input"]').invoke("val", "2026-12-31").trigger("change", { force: true });
+    cy.get('[data-cy="goal-save-button"]').click();
+    cy.contains("Goal added").should("be.visible");
+
+    // Export
+    const file = `${Cypress.config("downloadsFolder")}/backup-${new Date().toISOString().split("T")[0]}.json`;
+    cy.visit("/settings");
+    cy.contains("button", "Export").click();
+    cy.contains("Export complete").should("be.visible");
+    cy.readFile(file).its("data.goals").should("have.length", 1);
+
+    // Wipe the device, register again and import the backup
+    clearIDB();
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+    cy.contains("Roundtrip Goal").should("not.exist");
+
+    cy.visit("/settings");
+    cy.get('input[type="file"][accept=".json"]').selectFile(file, { force: true });
+    cy.contains("Import complete").should("be.visible");
+    cy.contains(/\b[1-9]\d* records imported\./).should("be.visible");
+
+    // The goals list refetches (mutation invalidation + Dexie bridge)
+    cy.visit("/goals");
+    cy.contains("Roundtrip Goal").should("be.visible");
+  });
 });

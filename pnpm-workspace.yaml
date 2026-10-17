@@ -4,4 +4,3 @@ allowBuilds:
   cypress: false
   protobufjs: true
   sharp: false
-  unrs-resolver: true

@@ -1,36 +1,33 @@
 "use client";
 
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
-import { useTransaction } from "@/features/finance/hooks/useTransactions";
+import { useTransaction } from "@/features/finance/hooks/queries";
 import { TransactionFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
-import { transactionsRepo } from "@/repositories/transactionsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useUpdateTransaction } from "@/features/finance/hooks/mutations";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+
 
 export default function EditTransactionPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
+  const updateTransaction = useUpdateTransaction();
   const { id } = useParams<{ id: string }>();
   const { transaction, isLoading: isFetching } = useTransaction(id);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (data: TransactionFormData) => {
     if (!transaction) return;
     try {
-      await transactionsRepo.update(transaction.id, {
-        ...transaction,
-        type: data.type,
-        amount: data.amount,
-        category: data.category,
-        note: data.note,
-        counterParty: data.counterParty,
-        transactionDate: new Date(data.date).toISOString(),
+      await updateTransaction.mutateAsync({
+        id: transaction.id,
+        updates: {
+          ...transaction,
+          type: data.type,
+          amount: data.amount,
+          category: data.category,
+          note: data.note,
+          counterParty: data.counterParty,
+          transactionDate: new Date(data.date).toISOString(),
+        },
       });
       toast({
         title: "Transaction updated",
@@ -57,7 +54,6 @@ export default function EditTransactionPage() {
       defaultTab="transaction"
       onOpenChange={(open) => {
         if (!open) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

@@ -5,12 +5,9 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useAppLoading } from "@/hooks/use-app-loading";
-import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useState, useTransition } from "react";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { BudgetsOverview } from "./finance-overview";
@@ -20,30 +17,53 @@ import { StatementImportDialog } from "./statement-import-dialog";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
-import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { useBudgets } from "@/features/finance/hooks/queries";
+import { useImportTransactions } from "@/features/finance/hooks/mutations";
+import type { Transaction } from "@/features/finance/types";
+import { toast } from "@/hooks/use-toast";
 import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
 export function FinanceTracker() {
-  const dispatch = useDispatch();
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
-  const isLoading = useAppLoading();
+  const [isLoading, startNavigation] = useTransition();
 
   const [activeTab, setActiveTab] = useState("overview");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
+  const importTransactions = useImportTransactions();
 
   const router = useRouter();
 
   if (dataLoading) return <FinanceTrackerSkeleton />;
 
+  const handleImportTransactions = async (transactions: Transaction[]) => {
+    try {
+      await importTransactions.mutateAsync(transactions);
+      toast({
+        title: "Statement imported",
+        description: `${transactions.length} transactions were added.`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Import failed",
+        description: error instanceof Error ? error.message : "Could not save the imported transactions.",
+      });
+      throw error;
+    }
+  };
+
   const handleAdd = () => {
-    dispatch(setLoading(true));
-    if (activeTab === "overview") router.push("/finance/budget/add");
-    else if (activeTab === "savings") router.push("/finance/savings/add");
-    else router.push("/finance/transaction/add");
+    const href =
+      activeTab === "overview"
+        ? "/finance/budget/add"
+        : activeTab === "savings"
+          ? "/finance/savings/add"
+          : "/finance/transaction/add";
+    startNavigation(() => router.push(href));
   };
 
   const addLabel =
@@ -153,6 +173,7 @@ export function FinanceTracker() {
         open={stDialogOpen}
         onOpenChange={setStDialogOpen}
         currentEmail={currentEmail}
+        onImport={handleImportTransactions}
       />
 
       {/* FAB — mobile only */}

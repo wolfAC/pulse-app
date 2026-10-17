@@ -2,28 +2,22 @@
 
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { useReview } from "@/features/performance/hooks/usePerformance";
+import { useReview } from "@/features/performance/hooks/queries";
 import type { Review } from "@/features/performance/types";
-import { performanceRepo } from "@/repositories/performanceRepo";
-import { setLoading } from "@/store/slices/app";
+import { useUpdateReview } from "@/features/performance/hooks/mutations";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { useAppContext } from "@/contexts/app-context";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditReviewPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const updateReview = useUpdateReview();
   const { toast } = useToast();
   const { id } = useParams<{ id: string }>();
   const { review, isLoading: isFetching } = useReview(id);
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (
     reviewData: Omit<Review, "id" | "overallScore">,
@@ -38,9 +32,9 @@ export default function EditReviewPage() {
     );
 
     try {
-      await performanceRepo.updateReview(review.id, {
-        ...reviewData,
-        overallScore,
+      await updateReview.mutateAsync({
+        id: review.id,
+        updates: { ...reviewData, overallScore },
       });
       toast({
         title: "Review Updated",

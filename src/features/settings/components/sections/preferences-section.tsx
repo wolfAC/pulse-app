@@ -4,7 +4,7 @@ import { AlignJustify, LayoutGrid, LayoutList, SlidersHorizontal, ZoomIn } from 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { SettingsSection } from "../settings-ui";
-import type { UiScale } from "@/store/slices/app";
+import type { UiScale } from "@/lib/prefs/types";
 
 interface PreferencesSectionProps {
   uiScale: UiScale;

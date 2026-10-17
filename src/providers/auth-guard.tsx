@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { userRepo } from "@/repositories/userRepo";
+import { useAuthUser } from "@/lib/auth/useAuthUser";
+import { useUsers } from "@/lib/auth/useUsers";
 
 const PUBLIC_PATHS = ["/login", "/onboarding"];
 
@@ -11,27 +12,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const currentEmail = useCurrentEmail();
-  const [hasUsers, setHasUsers] = useState(true);
-  const [checkingUsers, setCheckingUsers] = useState(true);
-
-  useEffect(() => {
-    const checkUsers = async () => {
-      try {
-        const users = await userRepo.getAllUsers();
-        setHasUsers(users.length > 0);
-      } catch (error) {
-        console.error("Error checking for users:", error);
-      } finally {
-        setCheckingUsers(false);
-      }
-    };
-    checkUsers();
-  }, []);
+  const { isPending: authPending } = useAuthUser();
+  const { users, isLoading: checkingUsers, error: usersError } = useUsers();
+  // If the lookup fails, assume accounts exist so we route to /login rather than /onboarding.
+  const hasUsers = !!usersError || users.length > 0;
 
   const isPublic = PUBLIC_PATHS.some((p) => pathname.startsWith(p));
 
   useEffect(() => {
-    if (isPublic || checkingUsers) return;
+    if (isPublic || checkingUsers || authPending) return;
     if (currentEmail) return;
     if (!hasUsers) {
       router.replace("/onboarding");
@@ -41,9 +30,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-  }, [currentEmail, hasUsers, isPublic, router, pathname, checkingUsers]);
+  }, [currentEmail, hasUsers, isPublic, router, pathname, checkingUsers, authPending]);
 
-  if (!isPublic && (checkingUsers || !currentEmail)) {
+  if (!isPublic && (checkingUsers || authPending || !currentEmail)) {
     return null;
   }
 

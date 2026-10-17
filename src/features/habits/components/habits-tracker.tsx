@@ -7,32 +7,31 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
-import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
-import { habitsRepo } from "@/repositories/habitsRepo";
+import { useCheckInHabit, useDeleteHabit, useUndoCheckInHabit } from "@/features/habits/hooks/mutations";
+import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { toast } from "@/hooks/use-toast";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useMemo, useState, useTransition } from "react";
 import { HabitCard } from "./habit-card";
 import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
 type TabValue = "today" | "active" | "archived" | "all";
 
 export function HabitsTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
 
   const currentEmail = useCurrentEmail();
   const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
   const { checkInIds } = useTodayCheckIns();
-  const { checkIn, undoCheckIn } = useHabitCheckIn();
+  const checkInHabit = useCheckInHabit();
+  const undoCheckInHabit = useUndoCheckInHabit();
+  const deleteHabit = useDeleteHabit();
 
   const [activeTab, setActiveTab] = useState<TabValue>("today");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -41,7 +40,7 @@ export function HabitsTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
-      await checkIn(habitId, today.getTime());
+      await checkInHabit.mutateAsync({ habitId, date: today.getTime() });
       toast({ title: "Checked in", description: "Nice work — your habit is marked done for today." });
     } catch (error) {
       toast({
@@ -56,7 +55,7 @@ export function HabitsTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
-      await undoCheckIn(habitId, today.getTime());
+      await undoCheckInHabit.mutateAsync({ habitId, date: today.getTime() });
       toast({ title: "Check-in undone", description: "Today's check-in has been removed." });
     } catch (error) {
       toast({
@@ -69,7 +68,7 @@ export function HabitsTracker() {
 
   const handleDelete = async (habitId: string) => {
     try {
-      await habitsRepo.softDelete(habitId);
+      await deleteHabit.mutateAsync(habitId);
       toast({ title: "Habit deleted", description: "The habit has been removed." });
     } catch (error) {
       toast({
@@ -146,8 +145,7 @@ export function HabitsTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/habits/add");
+                navigate("/habits/add");
               }}
               disabled={isLoading}
               className="gap-2"
@@ -206,8 +204,7 @@ export function HabitsTracker() {
                   action={{
                     label: "Create Habit",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/habits/add");
+                      navigate("/habits/add");
                     },
                   }}
                 />
@@ -242,8 +239,7 @@ export function HabitsTracker() {
       {isMobile === true && (
         <Button
           onClick={() => {
-            dispatch(setLoading(true));
-            router.push("/habits/add");
+            navigate("/habits/add");
           }}
           disabled={isLoading}
           size="icon"

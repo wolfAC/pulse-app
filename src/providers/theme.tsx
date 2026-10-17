@@ -1,17 +1,15 @@
 "use client";
 
-import { RootState } from "@/store";
 import {
   ThemeProvider as NextThemesProvider,
   type ThemeProviderProps,
 } from "next-themes";
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PRIMARY_COLOR } from "@/lib/prefs/types";
 
 function PrimaryColorInjector() {
-  const primaryColor = useSelector(
-    (state: RootState) => state.app.primaryColor,
-  );
+  const primaryColor = usePrefs((p) => p.primaryColor).data ?? DEFAULT_PRIMARY_COLOR;
 
   useEffect(() => {
     const root = document.documentElement;

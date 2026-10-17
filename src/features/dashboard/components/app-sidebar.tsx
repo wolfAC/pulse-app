@@ -22,15 +22,13 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { logout } from "@/store/slices/auth";
 import { LogOut, Zap } from "lucide-react";
 import { getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useAuth } from "@/providers/AuthProvider";
-import { RootState } from "@/store";
 import { AppSidebarProps } from "../types";
 import {
   primaryNavItems,
@@ -39,10 +37,9 @@ import {
 
 export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
-  const dispatch = useDispatch();
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
+  const navItemOrder = usePrefs((p) => p.navItemOrder).data;
 
   const orderedPrimaryItems = navItemOrder?.length
     ? navItemOrder
@@ -54,7 +51,6 @@ export function AppSidebar(_props: AppSidebarProps) {
 
   const handleSignOut = async () => {
     await signOut();
-    dispatch(logout());
     router.replace("/login");
   };
 
