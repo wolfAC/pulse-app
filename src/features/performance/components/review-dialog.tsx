@@ -26,7 +26,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   ReviewDialogProps,
   ReviewFormData,
-  ReviewMetrics,
 } from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import { reviewSchema } from "@/lib/validation/schemas/review.schema";

@@ -36,12 +36,6 @@ export interface DriveIntegration {
 
 export class DriveServer {
   static async getAuthUrl() {
-    console.log(
-      "[DriveServer] NEXT_PUBLIC_APP_URL:",
-      process.env.NEXT_PUBLIC_APP_URL,
-      "| redirectUri:",
-      CONFIG.redirectUri,
-    );
     const scope = [
       "https://www.googleapis.com/auth/drive.appdata",
     ].join(" ");

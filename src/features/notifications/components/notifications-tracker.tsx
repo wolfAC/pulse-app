@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { useAuth } from "@/providers/AuthProvider";
 import { NotificationEmptyState } from "@/features/notifications/components/notification-empty-state";

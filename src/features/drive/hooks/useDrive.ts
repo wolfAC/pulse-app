@@ -83,44 +83,42 @@ export function useDrive() {
   // Electron-specific OAuth flow: PKCE loopback via desktop client.
   // Returns a Promise so `connectDrive` can await it and keep `setIsConnecting`
   // lifecycle consistent via the outer try/finally.
-  const connectDriveElectron = (): Promise<void> => {
-    return new Promise(async (resolve, reject) => {
-      const desktop = window.desktop!;
-      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
-      const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
-      if (!clientId || !clientSecret) {
-        reject(new Error("Desktop OAuth client is not configured"));
-        return;
-      }
+  const connectDriveElectron = async (): Promise<void> => {
+    const desktop = window.desktop!;
+    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
+    const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
+    if (!clientId || !clientSecret) {
+      throw new Error("Desktop OAuth client is not configured");
+    }
 
-      let port: number;
-      try {
-        port = await desktop.startOAuthServer();
-      } catch (err) {
-        reject(new Error("Failed to start local OAuth server"));
-        return;
-      }
+    let port: number;
+    try {
+      port = await desktop.startOAuthServer();
+    } catch {
+      throw new Error("Failed to start local OAuth server");
+    }
 
-      const redirectUri = `http://127.0.0.1:${port}`;
-      const codeVerifier = await generateCodeVerifier();
-      const codeChallenge = await generateCodeChallenge(codeVerifier);
+    const redirectUri = `http://127.0.0.1:${port}`;
+    const codeVerifier = await generateCodeVerifier();
+    const codeChallenge = await generateCodeChallenge(codeVerifier);
 
-      const params = new URLSearchParams({
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        response_type: "code",
-        scope: "https://www.googleapis.com/auth/drive.appdata",
-        access_type: "offline",
-        prompt: "consent",
-        code_challenge: codeChallenge,
-        code_challenge_method: "S256",
-      });
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "https://www.googleapis.com/auth/drive.appdata",
+      access_type: "offline",
+      prompt: "consent",
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256",
+    });
 
-      await desktop.openAuthPopup(
-        `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
-        "Connect Google Drive",
-      );
+    await desktop.openAuthPopup(
+      `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+      "Connect Google Drive",
+    );
 
+    return new Promise((resolve, reject) => {
       const timer = setTimeout(async () => {
         await desktop.stopOAuthServer().catch(() => {});
         reject(new Error("Drive connection timed out. Please try again."));
@@ -196,16 +194,10 @@ export function useDrive() {
   // Web / TWA: opens a small popup window so the user never navigates away.
   // The callback page detects window.opener and sends postMessage + closes itself.
   // Falls back to full-page navigation if the browser blocks the popup.
-  const connectDriveWeb = (): Promise<void> =>
-    new Promise(async (resolve, reject) => {
-      let url: string;
-      try {
-        url = await driveService.getAuthUrl();
-      } catch (err) {
-        reject(err);
-        return;
-      }
+  const connectDriveWeb = async (): Promise<void> => {
+    const url = await driveService.getAuthUrl();
 
+    return new Promise((resolve, reject) => {
       const pw = 500, ph = 650;
       const left = Math.round((screen.width - pw) / 2);
       const top = Math.round((screen.height - ph) / 2);
@@ -250,6 +242,7 @@ export function useDrive() {
         }
       }, 500);
     });
+  };
 
   const connectDrive = async () => {
     setIsConnecting(true);
