@@ -36,9 +36,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2, Flag, ListTodo } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 // ---------------------------------------------------------------------------
 // Inner component (remounts on key change)
@@ -59,7 +58,7 @@ function GoalDialogInner({
     goal?.status === "completed",
   );
   const isEditing = !!goal;
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
 
   const {

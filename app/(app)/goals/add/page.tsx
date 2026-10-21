@@ -1,29 +1,23 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCreateGoal } from "@/features/goals/hooks/mutations";
 import type { Goal } from "@/features/goals/types";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 
 export default function AddGoalPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createGoal = useCreateGoal();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!currentEmail) return;
 
     try {
-      await goalsRepo.createGoal({
+      await createGoal.mutateAsync({
         userEmail: currentEmail,
         title: goalData.title || "",
         description: goalData.description || "",

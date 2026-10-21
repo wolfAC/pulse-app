@@ -1,18 +1,22 @@
 "use client";
 
-import { RootState } from "@/store";
 import {
   ThemeProvider as NextThemesProvider,
   type ThemeProviderProps,
 } from "next-themes";
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import {
+  DEFAULT_PERSONAL_COLOR,
+  DEFAULT_PRIMARY_COLOR,
+  DEFAULT_WORK_COLOR,
+} from "@/lib/prefs/types";
 
 function PrimaryColorInjector() {
-  const primaryColor = useSelector((state: RootState) => state.app.primaryColor);
-  const workColor = useSelector((state: RootState) => state.app.workColor);
-  const personalColor = useSelector((state: RootState) => state.app.personalColor);
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const primaryColor = usePrefs((p) => p.primaryColor).data ?? DEFAULT_PRIMARY_COLOR;
+  const workColor = usePrefs((p) => p.workColor).data ?? DEFAULT_WORK_COLOR;
+  const personalColor = usePrefs((p) => p.personalColor).data ?? DEFAULT_PERSONAL_COLOR;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
 
   const effectiveColor =
     activeContext === "work" ? workColor :

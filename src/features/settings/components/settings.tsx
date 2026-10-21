@@ -10,22 +10,12 @@ import { auth } from "@/lib/firebase/firebase";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { useMobileContext } from "@/src/contexts/mobile-context";
-import { RootState, store } from "@/store";
-import { AppState } from "@/store/rootReducer";
-import {
-  setCurrency,
-  setNavItemOrder,
-  setNavShowLabels,
-  setPersonalColor,
-  setPrimaryColor,
-  setTheme,
-  setUiScale,
-  setWorkColor,
-  togglePremiumModal,
-  type Theme,
-  type UiScale,
-} from "@/store/slices/app";
-import { logout } from "@/store/slices/auth";
+import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
+import { type BackupPayload, exportAppData } from "@/lib/export";
+import { useImportAppData } from "../hooks/mutations";
+import { DEFAULT_PREFS, type Theme, type UiScale } from "@/lib/prefs/types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import {
   browserLocalPersistence,
   browserSessionPersistence,
@@ -34,7 +24,6 @@ import {
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
 import { AppearanceSection } from "./sections/appearance-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
 import { DataManagementSection } from "./sections/data-management-section";
@@ -45,17 +34,28 @@ import { SecuritySection } from "./sections/security-section";
 
 export function SettingsPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
 
-  // ── redux state ──────────────────────────────────────────────────────────
-  const theme = useSelector((state: RootState) => state.app.theme);
-  const currency = useSelector((state: RootState) => state.app.currency);
+  // ── prefs & session ──────────────────────────────────────────────────────
+  const prefs = usePrefs().data ?? DEFAULT_PREFS;
+  const updatePrefs = useUpdatePrefs();
+  const {
+    currency,
+    primaryColor,
+    workColor,
+    personalColor,
+    activeContext,
+    uiScale,
+    navItemOrder,
+    navShowLabels,
+  } = prefs;
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
   const { isMobile } = useMobileContext();
   const { premiumStatus } = usePremium();
+  const openPremiumModal = useOpenPremiumModal();
 
-  const { setTheme: setNextTheme } = useTheme();
+  const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
+  const theme = (nextTheme ?? "dark") as Theme;
 
   // ── local ui state ───────────────────────────────────────────────────────
   const [name, setName] = useState(user?.name ?? "");
@@ -108,7 +108,6 @@ export function SettingsPage() {
   // ── handlers ──────────────────────────────────────────────────────────────
   const { signOut } = useAuth();
   const handleThemeChange = (value: Theme) => {
-    dispatch(setTheme(value));
     setNextTheme(value);
     setTimeout(() => {
       const effectiveColor =
@@ -167,40 +166,57 @@ export function SettingsPage() {
     }
   };
 
-  const handleExport = () => {
-    const state = store.getState();
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), {
-      href: url,
-      download: `backup-${new Date().toISOString().split("T")[0]}.json`,
-    });
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    flash();
+  const importAppData = useImportAppData();
+
+  const handleExport = async () => {
+    try {
+      const payload = await exportAppData();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), {
+        href: url,
+        download: `backup-${new Date().toISOString().split("T")[0]}.json`,
+      });
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast({ title: "Export complete", description: "Your data was downloaded as a JSON backup." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Export failed",
+        description: error instanceof Error ? error.message : "Could not export your data.",
+      });
+    }
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       try {
-        const parsed = JSON.parse(ev.target?.result as string) as AppState;
-        dispatch({ type: "IMPORT_STATE", payload: parsed });
-        flash();
+        const parsed = JSON.parse(ev.target?.result as string) as BackupPayload;
+        if (!parsed?.data) throw new Error("This file is not a Pulse backup.");
+        const summary = await importAppData.mutateAsync(parsed);
+        const totals = Object.values(summary).reduce(
+          (acc, s) => ({ imported: acc.imported + s.imported, failed: acc.failed + s.failed }),
+          { imported: 0, failed: 0 },
+        );
+        toast({
+          title: "Import complete",
+          description:
+            `${totals.imported} records imported` +
+            (totals.failed ? `, ${totals.failed} skipped (failed validation).` : "."),
+        });
       } catch (error) {
         toast({
           variant: "destructive",
           title: "Import failed",
-          description:
-            error instanceof Error
-              ? error.message
-              : "The selected file is not a valid backup.",
+          description: error instanceof Error ? error.message : "Could not import this file.",
         });
       }
     };
@@ -215,7 +231,6 @@ export function SettingsPage() {
       // Clear localStorage (search history, preferences, etc.)
       localStorage.clear();
       await signOut();
-      dispatch(logout());
       router.push("/login");
     } catch (error) {
       toast({
@@ -232,7 +247,6 @@ export function SettingsPage() {
   const handleLogout = async () => {
     try {
       await signOut();
-      dispatch(logout());
       router.push("/login");
     } catch (error) {
       toast({
@@ -255,25 +269,6 @@ export function SettingsPage() {
     { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
   ];
 
-  const primaryColor = useSelector(
-    (state: RootState) => state.app.primaryColor,
-  );
-  const workColor = useSelector((state: RootState) => state.app.workColor);
-  const personalColor = useSelector(
-    (state: RootState) => state.app.personalColor,
-  );
-  const activeContext = useSelector(
-    (state: RootState) => state.app.activeContext,
-  );
-
-  const uiScale = useSelector((state: RootState) => state.app.uiScale);
-  const navItemOrder = useSelector(
-    (state: RootState) => state.app.navItemOrder,
-  );
-  const navShowLabels = useSelector(
-    (state: RootState) => state.app.navShowLabels,
-  );
-
   const orderedNavItems = navItemOrder?.length
     ? navItemOrder
         .map((href) => primaryNavItems.find((i) => i.href === href))
@@ -281,7 +276,7 @@ export function SettingsPage() {
     : primaryNavItems;
 
   const handleUiScaleChange = (scale: UiScale) => {
-    dispatch(setUiScale(scale));
+    updatePrefs.mutate({ uiScale: scale });
   };
 
   const applyColorVars = (
@@ -301,7 +296,7 @@ export function SettingsPage() {
   };
 
   const handleColorChange = (oklchValue: string) => {
-    dispatch(setPrimaryColor(oklchValue));
+    updatePrefs.mutate({ primaryColor: oklchValue });
     const effective =
       activeContext === "work"
         ? workColor
@@ -312,7 +307,7 @@ export function SettingsPage() {
   };
 
   const handleWorkColorChange = (oklchValue: string) => {
-    dispatch(setWorkColor(oklchValue));
+    updatePrefs.mutate({ workColor: oklchValue });
     const effective =
       activeContext === "work"
         ? oklchValue
@@ -323,7 +318,7 @@ export function SettingsPage() {
   };
 
   const handlePersonalColorChange = (oklchValue: string) => {
-    dispatch(setPersonalColor(oklchValue));
+    updatePrefs.mutate({ personalColor: oklchValue });
     const effective =
       activeContext === "personal"
         ? oklchValue
@@ -355,7 +350,7 @@ export function SettingsPage() {
 
           <PlanSection
             premiumStatus={premiumStatus}
-            onUpgrade={() => dispatch(togglePremiumModal(true))}
+            onUpgrade={openPremiumModal}
             id="plan"
           />
 
@@ -365,17 +360,17 @@ export function SettingsPage() {
             primaryColor={primaryColor}
             workColor={workColor}
             personalColor={personalColor}
-            uiScale={uiScale ?? "comfortable"}
+            uiScale={uiScale}
             navOrderedItems={orderedNavItems}
-            navShowLabels={navShowLabels ?? true}
+            navShowLabels={navShowLabels}
             onThemeChange={handleThemeChange}
-            onCurrencyChange={(v) => dispatch(setCurrency(v))}
+            onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
             onColorChange={handleColorChange}
             onWorkColorChange={handleWorkColorChange}
             onPersonalColorChange={handlePersonalColorChange}
             onUiScaleChange={handleUiScaleChange}
-            onNavReorder={(hrefs) => dispatch(setNavItemOrder(hrefs))}
-            onNavShowLabelsChange={(val) => dispatch(setNavShowLabels(val))}
+            onNavReorder={(hrefs) => updatePrefs.mutate({ navItemOrder: hrefs })}
+            onNavShowLabelsChange={(val) => updatePrefs.mutate({ navShowLabels: val })}
             colorPresets={colorPresets}
             id="appearance"
           />

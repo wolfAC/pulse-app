@@ -1,25 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
-import { habitsRepo } from "@/repositories/habitsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useAddHabit } from "@/features/habits/hooks/mutations";
 import type { HabitInput } from "@/features/habits/types";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddHabitPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const addHabit = useAddHabit();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (habitData: HabitInput) => {
     if (!currentEmail) {
@@ -28,7 +22,7 @@ export default function AddHabitPage() {
     }
 
     try {
-      await habitsRepo.add({ ...habitData, userEmail: currentEmail });
+      await addHabit.mutateAsync({ ...habitData, userEmail: currentEmail });
       toast({
         title: "Habit Created",
         description: "Your new habit has been added successfully.",

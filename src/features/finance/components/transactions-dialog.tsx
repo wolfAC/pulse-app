@@ -1,5 +1,7 @@
 "use client";
 
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -28,7 +30,6 @@ import {
   TransactionType,
 } from "@/features/finance/types";
 import type { Transaction } from "@/db/types";
-import type { RootState } from "@/store/index";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -41,7 +42,6 @@ import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transa
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
 import { categories } from "../constants";
 
 // ---------------------------------------------------------------------------
@@ -65,10 +65,10 @@ function TransactionFormInner({
 }: TransactionFormProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const defaultCurrency = useSelector((state: RootState) => state.app.currency);
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const defaultCurrency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? DEFAULT_PREFS.activeContext;
   const [txContext, setTxContext] = useState<"work" | "personal">(
-    transaction?.context ?? (activeContext === "all" ? "personal" : activeContext as "work" | "personal")
+    transaction?.context ?? (activeContext === "all" ? "personal" : activeContext)
   );
 
   const isEditing = !!transaction;

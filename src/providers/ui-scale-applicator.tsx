@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const SCALE_CLASSES = [
   "ui-scale-minimal",
@@ -12,7 +11,7 @@ const SCALE_CLASSES = [
 ] as const;
 
 export function UiScaleApplicator() {
-  const uiScale = useSelector((state: RootState) => state.app.uiScale);
+  const uiScale = usePrefs((p) => p.uiScale).data;
 
   useEffect(() => {
     const html = document.documentElement;

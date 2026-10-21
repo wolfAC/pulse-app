@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { useBudgets } from "@/features/finance/hooks/queries";
 import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import {

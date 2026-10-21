@@ -3,8 +3,9 @@ import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
 import { db } from "@/lib/firebase/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { store } from "@/store";
-import { setDeviceId } from "@/store/slices/app";
+import type { BackupData } from "@/features/drive/workers/backup.worker";
+import { SYNCABLE_TABLES } from "@/features/drive/workers/syncable-tables";
+import { prefsRepo } from "./prefsRepo";
 
 export interface SyncState {
   lastSyncAt: number;
@@ -40,11 +41,24 @@ export const syncRepo = {
     });
   },
 
+  /** Writes a merged sync result into every synced table in one transaction. */
+  async applyMergedData(mergedData: BackupData): Promise<void> {
+    await typedDb.transaction(
+      "rw",
+      SYNCABLE_TABLES.map(({ table }) => table()),
+      async () => {
+        for (const { key, table } of SYNCABLE_TABLES) {
+          await table().bulkPut(mergedData[key as keyof BackupData] ?? []);
+        }
+      },
+    );
+  },
+
   async getDeviceId(): Promise<string> {
-    let deviceId = store.getState().app.deviceId;
+    let { deviceId } = await prefsRepo.getPrefs();
     if (!deviceId) {
       deviceId = generateId();
-      store.dispatch(setDeviceId(deviceId));
+      await prefsRepo.updatePrefs({ deviceId });
     }
     return deviceId;
   },

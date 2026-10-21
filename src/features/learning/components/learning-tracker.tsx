@@ -5,19 +5,16 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
-import { learningRepo } from "@/repositories/learningRepo";
+import { useLearningItems } from "@/features/learning/hooks/queries";
+import { useDeleteLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
-import { setLoading } from "@/store/slices/app";
 import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { useMemo, useState, useTransition } from "react";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
 import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
-import { useAppLoading } from "@/hooks/use-app-loading";
 
 const TYPE_LABELS: Record<string, string> = {
   course: "Courses",
@@ -35,24 +32,25 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export function LearningTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
   const [activeTab, setActiveTab] = useState<string>("all");
 
   const allItems = useLearningItems();
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const items = activeContext === "all" ? allItems : (allItems ?? []).filter((i) => (i.context ?? "personal") === activeContext);
+  const deleteItem = useDeleteLearningItem();
 
   const handleEditItem = (item: LearningItem) => {
-    dispatch(setLoading(true));
-    router.push(`/learning/edit/${item.id}`);
+    navigate(`/learning/edit/${item.id}`);
   };
 
   const handleDeleteItem = async (id: string) => {
     try {
-      await learningRepo.softDelete(id);
+      await deleteItem.mutateAsync(id);
       toast({ title: "Learning item deleted", description: "The learning item has been removed." });
     } catch (error) {
       toast({
@@ -64,8 +62,7 @@ export function LearningTracker() {
   };
 
   const handleAddItem = () => {
-    dispatch(setLoading(true));
-    router.push("/learning/add");
+    navigate("/learning/add");
   };
 
   const tabConfigs = useMemo(() => {

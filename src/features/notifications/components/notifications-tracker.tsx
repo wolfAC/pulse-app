@@ -7,12 +7,17 @@ import { useAuth } from "@/providers/AuthProvider";
 import { NotificationEmptyState } from "@/features/notifications/components/notification-empty-state";
 import { NotificationFilters } from "@/features/notifications/components/notification-filter";
 import { NotificationList } from "@/features/notifications/components/notification-list";
-import { useNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useNotifications } from "@/features/notifications/hooks/queries";
 import {
   NotificationCategory,
   NotificationPriority,
 } from "@/features/notifications/types";
-import { notificationsRepo } from "@/repositories/notificationsRepo";
+import {
+  useCreateNotification,
+  useDeleteNotification,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+} from "../hooks/mutations";
 import { toast } from "@/hooks/use-toast";
 import { useMobileContext } from "@/src/contexts/mobile-context";
 import { Bell, CheckCheck } from "lucide-react";
@@ -24,6 +29,10 @@ export function NotificationsTracker() {
   const { notifications, unreadCount, isLoading } = useNotifications({
     userEmail: currentEmail ?? undefined,
   });
+  const markRead = useMarkNotificationRead();
+  const markAllRead = useMarkAllNotificationsRead();
+  const removeNotification = useDeleteNotification();
+  const createNotification = useCreateNotification();
   const { isMobile } = useMobileContext();
 
   const [selectedStatus, setSelectedStatus] = useState<"all" | "unread" | "read">("all");
@@ -36,7 +45,7 @@ export function NotificationsTracker() {
 
   const markAsRead = async (id: string) => {
     try {
-      await notificationsRepo.markAsRead(id);
+      await markRead.mutateAsync(id);
       toast({ title: "Notification marked as read" });
     } catch (error) {
       toast({
@@ -50,7 +59,7 @@ export function NotificationsTracker() {
   const markAllAsRead = async () => {
     if (!currentEmail) return;
     try {
-      await notificationsRepo.markAllAsRead(currentEmail);
+      await markAllRead.mutateAsync(currentEmail);
       toast({ title: "All caught up", description: "All notifications marked as read." });
     } catch (error) {
       toast({
@@ -63,7 +72,7 @@ export function NotificationsTracker() {
 
   const deleteNotification = async (id: string) => {
     try {
-      await notificationsRepo.deleteNotification(id);
+      await removeNotification.mutateAsync(id);
       toast({ title: "Notification deleted", description: "The notification has been removed." });
     } catch (error) {
       toast({
@@ -76,15 +85,24 @@ export function NotificationsTracker() {
 
   const handleTestNotification = async () => {
     if (!currentEmail) return;
-    await notificationsRepo.createNotification({
-      title: "Test Notification",
-      message: "This is a test of the notification system!",
-      type: "system",
-      category: "general",
-      priority: "medium",
-      read: false,
-      userEmail: currentEmail,
-    });
+    try {
+      await createNotification.mutateAsync({
+        title: "Test Notification",
+        message: "This is a test of the notification system!",
+        type: "system",
+        category: "general",
+        priority: "medium",
+        read: false,
+        userEmail: currentEmail,
+      });
+      toast({ title: "Test notification sent", description: "Check your notification list." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to send test notification",
+        description: error instanceof Error ? error.message : "Could not create the notification.",
+      });
+    }
   };
 
   const filteredNotifications = useMemo(() => {

@@ -3,13 +3,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { useGoals } from "@/features/goals/hooks/useGoals";
+import { useGoals } from "@/features/goals/hooks/queries";
 import { CheckCircle2, Target } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { cn } from "@/lib/utils";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const statusColors = {
   "on-track": "bg-accent/20 text-accent",
@@ -25,7 +24,7 @@ const statusLabels = {
 
 export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   const { goals: allGoals, isLoading } = useGoals({ userEmail: currentEmail });
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const goals =
     activeContext === "all"
       ? allGoals

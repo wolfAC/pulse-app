@@ -1,39 +1,55 @@
-function clearDb(win: Window, dbName: string): Promise<void> {
-  return new Promise<void>((resolve) => {
-    const req = win.indexedDB.open(dbName);
-    req.onupgradeneeded = (ev) => {
-      (ev.target as IDBOpenDBRequest).transaction?.abort();
-    };
-    req.onsuccess = () => {
-      const db = req.result;
-      const names = Array.from(db.objectStoreNames);
-      if (!names.length) { db.close(); resolve(); return; }
-      const tx = db.transaction(names, "readwrite");
-      names.forEach((n) => tx.objectStore(n).clear());
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); resolve(); };
-    };
-    req.onerror = () => resolve();
-    req.onblocked = () => resolve();
+/** Marks the premium popup as dismissed in prefsRepo storage (idb-keyval "pulse-prefs"). */
+export function dismissPremiumPopup() {
+  cy.window().then((win) => {
+    return new Cypress.Promise<void>((resolve) => {
+      const req = win.indexedDB.open("keyval-store");
+      req.onupgradeneeded = () => req.result.createObjectStore("keyval");
+      req.onsuccess = () => {
+        const db = req.result;
+        const store = db.transaction("keyval", "readwrite").objectStore("keyval");
+        const get = store.get("pulse-prefs");
+        get.onsuccess = () => {
+          store.put({ ...(get.result || {}), premiumPopupDismissedAt: Date.now() }, "pulse-prefs");
+          store.transaction.oncomplete = () => { db.close(); resolve(); };
+        };
+      };
+      req.onerror = () => resolve();
+    });
   });
 }
 
+const APP_DATABASES = [
+  "PulseFinanceDB",
+  "firebaseLocalStorageDb",
+  "keyval-store", // prefsRepo + sessionRepo
+];
+
+/** Signs the local user out by deleting the remembered session (sessionRepo), then opens /login. */
+export function clearSession() {
+  cy.visit("/login", {
+    onBeforeLoad(win) {
+      const req = win.indexedDB.open("keyval-store");
+      req.onsuccess = () => {
+        const db = req.result;
+        if (db.objectStoreNames.contains("keyval")) {
+          db.transaction("keyval", "readwrite").objectStore("keyval").delete("pulse-session");
+        }
+        db.close();
+      };
+    },
+  });
+}
+
+/**
+ * Resets all app storage. Deletes the databases in `onBeforeLoad`, so the deletes are queued
+ * before the app opens any connection and a running app can't write its session back.
+ */
 export function clearIDB() {
-  cy.window({ timeout: 15000 }).then((win) => {
-    return new Cypress.Promise<void>((resolve) => {
-      // deleteDatabase avoids the blocking-transaction issue that clearDb() hits
-      // when the Firebase SDK holds firebaseLocalStorageDb open.
-      const deleteFirebaseDb = new Promise<void>((res) => {
-        const req = win.indexedDB.deleteDatabase("firebaseLocalStorageDb");
-        req.onsuccess = () => res();
-        req.onerror = () => res();
-        req.onblocked = () => res();
-      });
-      Promise.all([
-        clearDb(win, "PulseFinanceDB"),
-        deleteFirebaseDb,
-      ]).then(() => resolve());
-    });
+  cy.visit("/login", {
+    onBeforeLoad(win) {
+      win.localStorage.clear();
+      APP_DATABASES.forEach((name) => win.indexedDB.deleteDatabase(name));
+    },
   });
 }
 
@@ -46,15 +62,7 @@ export function createAndLoginUser(user: { email: string; name: string; pin: str
   cy.get('[data-cy="onboarding-next-button"]').click();
   cy.get('[data-cy="onboarding-next-button"]').click();
   cy.get('[data-cy="onboarding-next-button"]').click();
-  // Onboarding calls setManualSession → dispatch(login) — user is already authenticated
+  // Onboarding calls setManualSession, which writes the auth session to the query cache
   cy.url().should("eq", Cypress.config().baseUrl + "/");
-  cy.window().then((win) => {
-    try {
-      const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-      const app = JSON.parse(stored.app || "{}");
-      app.premiumPopupDismissedAt = Date.now();
-      stored.app = JSON.stringify(app);
-      win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-    } catch (_) { /* ignore */ }
-  });
+  dismissPremiumPopup();
 }

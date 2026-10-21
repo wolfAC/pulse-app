@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Briefcase, Home, Layers, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { ActiveContext } from "@/store/slices/app";
+import type { ActiveContext } from "@/lib/prefs/types";
 
 interface ContextOption {
   value: ActiveContext;

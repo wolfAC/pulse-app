@@ -5,7 +5,7 @@ import { Check, Flame } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
-import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/useHabits";
+import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { cn } from "@/lib/utils";

@@ -25,6 +25,12 @@ export const transactionsRepo = {
     return await typedDb.transactions.get(id);
   },
 
+  /** Like getById, but hides soft-deleted records (for screens). */
+  async getActive(id: string): Promise<Transaction | undefined> {
+    const tx = await typedDb.transactions.get(id);
+    return tx && !tx.deleted ? tx : undefined;
+  },
+
   /**
    * Fetch paginated transactions
    */

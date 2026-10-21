@@ -68,9 +68,8 @@ import {
   SubmitHandler,
   useForm,
 } from "react-hook-form";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const TYPE_CONFIG: Record<
   LearningItemType,
@@ -282,9 +281,7 @@ function LearningDialogInner({
   const [showAllTypes, setShowAllTypes] = useState(
     () => !!item && !FIRST_PAGE_TYPES.includes(item.type),
   );
-  const activeContext = useSelector(
-    (state: RootState) => state.app.activeContext,
-  );
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (item?.context ??
     (activeContext === "all" ? "personal" : activeContext)) as
     | "work"

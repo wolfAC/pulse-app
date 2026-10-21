@@ -4,13 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useFinanceStats } from "@/features/finance/hooks/useFinanceStats";
 import { TrendingDown, TrendingUp, Wallet } from "lucide-react";
-import { useSelector } from "react-redux";
-import type { RootState } from "@/store";
 import { FinanceScoreCardProps } from "../types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
 
 export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
   const { stats, isLoading } = useFinanceStats(currentEmail);
-  const currency = useSelector((state: RootState) => state.app.currency);
+  const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
 
   const formatCompact = (n: number) =>
     new Intl.NumberFormat("en-US", {

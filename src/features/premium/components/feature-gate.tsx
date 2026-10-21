@@ -4,8 +4,7 @@ import { PremiumFeature, FEATURE_MAP } from "@/lib/premium";
 import { usePremium } from "../hooks/usePremium";
 
 import { Lock } from "lucide-react";
-import { useDispatch } from "react-redux";
-import { togglePremiumModal } from "@/store/slices/app";
+import { useOpenPremiumModal } from "../hooks/usePremiumModal";
 interface FeatureGateProps {
   feature: PremiumFeature;
   children: React.ReactNode;
@@ -14,11 +13,7 @@ interface FeatureGateProps {
 
 export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
   const { hasFeature, isLoading } = usePremium();
-  const dispatch = useDispatch();
-
-  const triggerUpgrade = () => {
-    dispatch(togglePremiumModal(true));
-  };
+  const triggerUpgrade = useOpenPremiumModal();
 
   if (isLoading)
     return (

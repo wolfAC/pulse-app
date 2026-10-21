@@ -1,38 +1,34 @@
 "use client";
 
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
-import { useSavingsGoal } from "@/features/goals/hooks/useGoals";
+import { useSavingsGoal } from "@/features/goals/hooks/queries";
 import { SavingsGoalFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
-import { useAppContext } from "@/contexts/app-context";
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
 import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
 
 export default function EditSavingsGoalPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const updateSavingsGoal = useUpdateSavingsGoal();
+  const currentEmail = useCurrentEmail();
   const id = useEditParam() ?? "";
   const { goal, isLoading: isFetching } = useSavingsGoal(id);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (data: SavingsGoalFormData) => {
     if (!goal || !currentEmail) return;
     try {
-      await goalsRepo.updateSavingsGoal(goal.id, {
-        title: data.title,
-        targetAmount: data.targetAmount,
-        currentAmount: data.currentAmount,
-        deadline: data.deadline || undefined,
-        currency: data.currency,
-        icon: data.icon,
+      await updateSavingsGoal.mutateAsync({
+        id: goal.id,
+        updates: {
+          title: data.title,
+          targetAmount: data.targetAmount,
+          currentAmount: data.currentAmount,
+          deadline: data.deadline || undefined,
+          currency: data.currency,
+          icon: data.icon,
+        },
       });
       toast({
         title: "Savings goal updated",
@@ -59,7 +55,6 @@ export default function EditSavingsGoalPage() {
       defaultTab="savings"
       onOpenChange={(open) => {
         if (!open) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

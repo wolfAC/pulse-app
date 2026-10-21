@@ -348,6 +348,7 @@ export function StatementImportDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentEmail: string;
+  /** Persists the parsed transactions. The caller owns success/error feedback. */
   onImport: (transactions: Transaction[]) => Promise<void>;
 }) {
   const { toast } = useToast();
@@ -512,12 +513,11 @@ export function StatementImportDialog({
 
     try {
       await onImport(filteredTransactions);
-      setImportedCount(filteredTransactions.length);
-      setStatementImportStep("done");
     } catch {
-      // Persistence errors are surfaced by the parent (toast); keep the
-      // dialog on the preview step so the user can retry the import.
+      return; // the caller already showed the error; stay on the preview step
     }
+    setImportedCount(filteredTransactions.length);
+    setStatementImportStep("done");
   };
 
   const titles: Record<StatementImportStep, string> = {

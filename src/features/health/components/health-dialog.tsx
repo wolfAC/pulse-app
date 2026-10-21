@@ -30,7 +30,7 @@ import {
   UNITS,
   workoutTypes,
 } from "@/features/health/constants";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import type {
   AddEntryDialogProps,
   HealthFormData,

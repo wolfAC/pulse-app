@@ -1,29 +1,27 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { HealthDialog } from "@/features/health/components/health-dialog";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { setLoading } from "@/store/slices/app";
-import { useAppContext } from "@/contexts/app-context";
-import { healthRepo } from "@/repositories/healthRepo";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateHealthEntry, useCreateMedicine, useCreateWorkout } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { toast } from "@/hooks/use-toast";
 
 export default function AddMedicinePage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createEntry = useCreateHealthEntry();
+  const createWorkout = useCreateWorkout();
+  const createMedicine = useCreateMedicine();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => { dispatch(setLoading(false)); }, [dispatch]);
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
     try {
       if (tab === "medicine") {
         if (!data.medName.trim() || !data.medDose.trim()) return;
-        await healthRepo.createMedicine({
+        await createMedicine.mutateAsync({
           userEmail: currentEmail,
           name: data.medName.trim(),
           dose: data.medDose.trim(),
@@ -35,7 +33,7 @@ export default function AddMedicinePage() {
       } else if (tab === "metric") {
         if (!data.metricValue) return;
         const config = metricTypes.find((m) => m.type === data.metricType)!;
-        const { isDuplicate } = await healthRepo.createEntry({
+        const { isDuplicate } = await createEntry.mutateAsync({
           userEmail: currentEmail,
           type: data.metricType,
           value: parseFloat(data.metricValue),
@@ -50,7 +48,7 @@ export default function AddMedicinePage() {
         }
       } else {
         if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
-        const { isDuplicate } = await healthRepo.createWorkout({
+        const { isDuplicate } = await createWorkout.mutateAsync({
           userEmail: currentEmail,
           type: data.workoutType,
           name: data.workoutName,

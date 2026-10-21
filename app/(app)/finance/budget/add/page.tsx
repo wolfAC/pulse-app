@@ -3,26 +3,20 @@
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { BudgetFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
-import { useAppContext } from "@/contexts/app-context";
-import { budgetsRepo } from "@/repositories/budgetsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateBudget } from "@/features/finance/hooks/mutations";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+
 
 export default function AddBudgetPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
+  const createBudget = useCreateBudget();
+  const currentEmail = useCurrentEmail();
 
   const handleSave = async (data: BudgetFormData) => {
     if (!currentEmail) return;
     try {
-      await budgetsRepo.create({ ...data, userEmail: currentEmail });
+      await createBudget.mutateAsync({ ...data, userEmail: currentEmail });
       toast({
         title: "Budget added",
         description: "Your budget has been saved.",
@@ -46,7 +40,6 @@ export default function AddBudgetPage() {
       defaultTab="budget"
       onOpenChange={(open) => {
         if (!open) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

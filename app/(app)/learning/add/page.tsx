@@ -1,25 +1,19 @@
 "use client";
 import { LearningDialog } from "@/features/learning/components/learning-dialog";
 import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
-import { learningRepo } from "@/repositories/learningRepo";
-import { setLoading } from "@/store/slices/app";
-import { useDispatch } from "react-redux";
+import { useAddLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export default function AddLearningPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
+  const addItem = useAddLearningItem();
 
   const handleSave = async (data: LearningItemInput) => {
     try {
-      await learningRepo.add(data);
+      await addItem.mutateAsync(data);
       toast({ title: "Success", description: "Learning item added successfully" });
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to add learning item";

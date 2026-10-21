@@ -5,10 +5,10 @@ import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { InsightsCard } from "./InsightsCard";
 import { useAnalytics } from "@/hooks/useAnalytics";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 
 export function InsightsDashboardSection() {
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
   const { result, isLoading } = useAnalytics(currentEmail);
 
   return (

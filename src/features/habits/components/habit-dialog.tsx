@@ -23,8 +23,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Habit, type HabitInput } from "../types";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { ContextPicker } from "@/components/ui/context-picker";
 import { HabitStats } from "./habit-stats";
 
@@ -38,6 +36,7 @@ const HABIT_COLORS = [
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { habitSchema } from "@/lib/validation/schemas/habit.schema";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 interface HabitDialogProps {
   open: boolean;
@@ -52,7 +51,7 @@ function HabitDialogInner({
   habit,
   onSave,
 }: HabitDialogProps) {
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
 
   // Best-effort "how consistent has this habit been since it started" estimate:

@@ -1,4 +1,5 @@
 import { selectFullDate } from "../support/date-picker";
+import { clearIDB } from "../support/constants";
 
 describe("Google Drive Sync Flow", () => {
   const testUser = {
@@ -116,8 +117,8 @@ describe("Google Drive Sync Flow", () => {
 
   beforeEach(() => {
     blockFirestore();
-    cy.clearLocalStorage();
-    cy.visit("/login");
+    // Cypress clears localStorage between tests but not IndexedDB (session, prefs, data)
+    clearIDB();
   });
 
   /**

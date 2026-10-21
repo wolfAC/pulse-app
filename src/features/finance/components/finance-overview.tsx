@@ -30,14 +30,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useBudgets } from "@/features/finance/hooks/useBudgets";
-import { useTransactions } from "@/features/finance/hooks/useTransactions";
+import { useBudgets } from "@/features/finance/hooks/queries";
+import { useTransactions } from "@/features/finance/hooks/queries";
 import { Budget, Transaction } from "@/db/types";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { budgetsRepo } from "@/repositories/budgetsRepo";
-import { RootState } from "@/store/index";
-import { setLoading as setAppLoading } from "@/store/slices/app";
+import { useDeleteBudget } from "@/features/finance/hooks/mutations";
 import {
   AlertTriangle,
   CreditCard,
@@ -47,8 +45,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useMemo, useState, useTransition } from "react";
 import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
 import { BudgetsOverviewProps } from "../types";
 
@@ -124,9 +121,11 @@ export function BudgetsOverview({
   currentEmail,
   onAddBudget,
 }: BudgetsOverviewProps) {
-  const dispatch = useDispatch();
   const router = useRouter();
-  const isLoading = useSelector((state: RootState) => state.app.loading);
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
+  const isLoading = isNavigating;
+  const deleteBudget = useDeleteBudget();
   const { budgets } = useBudgets({ userEmail: currentEmail });
   const { transactions } = useTransactions({
     userEmail: currentEmail,
@@ -230,8 +229,7 @@ export function BudgetsOverview({
                 variant="link"
                 disabled={isLoading}
                 onClick={() => {
-                  dispatch(setAppLoading(true));
-                  onAddBudget();
+                  startNavigation(onAddBudget);
                 }}
               >
                 {isLoading ? "Opening..." : "Add budget"}
@@ -250,8 +248,7 @@ export function BudgetsOverview({
                 action={{
                   label: "Add Budget",
                   onClick: () => {
-                    dispatch(setAppLoading(true));
-                    onAddBudget();
+                    startNavigation(onAddBudget);
                   },
                 }}
               />
@@ -275,8 +272,7 @@ export function BudgetsOverview({
                           size="icon"
                           className="h-9 w-9 text-muted-foreground hover:text-primary hover:bg-transparent!"
                           onClick={() => {
-                            dispatch(setAppLoading(true));
-                            router.push(`/finance/budget/edit/${b.id}`);
+                            navigate(`/finance/budget/edit/${b.id}`);
                           }}
                           disabled={isLoading}
                         >
@@ -313,7 +309,7 @@ export function BudgetsOverview({
                                 onClick={async (e) => {
                                   e.stopPropagation();
                                   try {
-                                    await budgetsRepo.delete(String(b.id));
+                                    await deleteBudget.mutateAsync(String(b.id));
                                     toast({
                                       title: "Budget deleted",
                                       description: "The budget has been removed.",
@@ -365,7 +361,7 @@ export function BudgetsOverview({
                         className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-transparent!"
                         data-cy="budget-edit-button"
                         onClick={() =>
-                          router.push(`/finance/budget/edit/${b.id}`)
+                          navigate(`/finance/budget/edit/${b.id}`)
                         }
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -397,7 +393,7 @@ export function BudgetsOverview({
                               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                               onClick={async () => {
                                 try {
-                                  await budgetsRepo.delete(String(b.id));
+                                  await deleteBudget.mutateAsync(String(b.id));
                                   toast({
                                     title: "Budget deleted",
                                     description: "The budget has been removed.",
@@ -451,8 +447,7 @@ export function BudgetsOverview({
             action={{
               label: "Add Budget",
               onClick: () => {
-                dispatch(setAppLoading(true));
-                onAddBudget();
+                startNavigation(onAddBudget);
               },
             }}
           />
@@ -500,8 +495,7 @@ export function BudgetsOverview({
                           data-cy="budget-edit-button"
                           className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
                           onClick={() => {
-                            dispatch(setAppLoading(true));
-                            router.push(`/finance/budget/edit/${b.id}`);
+                            navigate(`/finance/budget/edit/${b.id}`);
                           }}
                           disabled={isLoading}
                         >
@@ -538,7 +532,7 @@ export function BudgetsOverview({
                                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 onClick={async () => {
                                   try {
-                                    await budgetsRepo.delete(String(b.id));
+                                    await deleteBudget.mutateAsync(String(b.id));
                                     toast({
                                       title: "Budget deleted",
                                       description: "The budget has been removed.",

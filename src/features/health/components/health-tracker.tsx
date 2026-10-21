@@ -5,12 +5,9 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useAppLoading } from "@/hooks/use-app-loading";
-import { setLoading } from "@/store/slices/app";
 import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useEffect, useState, useTransition } from "react";
 import { HealthLogs } from "./health-logs";
 import { HealthOverview } from "./health-overview";
 import { MedicinesSection } from "./medicines-section";
@@ -18,16 +15,23 @@ import { WorkoutsSection } from "./workouts-section";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
-import { useHealth } from "@/features/health/hooks/useHealth";
+import { useHealth } from "@/features/health/hooks/queries";
 import { HealthTrackerSkeleton } from "./health-tracker-skeleton";
 
+const ADD_ROUTES = {
+  vitals: "/health/vital/add",
+  workouts: "/health/workout/add",
+  medicines: "/health/medicine/add",
+} as const;
+
 export function HealthTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const searchParams = useSearchParams();
   const { isMobile } = useMobileContext();
   const currentEmail = useCurrentEmail();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
   const [activeTab, setActiveTab] = useState("vitals");
   const { isLoading: healthLoading } = useHealth({ userEmail: currentEmail });
   useEffect(() => {
@@ -62,12 +66,8 @@ export function HealthTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                if (activeTab === "vitals") router.push("/health/vital/add");
-                else if (activeTab === "workouts")
-                  router.push("/health/workout/add");
-                else if (activeTab === "medicines")
-                  router.push("/health/medicine/add");
+                const href = ADD_ROUTES[activeTab as keyof typeof ADD_ROUTES];
+                if (href) navigate(href);
               }}
               disabled={isLoading || activeTab === "analytics"}
               className="gap-2 min-w-35"
@@ -124,12 +124,8 @@ export function HealthTracker() {
       {isMobile === true && activeTab !== "analytics" && (
         <Button
           onClick={() => {
-            dispatch(setLoading(true));
-            if (activeTab === "vitals") router.push("/health/vital/add");
-            else if (activeTab === "workouts")
-              router.push("/health/workout/add");
-            else if (activeTab === "medicines")
-              router.push("/health/medicine/add");
+            const href = ADD_ROUTES[activeTab as keyof typeof ADD_ROUTES];
+            if (href) navigate(href);
           }}
           disabled={isLoading}
           size="icon"

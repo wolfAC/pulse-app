@@ -1,10 +1,6 @@
-import { useSelector } from "react-redux";
-import { RootState } from "@/store/index";
+import { useAuthUser } from "@/lib/auth/useAuthUser";
 
-/**
- * Hook to retrieve the current authenticated user's email from the Redux store.
- * This replaces the need for this value to be in a global context.
- */
+/** The current signed-in user's email, or "" while signed out / resolving. */
 export function useCurrentEmail(): string {
-  return useSelector((state: RootState) => state.auth.currentEmail) ?? "";
+  return useAuthUser((session) => session.currentEmail).data ?? "";
 }

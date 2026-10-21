@@ -11,6 +11,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,17 +32,14 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { ICON_MAP } from "@/features/finance/constants";
 import { fmt, fmtCompact, fmtDate } from "@/features/finance/utils";
-import { useSavingsGoals } from "@/features/goals/hooks/useGoals";
+import { useSavingsGoals } from "@/features/goals/hooks/queries";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { RootState } from "@/store/index";
-import { setLoading } from "@/store/slices/app";
+import { useDeleteSavingsGoal, useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
 import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useMemo, useState, useTransition } from "react";
 import { SavingsSectionProps } from "../types";
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
@@ -116,10 +115,13 @@ export function SavingsSection({
   currentEmail,
   onAddSavingsGoal,
 }: SavingsSectionProps) {
-  const dispatch = useDispatch();
   const router = useRouter();
-  const isLoading = useSelector((state: RootState) => state.app.loading);
-  const currentCurrency = useSelector((state: RootState) => state.app.currency);
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
+  const isLoading = isNavigating;
+  const updateSavingsGoal = useUpdateSavingsGoal();
+  const deleteSavingsGoal = useDeleteSavingsGoal();
+  const currentCurrency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
   const { goals } = useSavingsGoals({
     userEmail: currentEmail,
   });
@@ -149,8 +151,11 @@ export function SavingsSection({
     const goal = goals.find((g) => g.id === goalId);
     try {
       if (goal) {
-        await goalsRepo.updateSavingsGoal(goal.id, {
-          currentAmount: goal.currentAmount + contributionAmount,
+        await updateSavingsGoal.mutateAsync({
+          id: goal.id,
+          updates: {
+            currentAmount: goal.currentAmount + contributionAmount,
+          },
         });
       }
       toast({
@@ -256,8 +261,7 @@ export function SavingsSection({
                           className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
                           data-cy="savings-edit-button"
                           onClick={() => {
-                            dispatch(setLoading(true));
-                            router.push(`/finance/savings/edit/${goal.id}`);
+                            navigate(`/finance/savings/edit/${goal.id}`);
                           }}
                           disabled={isLoading}
                         >
@@ -294,7 +298,7 @@ export function SavingsSection({
                                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                                 onClick={async () => {
                                   try {
-                                    await goalsRepo.deleteSavingsGoal(goal.id);
+                                    await deleteSavingsGoal.mutateAsync(goal.id);
                                     toast({
                                       title: "Savings goal deleted",
                                       description:

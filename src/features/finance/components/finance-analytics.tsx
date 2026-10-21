@@ -13,8 +13,7 @@ import { CategoryPieChart } from "@/features/finance/components/charts/category-
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
-import { useTransactions } from "@/features/finance/hooks/useTransactions";
-import { useBudgets } from "@/features/finance/hooks/useBudgets";
+import { useBudgets, useTransactions } from "@/features/finance/hooks/queries";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";

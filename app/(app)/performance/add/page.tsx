@@ -1,25 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useDispatch } from "react-redux";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
-import { performanceRepo } from "@/repositories/performanceRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCreateReview } from "@/features/performance/hooks/mutations";
 import type { Review } from "@/features/performance/types";
-import { useAppContext } from "@/contexts/app-context";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddReviewPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createReview = useCreateReview();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (
     reviewData: Omit<Review, "id" | "overallScore">,
@@ -28,7 +22,7 @@ export default function AddReviewPage() {
     const overallScore = metricValues.length > 0 ? Math.round(metricValues.reduce((a, b) => a + b, 0) / metricValues.length) : 0;
     if (!currentEmail) return;
     try {
-      const { isDuplicate } = await performanceRepo.createReview({
+      const { isDuplicate } = await createReview.mutateAsync({
         ...reviewData,
         userEmail: currentEmail,
         overallScore,

@@ -23,35 +23,29 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { logout } from "@/store/slices/auth";
-import { setActiveContext } from "@/store/slices/app";
 import { LogOut } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { useAuth } from "@/providers/AuthProvider";
-import { RootState } from "@/store";
 import { AppSidebarProps } from "../types";
 import {
   primaryNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
 import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
-import type { ActiveContext } from "@/store/slices/app";
+import type { ActiveContext } from "@/lib/prefs/types";
 
 export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
-  const dispatch = useDispatch();
   const router = useRouter();
   const { user, signOut } = useAuth();
-  const navItemOrder = useSelector(
-    (state: RootState) => state.app.navItemOrder,
-  );
-  const activeContext = useSelector(
-    (state: RootState) => state.app.activeContext,
-  );
+  const navItemOrder = usePrefs((p) => p.navItemOrder).data;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const updatePrefs = useUpdatePrefs();
 
   const orderedPrimaryItems = navItemOrder?.length
     ? navItemOrder
@@ -63,7 +57,6 @@ export function AppSidebar(_props: AppSidebarProps) {
 
   const handleSignOut = async () => {
     await signOut();
-    dispatch(logout());
     router.replace("/login");
   };
 
@@ -83,7 +76,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                   <ContextLogoMenu
                     activeContext={activeContext}
                     onContextChange={(ctx: ActiveContext) =>
-                      dispatch(setActiveContext(ctx))
+                      updatePrefs.mutate({ activeContext: ctx })
                     }
                   />
                   {/* Hide when collapsed */}

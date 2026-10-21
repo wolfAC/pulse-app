@@ -3,7 +3,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { useNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useNotifications } from "@/features/notifications/hooks/queries";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Bell, Command, Search } from "lucide-react";
@@ -13,18 +13,18 @@ import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store";
-import { setActiveContext, type ActiveContext } from "@/store/slices/app";
+import type { ActiveContext } from "@/lib/prefs/types";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const { user, currentEmail } = useAuth();
-  const dispatch = useDispatch();
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const updatePrefs = useUpdatePrefs();
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -50,7 +50,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
       {isMobile ? (
         <ContextLogoMenu
           activeContext={activeContext}
-          onContextChange={(ctx: ActiveContext) => dispatch(setActiveContext(ctx))}
+          onContextChange={(ctx: ActiveContext) => updatePrefs.mutate({ activeContext: ctx })}
         />
       ) : (
         <SidebarTrigger className="-ml-1" />

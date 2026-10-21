@@ -3,26 +3,20 @@
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { SavingsGoalFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
-import { useAppContext } from "@/contexts/app-context";
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateSavingsGoal } from "@/features/goals/hooks/mutations";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+
 
 export default function AddSavingsGoalPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
+  const createSavingsGoal = useCreateSavingsGoal();
+  const currentEmail = useCurrentEmail();
 
   const handleSave = async (data: SavingsGoalFormData) => {
     if (!currentEmail) return;
     try {
-      await goalsRepo.createSavingsGoal({
+      await createSavingsGoal.mutateAsync({
         userEmail: currentEmail,
         title: data.title,
         targetAmount: data.targetAmount,
@@ -54,7 +48,6 @@ export default function AddSavingsGoalPage() {
       defaultTab="savings"
       onOpenChange={(open) => {
         if (!open) {
-          dispatch(setLoading(false));
           router.back();
         }
       }}

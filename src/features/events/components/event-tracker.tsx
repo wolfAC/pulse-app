@@ -6,17 +6,14 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
-import { eventsRepo } from "@/repositories/eventsRepo";
-import { setLoading } from "@/store/slices/app";
+import { useDeleteEvent } from "../hooks/mutations";
 import { parseISO } from "date-fns";
 import { Calendar, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { useDispatch } from "react-redux";
-import { useEvents } from "../hooks/useEvents";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEvents } from "../hooks/queries";
 import { Event, EventCategory } from "../types";
 import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
@@ -25,15 +22,15 @@ import { EventTrackerSkeleton } from "./event-tracker-skeleton";
 type EventTab = "upcoming" | "past" | "all";
 
 export default function EventTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
   const currentEmail = useCurrentEmail();
   const { toast } = useToast();
-  const { events, isLoading: eventsLoading } = useEvents({
-    userEmail: currentEmail,
-  });
+  const { events, isLoading: eventsLoading } = useEvents({ userEmail: currentEmail });
+  const deleteEvent = useDeleteEvent();
   const [activeTab, setActiveTab] = useState<EventTab>("upcoming");
   const [selectedCategory, setSelectedCategory] = useState<
     EventCategory | "all"
@@ -79,18 +76,16 @@ export default function EventTracker() {
   if (eventsLoading) return <EventTrackerSkeleton />;
 
   const openCreateDialog = () => {
-    dispatch(setLoading(true));
-    router.push("/events/add");
+    navigate("/events/add");
   };
 
   const openEditDialog = (event: Event) => {
-    dispatch(setLoading(true));
-    router.push(`/events/edit/${event.id}`);
+    navigate(`/events/edit/${event.id}`);
   };
 
   const handleDeleteEvent = async (id: string) => {
     try {
-      await eventsRepo.deleteEvent(id);
+      await deleteEvent.mutateAsync(id);
       toast({
         title: "Event deleted",
         description: "The event has been removed from your timeline.",
@@ -142,8 +137,7 @@ export default function EventTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/events/add");
+                navigate("/events/add");
               }}
               disabled={isLoading}
               className="gap-2 min-w-35"

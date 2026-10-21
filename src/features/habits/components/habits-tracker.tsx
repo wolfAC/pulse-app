@@ -6,46 +6,39 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
-import { useHabitCheckIn } from "@/features/habits/hooks/useHabitCheckIn";
-import {
-  useHabits,
-  useTodayCheckIns,
-  useWeekCheckIns,
-} from "@/features/habits/hooks/useHabits";
-import { habitsRepo } from "@/repositories/habitsRepo";
+import { useCheckInHabit, useDeleteHabit, useUndoCheckInHabit } from "@/features/habits/hooks/mutations";
+import { useHabits, useTodayCheckIns, useWeekCheckIns } from "@/features/habits/hooks/queries";
 import { toast } from "@/hooks/use-toast";
-import { useAppLoading } from "@/hooks/use-app-loading";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { setLoading } from "@/store/slices/app";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { useMemo, useState, useTransition } from "react";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { HabitCard } from "./habit-card";
 import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
 type TabValue = "today" | "active" | "archived" | "all";
 
 export function HabitsTracker() {
-  const dispatch = useDispatch();
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
-  const isLoading = useAppLoading();
+  const isLoading = isNavigating;
 
   const currentEmail = useCurrentEmail();
   const { habits: allHabits, isLoading: habitsLoading } = useHabits(
     currentEmail ?? undefined,
   );
-  const activeContext = useSelector(
-    (state: RootState) => state.app.activeContext,
-  );
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const habits =
     activeContext === "all"
       ? allHabits
       : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const { checkInIds } = useTodayCheckIns();
-  const { checkIn, undoCheckIn } = useHabitCheckIn();
+  const checkInHabit = useCheckInHabit();
+  const undoCheckInHabit = useUndoCheckInHabit();
+  const deleteHabit = useDeleteHabit();
   const { checkInDatesByHabit } = useWeekCheckIns(habits.map((h) => h.id));
 
   const [activeTab, setActiveTab] = useState<TabValue>("today");
@@ -75,11 +68,8 @@ export function HabitsTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
-      await checkIn(habitId, today.getTime());
-      toast({
-        title: "Checked in",
-        description: "Nice work — your habit is marked done for today.",
-      });
+      await checkInHabit.mutateAsync({ habitId, date: today.getTime() });
+      toast({ title: "Checked in", description: "Nice work — your habit is marked done for today." });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -104,11 +94,8 @@ export function HabitsTracker() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
-      await undoCheckIn(habitId, today.getTime());
-      toast({
-        title: "Check-in undone",
-        description: "Today's check-in has been removed.",
-      });
+      await undoCheckInHabit.mutateAsync({ habitId, date: today.getTime() });
+      toast({ title: "Check-in undone", description: "Today's check-in has been removed." });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -129,11 +116,8 @@ export function HabitsTracker() {
 
   const handleDelete = async (habitId: string) => {
     try {
-      await habitsRepo.softDelete(habitId);
-      toast({
-        title: "Habit deleted",
-        description: "The habit has been removed.",
-      });
+      await deleteHabit.mutateAsync(habitId);
+      toast({ title: "Habit deleted", description: "The habit has been removed." });
     } catch (error) {
       toast({
         variant: "destructive",
@@ -218,8 +202,7 @@ export function HabitsTracker() {
           {isMobile === false && (
             <Button
               onClick={() => {
-                dispatch(setLoading(true));
-                router.push("/habits/add");
+                navigate("/habits/add");
               }}
               disabled={isLoading}
               className="gap-2 min-w-35"
@@ -269,8 +252,7 @@ export function HabitsTracker() {
                   action={{
                     label: "Create Habit",
                     onClick: () => {
-                      dispatch(setLoading(true));
-                      router.push("/habits/add");
+                      navigate("/habits/add");
                     },
                   }}
                 />
@@ -301,8 +283,7 @@ export function HabitsTracker() {
       {isMobile === true && (
         <Button
           onClick={() => {
-            dispatch(setLoading(true));
-            router.push("/habits/add");
+            navigate("/habits/add");
           }}
           disabled={isLoading}
           size="icon"

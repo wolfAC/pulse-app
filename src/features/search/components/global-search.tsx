@@ -8,17 +8,16 @@ import {
 } from "@/components/ui/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useBudgets } from "@/features/finance/hooks/useBudgets";
-import { useTransactions } from "@/features/finance/hooks/useTransactions";
-import { useGoals, useSavingsGoals } from "@/features/goals/hooks/useGoals";
-import { useHealth } from "@/features/health/hooks/useHealth";
-import { useEvents } from "@/features/events/hooks/useEvents";
-import { useHabits } from "@/features/habits/hooks/useHabits";
-import { useLearningItems } from "@/features/learning/hooks/useLearningItems";
-import { useNotifications } from "@/features/notifications/hooks/useNotifications";
+import { useBudgets } from "@/features/finance/hooks/queries";
+import { useTransactions } from "@/features/finance/hooks/queries";
+import { useGoals, useSavingsGoals } from "@/features/goals/hooks/queries";
+import { useHealth } from "@/features/health/hooks/queries";
+import { useEvents } from "@/features/events/hooks/queries";
+import { useHabits } from "@/features/habits/hooks/queries";
+import { useLearningItems } from "@/features/learning/hooks/queries";
+import { useNotifications } from "@/features/notifications/hooks/queries";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { setLoading } from "@/store/slices/app";
 import { formatDate } from "@/utils/formatters";
 import { Searcher } from "fast-fuzzy";
 import {
@@ -33,13 +32,12 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useDebounce } from "@/hooks/useDebounce";
 import { SEARCH_ROUTE_MAP, SearchResultType } from "@/lib/search/routeMap";
 import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
-import { usePerformance } from "../../performance/hooks/usePerformance";
+import { usePerformance } from "../../performance/hooks/queries";
 
 // Single source of truth for both the category-grouped rendering order and
 // the `visibleResults` flattening below — they MUST stay in sync, since
@@ -131,7 +129,6 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const dispatch = useDispatch();
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -154,9 +151,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   // ── selectors ─────────────────────────────────────────────────────────────
   const currentEmail = useCurrentEmail();
-  const activeContext = useSelector(
-    (state: RootState) => state.app.activeContext,
-  );
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const { transactions } = useTransactions({
     userEmail: currentEmail,
     walletId: undefined,
@@ -422,7 +417,6 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     (id: string, category: Category) => {
       pathAtClick.current = pathname + searchParams.toString();
       setLoadingId(id);
-      dispatch(setLoading(true));
 
       const [prefix, ...idParts] = id.split("-");
       const recordId = idParts.join("-");
@@ -472,7 +466,6 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         if (targetPath.includes("#")) {
           setTimeout(() => {
             setLoadingId(null);
-            dispatch(setLoading(false));
             onClose();
           }, 150);
         }
@@ -492,7 +485,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         );
       }
     },
-    [dispatch, router, onClose, results, history, pathname, searchParams],
+    [router, onClose, results, history, pathname, searchParams],
   );
   useEffect(() => {
     const currentPath = pathname + searchParams.toString();
@@ -502,11 +495,10 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       currentPath !== pathAtClick.current
     ) {
       setLoadingId(null);
-      dispatch(setLoading(false));
       onClose();
       pathAtClick.current = "";
     }
-  }, [pathname, searchParams, loadingId, dispatch, onClose]);
+  }, [pathname, searchParams, loadingId, onClose]);
 
   useEffect(() => {
     // Arrow-key navigation is a desktop keyboard affordance. On mobile the

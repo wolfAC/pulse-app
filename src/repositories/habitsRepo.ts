@@ -204,6 +204,11 @@ export const habitsRepo = {
     return results.filter((c) => !c.deleted);
   },
 
+  async getCheckInsForDate(date: number): Promise<HabitCheckIn[]> {
+    const results = await typedDb.habitCheckIns.where("date").equals(date).toArray();
+    return results.filter((c) => !c.deleted);
+  },
+
   async calculateStreak(habitId: string): Promise<number> {
     const checkIns = await this.getCheckIns(habitId);
     if (checkIns.length === 0) return 0;

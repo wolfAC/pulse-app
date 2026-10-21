@@ -1,28 +1,28 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { HealthDialog } from "@/features/health/components/health-dialog";
-import { useEffect } from "react";
-import { useDispatch } from "react-redux";
-import { setLoading } from "@/store/slices/app";
-import { useAppContext } from "@/contexts/app-context";
-import { healthRepo } from "@/repositories/healthRepo";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateHealthEntry, useCreateMedicine, useCreateWorkout } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddWorkoutPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const createEntry = useCreateHealthEntry();
+  const createWorkout = useCreateWorkout();
+  const createMedicine = useCreateMedicine();
   const { toast } = useToast();
-  useEffect(() => { dispatch(setLoading(false)); }, [dispatch]);
+  const [open, setOpen] = useState(true);
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
     try {
       if (tab === "workout") {
         if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
-        const { isDuplicate } = await healthRepo.createWorkout({
+        const { isDuplicate } = await createWorkout.mutateAsync({
           userEmail: currentEmail,
           type: data.workoutType,
           name: data.workoutName,
@@ -40,7 +40,7 @@ export default function AddWorkoutPage() {
       } else if (tab === "metric") {
         if (!data.metricValue) return;
         const config = metricTypes.find((m) => m.type === data.metricType)!;
-        const { isDuplicate } = await healthRepo.createEntry({
+        const { isDuplicate } = await createEntry.mutateAsync({
           userEmail: currentEmail,
           type: data.metricType,
           value: parseFloat(data.metricValue),
@@ -55,7 +55,7 @@ export default function AddWorkoutPage() {
         }
       } else {
         if (!data.medName.trim() || !data.medDose.trim()) return;
-        await healthRepo.createMedicine({
+        await createMedicine.mutateAsync({
           userEmail: currentEmail,
           name: data.medName.trim(),
           dose: data.medDose.trim(),
@@ -73,8 +73,8 @@ export default function AddWorkoutPage() {
 
   return (
     <HealthDialog
-      open={true}
-      onOpenChange={(isOpen) => { if (!isOpen) router.back(); }}
+      open={open}
+      onOpenChange={(isOpen) => { setOpen(isOpen); if (!isOpen) router.back(); }}
       defaultTab="workout"
       onSave={handleSave}
     />

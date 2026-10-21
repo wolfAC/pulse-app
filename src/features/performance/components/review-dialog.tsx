@@ -34,10 +34,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
 import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const ItemInput = ({
   label,
@@ -116,7 +115,7 @@ function ReviewDialogInner({
   currentEmail,
 }: ReviewDialogProps) {
   const isEditing = !!review;
-  const activeContext = useSelector((state: RootState) => state.app.activeContext);
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (review?.context ?? (activeContext === "all" ? "work" : activeContext)) as "work" | "personal";
 
   const {

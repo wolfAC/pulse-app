@@ -4,14 +4,13 @@ import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { useSelector } from "react-redux";
-import { RootState } from "@/store";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { primaryNavItems } from "../constants";
 
 export function BottomNav() {
   const pathname = usePathname();
-  const navItemOrder = useSelector((state: RootState) => state.app.navItemOrder);
-  const navShowLabels = useSelector((state: RootState) => state.app.navShowLabels);
+  const navItemOrder = usePrefs((p) => p.navItemOrder).data;
+  const navShowLabels = usePrefs((p) => p.navShowLabels).data ?? true;
 
   const activeRef = useRef<HTMLAnchorElement>(null);
 

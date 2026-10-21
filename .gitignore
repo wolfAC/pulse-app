@@ -50,3 +50,6 @@ audit
 next-env.d.ts
 
 firestore.rules.txt
+
+# graphify knowledge graph (local, rebuilt by git hooks)
+graphify-out/

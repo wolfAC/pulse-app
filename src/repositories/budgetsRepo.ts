@@ -17,6 +17,11 @@ export const budgetsRepo = {
     return await typedDb.budgets.filter((b) => !b.deleted).toArray();
   },
 
+  async getBudget(id: string): Promise<Budget | undefined> {
+    const budget = await typedDb.budgets.get(id);
+    return budget && !budget.deleted ? budget : undefined;
+  },
+
   async getBudgetsByMonth(month: string, walletId: string): Promise<Budget[]> {
     const allBudgets = await this.getAllBudgets();
     return allBudgets.filter(

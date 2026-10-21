@@ -1,7 +1,7 @@
 import { AuthProvider } from "@/providers/AuthProvider";
-import { AppContextProvider } from "@/providers/app-context-provider";
 import { AuthGuard } from "@/providers/auth-guard";
-import { StoreProvider } from "@/providers/store";
+import { AppProviders } from "@/providers/app-providers";
+import { QueryProvider } from "@/providers/query-provider";
 import { AnalyticsProvider } from "@/providers/analytics-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -59,9 +59,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground font-sans antialiased">
-        <StoreProvider>
-          <MobileProvider>
-            <AppContextProvider>
+        <QueryProvider>
+          <AppProviders>
+            <MobileProvider>
               <AnalyticsProvider>
                 <AuthProvider>
                   <AuthGuard>{children}</AuthGuard>
@@ -69,9 +69,9 @@ export default function RootLayout({
                   {process.env.NODE_ENV === "production" && !!process.env.NEXT_PUBLIC_VERCEL_ENV && <Analytics />}
                 </AuthProvider>
               </AnalyticsProvider>
-            </AppContextProvider>
-          </MobileProvider>
-        </StoreProvider>
+            </MobileProvider>
+          </AppProviders>
+        </QueryProvider>
       </body>
     </html>
   );

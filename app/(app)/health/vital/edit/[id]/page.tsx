@@ -2,11 +2,9 @@
 import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
-import { useEffect, useState } from "react";
-import { useDispatch } from "react-redux";
-import { setLoading } from "@/store/slices/app";
-import { useAppContext } from "@/contexts/app-context";
-import { healthRepo } from "@/repositories/healthRepo";
+import { useState } from "react";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useCreateMedicine, useCreateWorkout, useUpdateHealthEntry } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
@@ -14,14 +12,12 @@ import { useToast } from "@/hooks/use-toast";
 export default function EditVitalPage() {
   const router = useRouter();
   const id = useEditParam() ?? "";
-  const dispatch = useDispatch();
-  const { currentEmail } = useAppContext();
+  const currentEmail = useCurrentEmail();
+  const updateEntry = useUpdateHealthEntry();
+  const createWorkout = useCreateWorkout();
+  const createMedicine = useCreateMedicine();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    dispatch(setLoading(false));
-  }, [dispatch]);
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
@@ -29,17 +25,20 @@ export default function EditVitalPage() {
       if (tab === "metric") {
         if (!id) return;
         const config = metricTypes.find((m) => m.type === data.metricType)!;
-        await healthRepo.updateEntry(id, {
-          type: data.metricType,
-          value: parseFloat(data.metricValue),
-          unit: config.unit,
-          notes: data.notes || undefined,
-          createdAt: new Date(data.date).getTime(),
+        await updateEntry.mutateAsync({
+          id,
+          updates: {
+            type: data.metricType,
+            value: parseFloat(data.metricValue),
+            unit: config.unit,
+            notes: data.notes || undefined,
+            createdAt: new Date(data.date).getTime(),
+          },
         });
         toast({ title: "Vital updated", description: "Your changes have been saved." });
       } else if (tab === "workout") {
         if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
-        const { isDuplicate } = await healthRepo.createWorkout({
+        const { isDuplicate } = await createWorkout.mutateAsync({
           userEmail: currentEmail,
           type: data.workoutType,
           name: data.workoutName,
@@ -56,7 +55,7 @@ export default function EditVitalPage() {
         }
       } else {
         if (!data.medName.trim() || !data.medDose.trim()) return;
-        await healthRepo.createMedicine({
+        await createMedicine.mutateAsync({
           userEmail: currentEmail,
           name: data.medName.trim(),
           dose: data.medDose.trim(),
