@@ -15,18 +15,12 @@ function run(cmd) {
   execSync(cmd, { stdio: "inherit" });
 }
 
-function cmdExists(cmd) {
-  try {
-    execSync(OS === "win32" ? `where ${cmd}` : `which ${cmd}`, { stdio: "pipe" });
-    return true;
-  } catch (_) { return false; }
-}
 
 // ── Discover available packages in releases/ ──────────────────────────────────
 let allFiles;
 try {
   allFiles = readdirSync(RELEASES_DIR);
-} catch (_) {
+} catch {
   console.error(`Releases directory not found: ${RELEASES_DIR}`);
   console.error("Run pnpm electron:prod or pnpm electron:preview first.");
   process.exit(1);
@@ -92,17 +86,17 @@ if (OS === "linux") {
       try {
         if (sysFmt === "rpm") { execSync(`rpm -q ${APP_ID}`, { stdio: "pipe" }); return true; }
         if (sysFmt === "deb") { execSync(`dpkg -s ${APP_ID}`, { stdio: "pipe" }); return true; }
-      } catch (_) {}
+      } catch { /* package not installed */ }
       return false;
     })();
     if (!isInstalled) continue;
     foundAny = true;
     if (sysFmt === "rpm") {
       try { run(`sudo rpm -e ${APP_ID}`); console.log(`  Removed rpm package.`); }
-      catch (_) { console.log(`  Failed to remove rpm package — continuing.`); }
+      catch { console.log(`  Failed to remove rpm package — continuing.`); }
     } else {
       try { run(`sudo dpkg -r ${APP_ID}`); console.log(`  Removed deb package.`); }
-      catch (_) {
+      catch {
         console.log(`  Normal dpkg -r failed — retrying with --purge --force-all...`);
         try { run(`sudo dpkg --purge --force-all ${APP_ID}`); console.log(`  Force-purged deb package.`); }
         catch (e2) { console.log(`  Force-purge also failed — continuing.\n  ${e2.message}`); }
@@ -113,7 +107,7 @@ if (OS === "linux") {
 
   // Remove old AppImage if present
   const appImagePath = resolve(process.env.HOME, "Applications", `${APP_NAME}.AppImage`);
-  try { execSync(`rm -f "${appImagePath}"`, { stdio: "pipe" }); } catch (_) {}
+  try { execSync(`rm -f "${appImagePath}"`, { stdio: "pipe" }); } catch { /* nothing to remove */ }
 
   if (choice.fmt === "rpm") {
     run(`sudo rpm -i "${installer}"`);
@@ -148,7 +142,7 @@ if (OS === "linux") {
       run(`cp -r "${mountPoint}/${APP_NAME}.app" /Applications/`);
       console.log(`  Installed to: /Applications/${APP_NAME}.app`);
     } finally {
-      try { execSync(`hdiutil detach "${mountPoint}" -quiet`, { stdio: "pipe" }); } catch (_) {}
+      try { execSync(`hdiutil detach "${mountPoint}" -quiet`, { stdio: "pipe" }); } catch { /* already detached */ }
     }
   } else {
     // zip — extract to Applications

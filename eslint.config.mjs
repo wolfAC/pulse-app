@@ -86,4 +86,20 @@ export default [
       ],
     },
   },
+
+  // Node CLI build scripts: console output is their interface.
+  {
+    files: ["*.mjs"],
+    rules: {
+      "no-console": "off",
+    },
+  },
+
+  // Chai assertions (`expect(x).to.be.true`) are property-access expressions.
+  {
+    files: ["cypress/**/*.{js,ts}"],
+    rules: {
+      "@typescript-eslint/no-unused-expressions": "off",
+    },
+  },
 ];

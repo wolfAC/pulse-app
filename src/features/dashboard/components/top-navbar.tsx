@@ -11,7 +11,6 @@ import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
-import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
 import type { ActiveContext } from "@/lib/prefs/types";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";

@@ -16,7 +16,9 @@ export const initializeAdmin = async () => {
     try {
       const serviceAccountKey = JSON.parse(serviceAccountEnv);
       return admin.initializeApp({ credential: admin.credential.cert(serviceAccountKey) });
-    } catch {}
+    } catch {
+      // Not plain JSON — fall through to the base64 attempt.
+    }
 
     // Try 2: base64-encoded JSON (workaround for Vercel env var newline encoding issues)
     try {

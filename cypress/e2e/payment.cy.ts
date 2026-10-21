@@ -440,7 +440,7 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
         stored.app = JSON.stringify(app);
 
         win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      } catch (_) { /* ignore */ }
+      } catch { /* ignore */ }
     });
 
     cy.reload();
