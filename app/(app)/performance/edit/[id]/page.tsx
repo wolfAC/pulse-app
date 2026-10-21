@@ -5,7 +5,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { useReview } from "@/features/performance/hooks/queries";
 import type { Review } from "@/features/performance/types";
 import { useUpdateReview } from "@/features/performance/hooks/mutations";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
@@ -15,7 +16,7 @@ export default function EditReviewPage() {
   const currentEmail = useCurrentEmail();
   const updateReview = useUpdateReview();
   const { toast } = useToast();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { review, isLoading: isFetching } = useReview(id);
   const [open, setOpen] = useState(true);
 
@@ -23,13 +24,8 @@ export default function EditReviewPage() {
     reviewData: Omit<Review, "id" | "overallScore">,
   ) => {
     if (!review) return;
-    const overallScore = Math.round(
-      (reviewData.metrics.productivity +
-        reviewData.metrics.quality +
-        reviewData.metrics.communication +
-        reviewData.metrics.learning) /
-        4,
-    );
+    const metricValues = Object.values(reviewData.metrics).filter((v): v is number => typeof v === "number");
+    const overallScore = metricValues.length > 0 ? Math.round(metricValues.reduce((a, b) => a + b, 0) / metricValues.length) : 0;
 
     try {
       await updateReview.mutateAsync({

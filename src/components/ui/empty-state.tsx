@@ -14,6 +14,10 @@ interface EmptyStateProps {
   };
   isLoading?: boolean;
   className?: string;
+  /** Center within the full available screen height instead of the default inline card. Use for a screen/tab's sole fallback, not for empty states embedded among other cards/widgets. */
+  centered?: boolean;
+  /** Set to false when nested inside a container that already renders its own dashed border (e.g. a Card switched to border-dashed for its empty state), to avoid a double border. Defaults to true. */
+  bordered?: boolean;
 }
 
 export function EmptyState({
@@ -23,11 +27,15 @@ export function EmptyState({
   action,
   isLoading,
   className,
+  centered,
+  bordered = true,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center py-20 text-center space-y-4 border-2 border-dashed rounded-3xl",
+        "flex flex-col items-center justify-center text-center space-y-4",
+        centered ? "h-full py-20" : "py-20",
+        bordered && "border-2 border-dashed rounded-3xl",
         className,
       )}
     >

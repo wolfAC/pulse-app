@@ -109,6 +109,52 @@ describe("Learning Tracker", () => {
     cy.contains("Completed").should("be.visible");
   });
 
+  it("should save and pre-fill progress fields (rating, total hours) when re-editing a course", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/learning");
+
+    cy.get("button").contains("Add Item").click();
+    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Progress Course");
+    cy.get('[data-cy="learning-save-button"]').click();
+
+    cy.contains("Progress Course").click();
+    cy.contains("Progress & Notes").click();
+
+    // Fixed: rating was defined on the schema for course/book/video/workshop/
+    // research but never rendered anywhere in the form.
+    cy.get("#rating").click();
+    cy.get('[role="option"]').contains("4 stars").click();
+    cy.get('input[placeholder="e.g. 20"]').type("20");
+    cy.get('input[placeholder="e.g. 5"]').type("8");
+    cy.get('[data-cy="learning-save-button"]').click();
+
+    // Fixed: defaultValues never included totalHours/completedHours/rating,
+    // so re-opening an existing course for edit always showed these blank
+    // regardless of what was saved.
+    cy.contains("Progress Course").click();
+    cy.contains("Progress & Notes").click();
+    cy.get("#rating").contains("4 stars").should("be.visible");
+    cy.get('input[placeholder="e.g. 20"]').should("have.value", "20");
+    cy.get('input[placeholder="e.g. 5"]').should("have.value", "8");
+  });
+
+  it("should expose Duration/Watched progress fields for a Video item", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/learning");
+
+    cy.get("button").contains("Add Item").click();
+    cy.get("button").contains("Video").click();
+    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("React Conf Talk");
+    cy.get('[data-cy="learning-save-button"]').click();
+
+    cy.contains("React Conf Talk").click();
+    cy.contains("Progress & Notes").click();
+    cy.get('input[placeholder="e.g. 45"]').type("60");
+    cy.get('input[placeholder="e.g. 20"]').type("60");
+    cy.get('[data-cy="learning-save-button"]').click();
+    cy.url().should("include", "/learning");
+  });
+
   it("should delete a learning item", () => {
     createAndLoginUser(testUser);
     cy.visit("/learning");
@@ -156,6 +202,24 @@ describe("Learning Tracker", () => {
     cy.url().should("include", "/learning");
     cy.contains(/^Certs/).click();
     cy.contains("AWS Cloud Practitioner").should("exist");
+  });
+
+  it("should add a problem-solving item with a difficulty selected", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/learning");
+
+    cy.get("button").contains("Add Item").click();
+    cy.contains("View more").click();
+    cy.get("button").contains("Problem Solving").click();
+    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Two Sum");
+    cy.get('#difficulty').click();
+    cy.get('[role="option"]').contains("Hard").click();
+    cy.get('[data-cy="learning-save-button"]').should("not.be.disabled");
+    cy.get('[data-cy="learning-save-button"]').click();
+
+    cy.url().should("include", "/learning");
+    cy.contains(/^Problems/).click();
+    cy.contains("Two Sum").should("be.visible");
   });
 
   it("should show updated count in All tab after adding multiple items of different types", () => {

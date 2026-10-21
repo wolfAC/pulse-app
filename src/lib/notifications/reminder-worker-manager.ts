@@ -1,12 +1,28 @@
 import { BrowserNotifications } from "./browser-notifications";
+import { goalsRepo } from "@/repositories/goalsRepo";
+import { eventsRepo } from "@/repositories/eventsRepo";
+import { habitsRepo } from "@/repositories/habitsRepo";
+import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { typedDb } from "@/db/dexie";
+import { Notification } from "@/db/types";
+
+interface NotificationInput {
+  userEmail: string;
+  title: string;
+  message: string;
+  type: Notification["type"];
+  category: Notification["category"];
+  read: boolean;
+  priority: Notification["priority"];
+  sourceId?: string;
+  actionUrl?: string;
+  scheduledFor?: string;
+  [key: string]: unknown;
+}
 
 type WorkerMessage =
-  | { type: "CHECK_COMPLETE"; payload: { success: boolean } }
-  | { type: "CHECK_ERROR"; payload: { error: string } }
-  | {
-      type: "TRIGGER_BROWSER_NOTIFICATION";
-      payload: { title: string; message: string };
-    };
+  | { type: "REMINDERS_READY"; payload: { notifications: NotificationInput[] } }
+  | { type: "CHECK_ERROR"; payload: { error: string } };
 
 class ReminderWorkerManager {
   private worker: Worker | null = null;
@@ -18,40 +34,52 @@ class ReminderWorkerManager {
       type: "module",
     });
 
-    this.worker.onmessage = (e: MessageEvent<WorkerMessage>) => {
+    this.worker.onmessage = async (e: MessageEvent<WorkerMessage>) => {
       const { type, payload } = e.data;
 
-      switch (type) {
-        case "TRIGGER_BROWSER_NOTIFICATION":
-          BrowserNotifications.send(payload.title, {
-            body: payload.message,
-            icon: "/favicon.ico",
-          });
-          break;
-        case "CHECK_COMPLETE":
-          break;
-        case "CHECK_ERROR":
-          console.error(
-            "[ReminderManager] Reminders check failed:",
-            payload.error,
-          );
-          break;
+      if (type === "REMINDERS_READY") {
+        for (const n of payload.notifications) {
+          await notificationsRepo.createNotification(n);
+          BrowserNotifications.send(n.title, { body: n.message, icon: "/favicon.ico" });
+        }
+      } else if (type === "CHECK_ERROR") {
+        console.error("[ReminderManager] Reminders check failed:", payload.error);
       }
     };
   }
 
-  checkReminders(userEmail: string) {
+  async checkReminders(userEmail: string) {
     if (!this.worker) {
-      console.error(
-        "[ReminderManager] Worker not initialized. Call init() first.",
-      );
+      console.error("[ReminderManager] Worker not initialized. Call init() first.");
       return;
     }
 
-    this.worker.postMessage({
-      type: "CHECK_REMINDERS",
-      payload: { userEmail },
-    });
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [goals, events, habits, todayCheckIns] = await Promise.all([
+      goalsRepo.getGoals(userEmail),
+      eventsRepo.getEvents(userEmail),
+      habitsRepo.getAll(userEmail),
+      typedDb.habitCheckIns.where("date").equals(todayStart.getTime()).toArray(),
+    ]);
+    const checkedInHabitIds = new Set(todayCheckIns.map((c) => c.habitId));
+
+    const items = [
+      ...goals.map((g) => ({ id: g.id, title: g.title, dueDate: g.dueDate, status: g.status, kind: "goal" as const })),
+      ...events.map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, kind: "event" as const })),
+      ...habits
+        .filter((h) => !h.isArchived && h.reminderTime)
+        .map((h) => ({
+          id: h.id,
+          title: h.name,
+          reminderTime: h.reminderTime,
+          checkedInToday: checkedInHabitIds.has(h.id),
+          kind: "habit" as const,
+        })),
+    ];
+
+    this.worker.postMessage({ type: "CHECK_REMINDERS", payload: { userEmail, items } });
   }
 
   terminate() {

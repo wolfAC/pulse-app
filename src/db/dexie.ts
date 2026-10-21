@@ -32,6 +32,20 @@ db.version(7).stores(dbSchema).upgrade(async (tx) => {
   if (toDelete.length > 0) await tx.table('habitCheckIns').bulkDelete(toDelete);
 });
 
+// Version 8: Add context field indexes; backfill context on existing records
+db.version(8).stores(dbSchema).upgrade(async (tx) => {
+  const personalTables = ['goals', 'habits', 'learningItems', 'transactions', 'budgets'];
+  for (const tableName of personalTables) {
+    const table = tx.table(tableName);
+    const rows = await table.toArray() as Array<{ id: string; context?: string }>;
+    const updates = rows.filter(r => !r.context).map(r => ({ ...r, context: 'personal' }));
+    if (updates.length > 0) await table.bulkPut(updates);
+  }
+  const reviewRows = await tx.table('reviews').toArray() as Array<{ id: string; context?: string }>;
+  const reviewUpdates = reviewRows.filter(r => !r.context).map(r => ({ ...r, context: 'work' }));
+  if (reviewUpdates.length > 0) await tx.table('reviews').bulkPut(reviewUpdates);
+});
+
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";
 

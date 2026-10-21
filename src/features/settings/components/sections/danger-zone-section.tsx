@@ -1,14 +1,16 @@
 import { Trash2, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { SettingsSection } from "../settings-ui";
 
 interface DangerZoneSectionProps {
@@ -37,63 +39,56 @@ export function DangerZoneSection({
     >
       <div className="flex gap-3">
         {/* Sign Out Dialog */}
-        <Dialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
-          <DialogTrigger asChild>
+        <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
+          <AlertDialogTrigger asChild>
             <Button variant="outline" className="flex-1 gap-2">
               <LogOut className="h-4 w-4" /> Sign Out
             </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Sign out?</DialogTitle>
-              <DialogDescription>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sign out?</AlertDialogTitle>
+              <AlertDialogDescription>
                 You will be returned to the login screen. Any unsaved changes
                 will be lost.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-row gap-2 justify-end">
-              <Button
-                variant="outline"
-                onClick={() => setSignOutDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button variant="default" onClick={onLogout}>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row justify-end">
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={onLogout}>
                 Sign Out
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Delete All Data Dialog */}
-        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <DialogTrigger asChild>
+        <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+          <AlertDialogTrigger asChild>
             <Button variant="destructive" className="flex-1 gap-2">
               <Trash2 className="h-4 w-4" /> Delete All Data
             </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Are you absolutely sure?</DialogTitle>
-              <DialogDescription>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogDescription>
                 This will permanently delete all your financial data —
                 transactions, budgets, savings goals, and settings. This cannot
                 be undone.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="flex-row gap-2 justify-end">
-              <Button
-                variant="outline"
-                onClick={() => setDeleteDialogOpen(false)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="flex-row justify-end">
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={onDeleteAccount}
               >
-                Cancel
-              </Button>
-              <Button variant="destructive" onClick={onDeleteAccount}>
                 Yes, delete everything
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </SettingsSection>
   );

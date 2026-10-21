@@ -47,7 +47,7 @@ function MedicineCard({
       className={cn(
         "transition-colors",
         taken
-          ? "border-emerald-500/30 bg-emerald-500/5"
+          ? "border-success/30 bg-success/5"
           : "hover:border-primary/30",
       )}
     >
@@ -58,8 +58,8 @@ function MedicineCard({
           className={cn(
             "size-8 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all",
             taken
-              ? "bg-emerald-500 border-emerald-500 text-white"
-              : "border-border hover:border-emerald-500/60",
+              ? "bg-success border-success text-success-foreground"
+              : "border-border hover:border-success/60",
           )}
           aria-label={taken ? "Mark as not taken" : "Mark as taken"}
         >
@@ -75,7 +75,7 @@ function MedicineCard({
             {FREQUENCY_LABELS[medicine.frequency as keyof typeof FREQUENCY_LABELS]}
           </p>
           {medicine.notes && (
-            <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
+            <p className="text-xs text-muted-foreground mt-0.5 italic">
               {medicine.notes}
             </p>
           )}
@@ -84,7 +84,7 @@ function MedicineCard({
         {taken && (
           <Badge
             variant="secondary"
-            className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 shrink-0"
+            className="text-xs bg-success/10 text-success shrink-0"
           >
             Taken
           </Badge>
@@ -94,20 +94,22 @@ function MedicineCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent"
+            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
             onClick={() => onEdit(medicine.id)}
           >
             <Pencil className="size-3.5" />
+            <span className="sr-only">Edit medicine</span>
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Trash2 className="size-3.5" />
+                <span className="sr-only">Delete medicine</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -192,155 +194,166 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   };
 
   return (
-    <div className="space-y-4">
-      {/* Summary strip */}
-      <Card className="overflow-hidden">
-        <CardContent className="p-0">
-          <div className="grid grid-cols-3 divide-x divide-border">
-            {[
-              {
-                icon: Pill,
-                label: "Set Up",
-                value: String(medicines.length),
-                bgColor: "bg-violet-500/10",
-                iconColor: "text-violet-500",
-                color: "text-violet-600",
-              },
-              {
-                icon: Check,
-                label: "Taken",
-                value: String(takenCount),
-                bgColor: "bg-emerald-500/10",
-                iconColor: "text-emerald-500",
-                color: "text-emerald-600",
-              },
-              {
-                icon: X,
-                label: "Missed",
-                value: String(missedCount),
-                bgColor: missedCount > 0 ? "bg-amber-500/10" : "bg-emerald-500/10",
-                iconColor: missedCount > 0 ? "text-amber-500" : "text-emerald-500",
-                color: missedCount > 0 ? "text-amber-600" : "text-emerald-600",
-              },
-            ].map(({ icon: Icon, label, value, bgColor, iconColor, color }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center justify-center gap-1 p-3 text-center"
-              >
+    <div className="flex h-full flex-col">
+      {/* Fixed header */}
+      <div className="shrink-0 space-y-4">
+        {/* Summary strip */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-0">
+            <div className="grid grid-cols-3">
+              {[
+                {
+                  icon: Pill,
+                  label: "Set Up",
+                  value: String(medicines.length),
+                  iconColor: "text-violet-500",
+                },
+                {
+                  icon: Check,
+                  label: "Taken",
+                  value: String(takenCount),
+                  iconColor: "text-success",
+                },
+                {
+                  icon: X,
+                  label: "Missed",
+                  value: String(missedCount),
+                  iconColor: missedCount > 0 ? "text-warning" : "text-success",
+                },
+              ].map(({ icon: Icon, label, value, iconColor }, index) => (
                 <div
-                  className={cn(
-                    "flex size-7 items-center justify-center rounded-lg",
-                    bgColor,
-                  )}
+                  key={label}
+                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
                 >
-                  <Icon className={cn("size-3.5", iconColor)} />
-                </div>
-                <p className="text-[11px] text-muted-foreground leading-none">
-                  {label}
-                </p>
-                <p className={cn("text-base font-bold leading-tight", color)}>
-                  {value}
-                </p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Filter */}
-      <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" />
-
-      {/* 7-day streak strip */}
-      {medicines.length > 0 && (
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                7-day streak
-              </p>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Pill className="size-3" />
-                <span className="text-[10px] font-medium">
-                  {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
-                </span>
-              </div>
-            </div>
-            <div className="grid grid-cols-7 gap-1.5">
-              {streakData.map(({ date, taken, total }) => {
-                const allTaken = total > 0 && taken === total;
-                const someTaken = taken > 0 && taken < total;
-                const isSelected = date === selectedDate;
-                return (
-                  <button
-                    key={date}
-                    type="button"
-                    onClick={() => setSelectedDate(date)}
-                    className="flex flex-col items-center gap-1"
-                  >
-                    <span className="text-[10px] text-muted-foreground">
-                      {new Date(date + "T12:00:00").toLocaleDateString("en-US", {
-                        weekday: "narrow",
-                      })}
+                  {index > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                    />
+                  )}
+                  <div className="flex items-baseline justify-center gap-1.5">
+                    <Icon className={cn("size-3.5", iconColor)} />
+                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                      {value}
                     </span>
-                    <div
-                      className={cn(
-                        "size-8 rounded-full flex items-center justify-center text-xs font-medium border transition-all",
-                        allTaken
-                          ? "bg-emerald-500 border-emerald-500 text-white"
-                          : someTaken
-                            ? "bg-amber-500/20 border-amber-500/40 text-amber-700 dark:text-amber-400"
-                            : "bg-muted border-border text-muted-foreground",
-                        isSelected && !allTaken && !someTaken
-                          ? "border-primary ring-2 ring-primary/20"
-                          : "",
-                        isSelected && (allTaken || someTaken)
-                          ? "ring-2 ring-offset-1 ring-primary/40"
-                          : "",
-                      )}
-                    >
-                      {allTaken ? (
-                        <Check className="size-3.5" />
-                      ) : total > 0 ? (
-                        `${taken}/${total}`
-                      ) : (
-                        "—"
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
+                  </div>
+                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    {label}
+                  </p>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>
-      )}
 
-      {/* Medicine cards */}
-      {medicines.length === 0 ? (
-        <EmptyState
-          icon={Pill}
-          title="No medicines set up yet"
-          isLoading={isLoading}
-          description="Use the add entry button to set up your medications and track your intake."
-          action={{
-            label: "Add Medicine",
-            onClick: () => router.push("/health/medicine/add"),
-          }}
-        />
-      ) : (
-        <div className="space-y-2">
-          {medicines.map((medicine) => (
-            <MedicineCard
-              key={medicine.id}
-              medicine={medicine}
-              taken={dateLogMap.get(medicine.id) ?? false}
-              onToggle={handleToggle}
-              onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
-              onDelete={handleDelete}
-            />
-          ))}
-        </div>
-      )}
+        {/* Filter */}
+        <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" dataCy="medicines-date-filter" fitContent />
 
+        {/* 7-day streak strip */}
+        {medicines.length > 0 && (
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                  7-day streak
+                </p>
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Pill className="size-3" />
+                  <span className="text-[10px] font-medium">
+                    {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5">
+                {streakData.map(({ date, taken, total }) => {
+                  const allTaken = total > 0 && taken === total;
+                  const someTaken = taken > 0 && taken < total;
+                  const isSelected = date === selectedDate;
+                  const fullDate = new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                  });
+                  const statusLabel =
+                    total > 0
+                      ? `${taken} of ${total} medicines taken`
+                      : "no medicines scheduled";
+                  return (
+                    <button
+                      key={date}
+                      type="button"
+                      onClick={() => setSelectedDate(date)}
+                      className="flex flex-col items-center gap-1"
+                      aria-pressed={isSelected}
+                      aria-label={`${fullDate}: ${statusLabel}`}
+                    >
+                      <span className="text-[10px] text-muted-foreground">
+                        {new Date(date + "T12:00:00").toLocaleDateString("en-US", {
+                          weekday: "narrow",
+                        })}
+                      </span>
+                      <div
+                        className={cn(
+                          "size-8 rounded-full flex items-center justify-center text-xs font-medium border transition-all",
+                          allTaken
+                            ? "bg-success border-success text-success-foreground"
+                            : someTaken
+                              ? "bg-warning/20 border-warning/40 text-warning"
+                              : "bg-muted border-border text-muted-foreground",
+                          isSelected && !allTaken && !someTaken
+                            ? "border-primary ring-2 ring-primary/20"
+                            : "",
+                          isSelected && (allTaken || someTaken)
+                            ? "ring-2 ring-offset-1 ring-primary/40"
+                            : "",
+                        )}
+                      >
+                        {allTaken ? (
+                          <Check className="size-3.5" />
+                        ) : total > 0 ? (
+                          `${taken}/${total}`
+                        ) : (
+                          "—"
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Scrollable medicine cards */}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        {medicines.length === 0 ? (
+          <EmptyState
+            icon={Pill}
+            title="No medicines set up yet"
+            isLoading={isLoading}
+            centered
+            description="Use the add entry button to set up your medications and track your intake."
+            action={{
+              label: "Add Medicine",
+              onClick: () => router.push("/health/medicine/add"),
+            }}
+          />
+        ) : (
+          <div className="space-y-2">
+            {medicines.map((medicine) => (
+              <MedicineCard
+                key={medicine.id}
+                medicine={medicine}
+                taken={dateLogMap.get(medicine.id) ?? false}
+                onToggle={handleToggle}
+                onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
+                onDelete={handleDelete}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

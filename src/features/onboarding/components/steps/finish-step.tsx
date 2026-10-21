@@ -118,10 +118,10 @@ export function FinishStep() {
           </div>
         )}
 
-        <div className="flex items-start gap-2.5 p-3 rounded-xl border border-emerald-500/20 bg-emerald-500/8">
-          <ShieldCheck className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 p-3 rounded-xl border border-success/20 bg-success/8">
+          <ShieldCheck className="h-4 w-4 text-success shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            <p className="text-xs font-semibold text-success">
               {ONBOARDING_MESSAGES.finishPrivacyTitle}
             </p>
             <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">

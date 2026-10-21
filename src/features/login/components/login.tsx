@@ -1,19 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUsers } from "@/lib/auth/useUsers";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Zap, ArrowRight, ChevronDown, UserPlus } from "lucide-react";
+import { Zap, ChevronDown } from "lucide-react";
+import { getRedirectResult } from "firebase/auth";
+import { useUsers } from "@/lib/auth/useUsers";
 
-import { AuthBrand } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,9 +16,11 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
-import { signInWithGoogleCredential } from "@/lib/firebase/auth";
+import { auth, signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
+import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
+import { useDesktop } from "@/hooks/useDesktop";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
 
 const GoogleIcon = () => (
@@ -52,10 +49,33 @@ const GoogleIcon = () => (
   </svg>
 );
 
+// Maps Firebase Auth error codes to user-facing copy, shared by the popup and
+// TWA redirect sign-in paths. Returns null for errors that don't warrant a
+// message (e.g. the user intentionally closing the sign-in popup).
+function getGoogleSignInErrorMessage(error: unknown): string | null {
+  const code = (error as { code?: string }).code;
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return null;
+    case "auth/popup-blocked":
+      return "Pop-up was blocked. Please allow pop-ups for this site and try again.";
+    case "auth/network-request-failed":
+      return "Check your internet connection and try again.";
+    case "auth/account-exists-with-different-credential":
+      return "An account already exists with this email using a different sign-in method.";
+    case "auth/user-disabled":
+      return "This account has been disabled. Contact support for help.";
+    default:
+      return "Google sign-in failed. Please try again.";
+  }
+}
+
 export function Login() {
   const router = useRouter();
   const { setManualSession, isAuthenticated } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const { isDesktop, isTWA } = useDesktop();
 
   const { users: registeredUsers, fetchUsers } = useUsers();
   const registeredEmails = registeredUsers.map((u) => u.email);
@@ -66,7 +86,7 @@ export function Login() {
     email?: string;
     pin?: string;
   }>({});
-  const [googleError, setGoogleError] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
@@ -75,24 +95,14 @@ export function Login() {
     }
   }, [registeredEmails, email]);
 
+  // TWA/Android sign-in uses a full-page redirect (signInWithGoogleRedirect);
+  // the outcome only surfaces here, after the page reloads.
   useEffect(() => {
-    const handleMessage = async (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type === "GOOGLE_AUTH_SUCCESS") {
-        try {
-          await signInWithGoogleCredential(event.data.accessToken);
-        } catch (error) {
-          console.error("Google sign-in error:", error);
-          setGoogleError(true);
-          setGoogleLoading(false);
-        }
-      } else if (event.data?.type === "GOOGLE_AUTH_ERROR") {
-        setGoogleError(true);
-        setGoogleLoading(false);
-      }
-    };
-    window.addEventListener("message", handleMessage);
-    return () => window.removeEventListener("message", handleMessage);
+    getRedirectResult(auth).catch((error: unknown) => {
+      console.error("Google redirect sign-in error:", error);
+      const message = getGoogleSignInErrorMessage(error);
+      if (message) setGoogleError(message);
+    });
   }, []);
 
   const handlePinChange = (value: string) => {
@@ -101,38 +111,27 @@ export function Login() {
     if (errors.pin) setErrors((prev) => ({ ...prev, pin: undefined }));
   };
 
-  const handleGoogleLogin = () => {
-    setGoogleError(false);
+  const handleGoogleLogin = async () => {
+    setGoogleError(null);
     setGoogleLoading(true);
-
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    const redirectUri = `${window.location.origin}/login/callback`;
-    const params = new URLSearchParams({
-      client_id: clientId!,
-      redirect_uri: redirectUri,
-      response_type: "token",
-      scope: "openid profile email",
-      prompt: "select_account",
-    });
-
-    const popup = window.open(
-      `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
-      "google-oauth",
-      "width=500,height=600,scrollbars=yes,resizable=yes",
-    );
-
-    if (!popup) {
-      setGoogleError(true);
-      setGoogleLoading(false);
-      return;
-    }
-
-    const checkClosed = setInterval(() => {
-      if (popup.closed) {
-        clearInterval(checkClosed);
-        setGoogleLoading(false);
+    try {
+      if (isDesktop) {
+        // Electron: PKCE flow via system browser
+        await signInWithGoogleElectron();
+      } else if (isTWA) {
+        // Android TWA: Chrome Custom Tabs blocks popups; use full-page redirect
+        await signInWithGoogleRedirect();
+      } else {
+        // Web: open a small OAuth window synchronously so the browser never
+        // considers it unprompted (signInWithPopup breaks this with its async iframe setup)
+        await signInWithGoogleWebPopup();
       }
-    }, 500);
+    } catch (error: unknown) {
+      console.error("Google sign-in error:", error);
+      const message = getGoogleSignInErrorMessage(error);
+      if (message) setGoogleError(message);
+      setGoogleLoading(false);
+    }
   };
 
   const handleLocalLogin = async () => {
@@ -189,7 +188,7 @@ export function Login() {
 
   if (isAuthenticated) {
     return (
-      <div className="flex items-center flex-col gap-2.5">
+      <div className="flex items-center justify-center flex-col gap-2.5 h-full flex-1">
         <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
           <Zap className="size-5" />
         </div>
@@ -199,152 +198,168 @@ export function Login() {
   }
 
   return (
-    <div className="w-full max-w-lg flex flex-col h-full max-h-215 min-h-0 mx-auto">
-      {/* App brand — mobile only (desktop branding lives in the side panel) */}
-      <div className="lg:hidden mb-4 shrink-0">
-        <AuthBrand />
-      </div>
-
-      <Card className="w-full flex-1 flex flex-col min-h-0 overflow-hidden gap-0 py-0">
+    <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215 lg:mx-auto">
+      <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden lg:rounded-xl lg:border lg:bg-card lg:shadow-sm">
         {/* Centered, scrollable content region */}
         <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto overflow-x-hidden">
-        <CardHeader className="space-y-2 pt-6 pb-2 text-center">
-          <div className="flex justify-center pb-2">
-            <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <Zap className="size-6" />
+          <div className="flex flex-col space-y-2 px-4 sm:px-6 pt-4 sm:pt-6 pb-2 text-center">
+            <div className="flex justify-center pb-2">
+              <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                <Zap className="size-6" />
+              </div>
             </div>
+            <CardTitle className="text-2xl">Welcome back</CardTitle>
+            <CardDescription className="text-base">
+              Enter your PIN to unlock your dashboard.
+            </CardDescription>
           </div>
-          <CardTitle className="text-2xl">Welcome back</CardTitle>
-          <CardDescription className="text-base">
-            Enter your PIN to unlock your dashboard.
-          </CardDescription>
-        </CardHeader>
 
-        <CardContent className="space-y-6 pt-6">
-          {/* Account selector */}
-          <div className="space-y-2">
-            <Label>{AUTH_LABELS.account}</Label>
-            {registeredEmails.length > 1 ? (
-              <div className="relative">
-                <select
+          <div className="space-y-6 px-4 sm:px-6 pt-6 pb-6">
+            {/* Account selector */}
+            <div className="space-y-2">
+              <Label htmlFor="login-email">{AUTH_LABELS.account}</Label>
+              {registeredEmails.length > 1 ? (
+                <div className="relative">
+                  <select
+                    id="login-email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setPin("");
+                      setErrors({});
+                    }}
+                    className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
+                    data-cy="login-email-select"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "login-email-error" : undefined}
+                  >
+                    {registeredEmails.map((e) => {
+                      const user = registeredUsers.find((u) => u.email === e);
+                      return (
+                        <option key={e} value={e}>
+                          {user?.name} ({e})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
+                </div>
+              ) : registeredEmails.length === 1 ? (
+                <Input
+                  id="login-email"
+                  type="email"
+                  value={email}
+                  readOnly
+                  className="h-12 text-base bg-muted/50 cursor-default"
+                  data-cy="login-email-input"
+                />
+              ) : (
+                <Input
+                  id="login-email"
+                  type="email"
+                  inputMode="email"
+                  placeholder="you@example.com"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setPin("");
                     setErrors({});
                   }}
-                  className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
-                  data-cy="login-email-select"
+                  className="h-12 text-base"
+                  data-cy="login-email-input"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "login-email-error" : undefined}
+                />
+              )}
+              {email &&
+                registeredUsers.find(
+                  (u) => u.email === email.trim().toLowerCase(),
+                ) && (
+                  <p className="text-xs text-muted-foreground">
+                    Signed in as{" "}
+                    <span className="font-medium text-foreground">
+                      {
+                        registeredUsers.find(
+                          (u) => u.email === email.trim().toLowerCase(),
+                        )?.name
+                      }
+                    </span>
+                  </p>
+                )}
+              {errors.email && (
+                <p
+                  id="login-email-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-cy="login-email-error"
                 >
-                  {registeredEmails.map((e) => {
-                    const user = registeredUsers.find((u) => u.email === e);
-                    return (
-                      <option key={e} value={e}>
-                        {user?.name} ({e})
-                      </option>
-                    );
-                  })}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
-              </div>
-            ) : (
-              <Input
-                type="email"
-                inputMode="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setPin("");
-                  setErrors({});
-                }}
-                className="h-12 text-base"
-                data-cy="login-email-input"
-              />
-            )}
-            {email &&
-              registeredUsers.find(
-                (u) => u.email === email.trim().toLowerCase(),
-              ) && (
-                <p className="text-xs text-muted-foreground">
-                  Signed in as{" "}
-                  <span className="font-medium text-foreground">
-                    {
-                      registeredUsers.find(
-                        (u) => u.email === email.trim().toLowerCase(),
-                      )?.name
-                    }
-                  </span>
+                  {errors.email}
                 </p>
               )}
-            {errors.email && (
-              <p
-                className="text-sm text-destructive"
-                data-cy="login-email-error"
-              >
-                {errors.email}
-              </p>
-            )}
-          </div>
-
-          {/* PIN */}
-          <div className="space-y-2">
-            <Label htmlFor="pin">{AUTH_LABELS.pin}</Label>
-            <div className="w-full">
-              <InputOTP
-                id="pin"
-                maxLength={6}
-                value={pin}
-                onChange={handlePinChange}
-                autoFocus
-                containerClassName="w-full"
-                data-cy="login-pin-input"
-              >
-                <InputOTPGroup className="w-full">
-                  {[0, 1, 2, 3, 4, 5].map((index) => (
-                    <InputOTPSlot
-                      key={index}
-                      index={index}
-                      className={cn(
-                        "flex-1 h-12 min-w-0 text-base font-bold",
-                        errors.pin &&
-                          "border-destructive aria-invalid:border-destructive",
-                      )}
-                    />
-                  ))}
-                </InputOTPGroup>
-              </InputOTP>
             </div>
-            {errors.pin && (
-              <p className="text-sm text-destructive" data-cy="login-pin-error">
-                {errors.pin}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">
-              {AUTH_LABELS.pinHint}
-            </p>
-          </div>
 
-          <Button
-            className="h-12 w-full text-base"
-            onClick={handleLocalLogin}
-            disabled={pin.length < 6 || isLoading}
-            data-cy="login-submit-button"
-          >
-            {isLoading ? (
-              <span className="flex items-center gap-2">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                {AUTH_MESSAGES.unlocking}
-              </span>
-            ) : (
-              AUTH_MESSAGES.unlockDashboard
-            )}
-          </Button>
-        </CardContent>
+            {/* PIN */}
+            <div className="space-y-2">
+              <Label htmlFor="pin">{AUTH_LABELS.pin}</Label>
+              <div className="w-full">
+                <InputOTP
+                  id="pin"
+                  maxLength={6}
+                  value={pin}
+                  onChange={handlePinChange}
+                  autoFocus
+                  containerClassName="w-full"
+                  data-cy="login-pin-input"
+                  aria-invalid={!!errors.pin}
+                  aria-describedby={errors.pin ? "login-pin-error" : undefined}
+                >
+                  <InputOTPGroup className="w-full">
+                    {[0, 1, 2, 3, 4, 5].map((index) => (
+                      <InputOTPSlot
+                        key={index}
+                        index={index}
+                        aria-invalid={errors.pin ? true : undefined}
+                        className="flex-1 h-12 min-w-0 text-base font-bold"
+                      />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
+              </div>
+              {errors.pin && (
+                <p
+                  id="login-pin-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-cy="login-pin-error"
+                >
+                  {errors.pin}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {AUTH_LABELS.pinHint}
+              </p>
+            </div>
+
+            <Button
+              className="h-12 w-full text-base"
+              onClick={handleLocalLogin}
+              disabled={pin.length < 6 || isLoading}
+              data-cy="login-submit-button"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  {AUTH_MESSAGES.unlocking}
+                </span>
+              ) : (
+                AUTH_MESSAGES.unlockDashboard
+              )}
+            </Button>
+          </div>
         </div>
 
-        {/* Pinned bottom actions — align with the onboarding card's bottom button */}
-        <CardContent className="pt-4 pb-6 shrink-0 space-y-6">
+        {/* Pinned bottom actions */}
+        <div className="px-4 sm:px-6 pt-4 pb-6 shrink-0 space-y-6">
           {/* Social Login Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
@@ -368,31 +383,27 @@ export function Login() {
             ) : (
               <GoogleIcon />
             )}
-            Sign in with Google
+            {googleLoading && isDesktop
+              ? "Waiting for browser..."
+              : googleLoading && isTWA
+              ? "Redirecting..."
+              : "Sign in with Google"}
           </Button>
 
           {googleError && (
             <p className="text-sm text-destructive text-center">
-              Google sign-in failed. Please try again.
+              {googleError}
             </p>
           )}
 
-          <Button
-            variant="outline"
-            className="w-full h-12 text-base justify-between"
-            onClick={() => router.push("/onboarding")}
-            data-cy="login-create-account-button"
-          >
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <UserPlus className="size-4 shrink-0" />
-              <span className="text-sm">{AUTH_LABELS.newToPulse}</span>
-            </div>
-            <div className="flex items-center gap-1 text-primary text-sm font-medium">
-              {AUTH_LABELS.createAccount} <ArrowRight className="size-3.5" />
-            </div>
-          </Button>
-        </CardContent>
-      </Card>
+          <p className="text-sm text-center text-muted-foreground" data-cy="login-create-account-button">
+            {AUTH_LABELS.newToPulse}{" "}
+            <Link href="/onboarding" className="text-primary font-medium hover:underline">
+              {AUTH_LABELS.createAccount}
+            </Link>
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

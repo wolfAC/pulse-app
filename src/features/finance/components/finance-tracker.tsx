@@ -14,7 +14,6 @@ import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets } from "@/features/finance/hooks/queries";
@@ -29,7 +28,6 @@ export function FinanceTracker() {
   const [isLoading, startNavigation] = useTransition();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [stDialogOpen, setStDialogOpen] = useState(false);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
@@ -66,46 +64,16 @@ export function FinanceTracker() {
     startNavigation(() => router.push(href));
   };
 
-  const addLabel =
-    activeTab === "overview"
-      ? "Add Budget"
-      : activeTab === "savings"
-        ? "Add Goal"
-        : "Add Transaction";
-
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Finance Tracker"
-            description="Manage your budgets, transactions and savings"
-          />
-          {isMobile === false && (
-            <Button
-              onClick={handleAdd}
-              disabled={isLoading}
-              className="gap-2"
-              data-cy="finance-add-button"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus className="size-4" />
-                  {addLabel}
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-
-        {/* Tabs + View toggle */}
-        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Finance Tracker"
+          description="Manage your budgets, transactions and savings"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
           <div data-cy="finance-tabs">
             <NavTabs
               value={activeTab}
@@ -118,9 +86,25 @@ export function FinanceTracker() {
               ]}
             />
           </div>
-
           {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
+            <Button
+              onClick={handleAdd}
+              disabled={isLoading || activeTab === "analytics"}
+              className="gap-2 min-w-[140px]"
+              data-cy="finance-add-button"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="size-4" />
+                  Add New
+                </>
+              )}
+            </Button>
           )}
         </div>
       </div>
@@ -139,23 +123,23 @@ export function FinanceTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <BudgetsOverview
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onAddBudget={() => router.push("/finance/budget/add")}
             />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <SavingsSection
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onAddSavingsGoal={handleAdd}
             />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <TransactionsSection
-              viewMode={viewMode}
+              viewMode="grid"
               currentEmail={currentEmail}
               onImportTransaction={() => setStDialogOpen(true)}
               onAddTransaction={handleAdd}
@@ -180,7 +164,7 @@ export function FinanceTracker() {
       {isMobile === true && (
         <Button
           onClick={handleAdd}
-          disabled={isLoading}
+          disabled={isLoading || activeTab === "analytics"}
           size="icon"
           data-cy="finance-fab-button"
           className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"

@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectFullDate } from "../support/date-picker";
 describe("Goals Management", () => {
   const testUser = {
     email: "goals-test@example.com",
@@ -13,16 +14,17 @@ describe("Goals Management", () => {
     cy.reload();
   });
 
-  it("should show validation errors when required fields are missing", () => {
+  it("should disable the save button when required fields are missing, without showing a premature error", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
 
-    // Try to save with empty title
+    // Emptying a required field keeps Save disabled, but shouldn't nag with
+    // an inline error until the user has actually entered something invalid.
     cy.get('[data-cy="goal-title-input"]').type(" ").clear();
     cy.get('[data-cy="goal-save-button"]').should("be.disabled");
-    cy.contains("Title is required").should("be.visible");
+    cy.contains("Title is required").should("not.exist");
 
     cy.contains("Cancel").click();
   });
@@ -34,13 +36,13 @@ describe("Goals Management", () => {
     // Create first goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Try to create duplicate goal with different casing
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("LEARN TYPESCRIPT");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Verify duplicate toast appears
@@ -62,8 +64,12 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-title-input"]').type("Learn Cypress");
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
     cy.get('[data-cy="goal-priority-select"]').click();
-    cy.contains("High").click();
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    // Scoped to the visible popover: now that the dialog's fields sit in a
+    // real <form>, Radix Select also renders a visually-hidden native
+    // <select><option> for form participation, and a bare cy.contains()
+    // can match that instead of the visible dropdown item.
+    cy.get('[role="option"]').contains("High").click();
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Switch to Progress tab to access milestone and task inputs
     cy.contains("Progress").click();
@@ -87,7 +93,7 @@ describe("Goals Management", () => {
     // Create first to edit
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Original Title");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
     cy.contains("Goal added").should("be.visible");
     cy.get('[data-cy="goal-card"]').should("contain", "Original Title");
@@ -109,7 +115,7 @@ describe("Goals Management", () => {
     // Create first
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("To Be Deleted");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.get('[data-cy="goal-delete-trigger"]').first().click();
@@ -127,7 +133,7 @@ describe("Goals Management", () => {
     // Create an active goal
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Active Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Filter by active
@@ -139,31 +145,55 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]:visible').should("not.exist");
   });
 
-  it("should disable save button when milestones or tasks are pending", () => {
+  it("should auto-commit unsubmitted milestone/task text instead of blocking save", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Pending Item Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     cy.contains("Progress").click();
 
-    // Type something into milestone input but don't press enter or click add
+    // Type into the milestone/task inputs but don't press enter or click add —
+    // the save button must stay enabled and clicking Save should still commit
+    // the pending text instead of silently discarding it.
     cy.get('[data-cy="goal-milestone-input"]').type("Pending Milestone");
-    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
-
-    // Clear the input or add the milestone
-    cy.get('[data-cy="goal-milestone-add-button"]').click();
     cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
 
-    // Type something into task input
     cy.get('[data-cy="goal-task-input"]').type("Pending Task");
-    cy.get('[data-cy="goal-save-button"]').should("be.disabled");
+    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled").click();
 
-    // Add the task
-    cy.get('[data-cy="goal-task-add-button"]').click();
-    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
+    cy.contains("Goal added").should("be.visible");
+    // Verify the pending text was actually committed to the saved record
+    // (not silently dropped), by reading the persisted goal directly rather
+    // than reopening the edit dialog immediately — reopening a second
+    // dialog right after this one closes hits a separate, pre-existing
+    // dialog-close timing issue unrelated to this fix.
+    cy.window().then((win) => {
+      return new Cypress.Promise((resolve, reject) => {
+        const req = win.indexedDB.open("PulseFinanceDB");
+        req.onsuccess = () => {
+          const db = req.result;
+          const store = db.transaction("goals", "readonly").objectStore("goals");
+          const getAll = store.getAll();
+          getAll.onsuccess = () => {
+            const goal = getAll.result.find(
+              (g: { title: string }) => g.title === "Pending Item Goal",
+            );
+            db.close();
+            expect(goal?.milestones?.map((m: { title: string }) => m.title)).to.include(
+              "Pending Milestone",
+            );
+            expect(goal?.tasks?.map((t: { title: string }) => t.title)).to.include(
+              "Pending Task",
+            );
+            resolve();
+          };
+          getAll.onerror = () => reject(getAll.error);
+        };
+      });
+    });
   });
 
   it("should update progress when a milestone is completed", () => {
@@ -172,7 +202,7 @@ describe("Goals Management", () => {
 
     cy.get('[data-cy="goals-create-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Progress Goal");
-    cy.get('[data-cy="goal-due-date-input"]').invoke('val', '2026-12-31').trigger('change', { force: true });
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Use the "Progress" tab to add milestone
     cy.get('[role="dialog"]').contains("Progress").click();
@@ -195,5 +225,71 @@ describe("Goals Management", () => {
 
     // Verify 100% progress (1/1)
     cy.get('[data-cy="goal-card"]').should("contain", "100%");
+  });
+
+  it("shows the same goals on the Dashboard card and the Goals Tracker page for a given context", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+
+    // New goal defaults to "personal" context (activeContext starts as "all").
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Context Consistency Goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+    cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
+
+    const setActiveContext = (context: "work" | "personal") => {
+      cy.window().then((win) => {
+        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+        const app = JSON.parse(stored.app || "{}");
+        app.activeContext = context;
+        stored.app = JSON.stringify(app);
+        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+      });
+      cy.reload();
+    };
+
+    // Regression: GoalsProgress (dashboard card) used to ignore activeContext
+    // while GoalsTracker filtered by it, so a "personal" goal would show on
+    // the dashboard but disappear from the Goals page while in Work mode.
+    setActiveContext("work");
+    cy.visit("/");
+    cy.get('[data-cy="goals-progress-card"]').should("not.contain", "Context Consistency Goal");
+    cy.visit("/goals");
+    cy.contains("Context Consistency Goal").should("not.exist");
+
+    setActiveContext("personal");
+    cy.visit("/");
+    cy.get('[data-cy="goals-progress-card"]').should("contain", "Context Consistency Goal");
+    cy.visit("/goals");
+    cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
+  });
+
+  it("should show a newly-created goal immediately when created while Work context is active", () => {
+    createAndLoginUser(testUser);
+
+    // Fix: AddGoalPage's handleSave rebuilt the payload passed to
+    // goalsRepo.createGoal field-by-field and omitted `context` entirely,
+    // even though GoalDialog always computes one from the active context.
+    // The new goal silently saved with context=undefined, which the list's
+    // `(g.context ?? "personal") === activeContext` filter only matches
+    // against "personal" — so a goal created while in Work context vanished
+    // from the Goals page immediately after creation.
+    cy.window().then((win) => {
+      const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
+      const app = JSON.parse(stored.app || "{}");
+      app.activeContext = "work";
+      stored.app = JSON.stringify(app);
+      win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
+    });
+    cy.reload();
+
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Work Context Goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    cy.get('[data-cy="goal-card"]').should("contain", "Work Context Goal");
   });
 });

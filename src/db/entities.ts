@@ -26,6 +26,7 @@ export interface Transaction extends SyncableEntity {
   source?: "manual" | "import";
   syncStatus: "pending" | "synced" | "failed";
   duplicateKey?: string;
+  context?: "work" | "personal";
 }
 
 export interface Wallet {
@@ -36,6 +37,8 @@ export interface Wallet {
   balance: number;
   createdAt: number;
   updatedAt: number;
+  deleted?: boolean;
+  deletedAt?: number;
 }
 
 export interface Category {
@@ -56,6 +59,7 @@ export interface Budget extends SyncableEntity {
   limit: number;
   month: string; // YYYY-MM
   walletId?: string;
+  context?: "work" | "personal";
 }
 
 export interface SavingsGoal extends SyncableEntity {
@@ -80,4 +84,5 @@ export interface Goal extends SyncableEntity {
   dueDate?: string;
   milestones?: Milestone[];
   tasks?: Task[];
+  context?: "work" | "personal";
 }

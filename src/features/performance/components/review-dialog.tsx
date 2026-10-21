@@ -4,12 +4,16 @@ import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -30,7 +34,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { metricIcons, metricLabels, periodTabs } from "../constants";
+import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
+import { ContextPicker } from "@/components/ui/context-picker";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const ItemInput = ({
   label,
@@ -56,21 +62,21 @@ const ItemInput = ({
   chipClass: string;
   inputClass: string;
   dataCy?: string;
-}) => (
+}) => {
+  const inputId = `review-${type}-input`;
+  return (
   <div className="space-y-2" data-cy={dataCy}>
-    <Label className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
+    <Label htmlFor={inputId} className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
     <div className="flex gap-2">
-      <input
+      <Input
+        id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Add ${type}...`}
         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-        className={cn(
-          "flex-1 h-9 rounded-md border bg-background px-3 text-sm outline-none focus:ring-1 transition-colors",
-          inputClass,
-        )}
+        className={cn("flex-1", inputClass)}
       />
-      <Button type="button" size="icon" variant="outline" onClick={onAdd}>
+      <Button type="button" size="icon" variant="outline" onClick={onAdd} aria-label={`Add ${type}`}>
         <Plus className="h-4 w-4" />
       </Button>
     </div>
@@ -89,6 +95,7 @@ const ItemInput = ({
               type="button"
               onClick={() => onRemove(idx)}
               className="opacity-60 hover:opacity-100 transition-opacity"
+              aria-label={`Remove ${item}`}
             >
               <X className="h-3 w-3" />
             </button>
@@ -97,7 +104,8 @@ const ItemInput = ({
       </div>
     )}
   </div>
-);
+  );
+};
 
 function ReviewDialogInner({
   open,
@@ -107,6 +115,8 @@ function ReviewDialogInner({
   currentEmail,
 }: ReviewDialogProps) {
   const isEditing = !!review;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const defaultContext = (review?.context ?? (activeContext === "all" ? "work" : activeContext)) as "work" | "personal";
 
   const {
     control,
@@ -120,6 +130,7 @@ function ReviewDialogInner({
       ? {
           createdAt: review.createdAt,
           period: review.period,
+          context: (review.context as "work" | "personal" | undefined) ?? "work",
           metrics: review.metrics,
           highlights: review.highlights,
           blockers: review.blockers,
@@ -129,6 +140,7 @@ function ReviewDialogInner({
       : {
           createdAt: Date.now(),
           period: "daily",
+          context: defaultContext,
           metrics: {
             productivity: 75,
             quality: 75,
@@ -142,6 +154,9 @@ function ReviewDialogInner({
         },
     mode: "onChange",
   });
+
+  const reviewContext = watch("context") ?? "work";
+  const activeMetrics = reviewContext === "personal" ? PERSONAL_METRICS : WORK_METRICS;
 
   const [newHighlight, setNewHighlight] = useState("");
   const [newBlocker, setNewBlocker] = useState("");
@@ -203,7 +218,7 @@ function ReviewDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Review" : "Add Performance Review"}
           </DialogTitle>
@@ -212,9 +227,29 @@ function ReviewDialogInner({
               ? "Update your performance details and reflect on your progress."
               : "Record your performance, track progress, and note key improvements."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+          <div className="space-y-2">
+            <Label>Context</Label>
+            <Controller
+              control={control}
+              name="context"
+              render={({ field }) => (
+                <ContextPicker
+                  value={field.value as "work" | "personal" | undefined}
+                  onChange={(ctx) => {
+                    field.onChange(ctx);
+                    const defaults = ctx === "personal"
+                      ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
+                      : { productivity: 75, quality: 75, communication: 75, learning: 75 };
+                    setValue("metrics", defaults);
+                  }}
+                />
+              )}
+            />
+          </div>
+
           {/* Date + Period — single row */}
           <div className="flex items-end gap-3">
             <div className="space-y-2 flex-1">
@@ -229,8 +264,12 @@ function ReviewDialogInner({
                       onChange={(v) => field.onChange(new Date(v).getTime())}
                       dataCy="review-date-input"
                     />
-                    {errors.createdAt && (
-                      <p className="text-xs text-destructive">
+                    {errors.createdAt && field.value && (
+                      <p
+                        id="createdAt-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
                         {errors.createdAt.message}
                       </p>
                     )}
@@ -246,7 +285,14 @@ function ReviewDialogInner({
                 render={({ field }) => (
                   <div className="space-y-1">
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger data-cy="review-period-tabs" className="w-full">
+                      <SelectTrigger
+                        data-cy="review-period-tabs"
+                        className="w-full"
+                        aria-invalid={!!errors.period && !!field.value}
+                        aria-describedby={
+                          errors.period && field.value ? "period-error" : undefined
+                        }
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -257,8 +303,12 @@ function ReviewDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.period && (
-                      <p className="text-xs text-destructive">
+                    {errors.period && field.value && (
+                      <p
+                        id="period-error"
+                        role="alert"
+                        className="text-xs text-destructive"
+                      >
                         {errors.period.message}
                       </p>
                     )}
@@ -269,9 +319,9 @@ function ReviewDialogInner({
           </div>
 
           {/* Performance Metrics */}
-          <div className="space-y-3">
-            <Label>Performance Metrics</Label>
-            {(Object.keys(metricLabels) as Array<keyof ReviewMetrics>).map((key) => {
+          <div className="space-y-3" role="group" aria-labelledby="metrics-group-label">
+            <Label id="metrics-group-label">Performance Metrics</Label>
+            {activeMetrics.map((key) => {
               const Icon = metricIcons[key];
               return (
                 <Controller
@@ -279,13 +329,13 @@ function ReviewDialogInner({
                   control={control}
                   name={`metrics.${key}`}
                   render={({ field }) => {
-                    const score = field.value;
+                    const score = field.value ?? 75;
                     const scoreColor =
                       score >= 80
-                        ? "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                        ? "text-success bg-success/10 border-success/20"
                         : score >= 60
-                          ? "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20"
-                          : "text-red-600 dark:text-red-400 bg-red-500/10 border-red-500/20";
+                          ? "text-warning bg-warning/10 border-warning/20"
+                          : "text-destructive bg-destructive/10 border-destructive/20";
                     return (
                       <div className="rounded-lg border bg-muted/30 px-3 py-2.5 space-y-2">
                         <div className="flex items-center justify-between">
@@ -305,6 +355,7 @@ function ReviewDialogInner({
                           max={100}
                           step={5}
                           className="w-full"
+                          aria-label={`${metricLabels[key]} score`}
                         />
                       </div>
                     );
@@ -322,9 +373,9 @@ function ReviewDialogInner({
             items={highlights}
             onRemove={(idx) => handleRemoveItem("highlight", idx)}
             type="highlight"
-            labelClass="text-emerald-600 dark:text-emerald-400"
-            chipClass="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25"
-            inputClass="border-emerald-500/30 focus:ring-emerald-500/40"
+            labelClass="text-success"
+            chipClass="bg-success/10 text-success border-success/25"
+            inputClass="border-success/30 focus:ring-success/40"
             dataCy="review-highlight-section"
           />
 
@@ -336,9 +387,9 @@ function ReviewDialogInner({
             items={blockers}
             onRemove={(idx) => handleRemoveItem("blocker", idx)}
             type="blocker"
-            labelClass="text-red-600 dark:text-red-400"
-            chipClass="bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/25"
-            inputClass="border-red-500/30 focus:ring-red-500/40"
+            labelClass="text-destructive"
+            chipClass="bg-destructive/10 text-destructive border-destructive/25"
+            inputClass="border-destructive/30 focus:ring-destructive/40"
             dataCy="review-blocker-section"
           />
 
@@ -350,9 +401,9 @@ function ReviewDialogInner({
             items={improvements}
             onRemove={(idx) => handleRemoveItem("improvement", idx)}
             type="improvement"
-            labelClass="text-amber-600 dark:text-amber-400"
-            chipClass="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
-            inputClass="border-amber-500/30 focus:ring-amber-500/40"
+            labelClass="text-warning"
+            chipClass="bg-warning/10 text-warning border-warning/25"
+            inputClass="border-warning/30 focus:ring-warning/40"
             dataCy="review-improvement-section"
           />
 
@@ -368,9 +419,17 @@ function ReviewDialogInner({
                     placeholder="Any additional notes..."
                     rows={3}
                     data-cy="review-notes-input"
+                    aria-invalid={!!errors.notes && !!field.value}
+                    aria-describedby={
+                      errors.notes && field.value ? "notes-error" : undefined
+                    }
                   />
-                  {errors.notes && (
-                    <p className="text-xs text-destructive">
+                  {errors.notes && field.value && (
+                    <p
+                      id="notes-error"
+                      role="alert"
+                      className="text-xs text-destructive"
+                    >
                       {errors.notes.message}
                     </p>
                   )}
@@ -378,21 +437,23 @@ function ReviewDialogInner({
               )}
             />
           </div>
-        </div>
+        </form>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
           <Button
+            type="submit"
+            form="review-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
             disabled={!isValid || isSubmitting}
             data-cy="review-save-button"
           >
-            {isEditing ? "Save Changes" : "Add Review"}
+            {isSubmitting && "Saving..."}
+            {!isSubmitting && "Save"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

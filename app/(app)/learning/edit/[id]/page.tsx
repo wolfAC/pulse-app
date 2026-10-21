@@ -6,13 +6,14 @@ import { useLearningItem } from "@/features/learning/hooks/queries";
 import { useUpdateLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditLearningPage() {
   const router = useRouter();
-  const params = useParams();
+  const id = useEditParam() ?? "";
   const [open, setOpen] = useState(true);
-  const { item, isLoading, error } = useLearningItem(params.id as string | undefined);
+  const { item, isLoading, error } = useLearningItem(id || undefined);
   const updateItem = useUpdateLearningItem();
 
   useEffect(() => {

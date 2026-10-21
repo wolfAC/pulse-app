@@ -57,7 +57,14 @@ describe("Notifications Center", () => {
     // Test delete — scope to the specific card to avoid hitting analytics notifications
     cy.contains('[data-cy="notification-card"]', "Test Notification")
       .find('[data-cy="delete-notification-button"]')
+      .should("have.attr", "aria-label", "Delete notification")
       .click();
+
+    // Delete requires confirmation via the shared AlertDialog — card should still exist until confirmed
+    cy.contains("Delete notification?").should("be.visible");
+    cy.get('[data-cy="notification-card"]').should("exist");
+    cy.get('[data-cy="confirm-delete-notification-button"]').click();
+
     // After deletion, all notification cards should be gone
     // (Note: the empty-state button is also labeled "Test Notification" — check cards, not text)
     cy.get('[data-cy="notification-card"]').should("not.exist");
@@ -98,5 +105,20 @@ describe("Notifications Center", () => {
 
     // The mark-as-read button on the card should no longer exist
     cy.get('[data-cy="mark-as-read-button"]').should("not.exist");
+  });
+
+  it("should resolve a global search deep-link to the inbox instead of a dead route", () => {
+    createAndLoginUser(testUser);
+
+    // Global Search sends notification hits to `/notifications?open=<id>`.
+    // The page then re-navigates internally via MODULE_MODAL_PATH — notifications
+    // have no standalone detail route, so it must land back on the plain inbox
+    // instead of the non-existent `/notifications/notification/<id>` route.
+    cy.visit("/notifications?open=some-notification-id");
+
+    cy.location("pathname", { timeout: 8000 }).should("eq", "/notifications");
+    cy.contains("Notifications").should("be.visible");
+    cy.contains("Manage your alerts and system reminders.").should("be.visible");
+    cy.contains("This page could not be found").should("not.exist");
   });
 });

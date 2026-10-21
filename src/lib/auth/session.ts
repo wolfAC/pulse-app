@@ -52,6 +52,22 @@ export async function loadFirebaseSession(firebaseUser: FirebaseUser): Promise<A
   };
 }
 
+/** Offline fallback for a signed-in Firebase user whose Firestore profile can't be loaded. */
+export async function loadFirebaseFallbackSession(firebaseUser: FirebaseUser): Promise<AuthSession> {
+  const email = firebaseUser.email || "";
+  const localProfile = email ? await userRepo.getUser(email) : null;
+  return {
+    user: {
+      id: localProfile?.id || firebaseUser.uid,
+      name: localProfile?.name || firebaseUser.displayName || "User",
+      email,
+      avatar: localProfile?.avatar || firebaseUser.photoURL || undefined,
+      planId: "free",
+    },
+    currentEmail: email,
+  };
+}
+
 /** Builds a session for a local (Dexie, PIN-based) account. Local accounts are always free. */
 export async function loadLocalSession(email: string): Promise<AuthSession> {
   const userProfile = await userRepo.getUser(email);

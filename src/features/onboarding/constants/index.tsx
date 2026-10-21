@@ -177,6 +177,8 @@ export const ONBOARDING_MESSAGES = {
   profileNameHint: "Shown on your dashboard to personalise the experience.",
   profileEmailHint:
     "Used as a local profile ID — not an account. We never send emails or connect to the internet.",
+  profileEmailDisabledHint:
+    "Already linked to your local profile on this device — can't be changed here.",
   profilePinHint:
     "Acts as a screen lock when you step away. Stored only on this device.",
   financeTitle: "Finance Setup",

@@ -1,104 +1,82 @@
-import { goalsRepo } from "@/repositories/goalsRepo";
-import { eventsRepo } from "@/repositories/eventsRepo";
-import { notificationsRepo } from "@/repositories/notificationsRepo";
 import { Notification } from "@/db/types";
 
-/**
- * Worker for the Reminder Engine.
- * Handles database scanning and creates in-app notifications.
- * Use a separate file for the worker logic to ensure it's not bundled with the main app.
- */
-self.onmessage = async (e: MessageEvent) => {
+type ReminderInput = {
+  id: string;
+  title: string;
+  dueDate?: string;       // for goals
+  startDate?: string;     // for events
+  status?: string;        // for goals
+  reminderTime?: string;  // for habits, "HH:mm"
+  checkedInToday?: boolean; // for habits
+  kind: "goal" | "event" | "habit";
+};
+
+type NotificationInput = Omit<Notification, "id" | "createdAt" | "updatedAt" | "deleted" | "deletedAt" | "sourceDevice" | "syncVersion" | "normalizedTitle">;
+
+self.onmessage = (e: MessageEvent) => {
   const { type, payload } = e.data;
 
   if (type === "CHECK_REMINDERS") {
-    const { userEmail } = payload;
-    console.warn("[ReminderWorker] Checking for reminders...");
+    const { userEmail, items }: { userEmail: string; items: ReminderInput[] } = payload;
 
     const now = new Date();
     const tomorrow = new Date();
     tomorrow.setDate(now.getDate() + 1);
 
-    try {
-      // 1. Check Goals nearing due date
-      const goals = await goalsRepo.getGoals(userEmail);
-      for (const goal of goals) {
-        if (goal.status === "active" && goal.dueDate) {
-          const dueDate = new Date(goal.dueDate);
-          if (dueDate <= tomorrow && dueDate >= now) {
-            await triggerNotification({
-              title: "Goal Reminder",
-              message: `Your goal "${goal.title}" is due soon!`,
-              category: "goals",
-              type: "reminder",
-              priority: "medium",
-              sourceId: goal.id,
-              userEmail,
-            });
-          }
-        }
-      }
+    const notifications: NotificationInput[] = [];
 
-      // 2. Check upcoming Events
-      const events = await eventsRepo.getEvents(userEmail);
-      for (const event of events) {
-        const start = new Date(event.startDate);
-        if (start <= tomorrow && start >= now) {
-          await triggerNotification({
-            title: "Upcoming Event",
-            message: `Don't forget about "${event.title}" starting soon.`,
-            category: "events",
+    for (const item of items) {
+      if (item.kind === "goal" && item.status === "active" && item.dueDate) {
+        const due = new Date(item.dueDate);
+        if (due <= tomorrow && due >= now) {
+          notifications.push({
+            userEmail,
+            title: "Goal Reminder",
+            message: `Your goal "${item.title}" is due soon!`,
+            category: "goals",
             type: "reminder",
             priority: "medium",
-            sourceId: event.id,
-            userEmail,
+            sourceId: item.id,
+            read: false,
           });
         }
       }
 
-      self.postMessage({ type: "CHECK_COMPLETE", payload: { success: true } });
-    } catch (error) {
-      console.error("[ReminderWorker] Error checking reminders:", error);
-      self.postMessage({
-        type: "CHECK_ERROR",
-        payload: { error: String(error) },
-      });
+      if (item.kind === "event" && item.startDate) {
+        const start = new Date(item.startDate);
+        if (start <= tomorrow && start >= now) {
+          notifications.push({
+            userEmail,
+            title: "Upcoming Event",
+            message: `Don't forget about "${item.title}" starting soon.`,
+            category: "events",
+            type: "reminder",
+            priority: "medium",
+            sourceId: item.id,
+            read: false,
+          });
+        }
+      }
+
+      if (item.kind === "habit" && item.reminderTime && !item.checkedInToday) {
+        const [h, m] = item.reminderTime.split(":").map(Number);
+        const reminderMinutes = h * 60 + m;
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        if (nowMinutes >= reminderMinutes) {
+          notifications.push({
+            userEmail,
+            title: "Habit Reminder",
+            message: `Time to check in on "${item.title}".`,
+            category: "habits",
+            type: "reminder",
+            priority: "medium",
+            sourceId: item.id,
+            read: false,
+          });
+        }
+      }
     }
+
+    self.postMessage({ type: "REMINDERS_READY", payload: { notifications } });
   }
 };
-
-async function triggerNotification({
-  title,
-  message,
-  category,
-  type,
-  priority,
-  sourceId,
-  userEmail,
-}: {
-  title: string;
-  message: string;
-  category: Notification["category"];
-  type: Notification["type"];
-  priority: Notification["priority"];
-  sourceId?: string;
-  userEmail: string;
-}) {
-  // 1. Create in-app notification in DB
-  await notificationsRepo.createNotification({
-    title,
-    message,
-    type,
-    category,
-    priority,
-    sourceId,
-    userEmail,
-    read: false,
-  });
-
-  // 2. Request main thread to trigger browser notification
-  self.postMessage({
-    type: "TRIGGER_BROWSER_NOTIFICATION",
-    payload: { title, message },
-  });
-}

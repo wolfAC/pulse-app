@@ -3,44 +3,68 @@
 ## Routing
 
 - Next.js App Router
-- Route groups for dashboards
-- Server-first architecture
-- Intercepting and Parallel routes (`@modal/(.)`) used for dialogs to maintain state while providing a direct URL
-- Full-page mirror routes for all modals to prevent 404s on direct access/search navigation
-- API Routes: `app/api/[route]/route.ts` used for server-side logic and external integrations (refer to `backend.md` for details).
+- Route groups: `app/(app)/` for authenticated feature routes
+- Intercepting and Parallel routes (`@modal/(.)`) for dialogs — maintains page state while providing a direct URL
+- Full-page mirror routes for all modals to prevent 404s on direct access
+- API Routes: `app/api/[route]/route.ts` for server-side proxy and integrations (see `backend.md`)
 
 ## State
 
-- Dexie.js (IndexedDB) for persistent application data (Transactions, Budgets, Goals, Performance Reviews)
-- Redux Toolkit for ephemeral UI state and global settings
-- **Redux-Persist**: All persistent UI state and user preferences are stored via `redux-persist` to ensure consistency across page refreshes.
-- Local component state for UI
+- **Dexie.js (IndexedDB)**: All persistent business data — transactions, budgets, goals, health, habits, learning, events, notifications, etc.
+- **Redux Toolkit**: UI-only state — theme, sidebar, currency, uiScale, premium modal toggle, current session (`currentEmail`)
+- **Redux-Persist**: All Redux slices persisted via `localStorage` for consistency across page refreshes
+- Local component state for transient UI
+
+## Analytics Pipeline (Web Worker)
+
+Three-layer pipeline for all computed metrics:
+
+| Layer | File | Role |
+|-------|------|------|
+| Worker | `src/lib/analytics/analytics.worker.ts` | Pure compute — 6 functions, 11 insight rules. Zero DB/Redux access. |
+| Manager | `src/lib/analytics/analytics-worker-manager.ts` | Main-thread orchestrator — reads Dexie, feeds worker, writes `analyticsCache`, runs `InsightsEngine` |
+| Hooks | `useFinanceStats`, `usePerformanceStats`, `useLearningStats`, `useAnalytics` | `useLiveQuery` on `analyticsCache` — reactive, no stale reads |
+
+**Worker boundary rule**: Workers must never import from `typedDb`, repos, or Redux. All DB access happens on the main thread in the manager.
+
+## Reminder Worker
+
+- `src/lib/notifications/reminder-worker-manager.ts` fetches goals + events on the **main thread**, passes data to the worker via `postMessage`
+- `src/lib/notifications/reminder.worker.ts` does only date math, returns computed notifications
+- Manager writes notifications to DB and fires browser notifications
+- Same boundary rule: no repo or Dexie imports in the worker file
 
 ## UI
 
-- shadcn/ui
+- shadcn/ui components
 - TailwindCSS
+- Full-screen mobile layouts for auth (login, onboarding) — no Card wrapper on mobile, `lg:` prefix applies card styling on desktop only
+
+## PWA
+
+- Serwist via `withSerwistInit` in `next.config.ts`
+- Service worker source: `app/sw.ts` → compiled to `public/sw.js`
+- Manifest: `public/manifest.json`
 
 ## Testing
 
-- cypress
-
-## Data Fetching
-
-- Server actions preferred
-- Client fetching only for interactive flows
+- Cypress E2E — 18 test files, 236 tests
 
 ## Folder Structure
 
-- `app/` routes
-- `src/features/[feature-name]/{components,types,constants,hooks,workers}` business logic
-- `src/components/` reusable UI
-- `src/repositories/` database access layer
+- `app/(app)/` — authenticated feature routes
+- `app/api/` — Drive OAuth (8 routes), Razorpay payment (3 routes)
+- `src/features/[feature]/` — `{components, types, constants, hooks, workers}`
+- `src/components/` — reusable UI primitives
+- `src/repositories/` — data access layer (13 repos, all soft-delete enforced)
+- `src/lib/analytics/` — worker, manager, insights engine
+- `src/lib/notifications/` — reminder worker + manager
+- `src/lib/validation/schemas/` — 10 Zod schemas
 
 ## Drive Sync System
 
-The application implements a multi-device synchronization system via Google Drive:
-- **Client-Side**: `SyncProvider` orchestrates the process, using dedicated Web Workers (`backup.worker.ts`, `import.worker.ts`, `sync.worker.ts`) to handle heavy data processing without blocking the UI.
-- **Server-Side**: A set of API routes in `app/api/drive/` handles OAuth2 token exchange and secure communication with the Google Drive API.
-- **Storage**: Data is stored in the Google Drive `appDataFolder`, ensuring user privacy and isolation from other Drive files.
-- **Conflict Resolution**: Implements a business-key based deduplication strategy to handle data merges across devices.
+- `SyncProvider` orchestrates sync lifecycle via dedicated workers (`backup.worker.ts`, `import.worker.ts`, `sync.worker.ts`)
+- Server: `app/api/drive/` — 8 routes handle OAuth2 and data transfer
+- All Drive API routes are server-side premium-gated via `hasPremiumFeatureServer`
+- Storage: Google Drive `appDataFolder` (hidden from user's Drive root)
+- Conflict resolution: last-write-wins by `updatedAt`

@@ -2,8 +2,6 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -12,6 +10,8 @@ import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -22,8 +22,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useToast } from "@/hooks/use-toast";
-import { isDuplicateEvent } from "@/lib/validation/duplicate-checks/event.validator";
 import {
   eventSchema,
   type Event as EventSchemaType,
@@ -37,7 +35,7 @@ interface EventDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   event?: Event;
-  onSave: (event: Partial<Event>) => void;
+  onSave: (event: Partial<Event>) => Promise<void>;
 }
 
 function EventDialogInner({
@@ -46,9 +44,7 @@ function EventDialogInner({
   event,
   onSave,
 }: EventDialogProps) {
-  const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const isEditing = !!event;
 
   const {
     control,
@@ -81,38 +77,35 @@ function EventDialogInner({
   const onSubmit = async (data: EventSchemaType) => {
     if (!currentEmail) return;
 
-    if (!isEditing) {
-      const isDup = await isDuplicateEvent(
-        data.title,
-        data.startDate,
-        currentEmail,
-      );
-      if (isDup) {
-        toast({
-          variant: "destructive",
-          title: "Duplicate Record",
-          description: "This event already exists.",
-        });
-        return;
-      }
-    }
+    // No hard duplicate block here: eventsRepo.createEvent() upserts on
+    // title+date and reports isDuplicate, which the add page's handleSave
+    // uses to show a "Record Updated" toast — mirrors the health vitals flow.
+    const sanitizedTags = (data.tags ?? [])
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
 
-    onSave(data);
+    // Await onSave so isSubmitting (and the "Saving..." button state) stays
+    // true for the full duration of the save, matching health-dialog's flow.
+    await onSave({ ...data, tags: sanitizedTags });
     onOpenChange(false);
   };
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{event ? "Edit Event" : "Create Event"}</DialogTitle>
           <DialogDescription>
             {event
               ? "Update the details of this life event."
               : "Track a key milestone or contextual life event."}
           </DialogDescription>
-        </DialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        </ResponsiveDialogHeader>
+        <form
+          id="event-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
+        >
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
             <Controller
@@ -122,12 +115,15 @@ function EventDialogInner({
                 <div className="space-y-1">
                   <Input
                     {...field}
+                    id="title"
                     value={field.value as string || ""}
                     placeholder="e.g. Product Launch"
                     data-cy="event-title-input"
+                    aria-invalid={!!errors.title && !!field.value}
+                    aria-describedby={errors.title && field.value ? "title-error" : undefined}
                   />
-                  {errors.title && (
-                    <p className="text-xs text-destructive">
+                  {errors.title && field.value && (
+                    <p id="title-error" role="alert" className="text-xs text-destructive">
                       {errors.title.message}
                     </p>
                   )}
@@ -145,12 +141,15 @@ function EventDialogInner({
                 <div className="space-y-1">
                   <Textarea
                     {...field}
+                    id="description"
                     value={field.value as string || ""}
                     placeholder="Add more details..."
                     data-cy="event-description-input"
+                    aria-invalid={!!errors.description && !!field.value}
+                    aria-describedby={errors.description && field.value ? "description-error" : undefined}
                   />
-                  {errors.description && (
-                    <p className="text-xs text-destructive">
+                  {errors.description && field.value && (
+                    <p id="description-error" role="alert" className="text-xs text-destructive">
                       {errors.description.message}
                     </p>
                   )}
@@ -161,7 +160,7 @@ function EventDialogInner({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label htmlFor="category">Category</Label>
               <Controller
                 control={control}
                 name="category"
@@ -171,7 +170,12 @@ function EventDialogInner({
                       onValueChange={field.onChange}
                       value={field.value as string}
                     >
-                      <SelectTrigger data-cy="event-category-select">
+                      <SelectTrigger
+                        id="category"
+                        data-cy="event-category-select"
+                        aria-invalid={!!errors.category && !!field.value}
+                        aria-describedby={errors.category && field.value ? "category-error" : undefined}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -182,8 +186,8 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.category && (
-                      <p className="text-xs text-destructive">
+                    {errors.category && field.value && (
+                      <p id="category-error" role="alert" className="text-xs text-destructive">
                         {errors.category.message}
                       </p>
                     )}
@@ -193,7 +197,7 @@ function EventDialogInner({
             </div>
 
             <div className="space-y-2">
-              <Label>Impact Level</Label>
+              <Label htmlFor="impactLevel">Impact Level</Label>
               <Controller
                 control={control}
                 name="impactLevel"
@@ -203,7 +207,12 @@ function EventDialogInner({
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
                     >
-                      <SelectTrigger data-cy="event-impact-select">
+                      <SelectTrigger
+                        id="impactLevel"
+                        data-cy="event-impact-select"
+                        aria-invalid={!!errors.impactLevel && !!field.value}
+                        aria-describedby={errors.impactLevel && !!field.value ? "impactLevel-error" : undefined}
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -217,8 +226,8 @@ function EventDialogInner({
                         ))}
                       </SelectContent>
                     </Select>
-                    {errors.impactLevel && (
-                      <p className="text-xs text-destructive">
+                    {errors.impactLevel && !!field.value && (
+                      <p id="impactLevel-error" role="alert" className="text-xs text-destructive">
                         {errors.impactLevel.message}
                       </p>
                     )}
@@ -237,13 +246,16 @@ function EventDialogInner({
                 render={({ field }) => (
                   <div className="space-y-1">
                     <DateFilter
+                      id="startDate"
                       value={(field.value as string) ?? ""}
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-start-date-input"
+                      ariaInvalid={!!errors.startDate && !!field.value}
+                      ariaDescribedby={errors.startDate && field.value ? "startDate-error" : undefined}
                     />
-                    {errors.startDate && (
-                      <p className="text-xs text-destructive">
+                    {errors.startDate && field.value && (
+                      <p id="startDate-error" role="alert" className="text-xs text-destructive">
                         {errors.startDate.message}
                       </p>
                     )}
@@ -260,13 +272,16 @@ function EventDialogInner({
                 render={({ field }) => (
                   <div className="space-y-1">
                     <DateFilter
+                      id="endDate"
                       value={(field.value as string) ?? ""}
                       onChange={field.onChange}
                       variant="full"
                       dataCy="event-end-date-input"
+                      ariaInvalid={!!errors.endDate && !!field.value}
+                      ariaDescribedby={errors.endDate && field.value ? "endDate-error" : undefined}
                     />
-                    {errors.endDate && (
-                      <p className="text-xs text-destructive">
+                    {errors.endDate && field.value && (
+                      <p id="endDate-error" role="alert" className="text-xs text-destructive">
                         {errors.endDate.message}
                       </p>
                     )}
@@ -285,6 +300,7 @@ function EventDialogInner({
                 <div className="space-y-1">
                   <Input
                     {...field}
+                    id="tags"
                     data-cy="event-tags-input"
                     value={
                       Array.isArray(field.value) ? field.value.join(", ") : ""
@@ -295,9 +311,11 @@ function EventDialogInner({
                       )
                     }
                     placeholder="work, milestone, urgent"
+                    aria-invalid={!!errors.tags && (field.value?.length ?? 0) > 0}
+                    aria-describedby={errors.tags && (field.value?.length ?? 0) > 0 ? "tags-error" : undefined}
                   />
-                  {errors.tags && (
-                    <p className="text-xs text-destructive">
+                  {errors.tags && field.value?.length > 0 && (
+                    <p id="tags-error" role="alert" className="text-xs text-destructive">
                       {errors.tags.message}
                     </p>
                   )}
@@ -305,20 +323,27 @@ function EventDialogInner({
               )}
             />
           </div>
-        </div>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
+        </form>
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => onOpenChange(false)}
+            disabled={isSubmitting}
+          >
             Cancel
           </Button>
           <Button
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
+            type="submit"
+            form="event-dialog-form"
             disabled={!isValid || isSubmitting}
             data-cy="event-save-button"
           >
-            {event ? "Save Changes" : "Save Event"}
+            {isSubmitting && "Saving..."}
+            {!isSubmitting && "Save"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

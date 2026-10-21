@@ -5,13 +5,13 @@ import { useTransaction } from "@/features/finance/hooks/queries";
 import { TransactionFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useUpdateTransaction } from "@/features/finance/hooks/mutations";
-import { useParams, useRouter } from "next/navigation";
-
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditTransactionPage() {
   const router = useRouter();
   const updateTransaction = useUpdateTransaction();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { transaction, isLoading: isFetching } = useTransaction(id);
 
   const handleSave = async (data: TransactionFormData) => {

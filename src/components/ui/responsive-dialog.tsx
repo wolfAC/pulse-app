@@ -8,24 +8,40 @@ import {
   DialogContent,
   DialogHeader,
   DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Drawer,
   DrawerContent,
   DrawerHeader,
   DrawerFooter,
+  DrawerDescription,
 } from "@/components/ui/drawer";
 
 const ResponsiveDialogContext = React.createContext<boolean>(false);
 
 interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   children: React.ReactNode;
+  /**
+   * When true, blocks every dismiss-without-a-decision path: on desktop the
+   * caller still needs to pass `onEscapeKeyDown`/`onPointerDownOutside`
+   * (preventDefault) to `ResponsiveDialogContent` as before, but on mobile
+   * those Radix-specific props don't cover vaul's own swipe-down/drag-to-close
+   * gesture — this flag disables that gesture at the source by passing
+   * `dismissible={false}` to vaul's `Drawer.Root`.
+   *
+   * Use for flows where dismissing mid-action would strand the user in a bad
+   * state (e.g. an unresolved sync conflict). Defaults to `false` (vaul's own
+   * default `dismissible` behavior), so existing callers are unaffected.
+   */
+  preventDismiss?: boolean;
 }
 
 export function ResponsiveDialog({
   children,
   open,
   onOpenChange,
+  preventDismiss,
   ...props
 }: ResponsiveDialogProps) {
   const isMobile = useIsMobile();
@@ -53,7 +69,12 @@ export function ResponsiveDialog({
   return (
     <ResponsiveDialogContext.Provider value={isMobile}>
       {isMobile ? (
-        <Drawer open={internalOpen} onOpenChange={handleOpenChange} {...props}>
+        <Drawer
+          open={internalOpen}
+          onOpenChange={handleOpenChange}
+          dismissible={!preventDismiss}
+          {...props}
+        >
           {children}
         </Drawer>
       ) : (
@@ -74,7 +95,7 @@ interface ResponsiveDialogContentProps extends React.ComponentProps<
 export function ResponsiveDialogContent({
   children,
   className,
-  showCloseButton: _showCloseButton,
+  showCloseButton,
   ...props
 }: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);
@@ -91,7 +112,11 @@ export function ResponsiveDialogContent({
   }
 
   return (
-    <DialogContent className={cn("sm:max-w-lg", className)} {...props}>
+    <DialogContent
+      className={cn("sm:max-w-lg", className)}
+      showCloseButton={showCloseButton}
+      {...props}
+    >
       {children}
     </DialogContent>
   );
@@ -112,6 +137,18 @@ export function ResponsiveDialogHeader({
     );
   }
   return <DialogHeader className={className} {...props} />;
+}
+
+export function ResponsiveDialogDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogDescription>) {
+  const isMobile = React.useContext(ResponsiveDialogContext);
+
+  if (isMobile) {
+    return <DrawerDescription className={className} {...props} />;
+  }
+  return <DialogDescription className={className} {...props} />;
 }
 
 export function ResponsiveDialogFooter({

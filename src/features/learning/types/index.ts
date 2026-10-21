@@ -68,6 +68,7 @@ export interface LearningItem extends SyncableEntity {
 
   notes?: string;
   tags: string[];
+  context?: "work" | "personal";
 }
 
 export type NewLearningItem = Omit<LearningItem, "id" | "createdAt" | "updatedAt" | "deleted" | "deletedAt" | "sourceDevice" | "syncVersion"> & {

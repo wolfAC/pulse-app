@@ -18,10 +18,28 @@ export function useCreateHealthEntry() {
   });
 }
 
+export function useUpdateHealthEntry() {
+  const invalidate = useInvalidateHealth();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof healthRepo.updateEntry>[1] }) =>
+      healthRepo.updateEntry(id, updates),
+    onSuccess: invalidate,
+  });
+}
+
 export function useCreateWorkout() {
   const invalidate = useInvalidateHealth();
   return useMutation({
     mutationFn: (input: Parameters<typeof healthRepo.createWorkout>[0]) => healthRepo.createWorkout(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateWorkout() {
+  const invalidate = useInvalidateHealth();
+  return useMutation({
+    mutationFn: ({ id, updates }: { id: string; updates: Parameters<typeof healthRepo.updateWorkout>[1] }) =>
+      healthRepo.updateWorkout(id, updates),
     onSuccess: invalidate,
   });
 }

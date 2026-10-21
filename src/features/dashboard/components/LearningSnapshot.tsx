@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 
 export function LearningSnapshot() {
   const currentEmail = useCurrentEmail();
-  const stats = useLearningStats(currentEmail);
+  const { stats, isLoading } = useLearningStats(currentEmail);
+
+  if (isLoading) return <Card className="h-full"><div className="p-6 text-sm text-muted-foreground">Loading...</div></Card>;
 
   const isEmpty =
     !stats ||
@@ -20,7 +22,7 @@ export function LearningSnapshot() {
 
   if (isEmpty) {
     return (
-      <Card className="h-full">
+      <Card className="h-full border-2 border-dashed shadow-none">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm font-medium text-muted-foreground">
             Learning Snapshot
@@ -32,6 +34,7 @@ export function LearningSnapshot() {
         <CardContent className="pt-6">
           <EmptyState
             icon={GraduationCap}
+            bordered={false}
             title="No learning activity"
             description="Add courses or books to track your growth."
             className="py-4 h-82"

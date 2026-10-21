@@ -25,7 +25,7 @@ export default [
   ...tseslint.configs.recommended,
 
   {
-    files: ["**/*.{js,jsx,ts,tsx}"],
+    files: ["**/*.{js,mjs,jsx,ts,tsx}"],
 
     languageOptions: {
       parser: tseslint.parser,

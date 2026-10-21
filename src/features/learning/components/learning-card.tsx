@@ -78,7 +78,7 @@ const FALLBACK_CONFIG = typeConfig.course;
 export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
   const [editLoading, setEditLoading] = useState(false);
   const pathname = usePathname();
-  const isCompleted = ["completed", "passed", "watched", "read", "mastered", "solved", "done"].includes(item.status);
+  const isCompleted = ["completed", "passed", "watched", "read", "summarised", "mastered", "solved", "done", "attended"].includes(item.status);
   const displayDate = item.completedDate || item.startDate || item.createdAt;
   const config = typeConfig[item.type] ?? FALLBACK_CONFIG;
   const TypeIcon = config.icon;
@@ -106,8 +106,22 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
 
   return (
     <Card
-      className={cn("cursor-pointer transition-all hover:shadow-sm", isCompleted && "opacity-70")}
+      role="button"
+      tabIndex={0}
+      aria-label={`Edit ${item.title}`}
+      className={cn(
+        "cursor-pointer transition-all hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        isCompleted && "opacity-70",
+      )}
       onClick={() => { setEditLoading(true); onEdit(item); }}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setEditLoading(true);
+          onEdit(item);
+        }
+      }}
     >
       <CardContent className="pt-5 flex flex-col gap-3">
         {/* Header: icon + type/platform | status badge */}
@@ -172,17 +186,17 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
               <span className="text-[11px] text-muted-foreground truncate">· {item.author}</span>
             )}
           </div>
-          <div className="flex gap-0.5 shrink-0">
+          <div className="flex gap-1.5 shrink-0">
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+              className="size-9 text-muted-foreground hover:text-foreground hover:bg-transparent!"
               onClick={(e) => { e.stopPropagation(); setEditLoading(true); onEdit(item); }}
               disabled={editLoading}
             >
               {editLoading
-                ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                : <Pencil className="size-3.5" />}
+                ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                : <Pencil className="size-4" />}
               <span className="sr-only">Edit item</span>
             </Button>
             <AlertDialog>
@@ -190,11 +204,11 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                  className="size-9 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   onClick={(e) => e.stopPropagation()}
                   data-cy="learning-delete-trigger"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-4" />
                   <span className="sr-only">Delete item</span>
                 </Button>
               </AlertDialogTrigger>

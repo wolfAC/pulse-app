@@ -1,6 +1,7 @@
 "use client";
 
-import { DialogFooter } from "@/components/ui/dialog";
+import { DialogClose, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { DrawerClose } from "@/components/ui/drawer";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -14,8 +15,10 @@ import { useHealth } from "@/features/health/hooks/queries";
 import { useEvents } from "@/features/events/hooks/queries";
 import { useHabits } from "@/features/habits/hooks/queries";
 import { useLearningItems } from "@/features/learning/hooks/queries";
+import { useNotifications } from "@/features/notifications/hooks/queries";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/utils/formatters";
 import { Searcher } from "fast-fuzzy";
 import {
   ArrowRight,
@@ -28,12 +31,99 @@ import {
 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useDebounce } from "@/hooks/useDebounce";
 import { SEARCH_ROUTE_MAP, SearchResultType } from "@/lib/search/routeMap";
 import { categoryConfig } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
 import { usePerformance } from "../../performance/hooks/queries";
+
+// Single source of truth for both the category-grouped rendering order and
+// the `visibleResults` flattening below — they MUST stay in sync, since
+// `visibleResults` exists specifically to mirror what actually renders.
+const CATEGORY_ORDER: Category[] = [
+  "History",
+  "Finance",
+  "Goals",
+  "Health",
+  "Performance",
+  "Notifications",
+  "Events",
+  "Habits",
+  "Learning",
+  "Settings",
+];
+
+// Memoized so hovering a row (setActiveIndex) only re-renders the row whose
+// isActive flag actually changed, not the whole results list.
+const DesktopResultRow = memo(function DesktopResultRow({
+  item,
+  idx,
+  isActive,
+  isLoading,
+  bg,
+  onHover,
+  onSelect,
+}: {
+  item: SearchResult;
+  idx: number;
+  isActive: boolean;
+  isLoading: boolean;
+  bg: string;
+  onHover: (idx: number) => void;
+  onSelect: (id: string, category: Category) => void;
+}) {
+  return (
+    <div
+      id={`search-option-${idx}`}
+      role="option"
+      aria-selected={isActive}
+      onMouseEnter={() => onHover(idx)}
+      onClick={() => onSelect(item.id, item.category)}
+      className={cn(
+        "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
+        isActive ? "bg-accent/10" : "hover:bg-muted/40",
+      )}
+    >
+      <div
+        className={cn(
+          "mt-1 size-1.5 shrink-0 self-start rounded-full",
+          bg.replace("/15", "/70"),
+        )}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground leading-snug">
+          {item.title}
+        </p>
+        <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
+          {item.subtitle}
+        </p>
+      </div>
+      {item.badge && (
+        <Badge
+          variant="secondary"
+          className={cn(
+            "shrink-0 text-[10px] font-medium capitalize",
+            item.badgeColor,
+          )}
+        >
+          {item.badge}
+        </Badge>
+      )}
+      {isLoading ? (
+        <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
+      ) : (
+        <ArrowRight
+          className={cn(
+            "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
+            isActive ? "opacity-100" : "opacity-0",
+          )}
+        />
+      )}
+    </div>
+  );
+});
 
 export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   const router = useRouter();
@@ -61,18 +151,40 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
   // ── selectors ─────────────────────────────────────────────────────────────
   const currentEmail = useCurrentEmail();
-  const { transactions } = useTransactions({ walletId: undefined }); // Simplified for global search
-  const { budgets } = useBudgets();
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const { transactions } = useTransactions({
+    userEmail: currentEmail,
+    walletId: undefined,
+    all: true,
+  }); // Simplified for global search
+  const { budgets } = useBudgets({ userEmail: currentEmail });
   const { goals: savingsGoals } = useSavingsGoals({ userEmail: currentEmail });
-  const { goals: outcomeGoals } = useGoals({ userEmail: currentEmail });
+  const { goals: allOutcomeGoals } = useGoals({ userEmail: currentEmail });
+  const outcomeGoals =
+    activeContext === "all"
+      ? allOutcomeGoals
+      : allOutcomeGoals.filter(
+          (g) => (g.context ?? "personal") === activeContext,
+        );
   const { workouts, medicines } = useHealth({ userEmail: currentEmail });
   const { reviews } = usePerformance({ userEmail: currentEmail });
+  const { notifications } = useNotifications({ userEmail: currentEmail });
   const { events } = useEvents({ userEmail: currentEmail });
-  const { habits } = useHabits(currentEmail ?? undefined);
+  const { habits: allHabits } = useHabits(currentEmail ?? undefined);
+  const habits =
+    activeContext === "all"
+      ? allHabits
+      : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const learningItemsHook = useLearningItems();
 
   // ── corpus ────────────────────────────────────────────────────────────────
   const corpus = useMemo<SearchResult[]>(() => {
+    // GlobalSearch stays mounted app-wide, so without this guard the corpus
+    // (sorting every dataset + rebuilding the fuzzy index below) would
+    // recompute on every data change everywhere in the app, even while the
+    // dialog is closed and none of it is visible.
+    if (!open) return [];
+
     const items: SearchResult[] = [];
 
     const sortDesc = <T extends { createdAt?: number }>(arr: T[]) =>
@@ -84,11 +196,11 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         title: tx.counterParty
           ? `${tx.counterParty} · ${tx.category}`
           : tx.category,
-        subtitle: `${tx.type === "expense" ? "-" : "+"}₹${tx.amount} · ${tx.createdAt}${tx.note ? ` · ${tx.note}` : ""}`,
+        subtitle: `${tx.type === "expense" ? "-" : "+"}₹${tx.amount} · ${formatDate(tx.createdAt)}${tx.note ? ` · ${tx.note}` : ""}`,
         category: "Finance",
         badge: tx.type === "expense" ? "Expense" : "Income",
         badgeColor:
-          tx.type === "expense" ? "text-rose-500" : "text-emerald-500",
+          tx.type === "expense" ? "text-destructive" : "text-success",
       }),
     );
 
@@ -146,9 +258,20 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       items.push({
         id: `rev-${r.id}`,
         title: `${r.period.charAt(0).toUpperCase() + r.period.slice(1)} Review`,
-        subtitle: `Score ${r.overallScore}/100 · Productivity ${r.metrics.productivity} · Quality ${r.metrics.quality}`,
+        subtitle: `Score ${r.overallScore}/100 · ${r.context === "personal" ? `Wellbeing ${r.metrics.wellbeing ?? "—"}` : `Productivity ${r.metrics.productivity ?? "—"}`}`,
         category: "Performance",
         badge: `${r.overallScore}%`,
+      }),
+    );
+
+    sortDesc(notifications).forEach((n) =>
+      items.push({
+        id: `ntf-${n.id}`,
+        title: n.title,
+        subtitle: n.message,
+        category: "Notifications",
+        badge: n.read ? "Read" : "Unread",
+        badgeColor: n.read ? undefined : "text-info",
       }),
     );
 
@@ -168,7 +291,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           category: "Events",
           badge: e.impactLevel > 3 ? "High Impact" : "Normal",
           badgeColor:
-            e.impactLevel > 3 ? "text-rose-500" : "text-muted-foreground",
+            e.impactLevel > 3 ? "text-warning" : "text-muted-foreground",
         }),
       );
 
@@ -189,6 +312,11 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         subtitle: `${l.type} · ${l.status}`,
         category: "Learning",
         badge: l.status,
+        // Lets Global Search find an item by tag/platform/author too, not
+        // just its title — the Learning tracker has no search of its own.
+        keywords: [l.tags.join(" "), l.platform, l.author, l.source]
+          .filter(Boolean)
+          .join(" "),
       }),
     );
 
@@ -219,6 +347,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
 
     return items;
   }, [
+    open,
     transactions,
     budgets,
     savingsGoals,
@@ -226,6 +355,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     workouts,
     reviews,
     medicines,
+    notifications,
     events,
     habits,
     learningItemsHook,
@@ -236,7 +366,8 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     () =>
       corpus.length > 0
         ? new Searcher(corpus, {
-            keySelector: (item) => `${item.title} ${item.subtitle}`,
+            keySelector: (item) =>
+              `${item.title} ${item.subtitle} ${item.keywords ?? ""}`,
             threshold: 0.6,
           })
         : null,
@@ -264,6 +395,23 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     }
     return map;
   }, [results]);
+
+  // Flattened list of what is ACTUALLY rendered as DOM rows below — same
+  // category order, same "first 5 per category" cap as the JSX render loop.
+  // `results` (the full corpus/match set) is the wrong bound for keyboard
+  // navigation and aria-activedescendant once any category has >5 matches,
+  // since only 5 per category get a DOM row (and thus a `search-option-N`
+  // id). `visibleResults[N]` is guaranteed to be the same item as the Nth
+  // rendered row, so activeIndex can never point past the last real row.
+  const visibleResults = useMemo(() => {
+    const flat: SearchResult[] = [];
+    for (const cat of CATEGORY_ORDER) {
+      const allItems = grouped.get(cat);
+      if (!allItems?.length) continue;
+      flat.push(...allItems.slice(0, 5));
+    }
+    return flat;
+  }, [grouped]);
 
   const handleAction = useCallback(
     (id: string, category: Category) => {
@@ -353,26 +501,48 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   }, [pathname, searchParams, loadingId, onClose]);
 
   useEffect(() => {
-    if (!open) return;
+    // Arrow-key navigation is a desktop keyboard affordance. On mobile the
+    // drawer's rows are native tap/focus targets — attaching this listener
+    // there too would make Enter on a focused row fire handleAction both
+    // via this global handler and the row's own onClick/onKeyDown.
+    if (!open || isMobile) return;
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "Enter") {
-        if (results.length > 0) {
-          const active = results[activeIndex];
+        if (visibleResults.length > 0) {
+          const active = visibleResults[activeIndex];
           handleAction(active.id, active.category);
         }
       }
       if (e.key === "ArrowDown")
-        setActiveIndex((i) => Math.min(i + 1, results.length - 1));
+        setActiveIndex((i) => Math.min(i + 1, visibleResults.length - 1));
       if (e.key === "ArrowUp") setActiveIndex((i) => Math.max(i - 1, 0));
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, results.length, onClose, results, activeIndex, handleAction]);
+  }, [open, isMobile, visibleResults, onClose, activeIndex, handleAction]);
+
+  // Keep the keyboard-highlighted row visible as activeIndex moves via arrow keys.
+  useEffect(() => {
+    if (!open || isMobile) return;
+    document
+      .getElementById(`search-option-${activeIndex}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [open, isMobile, activeIndex]);
 
   useEffect(() => {
-    if (open) {
-      // Prefetch main module pages to reduce latency when navigating from search
+    if (!open) return;
+
+    const focusTimer = setTimeout(() => {
+      inputRef.current?.focus();
+      setQuery("");
+      setActiveIndex(0);
+    }, 50);
+
+    // Defer prefetching the module routes until the open animation has
+    // settled — firing 8 prefetches on the same tick the dialog starts
+    // animating in competed with it for the frame budget.
+    const prefetchTimer = setTimeout(() => {
       const modules = [
         "/finance",
         "/goals",
@@ -384,13 +554,12 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         "/notifications",
       ];
       modules.forEach((path) => router.prefetch(path));
+    }, 300);
 
-      setTimeout(() => {
-        inputRef.current?.focus();
-        setQuery("");
-        setActiveIndex(0);
-      }, 50);
-    }
+    return () => {
+      clearTimeout(focusTimer);
+      clearTimeout(prefetchTimer);
+    };
   }, [open, router]);
 
   if (!open) return null;
@@ -404,11 +573,22 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         style={{ height: isMobile ? "100lvh" : "78dvh" }}
         showCloseButton={false}
       >
+        <DialogTitle className="sr-only">Search</DialogTitle>
         {/* ── Search bar ─────────────────────────────────────────────────── */}
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-4">
           <Search className="size-4 shrink-0 text-muted-foreground/40" />
           <input
             ref={inputRef}
+            role="combobox"
+            aria-label="Search"
+            aria-expanded={results.length > 0}
+            aria-controls="global-search-listbox"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              visibleResults.length > 0
+                ? `search-option-${activeIndex}`
+                : undefined
+            }
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -435,20 +615,31 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             </button>
           )}
           {isMobile ? (
-            <button
-              onClick={onClose}
-              className="shrink-0 text-sm font-medium text-primary ml-1 px-1 py-1"
-            >
-              Cancel
-            </button>
+            <DrawerClose asChild>
+              <button
+                data-cy="global-search-close"
+                className="shrink-0 text-sm font-medium text-primary ml-1 px-1 py-1"
+              >
+                Cancel
+              </button>
+            </DrawerClose>
           ) : (
-            <button
-              onClick={onClose}
-              className="shrink-0 rounded-sm p-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-            >
-              <X className="size-4" />
-            </button>
+            <DialogClose asChild>
+              <button
+                data-cy="global-search-close"
+                className="shrink-0 rounded-sm p-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
+              >
+                <X className="size-4" />
+              </button>
+            </DialogClose>
           )}
+        </div>
+
+        {/* Announces result count changes to screen readers */}
+        <div className="sr-only" aria-live="polite">
+          {results.length > 0
+            ? `${results.length} result${results.length === 1 ? "" : "s"}`
+            : "No results"}
         </div>
 
         {/* ── Body — results / empty states ─────────────────────────────── */}
@@ -497,7 +688,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                   <button
                     key={action.path}
                     onClick={() => {
-                      router.replace(action.path);
+                      router.push(action.path);
                       onClose();
                     }}
                     className={cn(
@@ -521,25 +712,20 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           )}
 
           {results.length > 0 && (
-            <div className="flex flex-col pb-2">
-              {(
-                [
-                  "History",
-                  "Finance",
-                  "Goals",
-                  "Health",
-                  "Performance",
-                  "Notifications",
-                  "Events",
-                  "Habits",
-                  "Learning",
-                  "Settings",
-                ] as Category[]
-              ).map((cat) => {
+            <div
+              id="global-search-listbox"
+              role="listbox"
+              className="flex flex-col pb-2"
+            >
+              {CATEGORY_ORDER.map((cat) => {
                 const allItems = grouped.get(cat);
                 if (!allItems?.length) return null;
 
                 const items = allItems.slice(0, 5);
+                const countLabel =
+                  allItems.length > items.length
+                    ? `${items.length} of ${allItems.length}`
+                    : String(allItems.length);
                 const { icon: Icon, color, bg } = categoryConfig[cat];
 
                 return (
@@ -547,15 +733,15 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                     {/* Category label */}
                     {isMobile ? (
                       <div className="flex items-center gap-1.5 px-4 pt-4 pb-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+                        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                           {cat}
                         </span>
-                        <span className="text-[10px] text-muted-foreground/30">
-                          {allItems.length}
+                        <span className="text-[10px] text-muted-foreground">
+                          {countLabel}
                         </span>
                       </div>
                     ) : (
-                      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2 backdrop-blur-sm">
+                      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2">
                         <div
                           className={cn(
                             "flex items-center justify-center rounded-md p-1",
@@ -573,7 +759,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                           {cat}
                         </span>
                         <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                          {allItems.length}
+                          {countLabel}
                         </span>
                       </div>
                     )}
@@ -587,6 +773,9 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                         return (
                           <button
                             key={item.id}
+                            id={`search-option-${idx}`}
+                            role="option"
+                            aria-selected={isActive}
                             onClick={() => handleAction(item.id, item.category)}
                             className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/60 transition-colors"
                           >
@@ -608,14 +797,14 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                                     className={cn(
                                       "shrink-0 text-[10px]",
                                       item.badgeColor ??
-                                        "text-muted-foreground/50",
+                                        "text-muted-foreground",
                                     )}
                                   >
                                     {item.badge}
                                   </span>
                                 )}
                               </div>
-                              <p className="truncate text-xs text-muted-foreground/70 mt-0.5">
+                              <p className="truncate text-xs text-muted-foreground mt-0.5">
                                 {item.subtitle}
                               </p>
                             </div>
@@ -627,51 +816,16 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                       }
 
                       return (
-                        <div
+                        <DesktopResultRow
                           key={item.id}
-                          onMouseEnter={() => setActiveIndex(idx)}
-                          onClick={() => handleAction(item.id, item.category)}
-                          className={cn(
-                            "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
-                            isActive ? "bg-accent/10" : "hover:bg-muted/40",
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "mt-1 size-1.5 shrink-0 self-start rounded-full",
-                              bg.replace("/15", "/70"),
-                            )}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-foreground leading-snug">
-                              {item.title}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
-                              {item.subtitle}
-                            </p>
-                          </div>
-                          {item.badge && (
-                            <Badge
-                              variant="secondary"
-                              className={cn(
-                                "shrink-0 text-[10px] font-medium capitalize",
-                                item.badgeColor,
-                              )}
-                            >
-                              {item.badge}
-                            </Badge>
-                          )}
-                          {item.id === loadingId ? (
-                            <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
-                          ) : (
-                            <ArrowRight
-                              className={cn(
-                                "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
-                                isActive ? "opacity-100" : "opacity-0",
-                              )}
-                            />
-                          )}
-                        </div>
+                          item={item}
+                          idx={idx}
+                          isActive={isActive}
+                          isLoading={item.id === loadingId}
+                          bg={bg}
+                          onHover={setActiveIndex}
+                          onSelect={handleAction}
+                        />
                       );
                     })}
                   </div>
@@ -684,7 +838,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         {/* ── Footer — desktop only ──────────────────────────────────────── */}
         {!isMobile && (
           <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground/60">
+            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
               <span>
                 <kbd className="font-mono rounded bg-border px-1 py-0.5">
                   ↑↓
@@ -702,7 +856,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 close
               </span>
             </div>
-            <span className="text-[10px] text-muted-foreground/60">
+            <span className="text-[10px] text-muted-foreground">
               {results.length} result{results.length !== 1 ? "s" : ""}
             </span>
           </DialogFooter>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
 import { useHabit } from "@/features/habits/hooks/queries";
 import { useUpdateHabit } from "@/features/habits/hooks/mutations";
@@ -9,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function EditHabitPage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { toast } = useToast();
   const { habit, isLoading } = useHabit(id);
   const updateHabit = useUpdateHabit();
@@ -22,13 +23,13 @@ export default function EditHabitPage() {
         title: "Habit Updated",
         description: "Your habit has been updated successfully.",
       });
-      router.back();
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update habit",
       });
+      throw error;
     }
   };
 

@@ -40,6 +40,6 @@ export const MODULE_MODAL_PATH: Record<SearchResultType, (id: string) => string>
   review:        (id) => `/performance/edit/${id}`,
   event:         (id) => `/events/edit/${id}`,
   habit:         (id) => `/habits/edit/${id}`,
-  notification:  (id) => `/notifications/notification/${id}`,
+  notification:  (_id) => `/notifications`,
   learningItem:  (id) => `/learning/edit/${id}`,
 };

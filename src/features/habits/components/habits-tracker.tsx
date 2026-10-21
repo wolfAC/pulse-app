@@ -5,15 +5,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useCheckInHabit, useDeleteHabit, useUndoCheckInHabit } from "@/features/habits/hooks/mutations";
-import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
+import { useHabits, useTodayCheckIns, useWeekCheckIns } from "@/features/habits/hooks/queries";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { Flame, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { HabitCard } from "./habit-card";
 import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
@@ -27,16 +27,44 @@ export function HabitsTracker() {
   const isLoading = isNavigating;
 
   const currentEmail = useCurrentEmail();
-  const { habits, isLoading: habitsLoading } = useHabits(currentEmail ?? undefined);
+  const { habits: allHabits, isLoading: habitsLoading } = useHabits(
+    currentEmail ?? undefined,
+  );
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const habits =
+    activeContext === "all"
+      ? allHabits
+      : allHabits.filter((h) => (h.context ?? "personal") === activeContext);
   const { checkInIds } = useTodayCheckIns();
   const checkInHabit = useCheckInHabit();
   const undoCheckInHabit = useUndoCheckInHabit();
   const deleteHabit = useDeleteHabit();
+  const { checkInDatesByHabit } = useWeekCheckIns(habits.map((h) => h.id));
 
   const [activeTab, setActiveTab] = useState<TabValue>("today");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+
+  // Last 7 calendar days (oldest first, today last), as epoch-ms start-of-day.
+  const last7Days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - (6 - i));
+      return d.getTime();
+    });
+  }, []);
+
+  const getWeekCompletions = (habitId: string): boolean[] => {
+    const dates = checkInDatesByHabit.get(habitId);
+    return last7Days.map((day) => Boolean(dates?.has(day)));
+  };
+
+  const [pendingHabitIds, setPendingHabitIds] = useState<Set<string>>(
+    new Set(),
+  );
 
   const handleCheckInToday = async (habitId: string) => {
+    if (pendingHabitIds.has(habitId)) return;
+    setPendingHabitIds((prev) => new Set(prev).add(habitId));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
@@ -46,12 +74,23 @@ export function HabitsTracker() {
       toast({
         variant: "destructive",
         title: "Check-in failed",
-        description: error instanceof Error ? error.message : "Could not check in for this habit.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not check in for this habit.",
+      });
+    } finally {
+      setPendingHabitIds((prev) => {
+        const next = new Set(prev);
+        next.delete(habitId);
+        return next;
       });
     }
   };
 
   const handleUndoToday = async (habitId: string) => {
+    if (pendingHabitIds.has(habitId)) return;
+    setPendingHabitIds((prev) => new Set(prev).add(habitId));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     try {
@@ -61,7 +100,16 @@ export function HabitsTracker() {
       toast({
         variant: "destructive",
         title: "Failed to undo check-in",
-        description: error instanceof Error ? error.message : "Could not undo the check-in.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not undo the check-in.",
+      });
+    } finally {
+      setPendingHabitIds((prev) => {
+        const next = new Set(prev);
+        next.delete(habitId);
+        return next;
       });
     }
   };
@@ -74,7 +122,10 @@ export function HabitsTracker() {
       toast({
         variant: "destructive",
         title: "Failed to delete habit",
-        description: error instanceof Error ? error.message : "Could not delete the habit.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete the habit.",
       });
     }
   };
@@ -107,6 +158,10 @@ export function HabitsTracker() {
   // Correct tab labels based on counts
   const tabConfigs = [
     {
+      value: "all" as TabValue,
+      label: `All (${habits.length})`,
+    },
+    {
       value: "today" as TabValue,
       label: `Today (${
         habits.filter((h) => {
@@ -127,20 +182,22 @@ export function HabitsTracker() {
       value: "archived" as TabValue,
       label: `Archived (${habits.filter((h) => h.isArchived).length})`,
     },
-    {
-      value: "all" as TabValue,
-      label: `All (${habits.length})`,
-    },
   ];
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Habits Tracker"
-            description="Track your daily routines and build lasting habits"
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Habits Tracker"
+          description="Track your daily routines and build lasting habits"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
+          <NavTabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as TabValue)}
+            tabs={tabConfigs}
           />
           {isMobile === false && (
             <Button
@@ -148,7 +205,7 @@ export function HabitsTracker() {
                 navigate("/habits/add");
               }}
               disabled={isLoading}
-              className="gap-2"
+              className="gap-2 min-w-35"
               data-cy="habits-add-button"
             >
               {isLoading ? (
@@ -159,20 +216,10 @@ export function HabitsTracker() {
               ) : (
                 <>
                   <Plus className="size-4" />
-                  Create Habit
+                  Add New
                 </>
               )}
             </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <NavTabs
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as TabValue)}
-            tabs={tabConfigs}
-          />
-          {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
           )}
         </div>
       </div>
@@ -194,6 +241,7 @@ export function HabitsTracker() {
               {activeTab === tab.value && filteredHabits.length === 0 ? (
                 <EmptyState
                   icon={Flame}
+                  centered
                   title={`No habits ${tab.value}`}
                   description={
                     tab.value === "today"
@@ -209,19 +257,15 @@ export function HabitsTracker() {
                   }}
                 />
               ) : (
-                <div
-                  className={
-                    viewMode === "grid"
-                      ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                      : "stagger-grid flex flex-col gap-4"
-                  }
-                >
+                <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredHabits.map((habit) => (
                     <HabitCard
                       key={habit.id}
                       habit={habit}
-                      viewMode={viewMode}
+                      viewMode="grid"
                       isCheckedInToday={checkInIds.has(habit.id)}
+                      weekCompletions={getWeekCompletions(habit.id)}
+                      isCheckInPending={pendingHabitIds.has(habit.id)}
                       onCheckIn={() => handleCheckInToday(habit.id)}
                       onUndo={() => handleUndoToday(habit.id)}
                       onEdit={() => router.push(`/habits/edit/${habit.id}`)}

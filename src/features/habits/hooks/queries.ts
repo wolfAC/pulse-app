@@ -41,3 +41,39 @@ export function useTodayCheckIns() {
   });
   return { checkInIds: query.data ?? new Set<string>(), isLoading: query.isPending };
 }
+
+/** Check-in dates for the given habits over the last 7 days (today included), keyed by habit id. */
+export function useWeekCheckIns(habitIds: string[]) {
+  const idsKey = habitIds.join(",");
+
+  const query = useQuery({
+    queryKey: keys.habits.weekCheckIns(idsKey),
+    queryFn: async () => {
+      if (!idsKey) return [];
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      start.setDate(start.getDate() - 6);
+      const from = start.getTime();
+      const to = Date.now();
+
+      const results = await Promise.all(
+        idsKey.split(",").map((id) => habitsRepo.getCheckIns(id, from, to)),
+      );
+      return results.flat();
+    },
+    ...localQueryOptions,
+    select: (checkIns) => {
+      const checkInDatesByHabit = new Map<string, Set<number>>();
+      checkIns.forEach((c) => {
+        const dates = checkInDatesByHabit.get(c.habitId) ?? new Set<number>();
+        dates.add(c.date);
+        checkInDatesByHabit.set(c.habitId, dates);
+      });
+      return checkInDatesByHabit;
+    },
+  });
+  return {
+    checkInDatesByHabit: query.data ?? new Map<string, Set<number>>(),
+    isLoading: query.isPending,
+  };
+}

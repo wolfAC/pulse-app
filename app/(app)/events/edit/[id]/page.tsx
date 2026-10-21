@@ -4,19 +4,31 @@ import { EventDialog } from "@/features/events/components/event-dialog";
 import { useEvent } from "@/features/events/hooks/queries";
 import type { Event } from "@/features/events/types";
 import { useUpdateEvent } from "@/features/events/hooks/mutations";
-import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
+import { useEffect, useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditEventPage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const currentEmail = useCurrentEmail();
   const updateEvent = useUpdateEvent();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
   const { event, isLoading: isFetching } = useEvent(id);
+
+  useEffect(() => {
+    if (!isFetching && !event) {
+      toast({
+        variant: "destructive",
+        title: "Event not found",
+        description: "This event may have already been deleted.",
+      });
+      router.back();
+    }
+  }, [isFetching, event, router, toast]);
 
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
@@ -27,7 +39,6 @@ export default function EditEventPage() {
         title: "Event updated",
         description: "Your changes to the event have been saved.",
       });
-      setOpen(false);
     } catch (error) {
       toast({
         variant: "destructive",

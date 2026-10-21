@@ -18,13 +18,8 @@ export default function AddReviewPage() {
   const handleSave = async (
     reviewData: Omit<Review, "id" | "overallScore">,
   ) => {
-    const overallScore = Math.round(
-      (reviewData.metrics.productivity +
-        reviewData.metrics.quality +
-        reviewData.metrics.communication +
-        reviewData.metrics.learning) /
-        4,
-    );
+    const metricValues = Object.values(reviewData.metrics).filter((v): v is number => typeof v === "number");
+    const overallScore = metricValues.length > 0 ? Math.round(metricValues.reduce((a, b) => a + b, 0) / metricValues.length) : 0;
     if (!currentEmail) return;
     try {
       const { isDuplicate } = await createReview.mutateAsync({
@@ -35,8 +30,8 @@ export default function AddReviewPage() {
       if (isDuplicate) {
         toast({
           variant: "default",
-          title: "Duplicate Record",
-          description: "A review for this period and date already exists.",
+          title: "Review Updated",
+          description: "A review for this period and date already existed — it was updated with your changes.",
         });
       } else {
         toast({

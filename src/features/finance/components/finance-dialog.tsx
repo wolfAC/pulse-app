@@ -3,14 +3,14 @@
 import { Button } from "@/components/ui/button";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useCallback, useEffect, useState } from "react";
@@ -83,13 +83,6 @@ function FinanceDialogInner({
       ? "Update the details of this transaction."
       : "Record a new income or expense transaction.";
 
-  const saveLabel =
-    activeTab === "budget"
-      ? isEditingBudget ? "Update Budget" : "Create Budget"
-      : activeTab === "savings"
-      ? isEditingSavings ? "Update Goal" : "Create Goal"
-      : isEditingTransaction ? "Save Changes" : "Add Transaction";
-
   const formId = `finance-${activeTab}-form`;
 
   return (
@@ -98,10 +91,10 @@ function FinanceDialogInner({
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
           <NavTabs
@@ -140,7 +133,7 @@ function FinanceDialogInner({
           )}
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={handleClose}>
             Cancel
           </Button>
@@ -150,9 +143,9 @@ function FinanceDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {saveLabel}
+            Save
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

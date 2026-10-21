@@ -2,6 +2,78 @@ import { typedDb } from "@/db/dexie";
 import { Habit, HabitCheckIn, NewHabit } from "@/features/habits/types";
 import { generateId } from "@/lib/utils";
 
+const ONE_DAY_MS = 86400000;
+const ONE_WEEK_MS = 7 * ONE_DAY_MS;
+
+function getDayStart(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+function getWeekStart(ts: number): number {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay()); // back to Sunday (0 = Sunday)
+  return d.getTime();
+}
+
+function calculateWeeklyStreak(sortedDates: number[]): number {
+  const weekStarts = new Set(sortedDates.map((d) => getWeekStart(d)));
+  const todayWeekStart = getWeekStart(Date.now());
+
+  // If this week has no check-in yet, it's still in progress rather than a
+  // broken streak — start counting from last week instead.
+  let cursor = weekStarts.has(todayWeekStart)
+    ? todayWeekStart
+    : todayWeekStart - ONE_WEEK_MS;
+
+  let streak = 0;
+  while (weekStarts.has(cursor)) {
+    streak++;
+    cursor -= ONE_WEEK_MS;
+  }
+  return streak;
+}
+
+function calculateCustomStreak(
+  sortedDates: number[],
+  frequencyDays: number[],
+): number {
+  const checkInDates = new Set(sortedDates);
+  const scheduledDays = new Set(frequencyDays);
+  const todayStart = getDayStart(Date.now());
+
+  let cursor = todayStart;
+  let streak = 0;
+
+  while (true) {
+    const weekday = new Date(cursor).getDay();
+    if (!scheduledDays.has(weekday)) {
+      // Not a scheduled day — doesn't count for or against the streak.
+      cursor -= ONE_DAY_MS;
+      continue;
+    }
+
+    if (checkInDates.has(cursor)) {
+      streak++;
+      cursor -= ONE_DAY_MS;
+      continue;
+    }
+
+    if (cursor === todayStart) {
+      // Today is scheduled but not checked in yet — today isn't over, so
+      // don't break the streak; resume from the previous scheduled day.
+      cursor -= ONE_DAY_MS;
+      continue;
+    }
+
+    break;
+  }
+
+  return streak;
+}
+
 export const habitsRepo = {
   async add(habitData: NewHabit): Promise<string> {
     const habitKey =
@@ -162,7 +234,13 @@ export const habitsRepo = {
           break;
         }
       }
+    } else if (frequency === "weekly") {
+      streak = calculateWeeklyStreak(sortedDates);
+    } else if (habit.frequencyDays && habit.frequencyDays.length > 0) {
+      // frequency === "custom" with scheduled days configured
+      streak = calculateCustomStreak(sortedDates, habit.frequencyDays);
     } else {
+      // custom with no scheduled days configured — nothing better to compute against
       streak = checkIns.length;
     }
 
@@ -178,9 +256,26 @@ export const habitsRepo = {
   },
 
   async softDelete(id: string): Promise<void> {
-    await typedDb.habits.update(id, {
-      deleted: true,
-      deletedAt: Date.now(),
-    });
+    const now = Date.now();
+    await typedDb.transaction(
+      "rw",
+      typedDb.habits,
+      typedDb.habitCheckIns,
+      async () => {
+        await typedDb.habits.update(id, { deleted: true, deletedAt: now });
+        const checkIns = await typedDb.habitCheckIns
+          .where("habitId")
+          .equals(id)
+          .toArray();
+        await Promise.all(
+          checkIns.map((c) =>
+            typedDb.habitCheckIns.update(c.id, {
+              deleted: true,
+              deletedAt: now,
+            }),
+          ),
+        );
+      },
+    );
   },
 };

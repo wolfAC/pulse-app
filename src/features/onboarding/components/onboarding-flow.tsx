@@ -1,22 +1,20 @@
 "use client";
 
-import {
-  AuthBrand,
-  AuthSplitLayout,
-} from "@/components/layout/auth-split-layout";
+import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Toaster } from "@/components/ui/toaster";
 import { typedDb } from "@/db/dexie";
 import { User } from "@/db/types";
 import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
+import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
-import { ArrowLeft, ArrowRight, CheckCircle2, UserCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { OnboardingFlowProps, OnboardingFormData } from "../types";
 import { FinanceStep } from "./steps/finance-step";
@@ -26,7 +24,6 @@ import { ProfileStep } from "./steps/profile-step";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const updatePrefs = useUpdatePrefs();
-  const router = useRouter();
   const { user, currentEmail, setManualSession } = useAuth();
 
   const [firstUser, setFirstUser] = useState<User | null>(null);
@@ -42,6 +39,22 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }, []);
 
   const [currentStep, setCurrentStep] = useState(1);
+  const stepHeadingRef = useRef<HTMLDivElement>(null);
+  const currentStepTitle =
+    ONBOARDING_STEPS.find((step) => step.id === currentStep)?.title ?? "";
+
+  // Move focus to the new step's heading on every transition so keyboard
+  // and screen-reader users get a clear, programmatic cue that the step
+  // changed, instead of focus staying on the now-stale Continue/Back button.
+  useEffect(() => {
+    const heading = stepHeadingRef.current?.querySelector<HTMLElement>(
+      '[data-slot="card-title"]',
+    );
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+    }
+  }, [currentStep]);
 
   const methods = useForm<OnboardingFormData>({
     defaultValues: {
@@ -103,20 +116,46 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         });
 
         if (user) {
-          await firebaseUserRepo.syncProfile(user.id, {
-            name: data.name.trim(),
-            email: email,
-            selectedGoals: data.selectedGoals,
-            selectedCurrency: data.selectedCurrency,
-            monthlyIncome: data.monthlyIncome,
-            selectedBudgetCats: data.selectedBudgetCats,
-            monthlySavingsGoal: data.monthlySavingsGoal,
-          });
+          // Best-effort and non-blocking: the app works fully offline, so a
+          // slow or failed remote sync must never delay (or block) local
+          // onboarding completion. Fire-and-forget with its own catch rather
+          // than awaiting — the Firestore SDK can retry a blocked/failing
+          // request for a long time before settling, and awaiting it here
+          // would stall setManualSession/onComplete for just as long. Any
+          // toast this raises after navigation is picked up by whichever
+          // Toaster is mounted at the time (this page's, or the app's).
+          firebaseUserRepo
+            .syncProfile(user.id, {
+              name: data.name.trim(),
+              email: email,
+              selectedGoals: data.selectedGoals,
+              selectedCurrency: data.selectedCurrency,
+              monthlyIncome: data.monthlyIncome,
+              selectedBudgetCats: data.selectedBudgetCats,
+              monthlySavingsGoal: data.monthlySavingsGoal,
+            })
+            .catch((syncError) => {
+              console.error("Failed to sync profile to the cloud:", syncError);
+              toast({
+                variant: "destructive",
+                title: "Cloud sync failed",
+                description:
+                  "Your profile was saved on this device, but syncing it to the cloud failed. We'll retry the next time you're online.",
+              });
+            });
         }
 
         await setManualSession(email);
         onComplete();
       })();
+    } catch (error) {
+      console.error("Failed to complete onboarding:", error);
+      toast({
+        variant: "destructive",
+        title: "Setup failed",
+        description:
+          "We couldn't finish setting up your profile. Please check your connection and try again.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -143,16 +182,20 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   return (
     <FormProvider {...methods}>
-      <AuthSplitLayout>
-        <div className="w-full max-w-lg flex flex-col h-full max-h-215 min-h-0">
-          {/* App brand — mobile only (desktop branding lives in the side panel) */}
-          <div className="lg:hidden mb-4 shrink-0">
-            <AuthBrand />
-          </div>
-
-          <Card className="w-full flex flex-col min-h-0 flex-1 overflow-hidden gap-0 py-0">
-            {/* Progress stepper — lives inside the card so its footprint matches the login card */}
-            <div className="px-6 pt-6 shrink-0">
+      <AuthSplitLayout fullScreenMobile>
+        <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215">
+          <div className="w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-xl lg:border lg:bg-card lg:shadow-sm">
+            {/* Progress stepper */}
+            <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0">
+              <p
+                className="text-xs font-medium text-muted-foreground mb-3 sm:hidden"
+                aria-hidden="true"
+              >
+                Step {currentStep} of {ONBOARDING_STEPS.length} — {currentStepTitle}
+              </p>
+              <p aria-live="polite" className="sr-only">
+                Step {currentStep} of {ONBOARDING_STEPS.length}: {currentStepTitle}
+              </p>
               <div className="flex items-start justify-between">
               {ONBOARDING_STEPS.map((step, index) => (
                 <div
@@ -204,81 +247,80 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               </div>
             </div>
 
-            <div className="flex-1 overflow-hidden min-h-0 flex flex-col">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleNext();
+              }}
+              className="flex-1 overflow-hidden min-h-0 flex flex-col"
+            >
               {renderStep()}
-            </div>
 
-            <CardContent className="pt-4 pb-6 shrink-0">
-              <div className="flex gap-3">
-                {currentStep > 1 && (
+              <div className="pt-4 pb-6 px-4 sm:px-6 shrink-0">
+                <div className="flex gap-3">
+                  {currentStep > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="lg"
+                      onClick={handleBack}
+                      data-cy="onboarding-back-button"
+                      className="flex-1 h-12 text-base"
+                    >
+                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      Back
+                    </Button>
+                  )}
                   <Button
-                    type="button"
-                    variant="outline"
+                    type="submit"
                     size="lg"
-                    onClick={handleBack}
-                    data-cy="onboarding-back-button"
-                    className="flex-1 h-12 text-base"
+                    disabled={isNextDisabled}
+                    data-cy="onboarding-next-button"
+                    className={cn(
+                      "h-12 text-base",
+                      currentStep === 1 ? "w-full" : "flex-1",
+                    )}
                   >
-                    <ArrowLeft className="h-4 w-4 mr-2" />
-                    Back
+                    {currentStep === ONBOARDING_STEPS.length && isSubmitting ? (
+                      <>
+                        <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        Setting up...
+                      </>
+                    ) : currentStep === ONBOARDING_STEPS.length ? (
+                      <>
+                        Get Started
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </>
+                    ) : currentStep === 3 &&
+                      watch("selectedGoals")?.length === 0 ? (
+                      <>
+                        Skip
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </>
+                    ) : (
+                      <>
+                        Continue
+                        <ArrowRight className="h-4 w-4 ml-2" />
+                      </>
+                    )}
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  size="lg"
-                  onClick={handleNext}
-                  disabled={isNextDisabled}
-                  data-cy="onboarding-next-button"
-                  className={cn(
-                    "h-12 text-base",
-                    currentStep === 1 ? "w-full" : "flex-1",
-                  )}
-                >
-                  {currentStep === ONBOARDING_STEPS.length ? (
-                    <>
-                      Dashboard
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  ) : currentStep === 3 &&
-                    watch("selectedGoals")?.length === 0 ? (
-                    <>
-                      Skip
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
-                </Button>
-              </div>
+                </div>
 
-              {firstUser && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full  h-12 text-base justify-between mt-6"
-                  onClick={() => router.push("/login")}
-                >
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <UserCircle className="size-4 shrink-0" />
-                    <span className="text-sm truncate">
-                      <span className="font-medium text-foreground">
-                        {firstUser.name}
-                      </span>{" "}
-                      is already set up
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1 text-primary text-sm font-medium shrink-0">
-                    Sign in <ArrowRight className="size-3.5" />
-                  </div>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
+                {firstUser && (
+                  <p className="text-sm text-center text-muted-foreground mt-4">
+                    <span className="font-medium text-foreground">{firstUser.name}</span>{" "}
+                    is already set up.{" "}
+                    <Link href="/login" className="text-primary font-medium hover:underline">
+                      Sign in
+                    </Link>
+                  </p>
+                )}
+              </div>
+            </form>
+          </div>
         </div>
       </AuthSplitLayout>
+      <Toaster />
     </FormProvider>
   );
 }

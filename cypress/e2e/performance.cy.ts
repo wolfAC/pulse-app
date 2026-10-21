@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectFullDate } from "../support/date-picker";
 describe("Performance Review Management", () => {
   const testUser = {
     email: "perf-test@example.com",
@@ -19,12 +20,12 @@ describe("Performance Review Management", () => {
 
     // Create first review (default period = daily)
     cy.get('[data-cy="performance-add-button"]').click();
-    cy.get('[data-cy="review-date-input"]').invoke('val', '2026-05-20').trigger('change', { force: true });
+    selectFullDate('[data-cy="review-date-input"]', "2026-05-20");
     cy.get('[data-cy="review-save-button"]').click();
 
     // Try to create duplicate review (same date, same default daily period)
     cy.get('[data-cy="performance-add-button"]').click();
-    cy.get('[data-cy="review-date-input"]').invoke('val', '2026-05-20').trigger('change', { force: true });
+    selectFullDate('[data-cy="review-date-input"]', "2026-05-20");
     cy.get('[data-cy="review-save-button"]').click();
 
     // Verify duplicate toast (repo uses upsert: existing review is updated, toast shows Duplicate Record)
@@ -39,7 +40,7 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="performance-add-button"]').click();
 
     // Set Date and Period (open select, then pick Weekly)
-    cy.get('[data-cy="review-date-input"]').invoke('val', '2026-05-19').trigger('change', { force: true });
+    selectFullDate('[data-cy="review-date-input"]', "2026-05-19");
     cy.get('[data-cy="review-period-tabs"]').click();
     cy.get('[role="option"]').contains("Weekly").click();
 

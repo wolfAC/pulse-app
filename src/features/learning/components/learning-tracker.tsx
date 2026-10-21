@@ -4,7 +4,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useLearningItems } from "@/features/learning/hooks/queries";
 import { useDeleteLearningItem } from "@/features/learning/hooks/mutations";
@@ -12,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { GraduationCap, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
 import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
@@ -38,9 +38,10 @@ export function LearningTracker() {
   const { isMobile } = useMobileContext();
   const isLoading = isNavigating;
   const [activeTab, setActiveTab] = useState<string>("all");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-  const items = useLearningItems();
+  const allItems = useLearningItems();
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const items = activeContext === "all" ? allItems : (allItems ?? []).filter((i) => (i.context ?? "personal") === activeContext);
   const deleteItem = useDeleteLearningItem();
 
   const handleEditItem = (item: LearningItem) => {
@@ -80,29 +81,13 @@ export function LearningTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Learning Tracker"
-            description="Track your learning journey and resource progress"
-          />
-          {isMobile === false && (
-            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2">
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus className="size-4" />
-                  Add Item
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Learning Tracker"
+          description="Track your learning journey and resource progress"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
           <div className="overflow-x-auto no-scrollbar">
             <NavTabs
               value={activeTab}
@@ -112,7 +97,19 @@ export function LearningTracker() {
             />
           </div>
           {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
+            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0 min-w-[140px]">
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="size-4" />
+                  Add New
+                </>
+              )}
+            </Button>
           )}
         </div>
       </div>
@@ -129,30 +126,22 @@ export function LearningTracker() {
           {tabConfigs.map((tab) => {
             const tabItems =
               tab.value === "all"
-                ? (items || [])
-                : (items || []).filter((i) => i.type === tab.value);
+                ? items ?? []
+                : (items ?? []).filter((i) => i.type === tab.value);
 
             return (
               <div key={tab.value} className="h-full w-full overflow-y-auto no-scrollbar">
                 {tabItems.length === 0 ? (
                   <EmptyState
                     icon={GraduationCap}
+                    centered
                     title="No items found"
                     description="Start tracking your learning journey by adding your first item!"
                     isLoading={isLoading}
-                    action={{
-                      label: "Add Item",
-                      onClick: handleAddItem,
-                    }}
+                    action={{ label: "Add Item", onClick: handleAddItem }}
                   />
                 ) : (
-                  <div
-                    className={
-                      viewMode === "grid"
-                        ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                        : "stagger-grid flex flex-col gap-4"
-                    }
-                  >
+                  <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {tabItems.map((item) => (
                       <LearningCard
                         key={item.id}

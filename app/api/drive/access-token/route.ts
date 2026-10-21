@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser, unauthorizedResponse } from "@/lib/auth-server";
-import { DriveServer } from "@/lib/drive/server";
+import { DriveServer, DriveConfigurationError, DriveSessionError } from "@/lib/drive/server";
 import { hasPremiumFeatureServer } from "@/lib/premium/server";
 import { PREMIUM_FEATURES } from "@/lib/premium";
+export { OPTIONS } from "@/lib/cors";
 
 export async function GET(req: Request) {
   try {
@@ -40,9 +41,24 @@ export async function GET(req: Request) {
         });
       } catch (refreshError: unknown) {
         console.error("[DRIVE_ACCESS_TOKEN_REFRESH]", refreshError);
+
+        if (refreshError instanceof DriveSessionError) {
+          return NextResponse.json(
+            { error: "Google Drive session expired. Please reconnect your account." },
+            { status: 401 }
+          );
+        }
+
+        if (refreshError instanceof DriveConfigurationError) {
+          return NextResponse.json(
+            { error: "Server configuration error. Please contact support." },
+            { status: 500 }
+          );
+        }
+
         return NextResponse.json(
-          { error: "Google Drive session expired. Please reconnect your account." },
-          { status: 401 }
+          { error: "An unexpected error occurred during Drive token refresh." },
+          { status: 500 }
         );
       }
     }

@@ -1,12 +1,20 @@
-import { Award, BookOpen, MessageSquare, Zap } from "lucide-react";
+import React from "react";
+import { Award, BookOpen, Dumbbell, Heart, MessageSquare, Palette, Users, Zap } from "lucide-react";
 import { ReviewMetrics, ReviewPeriod } from "../types";
 
-export const metricIcons = {
+export const metricIcons: Record<keyof ReviewMetrics, React.ElementType> = {
   productivity: Zap,
   quality: Award,
   communication: MessageSquare,
   learning: BookOpen,
+  wellbeing: Heart,
+  creativity: Palette,
+  relationships: Users,
+  fitness: Dumbbell,
 };
+
+export const WORK_METRICS: Array<keyof ReviewMetrics> = ["productivity", "quality", "communication", "learning"];
+export const PERSONAL_METRICS: Array<keyof ReviewMetrics> = ["wellbeing", "creativity", "relationships", "fitness"];
 
 export const periodTabs = [
   { value: "daily" as const, label: "Daily" },
@@ -25,6 +33,10 @@ export const metricLabels: Record<keyof ReviewMetrics, string> = {
   quality: "Quality",
   communication: "Communication",
   learning: "Learning",
+  wellbeing: "Wellbeing",
+  creativity: "Creativity",
+  relationships: "Relationships",
+  fitness: "Fitness",
 };
 
 export const periodStyles: Record<
@@ -45,17 +57,17 @@ export const periodStyles: Record<
     progressColor: "[&>div]:bg-primary",
   },
   weekly: {
-    period: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
-    score: "bg-emerald-500/10 text-emerald-300 border-emerald-400/30",
-    indicator: "from-emerald-500 via-emerald-400 to-emerald-500/50",
-    radialColor: "text-emerald-400 stroke-emerald-400",
-    progressColor: "[&>div]:bg-emerald-500",
+    period: "bg-chart-2/20 text-chart-2 border-chart-2/30",
+    score: "bg-chart-2/10 text-chart-2 border-chart-2/30",
+    indicator: "from-chart-2 via-chart-2/70 to-chart-2/50",
+    radialColor: "text-chart-2 stroke-chart-2",
+    progressColor: "[&>div]:bg-chart-2",
   },
   monthly: {
-    period: "bg-purple-500/20 text-purple-400 border-purple-500/30",
-    score: "bg-purple-500/10 text-purple-300 border-purple-400/30",
-    indicator: "from-purple-500 via-purple-400 to-purple-500/50",
-    radialColor: "text-purple-400 stroke-purple-400",
-    progressColor: "[&>div]:bg-purple-500",
+    period: "bg-chart-4/20 text-chart-4 border-chart-4/30",
+    score: "bg-chart-4/10 text-chart-4 border-chart-4/30",
+    indicator: "from-chart-4 via-chart-4/70 to-chart-4/50",
+    radialColor: "text-chart-4 stroke-chart-4",
+    progressColor: "[&>div]:bg-chart-4",
   },
 };

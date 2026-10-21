@@ -13,9 +13,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar, Pencil, Trash2 } from "lucide-react";
+import { parseISO } from "date-fns";
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { EVENT_CATEGORIES } from "../constants";
+import { EVENT_CATEGORIES, IMPACT_LEVEL_CONFIG } from "../constants";
 import { formatEventRange } from "../lib/event-utils";
 import { Event } from "../types";
 
@@ -33,6 +34,7 @@ export const EventCard = React.memo(function EventCard({
   const [editLoading, setEditLoading] = useState(false);
   const pathname = usePathname();
   const category = EVENT_CATEGORIES.find((c) => c.value === event.category);
+  const startDate = parseISO(event.startDate);
 
   useEffect(() => {
     setEditLoading(false);
@@ -44,10 +46,10 @@ export const EventCard = React.memo(function EventCard({
         {/* ── Date column ── */}
         <div className="flex flex-col items-center pt-0.5 w-10 shrink-0">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {new Date(event.startDate).toLocaleDateString("en-US", { month: "short" })}
+            {startDate.toLocaleDateString("en-US", { month: "short" })}
           </p>
           <p className="text-2xl font-bold leading-none tabular-nums">
-            {new Date(event.startDate).toLocaleDateString("en-US", { day: "numeric" })}
+            {startDate.toLocaleDateString("en-US", { day: "numeric" })}
           </p>
           <div className="mt-2 flex-1 w-px bg-border group-hover:bg-primary/30 transition-colors" />
         </div>
@@ -57,11 +59,11 @@ export const EventCard = React.memo(function EventCard({
           {/* Row 1: title + actions */}
           <div className="flex items-start justify-between gap-2">
             <h4 className="font-semibold text-sm leading-snug">{event.title}</h4>
-            <div className="flex items-center gap-0.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <Button
                 variant="ghost"
-                size="icon"
-                className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground hover:bg-transparent!"
                 onClick={() => { setEditLoading(true); onEdit(event); }}
                 disabled={editLoading}
                 data-cy="event-edit-trigger"
@@ -75,8 +77,8 @@ export const EventCard = React.memo(function EventCard({
                 <AlertDialogTrigger asChild>
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent"
+                    size="icon-sm"
+                    className="text-muted-foreground hover:text-destructive hover:bg-transparent!"
                   >
                     <Trash2 className="size-3.5" />
                     <span className="sr-only">Delete event</span>
@@ -131,8 +133,10 @@ export const EventCard = React.memo(function EventCard({
                 #{tag}
               </span>
             ))}
-            <span className="ml-auto text-[10px] font-medium text-primary bg-primary/5 border border-primary/10 px-1.5 py-0.5 rounded">
-              Impact: {event.impactLevel}
+            <span
+              className={`ml-auto text-[10px] font-medium px-1.5 py-0.5 rounded ${IMPACT_LEVEL_CONFIG[event.impactLevel].className}`}
+            >
+              Impact: {IMPACT_LEVEL_CONFIG[event.impactLevel].label}
             </span>
           </div>
         </div>

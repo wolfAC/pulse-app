@@ -27,8 +27,6 @@ export default function AddHabitPage() {
         title: "Habit Created",
         description: "Your new habit has been added successfully.",
       });
-      setOpen(false);
-      router.back();
     } catch (error) {
       console.error("[AddHabitPage] Error adding habit:", error);
       toast({
@@ -36,6 +34,7 @@ export default function AddHabitPage() {
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to create habit",
       });
+      throw error;
     }
   };
 

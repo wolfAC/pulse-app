@@ -46,41 +46,13 @@ export function HealthTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Health Tracker"
-            description="Monitor your daily health metrics and workouts"
-          />
-          {isMobile === false && activeTab !== "analytics" && (
-            <Button
-              onClick={() => {
-                const href = ADD_ROUTES[activeTab as keyof typeof ADD_ROUTES];
-                if (href) navigate(href);
-              }}
-              disabled={isLoading}
-              className="gap-2"
-              data-cy="health-add-button"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" />
-                  {activeTab === "workouts"
-                    ? "Add Workout"
-                    : activeTab === "medicines"
-                      ? "Add Medicine"
-                      : "Add Vital"}
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-        <div className="p-4 lg:p-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Health Tracker"
+          description="Monitor your daily health metrics and workouts"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -91,6 +63,29 @@ export function HealthTracker() {
               { value: "analytics", label: "Analytics" },
             ]}
           />
+          {isMobile === false && (
+            <Button
+              onClick={() => {
+                const href = ADD_ROUTES[activeTab as keyof typeof ADD_ROUTES];
+                if (href) navigate(href);
+              }}
+              disabled={isLoading || activeTab === "analytics"}
+              className="gap-2 min-w-35"
+              data-cy="health-add-button"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add New
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
 
@@ -108,16 +103,16 @@ export function HealthTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <WorkoutsSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="h-full w-full overflow-hidden">
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
               <HealthOverview userEmail={currentEmail} isLoading={isLoading} />
             </FeatureGate>

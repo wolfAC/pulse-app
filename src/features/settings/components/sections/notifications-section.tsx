@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { Bell } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -16,6 +17,9 @@ export function NotificationsSection({
   onNotificationsChange,
   onRememberMeChange,
 }: NotificationsSectionProps) {
+  const budgetAlertsId = useId();
+  const rememberMeId = useId();
+
   return (
     <SettingsSection
       icon={Bell}
@@ -25,8 +29,10 @@ export function NotificationsSection({
       <SettingsRow
         label="Budget Alerts"
         hint="Get notified when approaching budget limits"
+        controlId={budgetAlertsId}
       >
         <Switch
+          id={budgetAlertsId}
           checked={notifications}
           onCheckedChange={onNotificationsChange}
         />
@@ -37,8 +43,13 @@ export function NotificationsSection({
       <SettingsRow
         label="Remember Me"
         hint="Stay logged in on this device"
+        controlId={rememberMeId}
       >
-        <Switch checked={rememberMe} onCheckedChange={onRememberMeChange} />
+        <Switch
+          id={rememberMeId}
+          checked={rememberMe}
+          onCheckedChange={onRememberMeChange}
+        />
       </SettingsRow>
     </SettingsSection>
   );

@@ -5,13 +5,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { ViewToggle } from "@/components/ui/view-toggle";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { usePerformance } from "@/features/performance/hooks/queries";
 import { Review, ReviewPeriod } from "@/features/performance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import { useDeleteReview } from "@/features/performance/hooks/mutations";
 import { Award, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -32,7 +30,6 @@ export function PerformanceTracker() {
   const deleteReview = useDeleteReview();
 
   const [filter, setFilter] = useState<FilterType>("all");
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   if (reviewsLoading) return <PerformanceTrackerSkeleton />;
 
@@ -62,37 +59,13 @@ export function PerformanceTracker() {
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
-      <div className="flex flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <PageHeader
-            title="Performance Tracker"
-            description="Track and reflect on your work performance"
-          />
-          {isMobile === false && (
-            <Button
-              onClick={() => {
-                navigate("/performance/add");
-              }}
-              disabled={isLoading}
-              className="gap-2"
-              data-cy="performance-add-button"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" />
-                  Add Review
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
+        <PageHeader
+          title="Performance Tracker"
+          description="Track and reflect on your work performance"
+          className="mb-0"
+        />
+        <div className="flex items-center gap-3 shrink-0">
           <div data-cy="performance-filter-tabs">
             <NavTabs
               value={filter}
@@ -114,9 +87,27 @@ export function PerformanceTracker() {
               ]}
             />
           </div>
-
           {isMobile === false && (
-            <ViewToggle value={viewMode} onValueChange={setViewMode} />
+            <Button
+              onClick={() => {
+                navigate("/performance/add");
+              }}
+              disabled={isLoading}
+              className="gap-2 min-w-35"
+              data-cy="performance-add-button"
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Opening...
+                </span>
+              ) : (
+                <>
+                  <Plus className="h-4 w-4" />
+                  Add New
+                </>
+              )}
+            </Button>
           )}
         </div>
       </div>
@@ -147,29 +138,21 @@ export function PerformanceTracker() {
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => filter === "all" || r.period === filter)
               .length === 0 ? (
-              <div className="pb-4">
-                <EmptyState
-                  icon={Award}
-                  title="No reviews found"
-                  description="Create your first review to start tracking your performance and growth."
-                  isLoading={isLoading}
-                  action={{
-                    label: "Add Review",
-                    onClick: () => {
-                      navigate("/performance/add");
-                    },
-                  }}
-                />
-              </div>
+              <EmptyState
+                icon={Award}
+                centered
+                title="No reviews found"
+                description="Create your first review to start tracking your performance and growth."
+                isLoading={isLoading}
+                action={{
+                  label: "Add Review",
+                  onClick: () => {
+                    navigate("/performance/add");
+                  },
+                }}
+              />
             ) : (
-              <div
-                className={cn(
-                  viewMode === "grid"
-                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "stagger-grid flex flex-col gap-4",
-                  "pb-4",
-                )}
-              >
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
                   .filter((r) => filter === "all" || r.period === filter)
                   .map((review) => (
@@ -188,6 +171,7 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No daily reviews"
                   description="Start tracking your daily wins!"
                   isLoading={isLoading}
@@ -200,14 +184,7 @@ export function PerformanceTracker() {
                 />
               </div>
             ) : (
-              <div
-                className={cn(
-                  viewMode === "grid"
-                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "stagger-grid flex flex-col gap-4",
-                  "pb-4",
-                )}
-              >
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
                   .filter((r) => r.period === "daily")
                   .map((review) => (
@@ -226,6 +203,7 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No weekly reviews"
                   description="Review your week to stay on track."
                   isLoading={isLoading}
@@ -238,14 +216,7 @@ export function PerformanceTracker() {
                 />
               </div>
             ) : (
-              <div
-                className={cn(
-                  viewMode === "grid"
-                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "stagger-grid flex flex-col gap-4",
-                  "pb-4",
-                )}
-              >
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
                   .filter((r) => r.period === "weekly")
                   .map((review) => (
@@ -264,8 +235,10 @@ export function PerformanceTracker() {
               <div className="pb-4">
                 <EmptyState
                   icon={Award}
+                  centered
                   title="No monthly reviews"
                   description="Reflect on your month's achievements."
+                  isLoading={isLoading}
                   action={{
                     label: "Add Review",
                     onClick: () => {
@@ -275,14 +248,7 @@ export function PerformanceTracker() {
                 />
               </div>
             ) : (
-              <div
-                className={cn(
-                  viewMode === "grid"
-                    ? "stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-                    : "stagger-grid flex flex-col gap-4",
-                  "pb-4",
-                )}
-              >
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
                   .filter((r) => r.period === "monthly")
                   .map((review) => (

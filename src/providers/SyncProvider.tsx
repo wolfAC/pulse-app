@@ -8,12 +8,14 @@ import { useDrive } from "@/features/drive/hooks/useDrive";
 import { toast } from "@/hooks/use-toast";
 import { keys } from "@/lib/query/keys";
 import { syncRepo } from "@/repositories/syncRepo";
+import { API_BASE } from "@/lib/api";
+import { registerAutoBackupHooks } from "@/features/drive/lib/auto-backup";
 
 import { useAuth } from "./AuthProvider";
 
 /** Whether Drive holds a backup newer than this device's last sync. */
 async function hasNewerRemoteBackup(uid: string): Promise<boolean> {
-  const response = await fetch("/api/drive/backup-metadata");
+  const response = await fetch(`${API_BASE}/api/drive/backup-metadata`);
   if (!response.ok) return false;
 
   const metadata = await response.json();
@@ -28,6 +30,12 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { syncNow, isConnected } = useDrive();
   const uid = user?.id;
+
+  // Registered once, independent of connection/auth state — the hooks
+  // themselves check Drive connectivity lazily each time they fire.
+  useEffect(() => {
+    registerAutoBackupHooks();
+  }, []);
 
   const { data: newerBackup } = useQuery({
     queryKey: [...keys.drive.all, "newerBackup", uid ?? ""],

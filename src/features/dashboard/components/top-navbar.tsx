@@ -6,19 +6,25 @@ import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/features/notifications/hooks/queries";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Bell, Command, Search, Zap } from "lucide-react";
+import { Bell, Command, Search } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import Link from "next/link";
 import { useAuth } from "@/providers/AuthProvider";
+import type { ActiveContext } from "@/lib/prefs/types";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
+import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 
 export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const { user, currentEmail } = useAuth();
+  const updatePrefs = useUpdatePrefs();
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -42,11 +48,10 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
   return (
     <header className="sticky top-0 z-50 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60 px-4 lg:px-6">
       {isMobile ? (
-        <Link href="/">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Zap className="size-4" />
-          </div>
-        </Link>
+        <ContextLogoMenu
+          activeContext={activeContext}
+          onContextChange={(ctx: ActiveContext) => updatePrefs.mutate({ activeContext: ctx })}
+        />
       ) : (
         <SidebarTrigger className="-ml-1" />
       )}
@@ -76,7 +81,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
         >
           <Bell className={cn("size-5", isOnNotifications && "text-primary")} />
           {unreadCount > 0 && (
-            <Badge className="absolute -top-0.5 -right-0.5 size-4 min-w-4 rounded-full p-0 flex items-center justify-center text-[6px] bg-primary pointer-events-none">
+            <Badge className="absolute -top-0.5 -right-0.5 size-5 min-w-5 rounded-full p-0 flex items-center justify-center text-[10px] bg-primary pointer-events-none">
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>
           )}
@@ -94,7 +99,7 @@ export function TopNavbar({ onSearchOpen }: TopNavbarProps) {
             onClick={() => router.push("/settings")}
           >
             <Avatar className="size-8">
-              <AvatarImage alt="User" />
+              <AvatarImage src={user?.avatar} alt={user?.name ?? "User"} />
               <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
                 {initials}
               </AvatarFallback>

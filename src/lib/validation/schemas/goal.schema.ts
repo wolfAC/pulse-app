@@ -6,6 +6,7 @@ export const goalSchema = z.object({
   priority: z.enum(["low", "medium", "high"]),
   status: z.enum(["active", "completed", "abandoned"]).optional(),
   dueDate: z.string().optional(),
+  context: z.enum(["work", "personal"]).optional(),
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
 });

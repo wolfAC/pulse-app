@@ -1,30 +1,33 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useMedicine } from "@/features/health/hooks/queries";
-import { useUpdateMedicine } from "@/features/health/hooks/mutations";
+import { useCreateHealthEntry, useCreateWorkout, useUpdateMedicine } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
+import { metricTypes } from "@/features/health/constants";
 import { toast } from "@/hooks/use-toast";
 
 export default function EditMedicinePage() {
   const router = useRouter();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const currentEmail = useCurrentEmail();
   const [open, setOpen] = useState(true);
   const { isLoading } = useMedicine(id);
   const updateMedicine = useUpdateMedicine();
+  const createEntry = useCreateHealthEntry();
+  const createWorkout = useCreateWorkout();
 
   if (isLoading) return null;
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
-
-    if (tab === "medicine") {
-      if (!id) return;
-      try {
+    try {
+      if (tab === "medicine") {
+        if (!id) return;
         await updateMedicine.mutateAsync({
           id,
           updates: {
@@ -36,13 +39,43 @@ export default function EditMedicinePage() {
           },
         });
         toast({ title: "Medicine updated", description: "Your changes have been saved." });
-      } catch (error) {
-        toast({ variant: "destructive", title: "Failed to update medicine", description: error instanceof Error ? error.message : "Could not save your changes. Please try again." });
-        throw error;
+      } else if (tab === "metric") {
+        if (!data.metricValue) return;
+        const config = metricTypes.find((m) => m.type === data.metricType)!;
+        const { isDuplicate } = await createEntry.mutateAsync({
+          userEmail: currentEmail,
+          type: data.metricType,
+          value: parseFloat(data.metricValue),
+          unit: config.unit,
+          notes: data.notes || undefined,
+          createdAt: new Date(data.date).getTime(),
+        });
+        if (isDuplicate) {
+          toast({ variant: "default", title: "Record Updated", description: "A vital for this date and type already existed and was updated." });
+        } else {
+          toast({ title: "Vital logged", description: "Your vital reading has been saved." });
+        }
+      } else {
+        if (!data.workoutName || !data.workoutDuration || !data.workoutCalories) return;
+        const { isDuplicate } = await createWorkout.mutateAsync({
+          userEmail: currentEmail,
+          type: data.workoutType,
+          name: data.workoutName,
+          duration: parseInt(data.workoutDuration),
+          caloriesBurned: parseInt(data.workoutCalories),
+          distance: data.workoutDistance ? parseFloat(data.workoutDistance) : undefined,
+          notes: data.notes || undefined,
+          createdAt: new Date(data.date).getTime(),
+        });
+        if (isDuplicate) {
+          toast({ variant: "default", title: "Record Updated", description: "A workout with this name on this date already existed and was updated." });
+        } else {
+          toast({ title: "Workout logged", description: "Your workout has been saved." });
+        }
       }
-    } else {
-      console.warn("Editing metrics/workouts is not yet fully supported in the dialog.");
-      return;
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to save", description: error instanceof Error ? error.message : "Could not save your entry. Please try again." });
+      throw error;
     }
   };
 

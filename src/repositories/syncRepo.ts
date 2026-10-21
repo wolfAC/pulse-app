@@ -4,6 +4,7 @@ import { generateId } from "../lib/utils";
 import { db } from "@/lib/firebase/firebase";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import type { BackupData } from "@/features/drive/workers/backup.worker";
+import { SYNCABLE_TABLES } from "@/features/drive/workers/syncable-tables";
 import { prefsRepo } from "./prefsRepo";
 
 export interface SyncState {
@@ -28,42 +29,27 @@ export const syncRepo = {
   },
 
   async updateSyncState(uid: string, state: Partial<SyncState>) {
-    try {
-      const docRef = doc(db, "users", uid, "settings", "sync");
-      await setDoc(docRef, {
-        ...state,
-        updatedAt: Date.now(),
-      }, { merge: true });
-    } catch (error) {
+    const docRef = doc(db, "users", uid, "settings", "sync");
+    // Fire-and-forget: Firestore write is best-effort. Awaiting setDoc() can
+    // hang when the Write channel is unavailable (offline / CI), blocking the
+    // caller's success path. Errors are caught and logged here instead.
+    setDoc(docRef, {
+      ...state,
+      updatedAt: Date.now(),
+    }, { merge: true }).catch((error) => {
       console.warn("Failed to persist sync state to Firestore:", error);
-    }
+    });
   },
 
   /** Writes a merged sync result into every synced table in one transaction. */
   async applyMergedData(mergedData: BackupData): Promise<void> {
     await typedDb.transaction(
       "rw",
-      [
-        typedDb.goals,
-        typedDb.reviews,
-        typedDb.healthEntries,
-        typedDb.healthWorkouts,
-        typedDb.transactions,
-        typedDb.budgets,
-        typedDb.savingsGoals,
-        typedDb.events,
-        typedDb.notifications,
-      ],
+      SYNCABLE_TABLES.map(({ table }) => table()),
       async () => {
-        await typedDb.goals.bulkPut(mergedData.goals);
-        await typedDb.reviews.bulkPut(mergedData.reviews);
-        await typedDb.healthEntries.bulkPut(mergedData.healthEntries);
-        await typedDb.healthWorkouts.bulkPut(mergedData.healthWorkouts);
-        await typedDb.transactions.bulkPut(mergedData.transactions);
-        await typedDb.budgets.bulkPut(mergedData.budgets);
-        await typedDb.savingsGoals.bulkPut(mergedData.savingsGoals);
-        await typedDb.events.bulkPut(mergedData.events);
-        await typedDb.notifications.bulkPut(mergedData.notifications);
+        for (const { key, table } of SYNCABLE_TABLES) {
+          await table().bulkPut(mergedData[key as keyof BackupData] ?? []);
+        }
       },
     );
   },

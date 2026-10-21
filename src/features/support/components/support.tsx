@@ -124,7 +124,7 @@ export default function SupportPage() {
           {status === "success" ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/10 text-green-500">
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <div className="space-y-1">
@@ -158,11 +158,17 @@ export default function SupportPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div
+                    className="grid grid-cols-3 gap-3"
+                    role="radiogroup"
+                    aria-label="Message type"
+                  >
                     {CATEGORIES.map((cat) => (
                       <button
                         key={cat.id}
                         type="button"
+                        role="radio"
+                        aria-checked={category === cat.id}
                         onClick={() => setValue("category", cat.id)}
                         className={cn(
                           "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all",
@@ -276,13 +282,15 @@ export default function SupportPage() {
                           id="message"
                           placeholder={PLACEHOLDERS[category]}
                           rows={6}
+                          aria-invalid={!!errors.message}
+                          aria-describedby={errors.message ? "message-error" : undefined}
                           className="resize-none text-sm leading-relaxed"
                         />
                       )}
                     />
                     <div className="flex justify-between items-center">
                       {errors.message && (
-                        <p className="text-xs text-destructive">
+                        <p id="message-error" role="alert" className="text-xs text-destructive">
                           {errors.message.message}
                         </p>
                       )}

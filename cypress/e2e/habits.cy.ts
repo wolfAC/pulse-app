@@ -1,4 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+import { selectTime } from "../support/date-picker";
 describe("Habits Management", () => {
   const testUser = {
     email: "habits-test@example.com",
@@ -34,9 +35,14 @@ describe("Habits Management", () => {
     cy.get('button[role="combobox"]').first().click();
     cy.get('[role="option"]').contains("Custom Days").click();
 
-    cy.contains("label", "Mon").prev().click();
-    cy.contains("label", "Wed").prev().click();
-    cy.contains("label", "Fri").prev().click();
+    // Click the <label> itself rather than a sibling checkbox element —
+    // native label-click-forwarding toggles the associated control via
+    // htmlFor/id regardless of the checkbox's internal DOM structure (which
+    // gained an extra hidden bubble-input sibling once the dialog's fields
+    // moved into a real <form>, for native form participation).
+    cy.contains("label", "Mon").click();
+    cy.contains("label", "Wed").click();
+    cy.contains("label", "Fri").click();
 
     cy.get('[data-cy="habit-submit-button"]').click();
 
@@ -106,6 +112,33 @@ describe("Habits Management", () => {
     // Repo throws on duplicate key — AddHabitPage shows a destructive "Error" toast
     cy.contains("Error").should("be.visible");
     cy.contains("already exists").should("be.visible");
+  });
+
+  it("sends a reminder notification once the habit's reminder time has passed", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Reminder Habit");
+
+    // Regression: reminderTime was captured and persisted by the dialog, but
+    // reminderWorkerManager.checkReminders() never fetched habits at all, so
+    // the "Reminder" field had no effect — no notification ever fired.
+    const past = new Date(Date.now() - 5 * 60000);
+    const hh = String(past.getHours()).padStart(2, "0");
+    const mm = String(past.getMinutes()).padStart(2, "0");
+    selectTime('[data-cy="habit-reminder-time-input"]', `${hh}:${mm}`);
+
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.contains("Reminder Habit").should("be.visible");
+
+    // app-layout-client.tsx calls checkReminders(currentEmail) on mount; the
+    // reminder worker runs asynchronously, so give it a moment to finish.
+    cy.visit("/");
+    cy.wait(5000);
+    cy.visit("/notifications");
+    cy.contains("Habit Reminder", { timeout: 15000 }).scrollIntoView().should("be.visible");
+    cy.contains('Time to check in on "Reminder Habit".').scrollIntoView().should("be.visible");
   });
 });
 
@@ -202,7 +235,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.contains("3 day streak").should("exist");
   });
 
-  it("weekCompletions shows '0 this week' currently (PENDING FIX B2: should be 1 after fix)", () => {
+  it("weekCompletions reflects real check-ins: shows '1 this week' after checking in today", () => {
     createAndLoginUser(user);
     cy.visit("/habits");
 
@@ -213,8 +246,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
     cy.contains(/^Active/).click();
-    cy.contains("0 this week").should("exist");
-    cy.log("PENDING FIX B2: After fix, expect '1 this week'.");
+    cy.contains("1 this week").should("exist");
   });
 });
 

@@ -1,0 +1,90 @@
+name: Cypress (Preview URL)
+
+on:
+  # Auto: run when a Vercel preview deployment finishes successfully.
+  deployment_status:
+  # Manual: run on demand against any URL.
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Preview URL to test against (e.g. https://my-app-preview.vercel.app)"
+        required: true
+        type: string
+      spec:
+        description: "Spec file pattern to run"
+        required: false
+        type: string
+        default: "cypress/e2e/**/*.cy.ts"
+
+# Avoid piling up runs when a branch is redeployed several times in a row.
+concurrency:
+  group: cypress-${{ github.event.deployment_status.environment_url || github.event.inputs.base_url || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cypress:
+    # On deployment_status, only run for a successful, non-production deployment.
+    # On workflow_dispatch, always run.
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment_status.environment != 'Production')
+    runs-on: ubuntu-latest
+    # VERCEL_AUTOMATION_BYPASS_SECRET is an Environment secret, so the job must
+    # declare the environment to read it — otherwise the secret resolves empty.
+    environment: Preview
+    env:
+      # Manual input wins; otherwise use the deployment's preview URL.
+      CYPRESS_BASE_URL: ${{ github.event.inputs.base_url || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+      SPEC: ${{ github.event.inputs.spec || 'cypress/e2e/**/*.cy.ts' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Cache Cypress binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: cypress-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # pnpm does not run dependencies' postinstall scripts by default, so the
+      # Cypress binary download is skipped during install — fetch it explicitly.
+      - name: Install Cypress binary
+        run: pnpm exec cypress install
+
+      - name: Run Cypress
+        env:
+          VERCEL_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: pnpm exec cypress run --spec "$SPEC"
+
+      - name: Upload screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload videos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-videos
+          path: cypress/videos
+          if-no-files-found: ignore
+          retention-days: 7

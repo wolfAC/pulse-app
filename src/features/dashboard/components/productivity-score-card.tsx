@@ -66,9 +66,16 @@ export function ProductivityScoreCard({
           </Badge>
           <span className="text-xs text-muted-foreground">vs last week</span>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">
-          Strongest metric: <span className="font-semibold">{stats.strongestMetric}</span>
-        </p>
+        <div className="grid grid-cols-2 divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4">
+          <div className="px-5 py-2.5">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider">Strongest</p>
+            <p className="text-xs font-semibold mt-0.5 text-accent truncate">{stats.strongestMetric}</p>
+          </div>
+          <div className="px-5 py-2.5">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider">Weakest</p>
+            <p className="text-xs font-semibold mt-0.5 text-muted-foreground truncate">{stats.weakestMetric}</p>
+          </div>
+        </div>
       </CardContent>
     </Card>
   );

@@ -59,7 +59,7 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
   }, [allTransactions]);
 
   return (
-    <Card data-cy="spending-trend-chart" className="col-span-full lg:col-span-2">
+    <Card data-cy="spending-trend-chart">
       <CardHeader className="flex flex-row items-start justify-between pb-2">
         <div>
           <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -71,7 +71,7 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
             </span>
             <Badge
               variant="secondary"
-              className="bg-green-100 text-green-700 gap-1"
+              className="bg-success/15 text-success gap-1"
             >
               <TrendingUp className="size-3" />
               6-month
@@ -93,66 +93,66 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
                 <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0}
                   />
                 </linearGradient>
                 <linearGradient id="colorExpenses" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.2 25)"
+                    stopColor="var(--chart-5)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.2 25)"
+                    stopColor="var(--chart-5)"
                     stopOpacity={0}
                   />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="oklch(0.22 0 0)"
+                stroke="var(--border)"
                 vertical={false}
               />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 11 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                 tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
               />
               <Tooltip
                 formatter={(value: number) => fmt(value)}
                 contentStyle={{
-                  backgroundColor: "oklch(0.12 0 0)",
-                  border: "1px solid oklch(0.22 0 0)",
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
                   borderRadius: "8px",
-                  color: "oklch(0.95 0 0)",
+                  color: "var(--popover-foreground)",
                 }}
-                labelStyle={{ color: "oklch(0.95 0 0)" }}
+                labelStyle={{ color: "var(--popover-foreground)" }}
               />
               <Area
                 type="monotone"
                 dataKey="income"
-                stroke="oklch(0.65 0.15 165)"
+                stroke="var(--chart-2)"
                 fill="url(#colorIncome)"
                 strokeWidth={2}
               />
               <Area
                 type="monotone"
                 dataKey="expenses"
-                stroke="oklch(0.65 0.2 25)"
+                stroke="var(--chart-5)"
                 fill="url(#colorExpenses)"
                 strokeWidth={2}
               />
@@ -161,11 +161,11 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
         </div>
         <div className="mt-4 flex items-center justify-center gap-6 text-xs">
           <div className="flex items-center gap-2">
-            <div className="size-3 rounded-full bg-emerald-500" />
+            <div className="size-3 rounded-full bg-chart-2" />
             <span className="text-muted-foreground">Income</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="size-3 rounded-full bg-orange-400" />
+            <div className="size-3 rounded-full bg-chart-5" />
             <span className="text-muted-foreground">Expenses</span>
           </div>
         </div>

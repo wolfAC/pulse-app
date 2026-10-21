@@ -10,13 +10,6 @@ export interface BudgetsOverviewProps {
   onAddBudget: () => void;
 }
 
-export interface MonthFilterProps {
-  selectedYear: number;
-  selectedMonth: number;
-  availableYears: number[];
-  onChange: (year: number, month: number) => void;
-}
-
 export interface TransactionFormData {
   type: TransactionType;
   amount: number;
@@ -25,6 +18,7 @@ export interface TransactionFormData {
   note?: string;
   counterParty?: string;
   date: string;
+  context?: "work" | "personal";
 }
 
 export interface BudgetFormData {

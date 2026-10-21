@@ -25,41 +25,71 @@ describe("Health Tracker", () => {
 
     cy.contains("Vitals").click();
     cy.url().should("include", "/health");
+
+    cy.contains("Analytics").click();
+    cy.url().should("include", "/health");
+    cy.get('[data-cy="health-add-button"]').should("be.disabled");
+
+    cy.contains("Vitals").click();
+    cy.get('[data-cy="health-add-button"]').should("not.be.disabled");
   });
 
-  it("should show validation error for saving with empty metric value", () => {
+  it("should start with the Add button disabled when deep-linking directly into the Analytics tab", () => {
+    createAndLoginUser(testUser);
+
+    // Distinct code path from clicking the "Analytics" tab: the tab starts
+    // active on first render via the `?tab=` search param (see the effect in
+    // health-tracker.tsx reading searchParams.get("tab")), not via a later
+    // click-driven state update.
+    cy.visit("/health?tab=analytics");
+    cy.url().should("include", "tab=analytics");
+    cy.get('[data-cy="health-add-button"]').should("be.disabled");
+
+    cy.contains("Vitals").click();
+    cy.get('[data-cy="health-add-button"]').should("not.be.disabled");
+  });
+
+  it("hides (rather than disables) the mobile FAB on the Analytics tab", () => {
+    // NOTE: this documents a known inconsistency with the desktop header
+    // button above, which stays rendered but disabled on Analytics. The
+    // mobile FAB is still fully unmounted instead — an intentional-for-now
+    // product decision left untouched here, not an endorsement.
+    cy.viewport("iphone-xr");
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[aria-label="Add health entry"]').should("be.visible");
+
+    cy.contains("Analytics").click();
+    cy.get('[aria-label="Add health entry"]').should("not.exist");
+
+    cy.contains("Vitals").click();
+    cy.get('[aria-label="Add health entry"]').should("be.visible");
+  });
+
+  it("should disable Save when the metric value is empty", () => {
     createAndLoginUser(testUser);
     cy.visit("/health");
 
     cy.get('[data-cy="health-add-button"]').click();
     cy.url().should("include", "/health/vital/add");
 
-    // Trigger onChange so the form validates and the submit button becomes enabled,
-    // then clear the field to keep it empty for the validation-error test
+    // Fixed: the Save button's enabled state now mirrors the tab's real
+    // required fields (healthUnionSchema), not react-hook-form's lenient
+    // whole-form `isValid` — so an empty required field keeps it disabled
+    // instead of letting the user submit and only find out afterward.
     cy.get('input[name="metricValue"]').type("x").clear();
-    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-    cy.contains("Validation Error").should("be.visible");
+    cy.get('[data-cy="health-submit-button"]').should("be.disabled");
+
+    cy.get('input[name="metricValue"]').type("10000");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled");
 
     cy.contains("Cancel").click({ force: true });
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
   });
 
-  it("should add a vital entry (steps)", () => {
-    createAndLoginUser(testUser);
-    cy.visit("/health");
-
-    cy.get('[data-cy="health-add-button"]').click();
-    cy.url().should("include", "/health/vital/add");
-
-    cy.get('input[name="metricValue"]').type("8000");
-    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-
-    cy.url().should("include", "/health");
-    cy.url().should("not.include", "add");
-  });
-
-  it("should prevent duplicate vital entries for the same date", () => {
+  it("should update (upsert) an existing vital entry when resubmitted for the same date/type", () => {
     createAndLoginUser(testUser);
     cy.visit("/health");
 
@@ -69,11 +99,14 @@ describe("Health Tracker", () => {
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
 
+    // Resubmitting the same date/type should correct the existing entry
+    // instead of being blocked as a duplicate.
     cy.get('[data-cy="health-add-button"]').click();
     cy.get('input[name="metricValue"]').type("9000");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-    cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("Cancel").click({ force: true });
+    cy.contains("Record Updated").should("be.visible");
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
   });
 
   it("should add a workout entry", () => {
@@ -92,6 +125,65 @@ describe("Health Tracker", () => {
 
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
+  });
+
+  it("should edit an existing workout entry", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+
+    cy.contains("Workouts").click();
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[placeholder="e.g. Morning Run"]').type("Evening Jog");
+    cy.get('input[placeholder="45"]').type("20");
+    cy.get('input[placeholder="300"]').type("150");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("not.include", "add");
+
+    cy.contains("Workouts").click();
+    cy.contains("Evening Jog").should("be.visible");
+
+    // Open the card's actions menu and choose Edit — previously this menu
+    // item didn't exist at all (only Delete), so a workout could never be
+    // corrected once logged.
+    cy.contains("Evening Jog")
+      .parents(".group")
+      .find('button:has(span:contains("Workout actions"))')
+      .click();
+    cy.contains("Edit").click();
+
+    cy.url().should("include", "/health/workout/edit/");
+    cy.contains("Edit Workout").should("be.visible");
+    cy.get('input[placeholder="e.g. Morning Run"]').should("have.value", "Evening Jog");
+    cy.get('input[placeholder="45"]').should("have.value", "20");
+    cy.get('input[placeholder="300"]').should("have.value", "150");
+
+    cy.get('input[placeholder="45"]').clear().type("35");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+
+    cy.url().should("not.include", "edit");
+    cy.contains("Workouts").click();
+    cy.contains("Evening Jog").parents(".group").contains("35m").should("be.visible");
+  });
+
+  it("should not lose entered data when switching tabs inside the Add Vital dialog", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/vital/add");
+
+    // Fixed: the tab switcher used to let you flip to Workout/Medicine and
+    // submit there, but the page's onSave only ever persists a "metric" —
+    // any other tab's submission silently did nothing. The switcher is now
+    // locked to the single tab this route is scoped to. Scoped to the
+    // dialog itself since the underlying page (rendered behind the Next.js
+    // intercepting-route modal) still has its own "Workouts"/"Medicines"
+    // nav tabs in the DOM.
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains("Vital").should("be.visible");
+      cy.contains("Workout").should("not.exist");
+      cy.contains("Medicine").should("not.exist");
+    });
   });
 
   it("should prevent duplicate workout entries", () => {
@@ -117,10 +209,9 @@ describe("Health Tracker", () => {
     cy.contains("Cancel").click({ force: true });
   });
 
-  it("should add a medicine", () => {
+  it("should pre-fill existing medicine fields when editing", () => {
     createAndLoginUser(testUser);
     cy.visit("/health");
-
     cy.contains("Medicines").click();
     cy.get('[data-cy="health-add-button"]').click();
     cy.url().should("include", "/health/medicine/add");
@@ -128,8 +219,48 @@ describe("Health Tracker", () => {
     cy.get('input[placeholder="e.g. Vitamin D"]').type("Vitamin D");
     cy.get('input[placeholder="e.g. 500"]').type("500");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
-
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
+
+    cy.contains("Medicines").click();
+    cy.contains("Vitamin D").should("be.visible");
+
+    cy.get('button:has(span:contains("Edit medicine"))').first().click();
+    cy.url().should("include", "/health/medicine/edit/");
+    cy.contains("Edit Medicine").should("be.visible");
+    cy.get('input[placeholder="e.g. Vitamin D"]').should("have.value", "Vitamin D");
+    cy.get('input[placeholder="e.g. 500"]').should("have.value", "500");
+  });
+
+  it("can add, edit, and delete a vital entry through the UI", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.url().should("include", "/health/vital/add");
+    cy.get('input[name="metricValue"]').type("8000");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "add");
+
+    cy.contains("Steps").should("be.visible");
+    cy.contains("8,000").should("be.visible");
+
+    cy.get('[data-cy="vital-edit-button"]').first().click();
+    cy.url().should("include", "/health/vital/edit/");
+    cy.contains("Edit Vital").should("be.visible");
+    cy.get('input[name="metricValue"]').should("have.value", "8000");
+    cy.get('input[name="metricValue"]').clear().type("9500");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("include", "/health");
+    cy.url().should("not.include", "edit");
+    cy.contains("Vital updated").should("be.visible");
+    cy.contains("9,500").should("be.visible");
+
+    cy.get('[data-cy="vital-delete-button"]').first().click();
+    cy.contains("Delete entry?").should("be.visible");
+    cy.get('[data-cy="vital-confirm-delete"]').click();
+    cy.contains("Entry deleted").should("be.visible");
+    cy.contains("9,500").should("not.exist");
   });
 });

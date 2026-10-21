@@ -23,7 +23,7 @@ export function RadialScore({
   const getScoreColor = (score: number) => {
     if (score >= 80) return "text-accent stroke-accent";
     if (score >= 60) return "text-primary stroke-primary";
-    if (score >= 40) return "text-yellow-500 stroke-yellow-500";
+    if (score >= 40) return "text-warning stroke-warning";
     return "text-destructive stroke-destructive";
   };
 

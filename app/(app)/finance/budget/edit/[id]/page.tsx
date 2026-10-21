@@ -6,13 +6,13 @@ import { BudgetFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useUpdateBudget } from "@/features/finance/hooks/mutations";
 import { Budget } from "@/lib/validation/schemas";
-import { useParams, useRouter } from "next/navigation";
-
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditBudgetPage() {
   const router = useRouter();
   const updateBudget = useUpdateBudget();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { budget, isLoading: isFetching } = useBudget(id);
 
   const handleSave = async (data: BudgetFormData) => {

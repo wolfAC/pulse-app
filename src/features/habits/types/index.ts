@@ -19,6 +19,7 @@ export interface Habit extends SyncableEntity {
   startDate: number; // epoch ms
   isArchived: boolean;
   habitKey: string; // dedup key: sha of name+frequency+startDate
+  context?: "work" | "personal";
 }
 
 export interface HabitCheckIn extends SyncableEntity {

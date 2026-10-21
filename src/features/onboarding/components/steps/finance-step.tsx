@@ -63,7 +63,7 @@ export function FinanceStep() {
       <CardContent className="flex-1 flex flex-col justify-start space-y-4 py-4 overflow-y-auto">
         {/* Currency */}
         <div className="space-y-1.5">
-          <Label>Currency</Label>
+          <Label htmlFor="onboarding-currency">Currency</Label>
           <Controller
             control={control}
             name="selectedCurrency"
@@ -73,7 +73,7 @@ export function FinanceStep() {
                 onValueChange={field.onChange}
                 data-cy="onboarding-currency-select"
               >
-                <SelectTrigger className="h-11!">
+                <SelectTrigger id="onboarding-currency" className="h-11!">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -90,7 +90,7 @@ export function FinanceStep() {
 
         {/* Monthly Income */}
         <div className="space-y-1.5">
-          <Label>
+          <Label htmlFor="onboarding-income">
             Monthly Income{" "}
             <span className="text-muted-foreground font-normal">
               (optional)
@@ -106,6 +106,7 @@ export function FinanceStep() {
               render={({ field }) => (
                 <CurrencyInput
                   {...field}
+                  id="onboarding-income"
                   value={Number(field.value) || 0}
                   onValueChange={field.onChange}
                   currency={selectedCurrency}
@@ -120,7 +121,7 @@ export function FinanceStep() {
 
         {/* Monthly Savings Goal */}
         <div className="space-y-1.5">
-          <Label>
+          <Label htmlFor="onboarding-savings">
             Monthly Savings Goal{" "}
             <span className="text-muted-foreground font-normal">
               (optional)
@@ -136,6 +137,7 @@ export function FinanceStep() {
               render={({ field }) => (
                 <CurrencyInput
                   {...field}
+                  id="onboarding-savings"
                   value={Number(field.value) || 0}
                   onValueChange={field.onChange}
                   currency={selectedCurrency}
@@ -150,13 +152,23 @@ export function FinanceStep() {
 
         {/* Budget Categories */}
         <div className="space-y-1.5">
-          <Label>
+          <Label id="budget-categories-label">
             Budget Categories{" "}
             <span className="text-muted-foreground font-normal">
               (pick what applies)
             </span>
           </Label>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar">
+          <div
+            role="group"
+            aria-labelledby="budget-categories-label"
+            className="flex gap-2 overflow-x-auto no-scrollbar"
+            style={{
+              maskImage:
+                "linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)",
+              WebkitMaskImage:
+                "linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent)",
+            }}
+          >
             {BUDGET_CATEGORIES.map((cat) => {
               const selected = selectedBudgetCats.includes(cat.id);
               return (
@@ -165,6 +177,7 @@ export function FinanceStep() {
                   type="button"
                   onClick={() => toggleBudgetCat(cat.id)}
                   data-cy={`onboarding-budget-cat-${cat.id}`}
+                  aria-pressed={selected}
                   className={cn(
                     "flex items-center gap-2.5 px-3 py-2.5 rounded-md border cursor-pointer transition-colors shrink-0 min-w-[40%]",
                     selected

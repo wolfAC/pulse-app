@@ -62,6 +62,33 @@ export const healthRepo = {
     return { id, isDuplicate: false };
   },
 
+  async updateEntry(
+    id: string,
+    updates: Partial<HealthEntry>,
+  ): Promise<boolean> {
+    const record = await typedDb.healthEntries.get(id);
+    if (!record) return false;
+    const updated = await typedDb.healthEntries.update(id, {
+      ...updates,
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+    return updated > 0;
+  },
+
+  async deleteEntry(id: string): Promise<void> {
+    const record = await typedDb.healthEntries.get(id);
+    if (!record) return;
+    await typedDb.healthEntries.update(id, {
+      deleted: true,
+      deletedAt: Date.now(),
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+  },
+
   // =========================
   // Workouts
   // =========================
@@ -109,6 +136,21 @@ export const healthRepo = {
     return { id, isDuplicate: false };
   },
 
+  async updateWorkout(
+    id: string,
+    updates: Partial<HealthWorkout>,
+  ): Promise<boolean> {
+    const record = await typedDb.healthWorkouts.get(id);
+    if (!record) return false;
+    const updated = await typedDb.healthWorkouts.update(id, {
+      ...updates,
+      updatedAt: Date.now(),
+      syncVersion: (record.syncVersion ?? 0) + 1,
+      syncStatus: "pending",
+    });
+    return updated > 0;
+  },
+
   async deleteWorkout(id: string): Promise<void> {
     const record = await typedDb.healthWorkouts.get(id);
     if (!record) return;
@@ -140,14 +182,18 @@ export const healthRepo = {
   },
 
   async createMedicine(
-    medicine: Omit<HealthMedicine, "id" | "createdAt">,
+    medicine: Omit<HealthMedicine, "id" | "createdAt" | "updatedAt" | "deleted" | "deletedAt" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
     const id = generateId();
     await typedDb.healthMedicines.add({
       ...medicine,
       id,
       createdAt: Date.now(),
-    });
+      updatedAt: Date.now(),
+      deleted: false,
+      sourceDevice: "local",
+      syncVersion: 1,
+    } as HealthMedicine);
     return id;
   },
 

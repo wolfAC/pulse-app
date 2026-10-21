@@ -8,7 +8,13 @@ import { auth } from "@/lib/firebase/firebase";
 import { keys } from "@/lib/query/keys";
 import { sessionRepo } from "@/repositories/sessionRepo";
 
-import { type AuthSession, loadFirebaseSession, loadLocalSession, SIGNED_OUT } from "./session";
+import {
+  type AuthSession,
+  loadFirebaseFallbackSession,
+  loadFirebaseSession,
+  loadLocalSession,
+  SIGNED_OUT,
+} from "./session";
 
 /** Subscribes to Firebase auth once and mirrors it into `keys.auth.user`. Renders nothing. */
 export function AuthListener() {
@@ -23,7 +29,15 @@ export function AuthListener() {
       };
       try {
         if (firebaseUser) {
-          const session = await loadFirebaseSession(firebaseUser);
+          let session: AuthSession;
+          try {
+            session = await loadFirebaseSession(firebaseUser);
+          } catch (error) {
+            // Firestore unavailable (offline, invalid token, permission error). Fall back to the
+            // locally-stored profile so the UI is not left in a null-user state.
+            console.error("Error fetching user profile:", error);
+            session = await loadFirebaseFallbackSession(firebaseUser);
+          }
           if (session.currentEmail) await sessionRepo.setEmail(session.currentEmail);
           setSession(session);
           return;

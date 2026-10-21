@@ -20,6 +20,8 @@ import {
   AuditLog,
   Notification,
   PremiumCache,
+  Report,
+  RecurringTransaction,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
@@ -52,8 +54,8 @@ export interface PulseDatabase extends Dexie {
   premiumCache: Table<PremiumCache, string>;
   habits: Table<Habit, string>;
   habitCheckIns: Table<HabitCheckIn, string>;
-  reports: Table<unknown, string>; // Define a Report type if needed
-  recurringTransactions: Table<unknown, string>;
+  reports: Table<Report, string>;
+  recurringTransactions: Table<RecurringTransaction, string>;
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
   learningItems: Table<LearningItem, string>;
@@ -63,14 +65,14 @@ export const dbSchema = {
   users: "id, email",
   events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
   transactions:
-    "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, createdAt, updatedAt",
+    "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, context, createdAt, updatedAt",
   wallets: "id, name, currency, balance, createdAt, updatedAt, userEmail",
   budgets:
-    "id, userEmail, categoryId, limit, month, walletId, createdAt, updatedAt",
+    "id, userEmail, categoryId, limit, month, walletId, context, createdAt, updatedAt",
   savingsGoals:
     "id, userEmail, title, normalizedTitle, targetAmount, currentAmount, deadline, createdAt, updatedAt",
-  goals: "id, userEmail, title, normalizedTitle, status, createdAt, updatedAt",
-  reviews: "id, userEmail, period, reviewKey, overallScore, createdAt",
+  goals: "id, userEmail, title, normalizedTitle, status, context, createdAt, updatedAt",
+  reviews: "id, userEmail, period, reviewKey, overallScore, context, createdAt",
   healthEntries: "id, userEmail, type, healthKey, value, createdAt",
   healthWorkouts: "id, userEmail, type, workoutKey, name, createdAt",
   healthMedicines: "id, userEmail, name, createdAt",
@@ -83,12 +85,12 @@ export const dbSchema = {
   notifications: "id, userEmail, read, createdAt, category, normalizedTitle",
   pricingCache: "id",
   premiumCache: "id",
-  habits: "id, habitKey, isArchived, deleted, userEmail",
+  habits: "id, habitKey, isArchived, deleted, context, userEmail",
   habitCheckIns: "id, habitId, date, &[habitId+date], userEmail",
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
-  learningItems: "id, type, status, learningKey, deleted, *tags, userEmail",
+  learningItems: "id, type, status, learningKey, deleted, context, *tags, userEmail",
 };

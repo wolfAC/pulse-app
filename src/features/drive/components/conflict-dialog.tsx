@@ -2,14 +2,20 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DialogTitle } from "@/components/ui/dialog";
 import {
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
-import { ArrowRightLeft, CheckCircle2, RotateCcw } from "lucide-react";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
+import { cn } from "@/lib/utils";
+import { ArrowRightLeft, Cloud, Smartphone } from "lucide-react";
+import { useState } from "react";
 import { SyncConflict } from "../workers/sync.worker";
+import { FieldChoices } from "../types";
+
 interface ConflictField {
   field: string;
   localValue: unknown;
@@ -18,12 +24,14 @@ interface ConflictField {
 
 interface ConflictDialogProps {
   conflict: SyncConflict;
-  onResolve: (resolution: "local" | "remote" | "merge") => void;
+  conflictProgress?: { current: number; total: number } | null;
+  onResolve: (resolution: "local" | "remote" | "merge", fieldChoices?: FieldChoices) => void;
   onClose: () => void;
 }
 
 export function ConflictDialog({
   conflict,
+  conflictProgress,
   onResolve,
   onClose,
 }: ConflictDialogProps) {
@@ -44,24 +52,49 @@ export function ConflictDialog({
     }
   });
 
+  // Per-field merge choice — defaults to "remote" for every field, matching
+  // this dialog's prior (implicit, non-adjustable) always-remote-wins
+  // behavior, but now genuinely per-field and user-editable rather than a
+  // fixed outcome hidden behind a "Merge" button that didn't actually merge.
+  const [fieldChoices, setFieldChoices] = useState<FieldChoices>(() =>
+    Object.fromEntries(diffs.map((d) => [d.field, "remote"])),
+  );
+
+  const chooseField = (field: string, source: "local" | "remote") =>
+    setFieldChoices((prev) => ({ ...prev, [field]: source }));
+
   return (
-    <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
-        <ResponsiveDialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
+    <ResponsiveDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      preventDismiss
+    >
+        <ResponsiveDialogContent
+          className="max-w-3xl max-h-[80vh] overflow-y-auto"
+          onEscapeKeyDown={(e) => e.preventDefault()}
+          onPointerDownOutside={(e) => e.preventDefault()}
+        >
+        <ResponsiveDialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ArrowRightLeft className="size-5 text-primary" />
             Sync Conflict: {entityType}
+            {conflictProgress && (
+              <span className="ml-auto text-xs font-normal text-muted-foreground">
+                Conflict {conflictProgress.current} of {conflictProgress.total}
+              </span>
+            )}
           </DialogTitle>
-          <p className="text-sm text-muted-foreground">
+          <ResponsiveDialogDescription>
             Both this device and Google Drive have modified this record since
-            the last sync.
-          </p>
-        </DialogHeader>
+            the last sync. Pick which version wins for each field, or keep one
+            side entirely.
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <Card className="p-4 space-y-4 border-primary/20 bg-primary/5">
-            <div className="flex items-center gap-2 font-bold text-primary">
-              <CheckCircle2 className="size-4" />
+          <Card className="p-4 space-y-4 border-border bg-muted/30">
+            <div className="flex items-center gap-2 font-bold text-foreground">
+              <Smartphone className="size-4" />
               Local Version
             </div>
             <div className="space-y-3">
@@ -70,9 +103,19 @@ export function ConflictDialog({
                   <span className="text-muted-foreground block text-xs uppercase font-semibold">
                     {d.field}
                   </span>
-                  <div className="p-2 rounded bg-background border">
+                  <button
+                    type="button"
+                    onClick={() => chooseField(d.field, "local")}
+                    className={cn(
+                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      fieldChoices[d.field] === "local"
+                        ? "border-primary ring-1 ring-primary"
+                        : "hover:border-foreground/30",
+                    )}
+                    aria-pressed={fieldChoices[d.field] === "local"}
+                  >
                     {String(d.localValue ?? "empty")}
-                  </div>
+                  </button>
                 </div>
               ))}
             </div>
@@ -83,7 +126,7 @@ export function ConflictDialog({
 
           <Card className="p-4 space-y-4 border-primary/20 bg-primary/5">
             <div className="flex items-center gap-2 font-bold text-primary">
-              <RotateCcw className="size-4" />
+              <Cloud className="size-4" />
               Drive Version
             </div>
             <div className="space-y-3">
@@ -92,9 +135,19 @@ export function ConflictDialog({
                   <span className="text-muted-foreground block text-xs uppercase font-semibold">
                     {d.field}
                   </span>
-                  <div className="p-2 rounded bg-background border">
+                  <button
+                    type="button"
+                    onClick={() => chooseField(d.field, "remote")}
+                    className={cn(
+                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      fieldChoices[d.field] === "remote"
+                        ? "border-primary ring-1 ring-primary"
+                        : "hover:border-foreground/30",
+                    )}
+                    aria-pressed={fieldChoices[d.field] === "remote"}
+                  >
                     {String(d.remoteValue ?? "empty")}
-                  </div>
+                  </button>
                 </div>
               ))}
             </div>
@@ -104,11 +157,18 @@ export function ConflictDialog({
           </Card>
         </div>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="ghost" className="flex-1" onClick={() => onResolve("merge")}>
-            Merge Fields Manually
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+          <p className="flex-1 self-center text-xs text-muted-foreground">
+            Tap a field above to choose its source, then save the merge.
+          </p>
+          <Button
+            variant="secondary"
+            className="shrink-0"
+            onClick={() => onResolve("merge", fieldChoices)}
+          >
+            Save Merged Version
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

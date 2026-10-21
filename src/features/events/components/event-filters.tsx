@@ -27,7 +27,7 @@ export const EventFilters = ({
         value={selectedCategory}
         onValueChange={(val) => onCategoryChange(val as EventCategory | "all")}
       >
-        <SelectTrigger className="h-8 w-36 shrink-0 text-xs">
+        <SelectTrigger aria-label="Filter by category" className="h-8 w-36 shrink-0 text-xs">
           <SelectValue placeholder="Category" />
         </SelectTrigger>
         <SelectContent>
@@ -44,7 +44,7 @@ export const EventFilters = ({
         value={selectedImpact}
         onValueChange={(val) => onImpactChange(val as string | "all")}
       >
-        <SelectTrigger className="h-8 w-32 shrink-0 text-xs">
+        <SelectTrigger aria-label="Filter by impact level" className="h-8 w-32 shrink-0 text-xs">
           <SelectValue placeholder="Impact Level" />
         </SelectTrigger>
         <SelectContent>

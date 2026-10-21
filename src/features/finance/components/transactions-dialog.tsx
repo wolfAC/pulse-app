@@ -7,13 +7,16 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ResponsiveDialog, ResponsiveDialogContent } from "@/components/ui/responsive-dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import {
   Select,
   SelectContent,
@@ -30,6 +33,7 @@ import type { Transaction } from "@/db/types";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ContextPicker } from "@/components/ui/context-picker";
 import {
   transactionSchema,
   type Transaction as TransactionSchemaType,
@@ -62,6 +66,10 @@ function TransactionFormInner({
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const defaultCurrency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? DEFAULT_PREFS.activeContext;
+  const [txContext, setTxContext] = useState<"work" | "personal">(
+    transaction?.context ?? (activeContext === "all" ? "personal" : activeContext)
+  );
 
   const isEditing = !!transaction;
 
@@ -81,7 +89,7 @@ function TransactionFormInner({
           amount: transaction.amount,
           currency: transaction.currency || defaultCurrency,
           note: transaction.note ?? "",
-          date: new Date(transaction.createdAt).toISOString().split("T")[0],
+          date: new Date(transaction.transactionDate).toISOString().split("T")[0],
           counterParty: transaction.counterParty ?? "",
         }
       : {
@@ -107,6 +115,11 @@ function TransactionFormInner({
     setValue("category", "");
   };
 
+  const getCategoryList = () => {
+    if (currentType === "expense" && txContext === "work") return categories.workExpense;
+    return categories[currentType];
+  };
+
   const onSubmit = async (data: TransactionSchemaType) => {
     if (!currentEmail) return;
 
@@ -127,29 +140,42 @@ function TransactionFormInner({
       }
     }
 
-    await onSave?.(data as TransactionFormData);
+    await onSave?.({ ...data, context: txContext } as TransactionFormData);
     onDone?.();
   };
 
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="space-y-2">
+        <Label>Context</Label>
+        <ContextPicker
+          value={txContext}
+          onChange={(ctx) => {
+            setTxContext(ctx);
+            setValue("category", "");
+          }}
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Transaction type">
         <Button
           type="button"
+          role="radio"
+          aria-checked={currentType === "income"}
           variant={currentType === "income" ? "default" : "outline"}
           onClick={() => handleTypeChange("income")}
           className="w-full"
-          disabled={isEditing}
         >
           <ArrowUpRight className="mr-2 h-4 w-4" />
           Income
         </Button>
         <Button
           type="button"
+          role="radio"
+          aria-checked={currentType === "expense"}
           variant={currentType === "expense" ? "default" : "outline"}
           onClick={() => handleTypeChange("expense")}
           className="w-full"
-          disabled={isEditing}
         >
           <ArrowDownRight className="mr-2 h-4 w-4" />
           Expense
@@ -166,21 +192,24 @@ function TransactionFormInner({
               <Select
                 value={field.value}
                 onValueChange={field.onChange}
-                disabled={isEditing}
               >
-                <SelectTrigger data-cy="transaction-category-select">
+                <SelectTrigger
+                  data-cy="transaction-category-select"
+                  aria-invalid={!!errors.category && !!field.value}
+                  aria-describedby={errors.category && field.value ? `${formId}-category-error` : undefined}
+                >
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
-                  {categories[currentType].map((cat) => (
+                  {getCategoryList().map((cat) => (
                     <SelectItem key={cat} value={cat}>
                       {cat}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.category && (
-                <p className="text-xs text-destructive">{errors.category.message}</p>
+              {errors.category && field.value && (
+                <p id={`${formId}-category-error`} role="alert" className="text-xs text-destructive">{errors.category.message}</p>
               )}
             </>
           )}
@@ -200,10 +229,11 @@ function TransactionFormInner({
                 value={field.value}
                 currency={defaultCurrency}
                 onValueChange={field.onChange}
-                disabled={isEditing}
+                aria-invalid={!!errors.amount && !!field.value}
+                aria-describedby={errors.amount && field.value ? `${formId}-amount-error` : undefined}
               />
-              {errors.amount && (
-                <p className="text-xs text-destructive">{errors.amount.message}</p>
+              {errors.amount && !!field.value && (
+                <p id={`${formId}-amount-error`} role="alert" className="text-xs text-destructive">{errors.amount.message}</p>
               )}
             </>
           )}
@@ -218,7 +248,6 @@ function TransactionFormInner({
           id={`${formId}-counterParty`}
           placeholder={currentType === "income" ? "e.g. Acme Corp" : "e.g. Swiggy"}
           {...register("counterParty")}
-          disabled={isEditing}
         />
       </div>
 
@@ -241,7 +270,7 @@ function TransactionFormInner({
               value={field.value ?? ""}
               onChange={field.onChange}
               variant="full"
-              disabled={isEditing}
+              dataCy="transaction-date-input"
             />
           )}
         />
@@ -272,7 +301,7 @@ function TransactionDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Transaction" : "Add Transaction"}
           </DialogTitle>
@@ -281,7 +310,7 @@ function TransactionDialogInner({
               ? "Update the details of this transaction."
               : "Record a new income or expense transaction."}
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4">
           <TransactionForm
             formId="transaction-standalone-form"
@@ -291,7 +320,7 @@ function TransactionDialogInner({
             onValidityChange={setSaveState}
           />
         </div>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
             Cancel
           </Button>
@@ -301,9 +330,9 @@ function TransactionDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {isEditing ? "Save Changes" : "Add Transaction"}
+            Save
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

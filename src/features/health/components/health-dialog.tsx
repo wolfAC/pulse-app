@@ -4,8 +4,6 @@ import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -14,6 +12,8 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -39,10 +39,6 @@ import { HealthMetricType, WorkoutType } from "@/features/health/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import {
-  generateHealthKey,
-  isDuplicateHealthEntry,
-} from "@/lib/validation/duplicate-checks/health.validator";
-import {
   generateWorkoutKey,
   isDuplicateWorkout,
 } from "@/lib/validation/duplicate-checks/workout.validator";
@@ -52,6 +48,7 @@ import {
   type HealthFormValues,
 } from "@/lib/validation/schemas/health.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 
 // ---------------------------------------------------------------------------
@@ -62,24 +59,37 @@ function HealthDialogInner({
   open,
   onOpenChange,
   medicineId,
+  entryId,
+  workoutId,
   defaultTab,
   onSave,
 }: AddEntryDialogProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const { medicines } = useHealth({ userEmail: currentEmail ?? undefined });
+  const { medicines, entries, workouts } = useHealth({ userEmail: currentEmail ?? undefined });
 
   const existingMedicine = medicineId
     ? medicines.find((m) => m.id === medicineId)
     : undefined;
-  const isEdit = !!medicineId && !!existingMedicine;
+  const existingEntry = entryId
+    ? entries.find((e) => e.id === entryId)
+    : undefined;
+  const existingWorkout = workoutId
+    ? workouts.find((w) => w.id === workoutId)
+    : undefined;
+  const isEdit =
+    (!!medicineId && !!existingMedicine) ||
+    (!!entryId && !!existingEntry) ||
+    (!!workoutId && !!existingWorkout);
 
   const {
     control,
     handleSubmit,
     setValue,
+    setError,
     watch,
-    formState: { isValid, isSubmitting, errors },
+    reset,
+    formState: { isSubmitting, errors },
   } = useForm<HealthFormValues>({
     resolver: zodResolver(healthFormSchema),
     defaultValues: existingMedicine
@@ -99,27 +109,143 @@ function HealthDialogInner({
           medFrequency: existingMedicine.frequency,
           notes: existingMedicine.notes ?? "",
         }
-      : {
-          tab: defaultTab ?? "metric",
-          date: new Date().toISOString().split("T")[0],
-          metricType: HealthMetricType.Steps,
-          metricValue: "",
-          workoutType: WorkoutType.Running,
-          workoutName: "",
-          workoutDuration: "",
-          workoutCalories: "",
-          workoutDistance: "",
-          medName: "",
-          medDose: "",
-          medUnit: "mg",
-          medFrequency: "daily",
-          notes: "",
-        },
+      : existingEntry
+        ? {
+            tab: "metric",
+            date: new Date(existingEntry.createdAt).toISOString().split("T")[0],
+            metricType: existingEntry.type,
+            metricValue: String(existingEntry.value),
+            workoutType: WorkoutType.Running,
+            workoutName: "",
+            workoutDuration: "",
+            workoutCalories: "",
+            workoutDistance: "",
+            medName: "",
+            medDose: "",
+            medUnit: "mg",
+            medFrequency: "daily",
+            notes: existingEntry.notes ?? "",
+          }
+        : existingWorkout
+          ? {
+              tab: "workout",
+              date: new Date(existingWorkout.createdAt).toISOString().split("T")[0],
+              metricType: HealthMetricType.Steps,
+              metricValue: "",
+              workoutType: existingWorkout.type,
+              workoutName: existingWorkout.name,
+              workoutDuration: String(existingWorkout.duration),
+              workoutCalories: String(existingWorkout.caloriesBurned),
+              workoutDistance: existingWorkout.distance !== undefined ? String(existingWorkout.distance) : "",
+              medName: "",
+              medDose: "",
+              medUnit: "mg",
+              medFrequency: "daily",
+              notes: existingWorkout.notes ?? "",
+            }
+          : {
+            tab: defaultTab ?? "metric",
+            date: new Date().toISOString().split("T")[0],
+            metricType: HealthMetricType.Steps,
+            metricValue: "",
+            workoutType: WorkoutType.Running,
+            workoutName: "",
+            workoutDuration: "",
+            workoutCalories: "",
+            workoutDistance: "",
+            medName: "",
+            medDose: "",
+            medUnit: "mg",
+            medFrequency: "daily",
+            notes: "",
+          },
     mode: "onChange",
   });
 
+  // useHealth's live queries resolve asynchronously, so on the first render of
+  // an edit dialog `existingMedicine`/`existingEntry` may still be undefined
+  // even though `medicineId`/`entryId` was passed — useForm's defaultValues is
+  // only applied once at mount, so once the record actually loads we need to
+  // explicitly hydrate the form with reset() or the fields stay blank.
+  const hasHydratedEditData = useRef(!!existingMedicine || !!existingEntry || !!existingWorkout);
+  useEffect(() => {
+    if (hasHydratedEditData.current) return;
+    if (existingMedicine) {
+      hasHydratedEditData.current = true;
+      reset({
+        tab: "medicine",
+        date: new Date().toISOString().split("T")[0],
+        metricType: HealthMetricType.Steps,
+        metricValue: "",
+        workoutType: WorkoutType.Running,
+        workoutName: "",
+        workoutDuration: "",
+        workoutCalories: "",
+        workoutDistance: "",
+        medName: existingMedicine.name,
+        medDose: existingMedicine.dose,
+        medUnit: existingMedicine.unit,
+        medFrequency: existingMedicine.frequency,
+        notes: existingMedicine.notes ?? "",
+      });
+    } else if (existingEntry) {
+      hasHydratedEditData.current = true;
+      reset({
+        tab: "metric",
+        date: new Date(existingEntry.createdAt).toISOString().split("T")[0],
+        metricType: existingEntry.type,
+        metricValue: String(existingEntry.value),
+        workoutType: WorkoutType.Running,
+        workoutName: "",
+        workoutDuration: "",
+        workoutCalories: "",
+        workoutDistance: "",
+        medName: "",
+        medDose: "",
+        medUnit: "mg",
+        medFrequency: "daily",
+        notes: existingEntry.notes ?? "",
+      });
+    } else if (existingWorkout) {
+      hasHydratedEditData.current = true;
+      reset({
+        tab: "workout",
+        date: new Date(existingWorkout.createdAt).toISOString().split("T")[0],
+        metricType: HealthMetricType.Steps,
+        metricValue: "",
+        workoutType: existingWorkout.type,
+        workoutName: existingWorkout.name,
+        workoutDuration: String(existingWorkout.duration),
+        workoutCalories: String(existingWorkout.caloriesBurned),
+        workoutDistance: existingWorkout.distance !== undefined ? String(existingWorkout.distance) : "",
+        medName: "",
+        medDose: "",
+        medUnit: "mg",
+        medFrequency: "daily",
+        notes: existingWorkout.notes ?? "",
+      });
+    }
+  }, [existingMedicine, existingEntry, existingWorkout, reset]);
+
   const currentTab = watch("tab");
   const selectedMetric = watch("metricType");
+
+  // Every route that opens this dialog is scoped to exactly one entity type
+  // (edit routes via isEdit, add routes via defaultTab) — the page-level
+  // onSave handler only ever persists the tab it was built for, so letting
+  // the user switch tabs mid-edit/add would silently discard whatever they
+  // entered. Lock the switcher down to the single active tab in that case.
+  const isTabLocked = isEdit || !!defaultTab;
+  const visibleTabs = isTabLocked ? tabs.filter((t) => t.value === currentTab) : tabs;
+
+  // react-hook-form's `isValid` comes from `healthFormSchema`, which makes
+  // every tab-specific field optional (so one flat schema can back all three
+  // tabs) — it never reflects the CURRENT tab's actual required fields.
+  // `healthUnionSchema` (also used at submit time below) is the real
+  // per-tab check; mirror it here so the Save button's enabled state means
+  // what it looks like it means.
+  const liveValues = watch();
+  const isCurrentTabValid = healthUnionSchema.safeParse(liveValues).success;
 
   const onReset = () => {
     onOpenChange(false);
@@ -132,6 +258,10 @@ function HealthDialogInner({
       // Validate tab-specific requirements
       const validation = healthUnionSchema.safeParse(data);
       if (!validation.success) {
+        validation.error.issues.forEach((issue) => {
+          const field = issue.path[0] as keyof HealthFormValues;
+          if (field) setError(field, { type: "manual", message: issue.message });
+        });
         toast({
           variant: "destructive",
           title: "Validation Error",
@@ -143,31 +273,23 @@ function HealthDialogInner({
 
       const validData = validation.data;
 
-      if (!isEdit) {
-        if (validData.tab === "metric") {
-          const key = generateHealthKey(validData.date, validData.metricType);
-          if (await isDuplicateHealthEntry(key)) {
-            toast({
-              variant: "destructive",
-              title: "Duplicate Record",
-              description: "This health entry already exists for this date.",
-            });
-            return;
-          }
-        } else if (validData.tab === "workout") {
-          const key = generateWorkoutKey(
-            validData.date,
-            validData.workoutType,
-            validData.workoutName,
-          );
-          if (await isDuplicateWorkout(key)) {
-            toast({
-              variant: "destructive",
-              title: "Duplicate Record",
-              description: "This workout already exists for this date.",
-            });
-            return;
-          }
+      // Note: the "metric" (vitals) tab has no hard-blocking pre-check here.
+      // healthRepo.createEntry() upserts on date+type and reports isDuplicate,
+      // which AddVitalPage.handleSave uses to show a "Record Updated" toast —
+      // that's how an existing vital gets corrected/edited.
+      if (!isEdit && validData.tab === "workout") {
+        const key = generateWorkoutKey(
+          validData.date,
+          validData.workoutType,
+          validData.workoutName,
+        );
+        if (await isDuplicateWorkout(key)) {
+          toast({
+            variant: "destructive",
+            title: "Duplicate Record",
+            description: "This workout already exists for this date.",
+          });
+          return;
         }
       }
 
@@ -189,14 +311,16 @@ function HealthDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {currentTab === "medicine"
               ? isEdit
                 ? "Edit Medicine"
                 : "Add Medicine"
               : currentTab === "workout"
-                ? "Add Workout"
+                ? isEdit
+                  ? "Edit Workout"
+                  : "Add Workout"
                 : isEdit
                   ? "Edit Vital"
                   : "Add Vital"}
@@ -207,15 +331,23 @@ function HealthDialogInner({
                 ? "Update the details of your medicine."
                 : "Set up a new medicine to track your intake."
               : currentTab === "workout"
-                ? "Log a workout session and track your fitness activity."
-                : "Track your daily health metrics and vitals."}
+                ? isEdit
+                  ? "Update the details of this workout session."
+                  : "Log a workout session and track your fitness activity."
+                : isEdit
+                  ? "Update the details of this vital reading."
+                  : "Track your daily health metrics and vitals."}
           </DialogDescription>
-        </DialogHeader>
-        <div className="flex-1 overflow-hidden px-6 py-4 space-y-5">
+        </ResponsiveDialogHeader>
+        <form
+          id="health-dialog-form"
+          onSubmit={handleSubmit(onSubmit)}
+          className="flex-1 overflow-hidden px-6 py-4 space-y-5"
+        >
           <NavTabs
             value={currentTab}
             onValueChange={(val) => setValue("tab", val)}
-            tabs={tabs}
+            tabs={visibleTabs}
             fullWidthOnMobile
           />
           {currentTab === "metric" && (
@@ -223,7 +355,7 @@ function HealthDialogInner({
               <FieldGroup className="gap-4">
                 <div className="grid grid-cols-2 gap-4">
                   <Field>
-                    <FieldLabel>Metric Type</FieldLabel>
+                    <FieldLabel htmlFor="metricType">Metric Type</FieldLabel>
                     <Controller
                       control={control}
                       name="metricType"
@@ -233,7 +365,15 @@ function HealthDialogInner({
                             value={field.value}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger
+                              id="metricType"
+                              aria-invalid={!!errors.metricType && !!field.value}
+                              aria-describedby={
+                                errors.metricType && field.value
+                                  ? "metricType-error"
+                                  : undefined
+                              }
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -250,8 +390,12 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.metricType && (
-                            <p className="text-xs text-destructive">
+                          {errors.metricType && field.value && (
+                            <p
+                              id="metricType-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.metricType.message}
                             </p>
                           )}
@@ -260,19 +404,25 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Date</FieldLabel>
+                    <FieldLabel htmlFor="date">Date</FieldLabel>
                     <Controller
                       control={control}
                       name="date"
                       render={({ field }) => (
                         <div className="space-y-1">
                           <DateFilter
+                            id="date"
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             variant="full"
+                            dataCy="health-metric-date-input"
                           />
-                          {errors.date && (
-                            <p className="text-xs text-destructive">
+                          {errors.date && field.value && (
+                            <p
+                              id="date-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.date.message}
                             </p>
                           )}
@@ -282,19 +432,30 @@ function HealthDialogInner({
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel>Value ({selectedMetricConfig?.unit})</FieldLabel>
+                  <FieldLabel htmlFor="metricValue">Value ({selectedMetricConfig?.unit})</FieldLabel>
                   <Controller
                     control={control}
                     name="metricValue"
                     render={({ field }) => (
                       <div className="space-y-1">
                         <Input
+                          id="metricValue"
                           type="number"
                           placeholder={selectedMetricConfig?.placeholder}
+                          aria-invalid={!!errors.metricValue && !!field.value}
+                          aria-describedby={
+                            errors.metricValue && field.value
+                              ? "metricValue-error"
+                              : undefined
+                          }
                           {...field}
                         />
-                        {errors.metricValue && (
-                          <p className="text-xs text-destructive">
+                        {errors.metricValue && field.value && (
+                          <p
+                            id="metricValue-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
                             {errors.metricValue.message}
                           </p>
                         )}
@@ -303,12 +464,13 @@ function HealthDialogInner({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}
                     name="notes"
                     render={({ field }) => (
                       <Textarea
+                        id="notes"
                         placeholder="Add any notes..."
                         {...field}
                         rows={2}
@@ -325,19 +487,25 @@ function HealthDialogInner({
               <FieldGroup className="gap-4">
                 <div className="grid grid-cols-2 gap-4">
                   <Field>
-                    <FieldLabel>Date</FieldLabel>
+                    <FieldLabel htmlFor="date">Date</FieldLabel>
                     <Controller
                       control={control}
                       name="date"
                       render={({ field }) => (
                         <div className="space-y-1">
                           <DateFilter
+                            id="date"
                             value={field.value ?? ""}
                             onChange={field.onChange}
                             variant="full"
+                            dataCy="health-workout-date-input"
                           />
-                          {errors.date && (
-                            <p className="text-xs text-destructive">
+                          {errors.date && field.value && (
+                            <p
+                              id="date-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.date.message}
                             </p>
                           )}
@@ -346,7 +514,7 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Workout Type</FieldLabel>
+                    <FieldLabel htmlFor="workoutType">Workout Type</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutType"
@@ -356,7 +524,15 @@ function HealthDialogInner({
                             value={field.value}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger
+                              id="workoutType"
+                              aria-invalid={!!errors.workoutType && !!field.value}
+                              aria-describedby={
+                                errors.workoutType && field.value
+                                  ? "workoutType-error"
+                                  : undefined
+                              }
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -370,8 +546,12 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.workoutType && (
-                            <p className="text-xs text-destructive">
+                          {errors.workoutType && field.value && (
+                            <p
+                              id="workoutType-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.workoutType.message}
                             </p>
                           )}
@@ -381,15 +561,29 @@ function HealthDialogInner({
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel>Workout Name</FieldLabel>
+                  <FieldLabel htmlFor="workoutName">Workout Name</FieldLabel>
                   <Controller
                     control={control}
                     name="workoutName"
                     render={({ field }) => (
                       <div className="space-y-1">
-                        <Input placeholder="e.g. Morning Run" {...field} />
-                        {errors.workoutName && (
-                          <p className="text-xs text-destructive">
+                        <Input
+                          id="workoutName"
+                          placeholder="e.g. Morning Run"
+                          aria-invalid={!!errors.workoutName && !!field.value}
+                          aria-describedby={
+                            errors.workoutName && field.value
+                              ? "workoutName-error"
+                              : undefined
+                          }
+                          {...field}
+                        />
+                        {errors.workoutName && field.value && (
+                          <p
+                            id="workoutName-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
                             {errors.workoutName.message}
                           </p>
                         )}
@@ -399,15 +593,30 @@ function HealthDialogInner({
                 </Field>
                 <div className="grid grid-cols-3 gap-4">
                   <Field>
-                    <FieldLabel>Duration (min)</FieldLabel>
+                    <FieldLabel htmlFor="workoutDuration">Duration (min)</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutDuration"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input type="number" placeholder="45" {...field} />
-                          {errors.workoutDuration && (
-                            <p className="text-xs text-destructive">
+                          <Input
+                            id="workoutDuration"
+                            type="number"
+                            placeholder="45"
+                            aria-invalid={!!errors.workoutDuration && !!field.value}
+                            aria-describedby={
+                              errors.workoutDuration && field.value
+                                ? "workoutDuration-error"
+                                : undefined
+                            }
+                            {...field}
+                          />
+                          {errors.workoutDuration && field.value && (
+                            <p
+                              id="workoutDuration-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.workoutDuration.message}
                             </p>
                           )}
@@ -416,15 +625,30 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Calories</FieldLabel>
+                    <FieldLabel htmlFor="workoutCalories">Calories</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutCalories"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input type="number" placeholder="300" {...field} />
-                          {errors.workoutCalories && (
-                            <p className="text-xs text-destructive">
+                          <Input
+                            id="workoutCalories"
+                            type="number"
+                            placeholder="300"
+                            aria-invalid={!!errors.workoutCalories && !!field.value}
+                            aria-describedby={
+                              errors.workoutCalories && field.value
+                                ? "workoutCalories-error"
+                                : undefined
+                            }
+                            {...field}
+                          />
+                          {errors.workoutCalories && field.value && (
+                            <p
+                              id="workoutCalories-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.workoutCalories.message}
                             </p>
                           )}
@@ -433,15 +657,30 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Distance (km)</FieldLabel>
+                    <FieldLabel htmlFor="workoutDistance">Distance (km)</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutDistance"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input type="number" placeholder="5.0" {...field} />
-                          {errors.workoutDistance && (
-                            <p className="text-xs text-destructive">
+                          <Input
+                            id="workoutDistance"
+                            type="number"
+                            placeholder="5.0"
+                            aria-invalid={!!errors.workoutDistance && !!field.value}
+                            aria-describedby={
+                              errors.workoutDistance && field.value
+                                ? "workoutDistance-error"
+                                : undefined
+                            }
+                            {...field}
+                          />
+                          {errors.workoutDistance && field.value && (
+                            <p
+                              id="workoutDistance-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.workoutDistance.message}
                             </p>
                           )}
@@ -451,12 +690,13 @@ function HealthDialogInner({
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}
                     name="notes"
                     render={({ field }) => (
                       <Textarea
+                        id="notes"
                         placeholder="How was your workout?"
                         {...field}
                         rows={2}
@@ -472,15 +712,27 @@ function HealthDialogInner({
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
                 <Field>
-                  <FieldLabel>Name</FieldLabel>
+                  <FieldLabel htmlFor="medName">Name</FieldLabel>
                   <Controller
                     control={control}
                     name="medName"
                     render={({ field }) => (
                       <div className="space-y-1">
-                        <Input placeholder="e.g. Vitamin D" {...field} />
-                        {errors.medName && (
-                          <p className="text-xs text-destructive">
+                        <Input
+                          id="medName"
+                          placeholder="e.g. Vitamin D"
+                          aria-invalid={!!errors.medName && !!field.value}
+                          aria-describedby={
+                            errors.medName && field.value ? "medName-error" : undefined
+                          }
+                          {...field}
+                        />
+                        {errors.medName && field.value && (
+                          <p
+                            id="medName-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
                             {errors.medName.message}
                           </p>
                         )}
@@ -490,15 +742,27 @@ function HealthDialogInner({
                 </Field>
                 <div className="grid grid-cols-3 gap-4">
                   <Field>
-                    <FieldLabel>Dose</FieldLabel>
+                    <FieldLabel htmlFor="medDose">Dose</FieldLabel>
                     <Controller
                       control={control}
                       name="medDose"
                       render={({ field }) => (
                         <div className="space-y-1">
-                          <Input placeholder="e.g. 500" {...field} />
-                          {errors.medDose && (
-                            <p className="text-xs text-destructive">
+                          <Input
+                            id="medDose"
+                            placeholder="e.g. 500"
+                            aria-invalid={!!errors.medDose && !!field.value}
+                            aria-describedby={
+                              errors.medDose && field.value ? "medDose-error" : undefined
+                            }
+                            {...field}
+                          />
+                          {errors.medDose && field.value && (
+                            <p
+                              id="medDose-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.medDose.message}
                             </p>
                           )}
@@ -507,7 +771,7 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Unit</FieldLabel>
+                    <FieldLabel htmlFor="medUnit">Unit</FieldLabel>
                     <Controller
                       control={control}
                       name="medUnit"
@@ -517,7 +781,13 @@ function HealthDialogInner({
                             value={field.value}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger
+                              id="medUnit"
+                              aria-invalid={!!errors.medUnit && !!field.value}
+                              aria-describedby={
+                                errors.medUnit && field.value ? "medUnit-error" : undefined
+                              }
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -528,8 +798,12 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.medUnit && (
-                            <p className="text-xs text-destructive">
+                          {errors.medUnit && field.value && (
+                            <p
+                              id="medUnit-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.medUnit.message}
                             </p>
                           )}
@@ -538,7 +812,7 @@ function HealthDialogInner({
                     />
                   </Field>
                   <Field>
-                    <FieldLabel>Frequency</FieldLabel>
+                    <FieldLabel htmlFor="medFrequency">Frequency</FieldLabel>
                     <Controller
                       control={control}
                       name="medFrequency"
@@ -548,7 +822,15 @@ function HealthDialogInner({
                             value={field.value}
                             onValueChange={field.onChange}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger
+                              id="medFrequency"
+                              aria-invalid={!!errors.medFrequency && !!field.value}
+                              aria-describedby={
+                                errors.medFrequency && field.value
+                                  ? "medFrequency-error"
+                                  : undefined
+                              }
+                            >
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -559,8 +841,12 @@ function HealthDialogInner({
                               ))}
                             </SelectContent>
                           </Select>
-                          {errors.medFrequency && (
-                            <p className="text-xs text-destructive">
+                          {errors.medFrequency && field.value && (
+                            <p
+                              id="medFrequency-error"
+                              role="alert"
+                              className="text-xs text-destructive"
+                            >
                               {errors.medFrequency.message}
                             </p>
                           )}
@@ -570,12 +856,13 @@ function HealthDialogInner({
                   </Field>
                 </div>
                 <Field>
-                  <FieldLabel>Notes (optional)</FieldLabel>
+                  <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}
                     name="notes"
                     render={({ field }) => (
                       <Textarea
+                        id="notes"
                         placeholder="e.g. Take after food"
                         {...field}
                         rows={2}
@@ -586,9 +873,9 @@ function HealthDialogInner({
               </FieldGroup>
             </div>
           )}
-        </div>
+        </form>
 
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
             className="flex-1"
@@ -599,14 +886,15 @@ function HealthDialogInner({
           </Button>
           <Button
             data-cy="health-submit-button"
+            type="submit"
+            form="health-dialog-form"
             className="flex-1"
-            onClick={handleSubmit(onSubmit)}
-            disabled={!isValid || isSubmitting}
+            disabled={!isCurrentTabValid || isSubmitting}
           >
             {isSubmitting && "Saving..."}
-            {!isSubmitting && (isEdit ? "Save Changes" : "Add Entry")}
+            {!isSubmitting && "Save"}
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
@@ -617,5 +905,10 @@ function HealthDialogInner({
 // ---------------------------------------------------------------------------
 
 export function HealthDialog(props: AddEntryDialogProps) {
-  return <HealthDialogInner key={props.medicineId ?? "new"} {...props} />;
+  return (
+    <HealthDialogInner
+      key={props.medicineId ?? props.entryId ?? props.workoutId ?? "new"}
+      {...props}
+    />
+  );
 }

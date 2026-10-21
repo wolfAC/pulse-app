@@ -49,8 +49,8 @@ export function WeeklyActivityChart({
       name: new Date(w.createdAt).toLocaleDateString("en-US", {
         weekday: "short",
       }),
-      productivity: w.caloriesBurned ?? 0,
-      focus: w.duration ?? 0,
+      caloriesBurned: w.caloriesBurned ?? 0,
+      durationMin: w.duration ?? 0,
     })), [last7]);
 
   return (
@@ -93,7 +93,7 @@ export function WeeklyActivityChart({
             >
               <defs>
                 <linearGradient
-                  id="colorProductivity"
+                  id="colorCaloriesBurned"
                   x1="0"
                   y1="0"
                   x2="0"
@@ -101,67 +101,77 @@ export function WeeklyActivityChart({
                 >
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.2 250)"
+                    stopColor="var(--chart-1)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.2 250)"
+                    stopColor="var(--chart-1)"
                     stopOpacity={0}
                   />
                 </linearGradient>
-                <linearGradient id="colorFocus" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="colorDuration" x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="5%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0.3}
                   />
                   <stop
                     offset="95%"
-                    stopColor="oklch(0.65 0.15 165)"
+                    stopColor="var(--chart-2)"
                     stopOpacity={0}
                   />
                 </linearGradient>
               </defs>
               <CartesianGrid
                 strokeDasharray="3 3"
-                stroke="oklch(0.22 0 0)"
+                stroke="var(--border)"
                 vertical={false}
               />
               <XAxis
                 dataKey="name"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <YAxis
+                yAxisId="left"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fill: "oklch(0.55 0 0)", fontSize: 12 }}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+              />
+              <YAxis
+                yAxisId="right"
+                orientation="right"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "oklch(0.12 0 0)",
-                  border: "1px solid oklch(0.22 0 0)",
+                  backgroundColor: "var(--popover)",
+                  border: "1px solid var(--border)",
                   borderRadius: "8px",
-                  color: "oklch(0.95 0 0)",
+                  color: "var(--popover-foreground)",
                 }}
-                labelStyle={{ color: "oklch(0.95 0 0)" }}
+                labelStyle={{ color: "var(--popover-foreground)" }}
               />
               <Area
+                yAxisId="left"
                 type="monotone"
-                dataKey="productivity"
-                stroke="oklch(0.65 0.2 250)"
+                dataKey="caloriesBurned"
+                stroke="var(--chart-1)"
                 fillOpacity={1}
-                fill="url(#colorProductivity)"
+                fill="url(#colorCaloriesBurned)"
                 strokeWidth={2}
               />
               <Area
+                yAxisId="right"
                 type="monotone"
-                dataKey="focus"
-                stroke="oklch(0.65 0.15 165)"
+                dataKey="durationMin"
+                stroke="var(--chart-2)"
                 fillOpacity={1}
-                fill="url(#colorFocus)"
+                fill="url(#colorDuration)"
                 strokeWidth={2}
               />
             </AreaChart>
@@ -170,11 +180,11 @@ export function WeeklyActivityChart({
         <div className="mt-4 flex items-center justify-center gap-6 text-xs">
           <div className="flex items-center gap-2">
             <div className="size-3 rounded-full bg-chart-1" />
-            <span className="text-muted-foreground">Productivity</span>
+            <span className="text-muted-foreground">Calories Burned</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="size-3 rounded-full bg-chart-2" />
-            <span className="text-muted-foreground">Focus Time</span>
+            <span className="text-muted-foreground">Workout Duration</span>
           </div>
         </div>
       </CardContent>

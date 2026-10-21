@@ -7,79 +7,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { DateFilter } from "@/components/ui/date-filter";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
-import { useTransactions } from "@/features/finance/hooks/queries";
+import { useBudgets, useTransactions } from "@/features/finance/hooks/queries";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
-import { PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
+import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { MonthFilterProps } from "../types";
-
-function MonthFilter({
-  selectedYear,
-  selectedMonth,
-  availableYears,
-  onChange,
-}: MonthFilterProps) {
-  const now = new Date();
-
-  return (
-    <div className="flex items-center gap-2">
-      <Select
-        value={String(selectedYear)}
-        onValueChange={(val) => {
-          const yr = Number(val);
-          const newMonth =
-            yr === now.getFullYear() && selectedMonth > now.getMonth()
-              ? now.getMonth()
-              : selectedMonth;
-          onChange(yr, newMonth);
-        }}
-      >
-        <SelectTrigger className="w-24 h-9 text-sm">
-          <SelectValue placeholder="Year" />
-        </SelectTrigger>
-        <SelectContent>
-          {availableYears.map((yr) => (
-            <SelectItem key={yr} value={String(yr)}>
-              {yr}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-
-      <Select
-        value={String(selectedMonth)}
-        onValueChange={(val) => onChange(selectedYear, Number(val))}
-      >
-        <SelectTrigger className="w-36 h-9 text-sm">
-          <SelectValue placeholder="Month" />
-        </SelectTrigger>
-        <SelectContent>
-          {MONTH_NAMES.map((name, i) => {
-            const isFuture =
-              selectedYear === now.getFullYear() && i > now.getMonth();
-            return (
-              <SelectItem key={i} value={String(i)} disabled={isFuture}>
-                {name}
-              </SelectItem>
-            );
-          })}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
 function SummaryStrip({
@@ -103,8 +41,6 @@ function SummaryStrip({
       label: "Spending",
       value: fmtCompact(thisMonthExpenses),
       sub: `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}% vs prev`,
-      color: "text-destructive",
-      bgColor: "bg-orange-500/10",
       iconColor: "text-orange-500",
       subColor: expenseChange <= 0 ? "text-green-600" : "text-destructive",
     },
@@ -113,8 +49,6 @@ function SummaryStrip({
       label: "Income",
       value: fmtCompact(thisMonthIncome),
       sub: `${incomeChange > 0 ? "+" : ""}${incomeChange.toFixed(1)}% vs prev`,
-      color: "text-green-600",
-      bgColor: "bg-green-500/10",
       iconColor: "text-green-500",
       subColor: incomeChange >= 0 ? "text-green-600" : "text-destructive",
     },
@@ -123,8 +57,6 @@ function SummaryStrip({
       label: "Saved",
       value: fmtCompact(Math.abs(saved)),
       sub: `${Math.round(savingsRate)}% rate`,
-      color: saved >= 0 ? "text-green-600" : "text-destructive",
-      bgColor: saved >= 0 ? "bg-emerald-500/10" : "bg-destructive/10",
       iconColor: saved >= 0 ? "text-emerald-500" : "text-destructive",
       subColor: "text-muted-foreground",
     },
@@ -133,22 +65,28 @@ function SummaryStrip({
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid grid-cols-3 divide-x divide-border">
-          {cells.map(({ icon: Icon, label, value, sub, color, bgColor, iconColor, subColor }) => (
+        <div className="grid grid-cols-3">
+          {cells.map(({ icon: Icon, label, value, sub, iconColor, subColor }, index) => (
             <div
               key={label}
-              className="flex flex-col items-center justify-center gap-1 p-3 text-center"
+              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
             >
-              <div className={cn("flex size-7 items-center justify-center rounded-lg", bgColor)}>
+              {index > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-[15%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                />
+              )}
+              <div className="flex items-baseline justify-center gap-1.5">
                 <Icon className={cn("size-3.5", iconColor)} />
+                <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                  {value}
+                </span>
               </div>
-              <p className="text-[11px] text-muted-foreground leading-none">
+              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 {label}
               </p>
-              <p className={cn("text-base font-bold leading-tight", color)}>
-                {value}
-              </p>
-              <p className={cn("text-[10px] leading-none mt-0.5", subColor)}>
+              <p className={cn("text-[11px] leading-none mt-0.5", subColor)}>
                 {sub}
               </p>
             </div>
@@ -178,16 +116,6 @@ export default function BudgetAnalytics({
 
   const transactions = useMemo(() => allTransactions, [allTransactions]);
 
-  // ── Available years derived from transactions ─────────────────────────────
-  const availableYears = useMemo(() => {
-    const years = new Set<number>();
-    years.add(new Date().getFullYear());
-    transactions.forEach((tx) =>
-      years.add(new Date(tx.createdAt).getFullYear()),
-    );
-    return [...years].sort((a, b) => b - a);
-  }, [transactions]);
-
   // ── Filter state ──────────────────────────────────────────────────────────
   const [selectedYear, setSelectedYear] = useState(() =>
     new Date().getFullYear(),
@@ -211,10 +139,10 @@ export default function BudgetAnalytics({
   // ── Compute stats for the selected month ──────────────────────────────────
   const stats = useMemo(() => {
     const thisMonthTx = transactions.filter(
-      (t) => getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+      (t) => getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
     );
     const lastMonthTx = transactions.filter(
-      (t) => getLocalMonth(new Date(t.createdAt)) === prevMonthKey,
+      (t) => getLocalMonth(new Date(t.transactionDate)) === prevMonthKey,
     );
 
     const sum = (txs: typeof transactions, type: "income" | "expense") =>
@@ -261,7 +189,7 @@ export default function BudgetAnalytics({
       .filter(
         (t) =>
           t.type === "expense" &&
-          getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+          getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
       )
       .forEach((t) => {
         map[t.category] = (map[t.category] ?? 0) + t.amount;
@@ -274,41 +202,91 @@ export default function BudgetAnalytics({
   const selectedMonthTransactions = useMemo(
     () =>
       transactions.filter(
-        (t) => getLocalMonth(new Date(t.createdAt)) === selectedMonthKey,
+        (t) => getLocalMonth(new Date(t.transactionDate)) === selectedMonthKey,
       ),
     [transactions, selectedMonthKey],
   );
 
+  // ── Budget vs actual for the selected month ────────────────────────────────
+  const { budgets: selectedMonthBudgets } = useBudgets({
+    userEmail: currentEmail,
+    month: selectedMonthKey,
+  });
+
+  const budgetComparison = useMemo(() => {
+    const spentByCategory = new Map(categoryData.map((c) => [c.category, c.amount]));
+    return selectedMonthBudgets
+      .map((b) => ({
+        category: b.category,
+        limit: b.limit,
+        spent: spentByCategory.get(b.category) ?? 0,
+      }))
+      .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
+  }, [selectedMonthBudgets, categoryData]);
+
   const topCategories = categoryData.slice(0, 5);
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
-  const now = new Date();
-  const isCurrentMonth =
-    selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      {/* ── Filter Bar ─────────────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <div>
-            <CardTitle className="text-base">{filterLabel}</CardTitle>
-            {!isCurrentMonth && (
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Viewing historical data
-              </p>
-            )}
-          </div>
-          <MonthFilter
-            selectedYear={selectedYear}
-            selectedMonth={selectedMonth}
-            availableYears={availableYears}
-            onChange={handleFilterChange}
-          />
-        </CardHeader>
-      </Card>
-
       {/* ── Summary ────────────────────────────────────────────────────────── */}
       <SummaryStrip {...stats} />
+
+      {/* ── Filters ───────────────────────────────────────────────────────── */}
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <DateFilter
+          value={selectedMonthKey}
+          onChange={(v) => {
+            const [y, m] = v.split("-").map(Number);
+            handleFilterChange(y, m - 1);
+          }}
+          variant="month"
+          dataCy="analytics-month-filter"
+          fitContent
+        />
+      </div>
+
+      {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
+      <Card className={cn(budgetComparison.length === 0 && "border-2 border-dashed shadow-none")}>
+        <CardHeader>
+          <CardTitle>Budget vs Actual</CardTitle>
+          <CardDescription>
+            How your spending compares to budgets set for {filterLabel}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {budgetComparison.length === 0 ? (
+            <EmptyState
+              icon={Wallet}
+              bordered={false}
+              title="No budgets set"
+              description={`No budgets set for ${filterLabel}. Create a budget to track your spending against a limit.`}
+              className="py-6"
+            />
+          ) : (
+            <div className="space-y-4">
+              {budgetComparison.map((b) => {
+                const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
+                const over = pct > 100;
+                return (
+                  <div key={b.category} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium">{b.category}</span>
+                      <span className={cn(over ? "text-destructive" : "text-muted-foreground")}>
+                        {fmt(b.spent)} / {fmt(b.limit)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={Math.min(pct, 100)}
+                      className={cn("h-2", over && "[&>div]:bg-destructive")}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* ── Charts Row 1 ───────────────────────────────────────────────────── */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -347,7 +325,7 @@ export default function BudgetAnalytics({
             <SpendingTrendChart transactions={selectedMonthTransactions} />
           </CardContent>
         </Card>
-        <Card>
+        <Card className={cn(topCategories.length === 0 && "border-2 border-dashed shadow-none")}>
           <CardHeader>
             <CardTitle>Top Spending Categories</CardTitle>
             <CardDescription>Biggest areas in {filterLabel}</CardDescription>
@@ -355,9 +333,13 @@ export default function BudgetAnalytics({
           <CardContent>
             <div className="space-y-4">
               {topCategories.length === 0 ? (
-                <p className="text-center text-muted-foreground py-4">
-                  No expense data for {filterLabel}
-                </p>
+                <EmptyState
+                  icon={TrendingDown}
+                  bordered={false}
+                  title="No expense data"
+                  description={`No expense data for ${filterLabel}. Log a transaction to see your top categories.`}
+                  className="py-6"
+                />
               ) : (
                 topCategories.map((cat, index) => (
                   <div key={cat.category} className="flex items-center gap-3">

@@ -29,6 +29,7 @@ export const keys = {
     detail: (id: string) => ["habits", "detail", id] as const,
     stats: (email: string) => ["habits", "stats", email] as const,
     checkIns: (date: number) => ["habits", "checkIns", date] as const,
+    weekCheckIns: (habitIds: string) => ["habits", "weekCheckIns", habitIds] as const,
   },
   events: {
     all: ["events"] as const,

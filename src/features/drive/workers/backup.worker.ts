@@ -1,27 +1,7 @@
-import { typedDb } from "@/db/dexie";
-import {
-  Goal,
-  Review,
-  HealthEntry,
-  HealthWorkout,
-  Transaction,
-  Budget,
-  SavingsGoal,
-  Event,
-  Notification,
-} from "@/db/types";
+import { SyncableEntity } from "@/src/db/base/syncable";
+import { SYNCABLE_TABLES } from "./syncable-tables";
 
-export interface BackupData {
-  goals: Goal[];
-  reviews: Review[];
-  healthEntries: HealthEntry[];
-  healthWorkouts: HealthWorkout[];
-  transactions: Transaction[];
-  budgets: Budget[];
-  savingsGoals: SavingsGoal[];
-  events: Event[];
-  notifications: Notification[];
-}
+export type BackupData = Record<string, SyncableEntity[]>;
 
 export interface BackupFile {
   version: string;
@@ -41,17 +21,10 @@ export const backupWorker = {
   ): Promise<BackupFile> {
     const appVersion = "1.0.0"; // Should be pulled from package.json or env
 
-    const data: BackupData = {
-      goals: await typedDb.goals.toArray(),
-      reviews: await typedDb.reviews.toArray(),
-      healthEntries: await typedDb.healthEntries.toArray(),
-      healthWorkouts: await typedDb.healthWorkouts.toArray(),
-      transactions: await typedDb.transactions.toArray(),
-      budgets: await typedDb.budgets.toArray(),
-      savingsGoals: await typedDb.savingsGoals.toArray(),
-      events: await typedDb.events.toArray(),
-      notifications: await typedDb.notifications.toArray(),
-    };
+    const data: BackupData = {};
+    for (const { key, table } of SYNCABLE_TABLES) {
+      data[key] = await table().toArray();
+    }
 
     return {
       version: "1.0",

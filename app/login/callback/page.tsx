@@ -4,24 +4,31 @@ import { useEffect } from "react";
 
 export default function OAuthCallbackPage() {
   useEffect(() => {
-    const params = new URLSearchParams(window.location.hash.substring(1));
-    const accessToken = params.get("access_token");
-    const error = params.get("error");
-
     if (!window.opener) return;
 
-    if (accessToken) {
+    // PKCE authorization code flow — code in query params
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get("code");
+    const queryError = query.get("error");
+    if (code || queryError) {
       window.opener.postMessage(
-        { type: "GOOGLE_AUTH_SUCCESS", accessToken },
+        { type: "google-auth-callback", code, error: queryError },
         window.location.origin,
       );
-    } else {
-      window.opener.postMessage(
-        { type: "GOOGLE_AUTH_ERROR", error },
-        window.location.origin,
-      );
+      window.close();
+      return;
     }
 
+    // Legacy implicit flow — access_token in hash fragment
+    const hash = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hash.get("access_token");
+    const hashError = hash.get("error");
+    window.opener.postMessage(
+      accessToken
+        ? { type: "GOOGLE_AUTH_SUCCESS", accessToken }
+        : { type: "GOOGLE_AUTH_ERROR", error: hashError },
+      window.location.origin,
+    );
     window.close();
   }, []);
 

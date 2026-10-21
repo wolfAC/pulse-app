@@ -9,10 +9,20 @@ import { useAuth } from "@/src/providers/AuthProvider";
 import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
+import { API_BASE } from "@/lib/api";
+import { electronFetch } from "@/lib/electron-fetch";
+import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
 import { importWorker } from "../workers/import.worker";
 import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
+import { FieldChoices } from "../types";
+import { performBackup } from "../services/backup.service";
+import {
+  driveDownloadDirect,
+  driveUploadDirect,
+  getElectronDriveToken,
+} from "../services/drive-transport";
 
 /** Returned by the sync mutation when conflicts need user resolution first. */
 const CONFLICT = "conflict" as const;
@@ -35,12 +45,27 @@ export function useDrive() {
     null,
   );
 
+  // In Electron the tokens are stored directly in Firestore (bypasses Vercel),
+  // so connection state must also be read from Firestore — not the Vercel API.
+  const checkConnectionElectron = async (): Promise<boolean> => {
+    const { auth, db } = await import("@/lib/firebase/firebase");
+    const { doc, getDoc } = await import("firebase/firestore");
+    const uid = auth.currentUser?.uid;
+    if (!uid) return false;
+    const snap = await getDoc(doc(db, "users", uid, "integrations", "googleDrive"));
+    const data = snap.data() as { connected?: boolean } | undefined;
+    return snap.exists() && data?.connected === true;
+  };
+
   const statusKey = keys.drive.status(currentEmail ?? "");
   const { data: isConnected = false } = useQuery({
     queryKey: statusKey,
     queryFn: async () => {
       try {
-        return await driveService.checkConnection();
+        const isElectron = typeof window !== "undefined" && !!window.desktop;
+        return isElectron
+          ? await checkConnectionElectron()
+          : await driveService.checkConnection();
       } catch (error) {
         // Avoid logging "User must be signed in" during the brief window where auth is hydrating.
         if ((error as Error).message !== "User must be signed in") {
@@ -55,21 +80,223 @@ export function useDrive() {
   });
   const setConnected = (connected: boolean) => queryClient.setQueryData(statusKey, connected);
 
+  // Electron-specific OAuth flow: PKCE loopback via desktop client.
+  // Returns a Promise so `connectDrive` can await it and keep `setIsConnecting`
+  // lifecycle consistent via the outer try/finally.
+  const connectDriveElectron = (): Promise<void> => {
+    return new Promise(async (resolve, reject) => {
+      const desktop = window.desktop!;
+      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
+      const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
+      if (!clientId || !clientSecret) {
+        reject(new Error("Desktop OAuth client is not configured"));
+        return;
+      }
+
+      let port: number;
+      try {
+        port = await desktop.startOAuthServer();
+      } catch (err) {
+        reject(new Error("Failed to start local OAuth server"));
+        return;
+      }
+
+      const redirectUri = `http://127.0.0.1:${port}`;
+      const codeVerifier = await generateCodeVerifier();
+      const codeChallenge = await generateCodeChallenge(codeVerifier);
+
+      const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: "code",
+        scope: "https://www.googleapis.com/auth/drive.appdata",
+        access_type: "offline",
+        prompt: "consent",
+        code_challenge: codeChallenge,
+        code_challenge_method: "S256",
+      });
+
+      await desktop.openAuthPopup(
+        `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+        "Connect Google Drive",
+      );
+
+      const timer = setTimeout(async () => {
+        await desktop.stopOAuthServer().catch(() => {});
+        reject(new Error("Drive connection timed out. Please try again."));
+      }, 5 * 60 * 1000);
+
+      desktop.onOAuthCallback(async (relativeUrl: string) => {
+        clearTimeout(timer);
+        try {
+          const parsed = new URL(relativeUrl, redirectUri);
+          const error = parsed.searchParams.get("error");
+          const code = parsed.searchParams.get("code");
+
+          if (error) throw new Error(`Google Drive auth error: ${error}`);
+          if (!code) throw new Error("No authorization code received");
+
+          const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              code,
+              client_id: clientId,
+              client_secret: clientSecret,
+              redirect_uri: redirectUri,
+              grant_type: "authorization_code",
+              code_verifier: codeVerifier,
+            }),
+          });
+
+          if (!tokenRes.ok) {
+            const err = await tokenRes.json().catch(() => ({}));
+            throw new Error(err.error_description ?? "Token exchange failed");
+          }
+
+          const { access_token, refresh_token, expires_in } = await tokenRes.json();
+          if (!refresh_token) {
+            throw new Error(
+              "No refresh token returned. If you previously connected Drive, disconnect it from your Google account at myaccount.google.com/permissions and try again.",
+            );
+          }
+
+          // Write Drive integration directly to Firestore from the Electron
+          // client. This bypasses the Vercel API entirely — the feature is
+          // already UI-gated to premium users and Firestore rules allow the
+          // owner to write to users/{uid}/integrations/** (see firestore.rules).
+          const { auth, db } = await import("@/lib/firebase/firebase");
+          const { doc, setDoc } = await import("firebase/firestore");
+          const uid = auth.currentUser?.uid;
+          if (!uid) throw new Error("User must be signed in");
+          await setDoc(
+            doc(db, "users", uid, "integrations", "googleDrive"),
+            {
+              accessToken: access_token,
+              refreshToken: refresh_token,
+              expiry: Date.now() + expires_in * 1000,
+              connected: true,
+              updatedAt: Date.now(),
+            },
+            { merge: true },
+          );
+
+          setConnected(true);
+          toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
+          resolve();
+        } catch (err) {
+          reject(err);
+        } finally {
+          await desktop.stopOAuthServer().catch(() => {});
+        }
+      });
+    });
+  };
+
+  // Web / TWA: opens a small popup window so the user never navigates away.
+  // The callback page detects window.opener and sends postMessage + closes itself.
+  // Falls back to full-page navigation if the browser blocks the popup.
+  const connectDriveWeb = (): Promise<void> =>
+    new Promise(async (resolve, reject) => {
+      let url: string;
+      try {
+        url = await driveService.getAuthUrl();
+      } catch (err) {
+        reject(err);
+        return;
+      }
+
+      const pw = 500, ph = 650;
+      const left = Math.round((screen.width - pw) / 2);
+      const top = Math.round((screen.height - ph) / 2);
+      const popup = window.open(
+        url,
+        "driveOAuth",
+        `popup,width=${pw},height=${ph},left=${left},top=${top}`,
+      );
+
+      if (!popup) {
+        window.location.href = url;
+        resolve();
+        return;
+      }
+
+      const timer = setTimeout(() => {
+        popup.close();
+        reject(new Error("Drive connection timed out. Please try again."));
+      }, 5 * 60 * 1000);
+
+      const handleMessage = (event: MessageEvent) => {
+        if (event.origin !== window.location.origin) return;
+        clearTimeout(timer);
+        clearInterval(pollInterval);
+        window.removeEventListener("message", handleMessage);
+        if (event.data?.type === "drive-oauth-complete") {
+          setConnected(true);
+          toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
+          resolve();
+        } else if (event.data?.type === "drive-oauth-error") {
+          reject(new Error(event.data.error ?? "Drive connection failed"));
+        }
+      };
+      window.addEventListener("message", handleMessage);
+
+      const pollInterval = setInterval(() => {
+        if (popup.closed) {
+          clearInterval(pollInterval);
+          clearTimeout(timer);
+          window.removeEventListener("message", handleMessage);
+          reject(new Error("Drive connection cancelled"));
+        }
+      }, 500);
+    });
+
   const connectDrive = async () => {
     setIsConnecting(true);
     try {
-      const url = await driveService.getAuthUrl();
-      window.location.href = url;
+      if (typeof window !== "undefined" && typeof window.desktop?.startOAuthServer === "function") {
+        // Electron: PKCE loopback + in-app BrowserWindow popup.
+        await connectDriveElectron();
+      } else {
+        // Web / TWA: popup window — callback page posts back via postMessage.
+        await connectDriveWeb();
+      }
     } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to connect Drive";
       console.error("Drive connection failed:", error);
-      throw error;
+      if (message === "User must be signed in") {
+        toast({
+          variant: "destructive",
+          title: "Google sign-in required",
+          description: "Sign in with your Google account to enable Drive Sync.",
+        });
+      } else if (message !== "Drive connection cancelled") {
+        toast({ variant: "destructive", title: "Drive connection failed", description: message });
+      }
     } finally {
       setIsConnecting(false);
     }
   };
 
   const disconnectMutation = useMutation({
-    mutationFn: () => driveService.revokeToken(),
+    mutationFn: async () => {
+      if (window.desktop) {
+        // Electron: revoke + delete Firestore doc directly
+        const { auth, db } = await import("@/lib/firebase/firebase");
+        const { doc, deleteDoc } = await import("firebase/firestore");
+        const uid = auth.currentUser?.uid;
+        if (!uid) throw new Error("User must be signed in");
+        try {
+          const token = await getElectronDriveToken();
+          await fetch(`https://oauth2.googleapis.com/revoke?token=${token}`, { method: "POST" });
+        } catch {
+          // Revoke is best-effort; proceed to delete the Firestore doc either way
+        }
+        await deleteDoc(doc(db, "users", uid, "integrations", "googleDrive"));
+      } else {
+        await driveService.revokeToken();
+      }
+    },
     onSuccess: () => {
       setDriveToken(null);
       setConnected(false);
@@ -99,28 +326,7 @@ export function useDrive() {
   };
 
   const backupMutation = useMutation({
-    mutationFn: async (uid: string) => {
-      const deviceId = await syncRepo.getDeviceId();
-      const state = await syncRepo.getSyncState(uid);
-      const lastSyncAt = state?.lastSyncAt || 0;
-
-      const backup = await backupWorker.createBackup(deviceId, lastSyncAt);
-      const content = JSON.stringify(backup);
-
-      const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/upload-backup", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${authToken}`,
-        },
-        body: JSON.stringify({ content }),
-      });
-
-      if (!response.ok) throw new Error("Failed to upload backup to Drive");
-
-      await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
-    },
+    mutationFn: (uid: string) => performBackup(uid),
   });
 
   const backupNow = async (uid: string) => {
@@ -135,13 +341,28 @@ export function useDrive() {
 
   const restoreMutation = useMutation({
     mutationFn: async (uid: string) => {
-      const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/download-backup", {
-        headers: { "Authorization": `Bearer ${authToken}` },
-      });
-
-      if (!response.ok) throw new Error("Failed to download backup");
-      const { content } = await response.json();
+      let content: string;
+      if (window.desktop) {
+        let token = await getElectronDriveToken();
+        try {
+          content = await driveDownloadDirect(token);
+        } catch (err) {
+          if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
+            token = await getElectronDriveToken(true);
+            content = await driveDownloadDirect(token);
+          } else throw err;
+        }
+      } else {
+        const authToken = await driveService.getAuthToken();
+        const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
+          headers: { "Authorization": `Bearer ${authToken}` },
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error ?? `Download failed (${response.status})`);
+        }
+        ({ content } = await response.json());
+      }
       const backup: BackupFile = JSON.parse(content);
 
       const result = await importWorker.restoreBackup(backup);
@@ -169,13 +390,29 @@ export function useDrive() {
       const deviceId = await syncRepo.getDeviceId();
 
       // 1. Get remote data
-      const authToken = await driveService.getAuthToken();
-      const response = await fetch("/api/drive/download-backup", {
-        headers: { "Authorization": `Bearer ${authToken}` },
-      });
-      if (!response.ok) throw new Error("Failed to download remote backup");
-      const { content } = await response.json();
-      const remoteBackup: BackupFile = JSON.parse(content);
+      let remoteContent: string;
+      if (window.desktop) {
+        let token = await getElectronDriveToken();
+        try {
+          remoteContent = await driveDownloadDirect(token);
+        } catch (err) {
+          if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
+            token = await getElectronDriveToken(true);
+            remoteContent = await driveDownloadDirect(token);
+          } else throw err;
+        }
+      } else {
+        const authToken = await driveService.getAuthToken();
+        const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
+          headers: { "Authorization": `Bearer ${authToken}` },
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}));
+          throw new Error(body.error ?? `Download failed (${response.status})`);
+        }
+        ({ content: remoteContent } = await response.json());
+      }
+      const remoteBackup: BackupFile = JSON.parse(remoteContent);
       const remoteData = remoteBackup.data;
 
       // 2. Get local data
@@ -213,6 +450,7 @@ export function useDrive() {
   const resolveConflict = async (
     resolution: "local" | "remote" | "merge",
     uid: string,
+    fieldChoices?: FieldChoices,
   ) => {
     const result = window.pendingSyncResult;
     if (!result) return;
@@ -229,7 +467,16 @@ export function useDrive() {
       if (resolution === "local") Object.assign(record, conflict.local);
       else if (resolution === "remote") Object.assign(record, conflict.remote);
       else {
-        Object.assign(record, { ...conflict.local, ...conflict.remote });
+        // Real per-field merge: start from remote (the prior default for
+        // every field) and overlay only the fields the user explicitly
+        // chose to keep local, instead of always letting remote win.
+        const merged = { ...conflict.remote } as Record<string, unknown>;
+        Object.entries(fieldChoices ?? {}).forEach(([field, source]) => {
+          if (source === "local") {
+            merged[field] = (conflict.local as Record<string, unknown>)[field];
+          }
+        });
+        Object.assign(record, merged);
       }
     }
 
@@ -244,6 +491,21 @@ export function useDrive() {
     }
   };
 
+  // Called when the conflict dialog is dismissed without an explicit resolution
+  // (e.g. the user navigates away). Clears the pending conflict state so the
+  // dialog isn't stuck unable to reopen, and makes clear the sync did not
+  // finish — any conflicts already resolved earlier in a multi-conflict batch
+  // are discarded along with the rest of `pendingSyncResult`.
+  const dismissConflict = () => {
+    setActiveConflict(null);
+    window.pendingSyncResult = undefined;
+    toast({
+      variant: "destructive",
+      title: "Sync left unresolved",
+      description: "The conflict wasn't resolved, so this sync was skipped. Tap Sync Now to try again.",
+    });
+  };
+
   const applySyncResult = async (result: SyncResult, uid: string) => {
     const { mergedData } = result;
 
@@ -256,19 +518,43 @@ export function useDrive() {
       state?.lastSyncAt || 0,
     );
 
-    const authToken = await driveService.getAuthToken();
-    await fetch("/api/drive/upload-backup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${authToken}`,
-      },
-      body: JSON.stringify({ content: JSON.stringify(finalBackup) }),
-    });
+    if (window.desktop) {
+      let token = await getElectronDriveToken();
+      try {
+        await driveUploadDirect(token, JSON.stringify(finalBackup));
+      } catch (err) {
+        if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
+          token = await getElectronDriveToken(true);
+          await driveUploadDirect(token, JSON.stringify(finalBackup));
+        } else throw err;
+      }
+    } else {
+      const authToken = await driveService.getAuthToken();
+      await electronFetch(`${API_BASE}/api/drive/upload-backup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
+        body: JSON.stringify({ content: JSON.stringify(finalBackup) }),
+      });
+    }
 
     await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
     setSyncSummary(result.summary);
   };
+
+  // Derived "N of M" progress for the conflict-resolution queue. Both
+  // activeConflict and window.pendingSyncResult.conflicts are already
+  // tracked above; this just reads their current position/length so the
+  // dialog can show progress without any extra state.
+  const conflictProgress =
+    activeConflict && window.pendingSyncResult
+      ? {
+          current:
+            window.pendingSyncResult.conflicts.findIndex(
+              (c) => c === activeConflict,
+            ) + 1,
+          total: window.pendingSyncResult.conflicts.length,
+        }
+      : null;
 
   return {
     driveToken,
@@ -278,6 +564,7 @@ export function useDrive() {
     isDisconnecting: disconnectMutation.isPending,
     activeConflict,
     setActiveConflict,
+    conflictProgress,
     syncSummary,
     setSyncSummary,
     connectDrive,
@@ -287,5 +574,6 @@ export function useDrive() {
     restoreNow,
     syncNow,
     resolveConflict,
+    dismissConflict,
   };
 }

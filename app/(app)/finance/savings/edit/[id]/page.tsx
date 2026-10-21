@@ -6,14 +6,14 @@ import { SavingsGoalFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
-import { useParams, useRouter } from "next/navigation";
-
+import { useRouter } from "next/navigation";
+import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditSavingsGoalPage() {
   const router = useRouter();
   const updateSavingsGoal = useUpdateSavingsGoal();
   const currentEmail = useCurrentEmail();
-  const { id } = useParams<{ id: string }>();
+  const id = useEditParam() ?? "";
   const { goal, isLoading: isFetching } = useSavingsGoal(id);
 
   const handleSave = async (data: SavingsGoalFormData) => {

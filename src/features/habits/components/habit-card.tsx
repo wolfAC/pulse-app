@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2, Zap } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
 const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -29,6 +30,7 @@ interface HabitCardProps {
   onDelete: (id: string) => void;
   viewMode?: "grid" | "list";
   weekCompletions?: boolean[];
+  isCheckInPending?: boolean;
 }
 
 export const HabitCard: React.FC<HabitCardProps> = ({
@@ -39,6 +41,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   onEdit,
   onDelete,
   weekCompletions = Array(7).fill(false),
+  isCheckInPending = false,
 }) => {
   const [editLoading, setEditLoading] = useState(false);
   const pathname = usePathname();
@@ -48,10 +51,13 @@ export const HabitCard: React.FC<HabitCardProps> = ({
     setEditLoading(false);
   }, [pathname]);
 
+  const activate = () => { setEditLoading(true); onEdit(habit); };
+
   return (
     <Card
-      className="cursor-pointer transition-all hover:border-primary/50 hover:shadow-sm"
-      onClick={() => { setEditLoading(true); onEdit(habit); }}
+      className={cn(
+        "transition-all hover:border-primary/50 hover:shadow-sm",
+      )}
     >
       <CardContent className="pt-5 flex flex-col gap-3">
         {/* Header: icon + name/streak | edit + delete */}
@@ -64,8 +70,16 @@ export const HabitCard: React.FC<HabitCardProps> = ({
               <Zap className="size-4" style={{ color: habitColor }} />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground truncate">{habit.name}</p>
-              <p className="text-lg font-semibold leading-tight">{habit.streak} day streak</p>
+              <button
+                type="button"
+                onClick={activate}
+                disabled={editLoading}
+                aria-label={`Edit ${habit.name}`}
+                className="block w-full text-left text-sm font-medium leading-tight line-clamp-2 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
+              >
+                {habit.name}
+              </button>
+              <p className="text-xs text-muted-foreground">{habit.streak} day streak</p>
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
@@ -73,7 +87,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
               variant="ghost"
               size="icon"
               className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
-              onClick={(e) => { e.stopPropagation(); setEditLoading(true); onEdit(habit); }}
+              onClick={() => { setEditLoading(true); onEdit(habit); }}
               disabled={editLoading}
               data-cy="habit-edit-trigger"
             >
@@ -88,14 +102,13 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                   variant="ghost"
                   size="icon"
                   className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                  onClick={(e) => e.stopPropagation()}
                   data-cy="habit-delete-trigger"
                 >
                   <Trash2 className="size-3.5" />
                   <span className="sr-only">Delete habit</span>
                 </Button>
               </AlertDialogTrigger>
-              <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+              <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete habit?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -106,7 +119,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    onClick={(e) => { e.stopPropagation(); onDelete(habit.id); }}
+                    onClick={() => onDelete(habit.id)}
                     data-cy="habit-confirm-delete"
                   >
                     Delete
@@ -151,13 +164,12 @@ export const HabitCard: React.FC<HabitCardProps> = ({
               {weekCompletions.filter(Boolean).length} this week
             </p>
           </div>
-          <div onClick={(e) => e.stopPropagation()}>
-            <HabitCheckInButton
-              isCheckedIn={isCheckedInToday}
-              onCheckIn={onCheckIn}
-              onUndo={onUndo}
-            />
-          </div>
+          <HabitCheckInButton
+            isCheckedIn={isCheckedInToday}
+            onCheckIn={onCheckIn}
+            onUndo={onUndo}
+            isPending={isCheckInPending}
+          />
         </div>
       </CardContent>
     </Card>

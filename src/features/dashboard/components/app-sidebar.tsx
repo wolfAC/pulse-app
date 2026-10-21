@@ -2,14 +2,15 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Sidebar,
   SidebarContent,
@@ -22,24 +23,29 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { LogOut, Zap } from "lucide-react";
-import { getInitials } from "@/lib/utils";
+import { LogOut } from "lucide-react";
+import { cn, getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { useAuth } from "@/providers/AuthProvider";
 import { AppSidebarProps } from "../types";
 import {
   primaryNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
+import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
+import type { ActiveContext } from "@/lib/prefs/types";
 
 export function AppSidebar(_props: AppSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut } = useAuth();
   const navItemOrder = usePrefs((p) => p.navItemOrder).data;
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const updatePrefs = useUpdatePrefs();
 
   const orderedPrimaryItems = navItemOrder?.length
     ? navItemOrder
@@ -58,30 +64,50 @@ export function AppSidebar(_props: AppSidebarProps) {
     <>
       <Sidebar collapsible="icon">
         {/* Header */}
-        <SidebarHeader className="border-b border-sidebar-border pb-4">
+        <SidebarHeader className="h-14 justify-center border-b border-sidebar-border p-0">
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="gap-3" asChild>
-                <Link href="/">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                    <Zap className="size-4" />
-                  </div>
-
+              <SidebarMenuButton
+                asChild
+                size="lg"
+                className="gap-3 overflow-visible"
+              >
+                <div>
+                  <ContextLogoMenu
+                    activeContext={activeContext}
+                    onContextChange={(ctx: ActiveContext) =>
+                      updatePrefs.mutate({ activeContext: ctx })
+                    }
+                  />
                   {/* Hide when collapsed */}
-                  <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
+                  <Link
+                    href="/"
+                    className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden"
+                  >
                     <span className="font-semibold">Pulse</span>
-                    <span className="text-xs text-muted-foreground">
-                      Dashboard
+                    <span
+                      className={cn(
+                        "text-xs",
+                        activeContext !== "all"
+                          ? "text-primary"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {activeContext === "work"
+                        ? "Work mode"
+                        : activeContext === "personal"
+                          ? "Personal mode"
+                          : "Dashboard"}
                     </span>
-                  </div>
-                </Link>
+                  </Link>
+                </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarHeader>
 
         {/* Content */}
-        <SidebarContent>
+        <SidebarContent role="navigation" aria-label="Main navigation">
           {/* Main */}
           <SidebarGroup>
             <SidebarGroupLabel>Main</SidebarGroupLabel>
@@ -101,7 +127,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                         isActive={isActive}
                         tooltip={item.label}
                       >
-                        <Link href={item.href}>
+                        <Link href={item.href} aria-current={isActive ? "page" : undefined}>
                           <item.icon className="size-4" />
                           <span>{item.label}</span>
                         </Link>
@@ -132,7 +158,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                         isActive={isActive}
                         tooltip={item.label}
                       >
-                        <Link href={item.href}>
+                        <Link href={item.href} aria-current={isActive ? "page" : undefined}>
                           <item.icon className="size-4" />
                           <span>{item.label}</span>
                         </Link>
@@ -151,7 +177,7 @@ export function AppSidebar(_props: AppSidebarProps) {
             <SidebarMenuItem>
               <SidebarMenuButton size="lg" className="gap-3">
                 <Avatar className="size-8">
-                  <AvatarImage alt="User" />
+                  <AvatarImage src={user?.avatar} alt={user?.name ?? "User"} />
                   <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
                     {getInitials(user?.name)}
                   </AvatarFallback>
@@ -184,28 +210,23 @@ export function AppSidebar(_props: AppSidebarProps) {
       </Sidebar>
 
       {/* Sign Out Confirmation Dialog — rendered outside Sidebar to avoid z-index issues */}
-      <Dialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sign out?</DialogTitle>
-            <DialogDescription>
+      <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sign out?</AlertDialogTitle>
+            <AlertDialogDescription>
               You will be returned to the login screen. Any unsaved changes will
               be lost.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setSignOutDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button variant="default" onClick={handleSignOut}>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row justify-end">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleSignOut}>
               Sign Out
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

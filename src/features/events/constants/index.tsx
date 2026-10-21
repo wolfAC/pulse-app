@@ -17,3 +17,13 @@ export const IMPACT_LEVELS: { label: string; value: EventImpactLevel }[] = [
   { label: "Significant", value: 4 },
   { label: "Critical", value: 5 },
 ];
+
+// Severity-based color coding for the Impact Level badge, mirroring the
+// muted/warning/destructive progression used by goals' priorityConfig.
+export const IMPACT_LEVEL_CONFIG: Record<EventImpactLevel, { label: string; className: string }> = {
+  1: { label: "Low", className: "bg-muted text-muted-foreground" },
+  2: { label: "Minor", className: "bg-chart-2/20 text-chart-2" },
+  3: { label: "Moderate", className: "bg-chart-3/20 text-chart-3" },
+  4: { label: "Significant", className: "bg-chart-5/20 text-chart-5" },
+  5: { label: "Critical", className: "bg-destructive/20 text-destructive" },
+};

@@ -1,28 +1,36 @@
 "use client";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { typedDb } from "@/db/dexie";
+import { primaryNavItems } from "@/features/navigation/constants";
+import { usePremium } from "@/features/premium/hooks/usePremium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { auth } from "@/lib/firebase/firebase";
+import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
+import { useMobileContext } from "@/src/contexts/mobile-context";
+import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
 import { type BackupPayload, exportAppData } from "@/lib/export";
 import { useImportAppData } from "../hooks/mutations";
 import { DEFAULT_PREFS, type Theme, type UiScale } from "@/lib/prefs/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  setPersistence,
+} from "firebase/auth";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useEffect } from "react";
-import { setPersistence, browserLocalPersistence, browserSessionPersistence } from "firebase/auth";
-import { auth } from "@/lib/firebase/firebase";
-import { useAuth } from "@/providers/AuthProvider";
-import { ProfileSection } from "./sections/profile-section";
+import { useEffect, useRef, useState } from "react";
 import { AppearanceSection } from "./sections/appearance-section";
-import { NotificationsSection } from "./sections/notifications-section";
-import { SecuritySection } from "./sections/security-section";
-import { DataManagementSection } from "./sections/data-management-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
-import { primaryNavItems } from "@/features/navigation/constants";
-import { useMobileContext } from "@/src/contexts/mobile-context";
-import { useToast } from "@/hooks/use-toast";
+import { DataManagementSection } from "./sections/data-management-section";
+import { NotificationsSection } from "./sections/notifications-section";
+import { PlanSection } from "./sections/plan-section";
+import { ProfileSection } from "./sections/profile-section";
+import { SecuritySection } from "./sections/security-section";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -30,19 +38,33 @@ export function SettingsPage() {
   // ── prefs & session ──────────────────────────────────────────────────────
   const prefs = usePrefs().data ?? DEFAULT_PREFS;
   const updatePrefs = useUpdatePrefs();
-  const { currency, primaryColor, uiScale, navItemOrder, navShowLabels } = prefs;
+  const {
+    currency,
+    primaryColor,
+    workColor,
+    personalColor,
+    activeContext,
+    uiScale,
+    navItemOrder,
+    navShowLabels,
+  } = prefs;
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
   const { isMobile } = useMobileContext();
+  const { premiumStatus } = usePremium();
+  const openPremiumModal = useOpenPremiumModal();
 
   const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
   const theme = (nextTheme ?? "dark") as Theme;
 
   // ── local ui state ───────────────────────────────────────────────────────
   const [name, setName] = useState(user?.name ?? "");
-  const [email, setEmail] = useState(currentEmail ?? "");
   const [newPin, setNewPin] = useState("");
-  const [notifications, setNotifications] = useState(true);
+  const [notifications, setNotifications] = useState(() =>
+    typeof window !== "undefined"
+      ? localStorage.getItem("budgetAlerts") !== "false"
+      : true,
+  );
   const [rememberMe, setRememberMe] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("rememberMe") !== "false"
@@ -53,7 +75,10 @@ export function SettingsPage() {
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
   useEffect(() => {
-    setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+    setPersistence(
+      auth,
+      rememberMe ? browserLocalPersistence : browserSessionPersistence,
+    );
   }, [rememberMe]);
 
   const handleRememberMeChange = (val: boolean) => {
@@ -61,10 +86,13 @@ export function SettingsPage() {
     setRememberMe(val);
   };
 
+  const handleNotificationsChange = (val: boolean) => {
+    localStorage.setItem("budgetAlerts", String(val));
+    setNotifications(val);
+  };
+
   const savedName = useRef(user?.name ?? "");
-  const savedEmail = useRef(currentEmail ?? "");
-  const isProfileDirty =
-    name !== savedName.current || email !== savedEmail.current;
+  const isProfileDirty = name !== savedName.current;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -82,12 +110,20 @@ export function SettingsPage() {
   const handleThemeChange = (value: Theme) => {
     setNextTheme(value);
     setTimeout(() => {
+      const effectiveColor =
+        activeContext === "work"
+          ? workColor
+          : activeContext === "personal"
+            ? personalColor
+            : primaryColor;
       const root = document.documentElement;
-      root.style.setProperty("--primary", primaryColor);
-      root.style.setProperty("--ring", primaryColor);
-      root.style.setProperty("--accent", primaryColor);
-      root.style.setProperty("--sidebar-primary", primaryColor);
-      root.style.setProperty("--chart-1", primaryColor);
+      root.style.setProperty("--primary", effectiveColor);
+      root.style.setProperty("--ring", effectiveColor);
+      root.style.setProperty("--accent", effectiveColor);
+      root.style.setProperty("--sidebar-primary", effectiveColor);
+      root.style.setProperty("--chart-1", effectiveColor);
+      root.style.setProperty("--work-primary", workColor);
+      root.style.setProperty("--personal-primary", personalColor);
     }, 0);
   };
 
@@ -96,13 +132,15 @@ export function SettingsPage() {
     try {
       await userRepo.updateProfile(currentEmail, { name });
       savedName.current = name;
-      savedEmail.current = email;
       flash();
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to save profile",
-        description: error instanceof Error ? error.message : "Could not save your profile.",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not save your profile.",
       });
     }
   };
@@ -122,7 +160,8 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Failed to update PIN",
-        description: error instanceof Error ? error.message : "Could not update your PIN.",
+        description:
+          error instanceof Error ? error.message : "Could not update your PIN.",
       });
     }
   };
@@ -186,13 +225,37 @@ export function SettingsPage() {
   };
 
   const handleDeleteAccount = async () => {
-    await signOut();
-    router.push("/login");
+    try {
+      // Clear all IndexedDB tables so data doesn't persist across logins
+      await Promise.all(typedDb.tables.map((t) => t.clear()));
+      // Clear localStorage (search history, preferences, etc.)
+      localStorage.clear();
+      await signOut();
+      router.push("/login");
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete data",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Could not delete your data.",
+      });
+    }
   };
 
   const handleLogout = async () => {
-    await signOut();
-    router.push("/login");
+    try {
+      await signOut();
+      router.push("/login");
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to sign out",
+        description:
+          error instanceof Error ? error.message : "Could not sign you out.",
+      });
+    }
   };
 
   const colorPresets = [
@@ -216,15 +279,53 @@ export function SettingsPage() {
     updatePrefs.mutate({ uiScale: scale });
   };
 
+  const applyColorVars = (
+    effectiveColor: string,
+    wColor: string,
+    pColor: string,
+  ) => {
+    const root = document.documentElement;
+    root.style.setProperty("--primary", effectiveColor);
+    root.style.setProperty("--ring", effectiveColor);
+    root.style.setProperty("--accent", effectiveColor);
+    root.style.setProperty("--sidebar-primary", effectiveColor);
+    root.style.setProperty("--sidebar-ring", effectiveColor);
+    root.style.setProperty("--chart-1", effectiveColor);
+    root.style.setProperty("--work-primary", wColor);
+    root.style.setProperty("--personal-primary", pColor);
+  };
+
   const handleColorChange = (oklchValue: string) => {
     updatePrefs.mutate({ primaryColor: oklchValue });
-    const root = document.documentElement;
-    root.style.setProperty("--primary", oklchValue);
-    root.style.setProperty("--ring", oklchValue);
-    root.style.setProperty("--accent", oklchValue);
-    root.style.setProperty("--sidebar-primary", oklchValue);
-    root.style.setProperty("--sidebar-ring", oklchValue);
-    root.style.setProperty("--chart-1", oklchValue);
+    const effective =
+      activeContext === "work"
+        ? workColor
+        : activeContext === "personal"
+          ? personalColor
+          : oklchValue;
+    applyColorVars(effective, workColor, personalColor);
+  };
+
+  const handleWorkColorChange = (oklchValue: string) => {
+    updatePrefs.mutate({ workColor: oklchValue });
+    const effective =
+      activeContext === "work"
+        ? oklchValue
+        : activeContext === "personal"
+          ? personalColor
+          : primaryColor;
+    applyColorVars(effective, oklchValue, personalColor);
+  };
+
+  const handlePersonalColorChange = (oklchValue: string) => {
+    updatePrefs.mutate({ personalColor: oklchValue });
+    const effective =
+      activeContext === "personal"
+        ? oklchValue
+        : activeContext === "work"
+          ? workColor
+          : primaryColor;
+    applyColorVars(effective, workColor, oklchValue);
   };
 
   return (
@@ -240,24 +341,33 @@ export function SettingsPage() {
         <div className="space-y-6 max-w-2xl pt-4">
           <ProfileSection
             name={name}
-            email={email}
+            email={currentEmail}
             onNameChange={setName}
-            onEmailChange={setEmail}
             onSave={handleSaveProfile}
             canSave={!!currentEmail && isProfileDirty}
             id="profile"
+          />
+
+          <PlanSection
+            premiumStatus={premiumStatus}
+            onUpgrade={openPremiumModal}
+            id="plan"
           />
 
           <AppearanceSection
             theme={theme}
             currency={currency}
             primaryColor={primaryColor}
+            workColor={workColor}
+            personalColor={personalColor}
             uiScale={uiScale}
             navOrderedItems={orderedNavItems}
             navShowLabels={navShowLabels}
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
             onColorChange={handleColorChange}
+            onWorkColorChange={handleWorkColorChange}
+            onPersonalColorChange={handlePersonalColorChange}
             onUiScaleChange={handleUiScaleChange}
             onNavReorder={(hrefs) => updatePrefs.mutate({ navItemOrder: hrefs })}
             onNavShowLabelsChange={(val) => updatePrefs.mutate({ navShowLabels: val })}
@@ -268,7 +378,7 @@ export function SettingsPage() {
           <NotificationsSection
             notifications={notifications}
             rememberMe={rememberMe}
-            onNotificationsChange={setNotifications}
+            onNotificationsChange={handleNotificationsChange}
             onRememberMeChange={handleRememberMeChange}
           />
 

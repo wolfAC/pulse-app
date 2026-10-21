@@ -1,5 +1,16 @@
 "use client";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { SettingsRow } from "@/features/settings/components/settings-ui";
@@ -9,7 +20,6 @@ import { ConflictDialog } from "./conflict-dialog";
 import {
   Cloud,
   Loader2,
-  ArrowUpCircle,
   ArrowDownCircle,
   RefreshCw,
   Unplug,
@@ -24,11 +34,12 @@ export function DriveConnectionCard() {
     isConnecting,
     isDisconnecting,
     isSyncing,
-    backupNow,
     restoreNow,
     syncNow,
     activeConflict,
+    conflictProgress,
     resolveConflict,
+    dismissConflict,
     syncSummary,
   } = useDrive();
 
@@ -55,24 +66,9 @@ export function DriveConnectionCard() {
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <div className="size-1.5 rounded-full bg-emerald-500" />
+            <div className="size-1.5 rounded-full bg-success" />
             <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
-
-          <Separator />
-
-          <SettingsRow label="Backup" hint="Upload current data to Drive">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 shrink-0"
-              onClick={() => backupNow(user.id)}
-              disabled={isSyncing || isDisconnecting}
-            >
-              <ArrowUpCircle className="size-3.5" />
-              Backup
-            </Button>
-          </SettingsRow>
 
           <Separator />
 
@@ -106,16 +102,38 @@ export function DriveConnectionCard() {
           <Separator />
 
           <SettingsRow label="Disconnect" hint="Remove Google Drive access from this app">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 shrink-0 border-rose-200 text-rose-600 dark:border-rose-800"
-              onClick={disconnectDrive}
-              disabled={isDisconnecting || isSyncing}
-            >
-              {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" /> : <Unplug className="size-3.5" />}
-              {isDisconnecting ? "Disconnecting…" : "Disconnect"}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-2 shrink-0 border-destructive/40 text-destructive"
+                  disabled={isDisconnecting || isSyncing}
+                >
+                  {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" /> : <Unplug className="size-3.5" />}
+                  {isDisconnecting ? "Disconnecting…" : "Disconnect"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Disconnect Google Drive?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This app will no longer back up or sync your data to Google
+                    Drive until you reconnect. Data already stored on this
+                    device is unaffected.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-row justify-end">
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={disconnectDrive}
+                  >
+                    Disconnect
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </SettingsRow>
 
           {syncSummary && (
@@ -144,9 +162,11 @@ export function DriveConnectionCard() {
 
       {activeConflict && (
         <ConflictDialog
+          key={activeConflict.entityId}
           conflict={activeConflict}
-          onResolve={(res) => resolveConflict(res, user.id)}
-          onClose={() => {}}
+          conflictProgress={conflictProgress}
+          onResolve={(res, fieldChoices) => resolveConflict(res, user.id, fieldChoices)}
+          onClose={dismissConflict}
         />
       )}
     </>

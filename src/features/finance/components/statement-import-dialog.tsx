@@ -121,10 +121,19 @@ function StatementImportStepContent({
           }}
         />
         <div
+          role="button"
+          tabIndex={0}
+          aria-label={`Upload${selectedProvider ? ` ${selectedProvider.label}` : ""} statement PDF`}
           onDrop={onDrop}
           onDragOver={(e) => e.preventDefault()}
           onClick={() => fileRef.current?.click()}
-          className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center transition-colors hover:border-primary hover:bg-muted/60 active:bg-muted"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              fileRef.current?.click();
+            }
+          }}
+          className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center transition-colors hover:border-primary hover:bg-muted/60 active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Upload className="h-6 w-6" />
@@ -189,7 +198,7 @@ function StatementImportStepContent({
               key={label}
               className="rounded-xl border border-border p-3 text-center"
             >
-              <p className="text-[11px] text-muted-foreground">{label}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
               <p className={`text-base font-bold mt-0.5 ${color}`}>{value}</p>
             </div>
           ))}

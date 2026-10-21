@@ -56,6 +56,7 @@ export function GoalsStep() {
                 type="button"
                 onClick={() => toggleGoal(goal.id)}
                 data-cy={`onboarding-goal-${goal.id}`}
+                aria-pressed={isSelected}
                 className={cn(
                   "relative flex items-start gap-3 p-3 rounded-xl border-2 text-left transition-all duration-200",
                   isSelected
@@ -78,7 +79,7 @@ export function GoalsStep() {
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {goal.description}
                   </p>
-                  <p className="text-xs text-muted-foreground/70 mt-0.5 italic">
+                  <p className="text-xs text-muted-foreground mt-0.5 italic">
                     {goal.example}
                   </p>
                 </div>

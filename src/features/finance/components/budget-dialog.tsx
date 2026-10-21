@@ -5,14 +5,14 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import {
   Select,
@@ -87,7 +87,12 @@ function BudgetFormInner({
       : {
           category: "",
           limit: 0,
-          month: new Date().toISOString().slice(0, 7),
+          // Local date, not toISOString() (UTC) — near a month boundary in
+          // timezones ahead of UTC, UTC would still read the previous month.
+          month: (() => {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          })(),
         },
     mode: "onChange",
   });
@@ -130,9 +135,10 @@ function BudgetFormInner({
                 value={field.value ?? ""}
                 onChange={field.onChange}
                 variant="month"
+                dataCy="budget-month-input"
               />
-              {errors.month && (
-                <p className="text-xs text-destructive">
+              {errors.month && field.value && (
+                <p id="month-error" role="alert" className="text-xs text-destructive">
                   {errors.month.message}
                 </p>
               )}
@@ -149,7 +155,11 @@ function BudgetFormInner({
           render={({ field }) => (
             <div className="space-y-1">
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger data-cy="budget-category-select">
+                <SelectTrigger
+                  data-cy="budget-category-select"
+                  aria-invalid={!!errors.category && !!field.value}
+                  aria-describedby={errors.category && field.value ? "category-error" : undefined}
+                >
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -166,8 +176,8 @@ function BudgetFormInner({
                   ))}
                 </SelectContent>
               </Select>
-              {errors.category && (
-                <p className="text-xs text-destructive">
+              {errors.category && field.value && (
+                <p id="category-error" role="alert" className="text-xs text-destructive">
                   {errors.category.message}
                 </p>
               )}
@@ -189,9 +199,11 @@ function BudgetFormInner({
                 onValueChange={field.onChange}
                 placeholder="0.00"
                 currency="INR"
+                aria-invalid={!!errors.limit && !!field.value}
+                aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
               />
-              {errors.limit && (
-                <p className="text-xs text-destructive">
+              {errors.limit && !!field.value && (
+                <p id={`${formId}-limit-error`} role="alert" className="text-xs text-destructive">
                   {errors.limit.message}
                 </p>
               )}
@@ -227,14 +239,14 @@ function BudgetDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>
             {isEditing ? "Edit Budget" : "Create Budget"}
           </DialogTitle>
           <DialogDescription>
             Set a monthly spending limit for a category to stay on track.
           </DialogDescription>
-        </DialogHeader>
+        </ResponsiveDialogHeader>
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 mt-2">
           <BudgetForm
             formId="budget-standalone-form"
@@ -245,7 +257,7 @@ function BudgetDialogInner({
             onValidityChange={setSaveState}
           />
         </div>
-        <DialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
           <Button
             variant="outline"
             className="flex-1"
@@ -259,9 +271,9 @@ function BudgetDialogInner({
             type="submit"
             disabled={!saveState.isValid || saveState.isSubmitting}
           >
-            {isEditing ? "Update Budget" : "Create Budget"}
+            Save
           </Button>
-        </DialogFooter>
+        </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

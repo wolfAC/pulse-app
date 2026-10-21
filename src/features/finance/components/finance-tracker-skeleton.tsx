@@ -5,12 +5,20 @@ function SummaryStripSkeleton() {
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-0">
-        <div className="grid grid-cols-3 divide-x divide-border">
+        <div className="grid grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center justify-center gap-1 p-3 text-center">
-              <Skeleton className="size-7 rounded-lg" />
+            <div key={i} className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center">
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                />
+              )}
+              <div className="flex items-baseline justify-center gap-1.5">
+                <Skeleton className="size-3.5 rounded-full" />
+                <Skeleton className="h-5 w-10" />
+              </div>
               <Skeleton className="h-2.5 w-12 mt-0.5" />
-              <Skeleton className="h-5 w-16 mt-0.5" />
             </div>
           ))}
         </div>
