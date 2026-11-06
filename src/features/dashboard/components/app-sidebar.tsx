@@ -24,7 +24,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 import { LogOut } from "lucide-react";
-import { cn, getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -70,36 +70,39 @@ export function AppSidebar(_props: AppSidebarProps) {
               <SidebarMenuButton
                 asChild
                 size="lg"
-                className="gap-3 overflow-visible"
+                // Brand header, not a nav item: no hover/press highlight.
+                className="gap-0.5 overflow-visible hover:bg-transparent hover:text-sidebar-foreground active:bg-transparent active:text-sidebar-foreground"
               >
                 <div>
+                  {/* The logo's p starts the wordmark: p + "ulse". The text is
+                      pulled in and up to sit on the p's baseline. */}
                   <ContextLogoMenu
                     activeContext={activeContext}
                     onContextChange={(ctx: ActiveContext) =>
                       updatePrefs.mutate({ activeContext: ctx })
                     }
                   />
-                  {/* Hide when collapsed */}
-                  <Link
-                    href="/"
-                    className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden"
+                  <span
+                    data-cy="sidebar-wordmark"
+                    className="-ml-[3px] -translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
-                    <span className="font-semibold">Pulse</span>
+                    ulse
+                  </span>
+                  {activeContext === "all" ? (
                     <span
-                      className={cn(
-                        "text-xs",
-                        activeContext !== "all"
-                          ? "text-primary"
-                          : "text-muted-foreground",
-                      )}
+                      data-cy="sidebar-dashboard-label"
+                      className="ml-2.5 -translate-y-px border-l border-sidebar-border pl-2.5 text-xs leading-none font-medium text-muted-foreground group-data-[collapsible=icon]:hidden"
                     >
-                      {activeContext === "work"
-                        ? "Work mode"
-                        : activeContext === "personal"
-                          ? "Personal mode"
-                          : "Dashboard"}
+                      Dashboard
                     </span>
-                  </Link>
+                  ) : (
+                    <span
+                      data-cy="sidebar-context-pill"
+                      className="ml-3 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-primary ring-1 ring-inset ring-primary/20 group-data-[collapsible=icon]:hidden"
+                    >
+                      {activeContext === "work" ? "Work mode" : "Personal mode"}
+                    </span>
+                  )}
                 </div>
               </SidebarMenuButton>
             </SidebarMenuItem>

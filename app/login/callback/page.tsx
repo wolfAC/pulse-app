@@ -33,7 +33,7 @@ export default function OAuthCallbackPage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-dvh items-center justify-center bg-background">
       <p className="text-sm text-muted-foreground">Completing sign-in...</p>
     </div>
   );

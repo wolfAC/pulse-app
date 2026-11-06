@@ -41,6 +41,7 @@ export function SettingsPage() {
   const {
     currency,
     primaryColor,
+    backgroundTint,
     workColor,
     personalColor,
     activeContext,
@@ -336,7 +337,7 @@ export function SettingsPage() {
       />
 
       <div
-        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <div className="space-y-6 max-w-2xl pt-4">
           <ProfileSection
@@ -358,6 +359,7 @@ export function SettingsPage() {
             theme={theme}
             currency={currency}
             primaryColor={primaryColor}
+            backgroundTint={backgroundTint}
             workColor={workColor}
             personalColor={personalColor}
             uiScale={uiScale}
@@ -366,6 +368,7 @@ export function SettingsPage() {
             onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
             onColorChange={handleColorChange}
+            onBackgroundTintChange={(v) => updatePrefs.mutate({ backgroundTint: v })}
             onWorkColorChange={handleWorkColorChange}
             onPersonalColorChange={handlePersonalColorChange}
             onUiScaleChange={handleUiScaleChange}

@@ -72,12 +72,14 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
         </Pie>
         <Tooltip
           contentStyle={{
-            backgroundColor: "hsl(var(--card))",
-            border: "1px solid hsl(var(--border))",
-            borderRadius: "8px",
+            backgroundColor: "var(--popover)",
+            border: "1px solid var(--border)",
+            borderRadius: "12px",
+            boxShadow: "var(--elevation-float)",
             fontSize: "12px",
           }}
-          labelStyle={{ color: "hsl(var(--foreground))" }}
+          labelStyle={{ color: "var(--popover-foreground)" }}
+          itemStyle={{ color: "var(--popover-foreground)" }}
           formatter={(value: number, name: string) => [fmt(value), name]}
         />
         <Legend
@@ -86,7 +88,7 @@ export function CategoryPieChart({ data }: CategoryPieChartProps) {
           iconType="circle"
           iconSize={8}
           formatter={(value) => (
-            <span style={{ color: "hsl(var(--foreground))", fontSize: "12px" }}>
+            <span style={{ color: "var(--foreground)", fontSize: "12px" }}>
               {value}
             </span>
           )}

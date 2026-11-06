@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatDuration, formatWorkoutDate } from "@/features/health/utils";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import {
   Clock,
   Flame,
@@ -40,15 +40,15 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
 
   return (
     <>
-      <Card className="overflow-hidden group hover:border-primary/30 transition-colors">
+      <Card className="overflow-hidden group">
         <CardContent className="p-4">
           <div className="flex items-start justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className={cn("flex size-12 items-center justify-center rounded-xl", config.bgColor)}>
-                <Icon className={cn("size-6", config.color)} />
+              <div className="icon-tile size-12 rounded-xl">
+                <Icon className={cn("size-6", config.color)} aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-semibold">{workout.name}</h3>
+                <h3 className="text-[0.9375rem] font-semibold tracking-tight">{capitalizeFirst(workout.name)}</h3>
                 <p className="text-xs text-muted-foreground">{formatWorkoutDate(workout.createdAt)}</p>
               </div>
             </div>
@@ -58,22 +58,22 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 hover:bg-transparent"
+                  className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
                 >
-                  <MoreHorizontal className="size-4" />
+                  <MoreHorizontal className="size-4" aria-hidden="true" />
                   <span className="sr-only">Workout actions</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={() => onEdit?.(workout.id)}>
-                  <Pencil className="size-4 mr-2" />
+                  <Pencil className="size-4 mr-2" aria-hidden="true" />
                   Edit
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setDeleteOpen(true)}
                   className="text-destructive focus:text-destructive"
                 >
-                  <Trash2 className="size-4 mr-2" />
+                  <Trash2 className="size-4 mr-2" aria-hidden="true" />
                   Delete
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -83,28 +83,28 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
           <Badge variant="secondary" className="mb-4">{config.label}</Badge>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
-              <Clock className="size-4 text-muted-foreground mb-1" />
-              <span className="text-sm font-semibold">{formatDuration(workout.duration)}</span>
-              <span className="text-[10px] text-muted-foreground">Duration</span>
+            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+              <Clock className="size-4 text-muted-foreground mb-1" aria-hidden="true" />
+              <span className="text-sm font-semibold tracking-tight tabular-nums">{formatDuration(workout.duration)}</span>
+              <span className="text-[11px] text-muted-foreground">Duration</span>
             </div>
-            <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
-              <Flame className="size-4 text-orange-500 mb-1" />
-              <span className="text-sm font-semibold">{workout.caloriesBurned}</span>
-              <span className="text-[10px] text-muted-foreground">Calories</span>
+            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+              <Flame className="size-4 text-chart-3 mb-1" aria-hidden="true" />
+              <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.caloriesBurned}</span>
+              <span className="text-[11px] text-muted-foreground">Calories</span>
             </div>
             {workout.distance !== undefined && (
-              <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
-                <Route className="size-4 text-sky-500 mb-1" />
-                <span className="text-sm font-semibold">{workout.distance}km</span>
-                <span className="text-[10px] text-muted-foreground">Distance</span>
+              <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+                <Route className="size-4 text-info mb-1" aria-hidden="true" />
+                <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.distance}km</span>
+                <span className="text-[11px] text-muted-foreground">Distance</span>
               </div>
             )}
           </div>
 
           {workout.notes && (
             <p className="mt-3 text-xs text-muted-foreground border-t border-border pt-3">
-              {workout.notes}
+              {capitalizeFirst(workout.notes)}
             </p>
           )}
         </CardContent>

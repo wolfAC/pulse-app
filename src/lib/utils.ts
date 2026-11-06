@@ -35,3 +35,9 @@ export function getInitials(name?: string | null) {
     .toUpperCase()
     .slice(0, 2);
 }
+
+/** Display helper: uppercases the first letter, leaves the rest as typed. */
+export function capitalizeFirst(text?: string | null): string {
+  if (!text) return "";
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

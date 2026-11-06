@@ -12,6 +12,9 @@ export type LearningItemType =
   | "research"
   | "problem-solving"
   | "architecture-design"
+  | "podcast"
+  | "article"
+  | "mentoring"
   | "custom";
 
 export interface LearningItem extends SyncableEntity {

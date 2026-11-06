@@ -57,6 +57,8 @@ describe("Events Management", () => {
     // Feedback: create success toast (non-duplicate branch)
     cy.contains("Event added").should("be.visible");
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
+    // 2026-07-15 is in the past relative to today — it's filed under Past
+    cy.contains(/^Past/).click();
     cy.contains("Summer Festival").should("exist");
   });
 
@@ -97,9 +99,9 @@ describe("Events Management", () => {
     setDateInput("event-start-date-input", "2026-05-01");
     cy.get('[data-cy="event-save-button"]').click();
 
-    // 2026-05-01 is in the past — switch to All tab to see it
+    // 2026-05-01 is in the past — switch to Past tab to see it
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
-    cy.contains(/^All/).click();
+    cy.contains(/^Past/).click();
     cy.contains("Original Event").should("exist");
     cy.get('[data-cy="event-edit-trigger"]').first().scrollIntoView().click({ force: true });
     cy.get('[data-cy="event-title-input"]').clear().type("Updated Event");
@@ -107,8 +109,8 @@ describe("Events Management", () => {
 
     // The tracker resets to its default "Upcoming" tab after the edit
     // dialog closes, and this event's date is in the past — switch back to
-    // "All" to see it.
-    cy.contains(/^All/).click();
+    // "Past" to see it.
+    cy.contains(/^Past/).click();
     cy.contains("Updated Event").should("exist");
   });
 

@@ -16,7 +16,7 @@ export function ProductivityScoreCard({
     <Card className="relative overflow-hidden">
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
         <Skeleton className="h-4 w-36" />
-        <Skeleton className="size-9 rounded-lg shrink-0" />
+        <Skeleton className="size-9 rounded-xl shrink-0" />
       </CardHeader>
       <CardContent className="relative space-y-3">
         <div className="flex items-baseline gap-2">
@@ -39,27 +39,27 @@ export function ProductivityScoreCard({
 
   return (
     <Card data-cy="productivity-score-card" className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-linear-to-br from-primary/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
           Productivity Score
         </CardTitle>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10">
-          <Zap className="size-5 text-primary" />
+        <div className="icon-tile size-9 rounded-xl">
+          <Zap className="size-5 text-primary-emphasis" aria-hidden="true" />
         </div>
       </CardHeader>
       <CardContent className="relative">
         <div className="flex items-baseline gap-2">
-          <span data-cy="productivity-score" className="text-4xl font-bold tracking-tight">{score}</span>
+          <span data-cy="productivity-score" className="text-4xl font-semibold tracking-tight tabular-nums">{score}</span>
           <span className="text-lg text-muted-foreground">/100</span>
         </div>
         <div className="mt-3 flex items-center gap-2">
           <Badge
             variant="secondary"
-            className={`${trendPositive ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"} gap-1`}
+            className={`${trendPositive ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive"} gap-1`}
           >
             <TrendingUp
               className={`size-3 ${!trendPositive && "rotate-180"}`}
+              aria-hidden="true"
             />
             {trendPositive ? "+" : ""}
             {trend}%
@@ -68,11 +68,11 @@ export function ProductivityScoreCard({
         </div>
         <div className="grid grid-cols-2 divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4">
           <div className="px-5 py-2.5">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Strongest</p>
-            <p className="text-xs font-semibold mt-0.5 text-accent truncate">{stats.strongestMetric}</p>
+            <p className="text-xs font-medium text-muted-foreground">Strongest</p>
+            <p className="text-xs font-semibold mt-0.5 text-success truncate">{stats.strongestMetric}</p>
           </div>
           <div className="px-5 py-2.5">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Weakest</p>
+            <p className="text-xs font-medium text-muted-foreground">Weakest</p>
             <p className="text-xs font-semibold mt-0.5 text-muted-foreground truncate">{stats.weakestMetric}</p>
           </div>
         </div>

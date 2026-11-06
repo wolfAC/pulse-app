@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   description: "Track your productivity, health, and goals in one place",
   metadataBase: new URL("https://pulse-app-bice.vercel.app/"),
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "Pulse",
+    statusBarStyle: "black-translucent",
+  },
   openGraph: {
     title: "Pulse",
     description: "Track your productivity, health, and goals in one place",
@@ -47,6 +52,11 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   interactiveWidget: "resizes-content",
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#080E1B" },
+    { media: "(prefers-color-scheme: light)", color: "#F1F4FA" },
+  ],
 };
 
 export default function RootLayout({

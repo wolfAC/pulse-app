@@ -169,7 +169,7 @@ function SavingsFormInner({
                     return (
                       <SelectItem key={opt.value} value={opt.value}>
                         <div className="flex items-center gap-2">
-                          <Icon className="h-4 w-4" />
+                          <Icon aria-hidden="true" className="h-4 w-4" />
                           {opt.label}
                         </div>
                       </SelectItem>

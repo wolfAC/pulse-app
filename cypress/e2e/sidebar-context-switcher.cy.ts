@@ -33,17 +33,27 @@ describe("Sidebar — context switcher", () => {
   });
 
   it("switches active context via the hold-to-open logo menu", () => {
-    cy.contains("Dashboard").should("be.visible");
+    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible");
 
     cy.get('[aria-label="Hold to switch context"]').trigger("mousedown");
     cy.wait(600);
     cy.contains("Personal").should("be.visible").click();
 
-    cy.contains("Personal mode").should("be.visible");
+    cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("contain", "Personal mode");
+    // The mode pill takes the Dashboard label's place.
+    cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
+  });
+
+  it("shows the logo p followed by \"ulse\" and a Dashboard label", () => {
+    // The logo's p (no tile) starts the wordmark, so together they read "Pulse".
+    cy.get('[aria-label="Hold to switch context"] svg').should("be.visible");
+    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "ulse");
+    cy.get('[data-cy="sidebar-context-pill"]').should("not.exist");
+    cy.get('[data-cy="sidebar-dashboard-label"]').should("be.visible").and("have.text", "Dashboard");
   });
 
   it("opens and closes the context menu via keyboard", () => {
-    cy.contains("Dashboard").should("be.visible");
+    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible");
 
     const trigger = () => cy.get('[aria-label="Hold to switch context"]');
 

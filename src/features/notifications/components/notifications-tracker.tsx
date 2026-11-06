@@ -140,7 +140,7 @@ export function NotificationsTracker() {
               <div className="flex items-center gap-2 flex-wrap">
                 <div>Notifications</div>
                 {unreadCount > 0 && (
-                  <div className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-bold">
+                  <div className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold tabular-nums">
                     {unreadCount} unread
                   </div>
                 )}
@@ -165,7 +165,10 @@ export function NotificationsTracker() {
 
       <div className="flex-1 overflow-hidden no-scrollbar mt-4 px-4 lg:px-6">
         {filters}
-        <div className="h-full overflow-y-auto no-scrollbar">
+        {/* -mx/px: the unread ring sits 4px outside each icon; widen the
+            scroll area into the page padding so it isn't clipped while the
+            cards stay aligned with the filters. */}
+        <div className="-mx-1.5 h-full overflow-y-auto overscroll-contain no-scrollbar px-1.5">
           {filteredNotifications.length > 0 ? (
             <NotificationList
               notifications={filteredNotifications}

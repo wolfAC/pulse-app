@@ -125,7 +125,8 @@
       "Skill(artifact-design)",
       "Bash(awk 'NR>=1230' \"/home/wolf/workspace/pulse-app/audit/ui-ux-audit-report.html\")",
       "Bash(awk -F: '$1<1230')",
-      "Bash(npx eslint *)"
+      "Bash(npx eslint *)",
+      "Skill(update-config)"
     ]
   },
   "prefersReducedMotion": true

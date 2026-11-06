@@ -69,8 +69,9 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-save-button"]').click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/performance");
+    // No "All" tab any more — weekly reviews live under the Weekly tab
+    cy.get('[data-cy="performance-filter-tabs"]').contains("Weekly").click();
     cy.get('[data-cy="review-card"]:visible').should("have.length.gte", 1);
-    cy.contains("Weekly").should("be.visible");
   });
 
   it("should edit an existing review", () => {
@@ -126,10 +127,16 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
     cy.contains("Daily").should("be.visible");
     cy.get('[data-cy="review-card"]:visible').should("not.contain", "Weekly");
+    // Clean card: period is the title; the score isn't repeated as a pill
+    cy.get('[data-cy="review-card"]:visible').find("h3").should("contain", "Daily review");
+    cy.get('[data-cy="review-card"]:visible').should("not.contain", "Score:");
+    // Metric rows show each metric's full name (no truncation into icon-only columns)
+    cy.get('[data-cy="review-card"]:visible').should("contain", "Communication");
 
-    // Filter by All
-    cy.get('[data-cy="performance-filter-tabs"]').contains("All").click();
-    cy.get('[data-cy="review-card"]:visible').should("have.length", 2);
+    // Filter by Weekly
+    cy.get('[data-cy="performance-filter-tabs"]').contains("Weekly").click();
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
+    cy.get('[data-cy="performance-filter-tabs"]').should("not.contain", "All");
   });
 
   it("should use the FAB to add a review on mobile", () => {
@@ -141,5 +148,19 @@ describe("Performance Review Management", () => {
 
     cy.get('[data-cy="performance-fab-button"]').click();
     cy.get('[data-cy="review-save-button"]').should("be.visible");
+  });
+
+  it("fills the tab panel with the empty state, like the other trackers", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/performance");
+
+    // With no reviews, the centred empty state must stretch to the full tab
+    // panel height rather than shrinking to its content.
+    cy.contains("h3", "No daily reviews")
+      .closest(".rounded-3xl")
+      .then(($empty) => {
+        const panelHeight = $empty.parent().innerHeight() ?? 0;
+        expect($empty.outerHeight()).to.be.closeTo(panelHeight, 1);
+      });
   });
 });

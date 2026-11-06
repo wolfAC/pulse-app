@@ -65,7 +65,7 @@ const ItemInput = ({
   const inputId = `review-${type}-input`;
   return (
   <div className="space-y-2" data-cy={dataCy}>
-    <Label htmlFor={inputId} className={cn("font-semibold text-xs uppercase tracking-wide", labelClass)}>{label}</Label>
+    <Label htmlFor={inputId} className={cn("text-sm font-medium", labelClass)}>{label}</Label>
     <div className="flex gap-2">
       <Input
         id={inputId}
@@ -76,7 +76,7 @@ const ItemInput = ({
         className={cn("flex-1", inputClass)}
       />
       <Button type="button" size="icon" variant="outline" onClick={onAdd} aria-label={`Add ${type}`}>
-        <Plus className="h-4 w-4" />
+        <Plus className="size-4" aria-hidden="true" />
       </Button>
     </div>
     {items.length > 0 && (
@@ -85,7 +85,7 @@ const ItemInput = ({
           <span
             key={idx}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium",
+              "inline-flex items-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium",
               chipClass,
             )}
           >
@@ -96,7 +96,7 @@ const ItemInput = ({
               className="opacity-60 hover:opacity-100 transition-opacity"
               aria-label={`Remove ${item}`}
             >
-              <X className="h-3 w-3" />
+              <X className="size-3" aria-hidden="true" />
             </button>
           </span>
         ))}
@@ -331,20 +331,20 @@ function ReviewDialogInner({
                     const score = field.value ?? 75;
                     const scoreColor =
                       score >= 80
-                        ? "text-success bg-success/10 border-success/20"
+                        ? "text-success bg-success/12 border-transparent"
                         : score >= 60
-                          ? "text-warning bg-warning/10 border-warning/20"
-                          : "text-destructive bg-destructive/10 border-destructive/20";
+                          ? "text-warning bg-warning/12 border-transparent"
+                          : "text-destructive bg-destructive/12 border-transparent";
                     return (
-                      <div className="rounded-lg border bg-muted/30 px-3 py-2.5 space-y-2">
+                      <div className="rounded-xl bg-foreground/[0.04] px-3.5 py-3 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2 text-sm font-medium">
-                            <div className="flex size-6 items-center justify-center rounded-md bg-background border">
-                              <Icon className="size-3.5 text-muted-foreground" />
+                            <div className="icon-tile size-7 rounded-lg text-primary-emphasis">
+                              <Icon className="size-3.5" aria-hidden="true" />
                             </div>
                             {metricLabels[key]}
                           </div>
-                          <span className={cn("text-xs font-bold px-2 py-0.5 rounded-full border", scoreColor)}>
+                          <span className={cn("text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full border", scoreColor)}>
                             {score}%
                           </span>
                         </div>
@@ -373,7 +373,7 @@ function ReviewDialogInner({
             onRemove={(idx) => handleRemoveItem("highlight", idx)}
             type="highlight"
             labelClass="text-success"
-            chipClass="bg-success/10 text-success border-success/25"
+            chipClass="bg-success/12 text-success"
             inputClass="border-success/30 focus:ring-success/40"
             dataCy="review-highlight-section"
           />
@@ -387,7 +387,7 @@ function ReviewDialogInner({
             onRemove={(idx) => handleRemoveItem("blocker", idx)}
             type="blocker"
             labelClass="text-destructive"
-            chipClass="bg-destructive/10 text-destructive border-destructive/25"
+            chipClass="bg-destructive/12 text-destructive"
             inputClass="border-destructive/30 focus:ring-destructive/40"
             dataCy="review-blocker-section"
           />
@@ -401,7 +401,7 @@ function ReviewDialogInner({
             onRemove={(idx) => handleRemoveItem("improvement", idx)}
             type="improvement"
             labelClass="text-warning"
-            chipClass="bg-warning/10 text-warning border-warning/25"
+            chipClass="bg-warning/12 text-warning"
             inputClass="border-warning/30 focus:ring-warning/40"
             dataCy="review-improvement-section"
           />

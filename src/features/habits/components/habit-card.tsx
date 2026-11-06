@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Pencil, Trash2, Zap } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 
 const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -54,11 +54,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   const activate = () => { setEditLoading(true); onEdit(habit); };
 
   return (
-    <Card
-      className={cn(
-        "transition-all hover:border-primary/50 hover:shadow-sm",
-      )}
-    >
+    <Card className={cn("transition-colors duration-200 ease-ios")}>
       <CardContent className="pt-5 flex flex-col gap-3">
         {/* Header: icon + name/streak | edit + delete */}
         <div className="flex items-center justify-between gap-2.5">
@@ -67,7 +63,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
               className="flex size-9 items-center justify-center rounded-xl transition-colors"
               style={{ backgroundColor: `${habitColor}22` }}
             >
-              <Zap className="size-4" style={{ color: habitColor }} />
+              <Zap className="size-4" style={{ color: habitColor }} aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <button
@@ -75,25 +71,25 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                 onClick={activate}
                 disabled={editLoading}
                 aria-label={`Edit ${habit.name}`}
-                className="block w-full text-left text-sm font-medium leading-tight line-clamp-2 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
+                className="block w-full text-left text-sm font-semibold tracking-tight leading-tight line-clamp-2 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
               >
-                {habit.name}
+                {capitalizeFirst(habit.name)}
               </button>
-              <p className="text-xs text-muted-foreground">{habit.streak} day streak</p>
+              <p className="text-xs text-muted-foreground"><span className="tabular-nums">{habit.streak}</span> day streak</p>
             </div>
           </div>
           <div className="flex items-center gap-0.5 shrink-0">
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+              className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
               onClick={() => { setEditLoading(true); onEdit(habit); }}
               disabled={editLoading}
               data-cy="habit-edit-trigger"
             >
               {editLoading
                 ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                : <Pencil className="size-3.5" />}
+                : <Pencil className="size-3.5" aria-hidden="true" />}
               <span className="sr-only">Edit habit</span>
             </Button>
             <AlertDialog>
@@ -101,10 +97,10 @@ export const HabitCard: React.FC<HabitCardProps> = ({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                  className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   data-cy="habit-delete-trigger"
                 >
-                  <Trash2 className="size-3.5" />
+                  <Trash2 className="size-3.5" aria-hidden="true" />
                   <span className="sr-only">Delete habit</span>
                 </Button>
               </AlertDialogTrigger>
@@ -135,11 +131,11 @@ export const HabitCard: React.FC<HabitCardProps> = ({
           {weekCompletions.map((done, i) => (
             <div key={i} className="flex-1 flex flex-col justify-end h-full">
               <div
-                className="w-full rounded-sm transition-colors"
+                className="w-full rounded-[3px] transition-colors duration-200 ease-ios"
                 style={{ backgroundColor: `${habitColor}22`, height: `${(1 - (done ? 1 : 0)) * 100}%` }}
               />
               <div
-                className="w-full rounded-sm transition-colors"
+                className="w-full rounded-[3px] transition-colors duration-200 ease-ios"
                 style={{ backgroundColor: habitColor, height: `${(done ? 1 : 0) * 100}%` }}
               />
             </div>
@@ -147,7 +143,7 @@ export const HabitCard: React.FC<HabitCardProps> = ({
         </div>
         <div className="flex justify-between -mt-1">
           {DAY_LABELS.map((d, i) => (
-            <span key={i} className="text-[10px] text-muted-foreground flex-1 text-center">{d}</span>
+            <span key={i} className="text-[11px] text-muted-foreground flex-1 text-center">{d}</span>
           ))}
         </div>
 
@@ -157,10 +153,10 @@ export const HabitCard: React.FC<HabitCardProps> = ({
         {/* Footer: frequency + completions | check-in */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="font-medium text-[10px] px-1.5 py-0 text-muted-foreground/80">
+            <Badge variant="secondary" className="font-medium text-[11px] px-2 py-0 text-muted-foreground">
               {habit.frequency === "daily" ? "Daily" : habit.frequency === "weekly" ? "Weekly" : "Custom"}
             </Badge>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {weekCompletions.filter(Boolean).length} this week
             </p>
           </div>

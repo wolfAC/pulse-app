@@ -3,7 +3,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Zap, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { PulseIcon } from "@/components/ui/pulse-logo";
 import { getRedirectResult } from "firebase/auth";
 import { useUsers } from "@/lib/auth/useUsers";
 
@@ -27,6 +28,7 @@ const GoogleIcon = () => (
   <svg
     viewBox="-3 0 262 262"
     className="size-4"
+    aria-hidden="true"
     xmlns="http://www.w3.org/2000/svg"
     preserveAspectRatio="xMidYMid"
   >
@@ -189,32 +191,30 @@ export function Login() {
   if (isAuthenticated) {
     return (
       <div className="flex items-center justify-center flex-col gap-2.5 h-full flex-1">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Zap className="size-5" />
-        </div>
-        <div className="text-center">Redirecting to dashboard...</div>
+        <PulseIcon className="size-12" />
+        <div className="text-center text-sm text-muted-foreground">Redirecting to dashboard...</div>
       </div>
     );
   }
 
   return (
     <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215 lg:mx-auto">
-      <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden lg:rounded-xl lg:border lg:bg-card lg:shadow-sm">
+      <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-surface">
         {/* Centered, scrollable content region */}
         <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto overflow-x-hidden">
-          <div className="flex flex-col space-y-2 px-4 sm:px-6 pt-4 sm:pt-6 pb-2 text-center">
-            <div className="flex justify-center pb-2">
-              <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                <Zap className="size-6" />
-              </div>
+          <div className="flex flex-col space-y-2 px-5 sm:px-6 pt-6 sm:pt-8 pb-2 text-center">
+            <div className="flex justify-center pb-3">
+              <PulseIcon className="size-14" />
             </div>
-            <CardTitle className="text-2xl">Welcome back</CardTitle>
-            <CardDescription className="text-base">
+            <CardTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+              Welcome back
+            </CardTitle>
+            <CardDescription className="text-[0.9375rem]">
               Enter your PIN to unlock your dashboard.
             </CardDescription>
           </div>
 
-          <div className="space-y-6 px-4 sm:px-6 pt-6 pb-6">
+          <div className="space-y-5 px-5 sm:px-6 pt-6 pb-6">
             {/* Account selector */}
             <div className="space-y-2">
               <Label htmlFor="login-email">{AUTH_LABELS.account}</Label>
@@ -228,7 +228,7 @@ export function Login() {
                       setPin("");
                       setErrors({});
                     }}
-                    className="w-full h-12 rounded-md border border-input bg-background px-3 pr-8 text-base appearance-none focus:outline-none focus:ring-2 focus:ring-ring"
+                    className="w-full h-11 rounded-xl border border-input bg-card px-3 pr-9 text-base appearance-none transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     data-cy="login-email-select"
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -242,7 +242,7 @@ export function Login() {
                       );
                     })}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-3.5 h-5 w-5 text-muted-foreground" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" aria-hidden="true" />
                 </div>
               ) : registeredEmails.length === 1 ? (
                 <Input
@@ -250,7 +250,7 @@ export function Login() {
                   type="email"
                   value={email}
                   readOnly
-                  className="h-12 text-base bg-muted/50 cursor-default"
+                  className="h-11 text-base bg-muted/50 cursor-default"
                   data-cy="login-email-input"
                 />
               ) : (
@@ -265,7 +265,7 @@ export function Login() {
                     setPin("");
                     setErrors({});
                   }}
-                  className="h-12 text-base"
+                  className="h-11 text-base"
                   data-cy="login-email-input"
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -341,7 +341,8 @@ export function Login() {
             </div>
 
             <Button
-              className="h-12 w-full text-base"
+              size="lg"
+              className="h-11 w-full text-[0.9375rem] font-semibold"
               onClick={handleLocalLogin}
               disabled={pin.length < 6 || isLoading}
               data-cy="login-submit-button"
@@ -359,14 +360,14 @@ export function Login() {
         </div>
 
         {/* Pinned bottom actions */}
-        <div className="px-4 sm:px-6 pt-4 pb-6 shrink-0 space-y-6">
+        <div className="px-5 sm:px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pb-6 shrink-0 space-y-5">
           {/* Social Login Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t" />
+              <span className="w-full border-t border-border" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-background px-2 text-muted-foreground">
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-background px-3 text-muted-foreground lg:bg-card">
                 Or continue with
               </span>
             </div>
@@ -374,7 +375,8 @@ export function Login() {
 
           <Button
             variant="outline"
-            className="w-full gap-2 h-12 text-base"
+            size="lg"
+            className="w-full gap-2 h-11 text-[0.9375rem]"
             onClick={handleGoogleLogin}
             disabled={googleLoading}
           >

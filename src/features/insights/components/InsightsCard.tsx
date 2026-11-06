@@ -15,37 +15,27 @@ const MODULE_CONFIG = {
   finance: {
     label: "Finance",
     icon: Wallet,
-    color: "text-green-600",
-    bgColor: "bg-green-500/10",
-    bgGradient: "from-green-500/10",
+    color: "text-chart-2",
   },
   health: {
     label: "Health",
     icon: Heart,
-    color: "text-destructive",
-    bgColor: "bg-destructive/10",
-    bgGradient: "from-destructive/10",
+    color: "text-chart-5",
   },
   habits: {
     label: "Habits",
     icon: Activity,
-    color: "text-indigo-500",
-    bgColor: "bg-indigo-500/10",
-    bgGradient: "from-indigo-500/10",
+    color: "text-chart-3",
   },
   goals: {
     label: "Goals",
     icon: Target,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
-    bgGradient: "from-orange-500/10",
+    color: "text-info",
   },
   performance: {
     label: "Performance",
     icon: Zap,
-    color: "text-primary",
-    bgColor: "bg-primary/10",
-    bgGradient: "from-primary/10",
+    color: "text-chart-1",
   },
 };
 
@@ -68,11 +58,11 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
     return (
       <Card data-cy={`insights-card-${module}`} data-cy-state="loading" className="relative overflow-hidden">
         <div className="p-6 space-y-3">
-          <div className="h-4 w-24 bg-muted animate-pulse rounded" />
+          <div className="h-4 w-24 bg-foreground/[0.06] animate-shimmer rounded-full" />
           <div className="space-y-2">
-            <div className="h-3 w-full bg-muted animate-pulse rounded" />
-            <div className="h-3 w-full bg-muted animate-pulse rounded" />
-            <div className="h-3 w-full bg-muted animate-pulse rounded" />
+            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
+            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
+            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
           </div>
         </div>
       </Card>
@@ -91,13 +81,12 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
 
   return (
     <Card data-cy={`insights-card-${module}`} data-cy-state="loaded" className="relative overflow-hidden">
-      <div className={cn("absolute inset-0 bg-linear-to-br via-transparent to-transparent", config.bgGradient)} />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
           {config.label} Insights
         </CardTitle>
-        <div className={cn("flex size-9 items-center justify-center rounded-lg", config.bgColor)}>
-          <Icon className={cn("size-5", config.color)} />
+        <div className="icon-tile size-9 rounded-xl">
+          <Icon className={cn("size-5", config.color)} aria-hidden="true" />
         </div>
       </CardHeader>
       <CardContent className="relative space-y-3">
@@ -115,11 +104,11 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
                   data-cy="insight-dot"
                   data-cy-warning={`${isWarning}`}
                   className={cn(
-                    "mt-1 size-1.5 shrink-0 rounded-full",
+                    "mt-1.5 size-1.5 shrink-0 rounded-full",
                     isWarning ? "bg-warning" : "bg-success"
                   )}
                 />
-                <p className="text-muted-foreground leading-tight">{text}</p>
+                <p className="text-muted-foreground leading-snug">{text}</p>
               </div>
             );
           })}

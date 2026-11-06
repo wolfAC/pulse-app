@@ -13,17 +13,17 @@ function TimelineGroup({ date, events, onEdit, onDelete }: TimelineGroupProps) {
   return (
     <div className="relative pl-8 pb-8 pt-1 last:pb-0">
       {/* Vertical Line */}
-      <div className="absolute left-2.75 top-2 bottom-2 w-px bg-border" />
+      <div className="absolute left-2.75 top-2 bottom-2 w-px bg-border" aria-hidden="true" />
 
       {/* Marker + date label pin together to the top of the scroll
           container while this group's events are in view. The wrapper's
           `sticky` makes it the dot's new containing block, so `-left-8`
           compensates for the group's `pl-8` to keep the dot on the line. */}
-      <div className="sticky top-0 z-20 flex items-center gap-3 mb-4 bg-background py-1">
-        <div className="absolute -left-8 z-10 size-6 rounded-full bg-background border-2 border-primary shadow-sm flex items-center justify-center">
-          <div className="size-2 rounded-full bg-primary" />
+      <div className="glass sticky top-0 z-20 flex items-center gap-3 mb-4 py-1">
+        <div className="absolute -left-8 z-10 size-6 rounded-full bg-background ring-1 ring-border flex items-center justify-center" aria-hidden="true">
+          <div className="size-2.5 rounded-full bg-primary ring-4 ring-primary/15" />
         </div>
-        <h3 className="text-sm font-semibold text-foreground/80">{formatEventDate(date)}</h3>
+        <h3 className="text-[0.9375rem] font-semibold tracking-tight text-foreground">{formatEventDate(date)}</h3>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

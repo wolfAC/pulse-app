@@ -88,12 +88,11 @@ export function getCategoryIcon(category: string) {
   ) {
     return {
       icon: Utensils,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
+      color: "text-chart-3",
     };
   }
   if (cat.includes("rent") || cat.includes("housing") || cat.includes("home")) {
-    return { icon: Home, color: "text-blue-500", bgColor: "bg-blue-500/10" };
+    return { icon: Home, color: "text-chart-1" };
   }
   if (
     cat.includes("transport") ||
@@ -101,7 +100,7 @@ export function getCategoryIcon(category: string) {
     cat.includes("car") ||
     cat.includes("travel")
   ) {
-    return { icon: Car, color: "text-purple-500", bgColor: "bg-purple-500/10" };
+    return { icon: Car, color: "text-chart-4" };
   }
   if (
     cat.includes("entertainment") ||
@@ -110,8 +109,7 @@ export function getCategoryIcon(category: string) {
   ) {
     return {
       icon: Gamepad2,
-      color: "text-pink-500",
-      bgColor: "bg-pink-500/10",
+      color: "text-chart-5",
     };
   }
   if (
@@ -121,8 +119,7 @@ export function getCategoryIcon(category: string) {
   ) {
     return {
       icon: ShoppingBag,
-      color: "text-amber-500",
-      bgColor: "bg-amber-500/10",
+      color: "text-warning",
     };
   }
   if (
@@ -132,8 +129,7 @@ export function getCategoryIcon(category: string) {
   ) {
     return {
       icon: Stethoscope,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
+      color: "text-success",
     };
   }
   if (
@@ -141,7 +137,7 @@ export function getCategoryIcon(category: string) {
     cat.includes("electricity") ||
     cat.includes("water")
   ) {
-    return { icon: Zap, color: "text-yellow-500", bgColor: "bg-yellow-500/10" };
+    return { icon: Zap, color: "text-info" };
   }
-  return { icon: Tag, color: "text-slate-500", bgColor: "bg-slate-500/10" };
+  return { icon: Tag, color: "text-muted-foreground" };
 }

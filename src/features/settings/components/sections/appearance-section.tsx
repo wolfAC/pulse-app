@@ -26,7 +26,12 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "../settings-ui";
-import { Theme, type UiScale } from "@/lib/prefs/types";
+import {
+  BACKGROUND_TINTS,
+  Theme,
+  type BackgroundTint,
+  type UiScale,
+} from "@/lib/prefs/types";
 import { currencies } from "@/features/finance/constants";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/features/navigation/constants";
@@ -35,6 +40,7 @@ interface AppearanceSectionProps {
   theme: Theme;
   currency: string;
   primaryColor: string;
+  backgroundTint: BackgroundTint;
   workColor: string;
   personalColor: string;
   uiScale: UiScale;
@@ -43,6 +49,7 @@ interface AppearanceSectionProps {
   onThemeChange: (value: Theme) => void;
   onCurrencyChange: (value: string) => void;
   onColorChange: (value: string) => void;
+  onBackgroundTintChange: (value: BackgroundTint) => void;
   onWorkColorChange: (value: string) => void;
   onPersonalColorChange: (value: string) => void;
   onUiScaleChange: (scale: UiScale) => void;
@@ -89,6 +96,7 @@ export function AppearanceSection({
   theme,
   currency,
   primaryColor,
+  backgroundTint,
   workColor,
   personalColor,
   uiScale,
@@ -97,6 +105,7 @@ export function AppearanceSection({
   onThemeChange,
   onCurrencyChange,
   onColorChange,
+  onBackgroundTintChange,
   onWorkColorChange,
   onPersonalColorChange,
   onUiScaleChange,
@@ -191,12 +200,12 @@ export function AppearanceSection({
       <div className="space-y-3">
         <div>
           <Label>Primary Color</Label>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             App accent colour per context
           </p>
         </div>
 
-        <div className="border border-border rounded-[9px] overflow-hidden bg-muted/20">
+        <div className="rounded-xl overflow-hidden bg-foreground/[0.04]">
           {colorContextItems.map((item, idx) => {
             const isOpen = openContext === item.key;
             const { Icon } = item;
@@ -208,7 +217,7 @@ export function AppearanceSection({
                 {/* Active accent bar */}
                 <div
                   className={cn(
-                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-sm transition-opacity duration-200",
+                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full transition-opacity duration-200",
                     isOpen ? "opacity-100" : "opacity-0",
                   )}
                   style={{ background: item.activeColor }}
@@ -219,30 +228,32 @@ export function AppearanceSection({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleContext(item.key)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.75 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="w-full min-h-12 flex items-center gap-3 px-3.5 py-3 text-left hover:bg-foreground/[0.04] transition-colors ease-ios focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <Icon
                     className={cn(
-                      "size-3.5 shrink-0 transition-colors duration-200",
-                      isOpen ? "" : "text-muted-foreground/50",
+                      "size-4 shrink-0 transition-colors duration-200",
+                      isOpen ? "" : "text-muted-foreground",
                     )}
+                    aria-hidden="true"
                     style={isOpen ? { color: item.activeColor } : {}}
                   />
                   <span
                     className={cn(
-                      "text-xs font-medium tracking-[0.01em] flex-1 transition-colors duration-200",
-                      isOpen ? "text-foreground/80" : "text-muted-foreground",
+                      "text-sm font-medium flex-1 transition-colors duration-200",
+                      isOpen ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
                     {item.label}
                   </span>
                   <span
-                    className="size-2 rounded-full shrink-0 ring-1 ring-black/10"
+                    className="size-2.5 rounded-full shrink-0 ring-1 ring-foreground/10"
                     style={{ background: item.activeColor }}
                   />
                   <ChevronDown
+                    aria-hidden="true"
                     className={cn(
-                      "size-3.5 text-muted-foreground/40 transition-transform duration-250 shrink-0",
+                      "size-4 text-muted-foreground transition-transform duration-250 ease-ios shrink-0",
                       isOpen && "rotate-180",
                     )}
                   />
@@ -258,7 +269,7 @@ export function AppearanceSection({
                   }}
                 >
                   <div className="overflow-hidden">
-                    <div className="px-3 pb-3.5 pt-1">
+                    <div className="px-3.5 pb-3.5 pt-1">
                       <div
                         className="flex flex-wrap gap-3"
                         role="radiogroup"
@@ -282,7 +293,7 @@ export function AppearanceSection({
                               style={{ backgroundColor: preset.ring }}
                             >
                               {isActive && (
-                                <span className="absolute -inset-0.75 rounded-full border-2 border-white/85 pointer-events-none" />
+                                <span className="absolute -inset-0.75 rounded-full border-2 border-foreground/80 pointer-events-none" />
                               )}
                             </button>
                           );
@@ -301,13 +312,54 @@ export function AppearanceSection({
 
       <div className="space-y-3">
         <div>
+          <Label>Background Color</Label>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Tints the background, header, sidebar, cards and menus. AMOLED is pure black in dark mode
+          </p>
+        </div>
+        <div
+          className="flex flex-wrap gap-3"
+          role="radiogroup"
+          aria-label="Background color"
+        >
+          {BACKGROUND_TINTS.map((tint) => {
+            const isActive = backgroundTint === tint.value;
+            return (
+              <button
+                key={tint.value}
+                type="button"
+                title={tint.label}
+                aria-label={tint.label}
+                role="radio"
+                aria-checked={isActive}
+                data-cy={`background-tint-${tint.value}`}
+                onClick={() => onBackgroundTintChange(tint.value)}
+                className={cn(
+                  "size-6 rounded-full relative shrink-0 ring-1 ring-foreground/10 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  isActive ? "scale-110" : "hover:scale-[1.2]",
+                )}
+                style={{ backgroundColor: tint.swatch }}
+              >
+                {isActive && (
+                  <span className="absolute -inset-0.75 rounded-full border-2 border-foreground/80 pointer-events-none" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <div>
           <Label>Display Density</Label>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Customize content density and spacing
           </p>
         </div>
         <div
-          className="border border-border rounded-[9px] overflow-hidden bg-muted/20"
+          className="rounded-xl overflow-hidden bg-foreground/[0.04]"
           role="radiogroup"
           aria-label="Display density"
         >
@@ -322,30 +374,31 @@ export function AppearanceSection({
                 aria-checked={isActive}
                 onClick={() => onUiScaleChange(option.value)}
                 className={cn(
-                  "relative w-full flex items-center gap-2.5 px-3 py-2.75 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                  "relative w-full min-h-12 flex items-center gap-3 px-3.5 py-3 text-left hover:bg-foreground/[0.04] transition-colors ease-ios focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
                   idx > 0 && "border-t border-border",
                 )}
               >
                 {/* Active accent bar */}
                 <div
                   className={cn(
-                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-sm bg-primary transition-opacity duration-200",
+                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary transition-opacity duration-200",
                     isActive ? "opacity-100" : "opacity-0",
                   )}
                 />
                 <Icon
+                  aria-hidden="true"
                   className={cn(
-                    "size-3.5 shrink-0 transition-colors duration-200",
-                    isActive ? "text-primary" : "text-muted-foreground/50",
+                    "size-4 shrink-0 transition-colors duration-200",
+                    isActive ? "text-primary-emphasis" : "text-muted-foreground",
                   )}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
-                        "text-xs font-medium tracking-[0.01em] transition-colors duration-200",
+                        "text-sm font-medium transition-colors duration-200",
                         isActive
-                          ? "text-foreground/80"
+                          ? "text-foreground"
                           : "text-muted-foreground",
                       )}
                     >
@@ -354,19 +407,19 @@ export function AppearanceSection({
                     {option.recommended && (
                       <Badge
                         variant="secondary"
-                        className="text-[10px] h-4 px-1.5 leading-none"
+                        className="text-[11px] h-4.5 px-2 leading-none"
                       >
                         Default
                       </Badge>
                     )}
                   </div>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {option.description}
                   </p>
                 </div>
                 <div
                   className={cn(
-                    "size-3.5 rounded-full border-2 shrink-0 transition-colors duration-200",
+                    "size-4 rounded-full border-2 shrink-0 transition-colors duration-200",
                     isActive
                       ? "border-primary bg-primary"
                       : "border-muted-foreground/30",
@@ -383,7 +436,7 @@ export function AppearanceSection({
       <div className="space-y-3">
         <div>
           <Label>Navigation</Label>
-          <p className="text-sm text-muted-foreground mt-0.5">
+          <p className="text-xs text-muted-foreground mt-0.5">
             Reorder items and toggle labels for mobile nav and sidebar
           </p>
         </div>
@@ -402,20 +455,20 @@ export function AppearanceSection({
           </SettingsRow>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           {navOrderedItems.map((item, index) => {
             const Icon = item.icon;
             const isPinned = item.href === PINNED_HREF;
             return (
               <div
                 key={item.href}
-                className="flex items-center gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2.5"
+                className="flex min-h-12 items-center gap-3 rounded-xl bg-foreground/[0.04] px-3.5 py-1.5"
               >
-                <Icon className="size-4 shrink-0 text-muted-foreground" />
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span className="flex-1 text-sm font-medium">{item.label}</span>
                 {isPinned ? (
                   <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Pin className="size-3" />
+                    <Pin className="size-3" aria-hidden="true" />
                     <span className="text-xs">Pinned</span>
                   </div>
                 ) : (
@@ -424,19 +477,19 @@ export function AppearanceSection({
                       type="button"
                       onClick={() => moveNavItem(index, -1)}
                       disabled={index <= 1}
-                      className="size-9 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} up`}
                     >
-                      <ChevronUp className="size-4" />
+                      <ChevronUp className="size-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       onClick={() => moveNavItem(index, 1)}
                       disabled={index === navOrderedItems.length - 1}
-                      className="size-9 flex items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
+                      className="size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
                       aria-label={`Move ${item.label} down`}
                     >
-                      <ChevronDown className="size-4" />
+                      <ChevronDown className="size-4" aria-hidden="true" />
                     </button>
                   </div>
                 )}

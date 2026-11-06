@@ -90,12 +90,8 @@ export default function DriveCallbackPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="flex flex-col items-center gap-6 rounded-2xl border bg-card p-10 shadow-xl w-full max-w-sm">
-        {/* Icon with glow */}
-        <div className="relative flex items-center justify-center">
-          <div className="absolute size-16 rounded-full bg-primary/15 blur-xl" />
-          <div className="relative flex size-14 items-center justify-center rounded-2xl bg-primary/10 border border-primary/20">
-            <Cloud className="size-6 text-primary" />
-          </div>
+        <div className="icon-tile size-14 rounded-2xl">
+          <Cloud className="size-6 text-primary" />
         </div>
 
         {/* Text */}

@@ -14,6 +14,7 @@ import { useMemo, useState, useTransition } from "react";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { LearningCard } from "./learning-card";
 import { LearningItem } from "../types";
+import { isLearningActive, isLearningCompleted } from "../constants";
 import { LearningTrackerSkeleton } from "./learning-tracker-skeleton";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -28,6 +29,9 @@ const TYPE_LABELS: Record<string, string> = {
   research: "Research",
   "problem-solving": "Problems",
   "architecture-design": "Design",
+  podcast: "Podcasts",
+  article: "Articles",
+  mentoring: "Mentoring",
   custom: "Custom",
 };
 
@@ -37,7 +41,7 @@ export function LearningTracker() {
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
   const isLoading = isNavigating;
-  const [activeTab, setActiveTab] = useState<string>("all");
+  const [activeTab, setActiveTab] = useState<string>("active");
 
   const allItems = useLearningItems();
   const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
@@ -67,8 +71,11 @@ export function LearningTracker() {
 
   const tabConfigs = useMemo(() => {
     const presentTypes = [...new Set((items || []).map((i) => i.type))];
+    const activeCount = (items || []).filter((i) => isLearningActive(i.status)).length;
+    const completedCount = (items || []).filter((i) => isLearningCompleted(i.status)).length;
     return [
-      { value: "all", label: `All (${items?.length || 0})` },
+      { value: "active", label: `Active (${activeCount})` },
+      { value: "completed", label: `Completed (${completedCount})` },
       ...presentTypes.map((type) => ({
         value: type,
         label: `${TYPE_LABELS[type] || type} (${(items || []).filter((i) => i.type === type).length})`,
@@ -116,7 +123,7 @@ export function LearningTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={activeTab}
@@ -124,10 +131,13 @@ export function LearningTracker() {
           tabs={tabConfigs}
         >
           {tabConfigs.map((tab) => {
-            const tabItems =
-              tab.value === "all"
-                ? items ?? []
-                : (items ?? []).filter((i) => i.type === tab.value);
+            const tabItems = (items ?? []).filter((i) =>
+              tab.value === "active"
+                ? isLearningActive(i.status)
+                : tab.value === "completed"
+                  ? isLearningCompleted(i.status)
+                  : i.type === tab.value,
+            );
 
             return (
               <div key={tab.value} className="h-full w-full overflow-y-auto no-scrollbar">
@@ -164,7 +174,7 @@ export function LearningTracker() {
           onClick={handleAddItem}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           aria-label="Add item"
         >
           {isLoading ? (

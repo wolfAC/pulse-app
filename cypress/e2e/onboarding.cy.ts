@@ -99,6 +99,41 @@ describe("Onboarding Flow", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
     cy.url().should("eq", Cypress.config("baseUrl") + "/");
   });
+
+  it("shows step progress and reflects chip/goal selection state", () => {
+    cy.get('[data-cy="onboarding-progress"]').should("contain", "Profile").and("contain", "1 / 4");
+
+    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
+    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
+    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
+    cy.get('[data-cy="onboarding-next-button"]').click();
+
+    cy.get('[data-cy="onboarding-progress"]').should("contain", "Finance").and("contain", "2 / 4");
+    cy.get('[data-cy="onboarding-budget-cat-food"]')
+      .should("have.attr", "aria-pressed", "false")
+      .click()
+      .should("have.attr", "aria-pressed", "true");
+    cy.get('[data-cy="onboarding-next-button"]').click();
+
+    cy.get('[data-cy="onboarding-progress"]').should("contain", "Goals").and("contain", "3 / 4");
+    cy.get('[data-cy="onboarding-goal-sleep"]')
+      .click()
+      .should("have.attr", "aria-pressed", "true");
+    cy.get('[data-cy="onboarding-next-button"]').click();
+
+    // Finish summary lists the chosen budget category
+    cy.get('[data-cy="onboarding-progress"]').should("contain", "Finish").and("contain", "4 / 4");
+    cy.contains("dd", "Food & Dining").should("be.visible");
+  });
+
+  it("renders the brand as a single wordmark whose p is the logo mark", () => {
+    // One "Pulse" wordmark per visible lockup, with no separate p icon beside it.
+    cy.get('svg[aria-label="Pulse"]:visible').should("have.length", 1);
+    cy.get('svg[aria-label="Pulse"]:visible')
+      .parent()
+      .find("svg")
+      .should("have.length", 1);
+  });
 });
 
 describe("Onboarding Flow - cloud sync failure feedback", () => {

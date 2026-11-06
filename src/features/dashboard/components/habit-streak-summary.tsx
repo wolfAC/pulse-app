@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 
 const RING_R = 26;
 const CIRCUMFERENCE = 2 * Math.PI * RING_R;
@@ -27,10 +27,10 @@ export function HabitStreakSummary() {
       <Card className="relative overflow-hidden">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <Skeleton className="h-4 w-28" />
-          <Skeleton className="size-9 rounded-lg shrink-0" />
+          <Skeleton className="size-9 rounded-xl shrink-0" />
         </CardHeader>
         <CardContent className="space-y-4">
-          <Skeleton className="h-16 w-full rounded-lg" />
+          <Skeleton className="h-16 w-full rounded-xl" />
           <div className="space-y-2 pt-2">
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-5 w-full rounded" />
@@ -47,13 +47,13 @@ export function HabitStreakSummary() {
 
   if (total === 0) {
     return (
-      <Card data-cy="habit-streak-summary-card" className="h-full border-2 border-dashed shadow-none">
+      <Card data-cy="habit-streak-summary-card" className="h-full">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
             Today&apos;s Habits
           </CardTitle>
-          <div className="flex size-9 items-center justify-center rounded-lg bg-orange-500/10">
-            <Flame className="size-5 text-orange-500" />
+          <div className="icon-tile size-9 rounded-xl">
+            <Flame className="size-5 text-chart-3" aria-hidden="true" />
           </div>
         </CardHeader>
         <CardContent className="pt-6">
@@ -83,13 +83,12 @@ export function HabitStreakSummary() {
       data-cy="habit-streak-summary-card"
       className="relative overflow-hidden"
     >
-      <div className="absolute inset-0 bg-linear-to-br from-orange-500/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
           Today&apos;s Habits
         </CardTitle>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-orange-500/10">
-          <Flame className="size-5 text-orange-500" />
+        <div className="icon-tile size-9 rounded-xl">
+          <Flame className="size-5 text-chart-3" aria-hidden="true" />
         </div>
       </CardHeader>
 
@@ -108,7 +107,7 @@ export function HabitStreakSummary() {
                 cy="32"
                 r={RING_R}
                 fill="none"
-                className="stroke-muted-foreground/20"
+                className="stroke-foreground/10"
                 strokeWidth="4.5"
               />
               <circle
@@ -116,7 +115,7 @@ export function HabitStreakSummary() {
                 cy="32"
                 r={RING_R}
                 fill="none"
-                className="stroke-orange-500 transition-[stroke-dashoffset] duration-500"
+                className="stroke-chart-3 transition-[stroke-dashoffset] duration-500 ease-ios"
                 strokeWidth="4.5"
                 strokeLinecap="round"
                 strokeDasharray={CIRCUMFERENCE}
@@ -124,12 +123,12 @@ export function HabitStreakSummary() {
               />
             </svg>
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-base font-bold leading-none">{pct}%</span>
+              <span className="text-base font-semibold leading-none tracking-tight tabular-nums">{pct}%</span>
             </div>
           </div>
 
           <div className="flex-1 min-w-0">
-            <p className="text-2xl font-bold leading-tight tabular-nums">
+            <p className="text-2xl font-semibold leading-tight tracking-tight tabular-nums">
               {doneToday}
               <span className="text-sm text-muted-foreground font-normal">
                 /{total}
@@ -139,8 +138,8 @@ export function HabitStreakSummary() {
               habits done today
             </p>
             {longestStreak > 0 && (
-              <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-2.5 py-0.5 text-xs font-medium text-orange-500">
-                <Flame className="size-3" />
+              <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-chart-3/12 px-2.5 py-0.5 text-xs font-medium text-foreground tabular-nums">
+                <Flame className="size-3 text-chart-3" aria-hidden="true" />
                 {longestStreak}-day streak
               </div>
             )}
@@ -157,12 +156,12 @@ export function HabitStreakSummary() {
                   className={cn(
                     "flex size-4 shrink-0 items-center justify-center rounded-lg border transition-colors",
                     isDone
-                      ? "border-orange-500 bg-orange-500"
-                      : "border-muted-foreground/30",
+                      ? "border-success bg-success"
+                      : "border-foreground/20",
                   )}
                 >
                   {isDone && (
-                    <Check className="size-2.5 text-white" strokeWidth={3} />
+                    <Check className="size-2.5 text-success-foreground" strokeWidth={3} aria-hidden="true" />
                   )}
                 </div>
                 <span
@@ -171,7 +170,7 @@ export function HabitStreakSummary() {
                     !isDone && "text-muted-foreground",
                   )}
                 >
-                  {h.name}
+                  {capitalizeFirst(h.name)}
                 </span>
               </div>
             );

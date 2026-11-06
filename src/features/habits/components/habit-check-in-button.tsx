@@ -26,14 +26,15 @@ export const HabitCheckInButton: React.FC<HabitCheckInButtonProps> = ({
       disabled={disabled || isPending}
       data-cy="habit-checkin-button"
       className={cn(
-        "transition-all duration-200",
-        isCheckedIn && "bg-success/15 border-success/50 text-success hover:bg-success/20"
+        "min-h-11 min-w-24 rounded-xl sm:min-h-8",
+        isCheckedIn &&
+          "border-success/40 bg-success/12 text-success hover:bg-success/18 hover:text-success dark:bg-success/12 dark:hover:bg-success/18 dark:hover:text-success"
       )}
     >
       {isPending ? (
-        <span className="w-3.5 h-3.5 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+        <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
       ) : isCheckedIn ? (
-        <Check className="w-4 h-4 mr-2" />
+        <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
       ) : null}
       {isCheckedIn ? "Done" : "Check In"}
     </Button>

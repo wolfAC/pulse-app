@@ -162,4 +162,33 @@ describe("Global Search", () => {
         );
       });
   });
+
+  it("on mobile, searches full-screen from the header input while keeping the header", () => {
+    createAndLoginUser(testUser);
+    cy.viewport("iphone-xr");
+
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-fab-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    cy.visit("/");
+    // The header pill is the input itself
+    cy.get('[data-cy="global-search-trigger"]').should("match", "input").click();
+    cy.get('[data-cy="global-search-panel"]').should("be.visible");
+    cy.get("header").should("be.visible");
+    cy.get('[data-cy="global-search-close"]').should("be.visible");
+    cy.get('[data-cy="global-search-panel"]').contains("Search everything").should("be.visible");
+    cy.get('[data-cy="global-search-panel"]').should("not.contain", "Browse");
+
+    // No separate input in the panel — typing happens in the header
+    cy.get('[data-cy="global-search-panel"] input').should("not.exist");
+    cy.get('[data-cy="global-search-trigger"]').type("Learn TypeScript");
+    cy.get("#global-search-listbox").contains("Learn TypeScript").should("be.visible");
+    cy.get('[data-cy="global-search-panel"]').contains("Goals").should("be.visible");
+
+    cy.get('[data-cy="global-search-close"]').click();
+    cy.get('[data-cy="global-search-panel"]').should("not.exist");
+    cy.get('[data-cy="global-search-trigger"]').should("have.value", "");
+  });
 });

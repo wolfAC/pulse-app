@@ -37,7 +37,7 @@ export function ContextPicker({
         <Briefcase className="size-4 shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="font-medium text-xs">Work</p>
-          <p className="text-[10px] text-muted-foreground">Career & pro</p>
+          <p className="text-[11px] text-muted-foreground">Career & pro</p>
         </div>
         {value === "work" && <CheckCircle2 className="size-4 shrink-0" />}
       </button>
@@ -62,7 +62,7 @@ export function ContextPicker({
         <Home className="size-4 shrink-0" />
         <div className="flex-1 min-w-0">
           <p className="font-medium text-xs">Personal</p>
-          <p className="text-[10px] text-muted-foreground">Health, life</p>
+          <p className="text-[11px] text-muted-foreground">Health, life</p>
         </div>
         {value === "personal" && <CheckCircle2 className="size-4 shrink-0" />}
       </button>

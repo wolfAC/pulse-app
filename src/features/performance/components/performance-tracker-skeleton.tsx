@@ -1,46 +1,32 @@
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function ReviewCardSkeleton() {
   return (
     <Card>
-      <CardHeader className="pb-3 pl-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <Skeleton className="size-12 rounded-full shrink-0" />
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-5 w-16 rounded-full" />
-                <Skeleton className="h-5 w-20 rounded-full" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Skeleton className="size-3.5 rounded-sm" />
-                <Skeleton className="h-3 w-28" />
-              </div>
-            </div>
+      <CardContent className="flex flex-col pt-4">
+        <div className="flex items-center gap-3">
+          <Skeleton className="size-12 shrink-0 rounded-full" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-24" />
           </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <Skeleton className="size-8 rounded-md" />
-            <Skeleton className="size-8 rounded-md" />
-            <Skeleton className="size-8 rounded-md" />
+          <div className="flex shrink-0 gap-0.5">
+            <Skeleton className="size-8 rounded-lg" />
+            <Skeleton className="size-8 rounded-lg" />
           </div>
         </div>
 
-        <div className="h-px bg-border mt-4 mb-4" />
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="mt-4 grid gap-2.5">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="space-y-1.5">
-              <div className="flex items-center gap-1.5">
-                <Skeleton className="size-3.5 rounded-sm" />
-                <Skeleton className="h-3 w-16" />
-              </div>
+            <div key={i} className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2.5">
+              <Skeleton className="h-3 w-20" />
               <Skeleton className="h-1.5 w-full rounded-full" />
-              <Skeleton className="h-3 w-8" />
+              <Skeleton className="ml-auto h-3 w-8" />
             </div>
           ))}
         </div>
-      </CardHeader>
+      </CardContent>
     </Card>
   );
 }
@@ -54,16 +40,16 @@ export function PerformanceTrackerSkeleton() {
             <Skeleton className="h-8 w-52" />
             <Skeleton className="h-5 w-72 mt-1" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-28 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <div className="flex h-8.5 border border-border rounded-md overflow-hidden">
+          <div className="flex h-8.5 rounded-xl overflow-hidden">
             <Skeleton className="h-full w-18 rounded-none" />
             <Skeleton className="h-full w-20 rounded-none" />
             <Skeleton className="h-full w-24 rounded-none" />
             <Skeleton className="h-full w-26 rounded-none" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-28 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
       </div>
 

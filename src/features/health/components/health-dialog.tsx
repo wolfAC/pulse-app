@@ -383,7 +383,7 @@ function HealthDialogInner({
                                   value={metric.type}
                                 >
                                   <div className="flex items-center gap-2">
-                                    <metric.icon className="size-4" />
+                                    <metric.icon className={`size-4 ${metric.color}`} aria-hidden="true" />
                                     {metric.label}
                                   </div>
                                 </SelectItem>
@@ -539,7 +539,7 @@ function HealthDialogInner({
                               {workoutTypes.map((type) => (
                                 <SelectItem key={type.type} value={type.type}>
                                   <div className="flex items-center gap-2">
-                                    <type.icon className="size-4" />
+                                    <type.icon className="size-4" aria-hidden="true" />
                                     {type.label}
                                   </div>
                                 </SelectItem>

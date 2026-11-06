@@ -265,7 +265,7 @@ export default function UpgradePage() {
 
   if (pricingLoading || !authChecked || authLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
+      <div className="flex min-h-dvh flex-col items-center justify-center p-4 bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -273,13 +273,13 @@ export default function UpgradePage() {
 
   if (!firebaseUser) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
-        <div className="w-full max-w-md space-y-6 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-background">
+        <div className="w-full max-w-md space-y-8 text-center">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
               Sign in with Google to continue
             </h1>
-            <p className="text-muted-foreground">
+            <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
               Premium purchases are tied to a Google-linked account so your
               subscription can sync across devices. Your local data on this
               device stays exactly as it is.
@@ -288,13 +288,13 @@ export default function UpgradePage() {
 
           <div className="flex flex-col gap-4">
             <Button
-              className="w-full h-12 text-lg"
+              className="w-full h-12 rounded-2xl text-base font-semibold"
               onClick={handleGoogleSignIn}
               disabled={googleLoading}
             >
               {googleLoading ? (
                 <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Signing
+                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Signing
                   in...
                 </>
               ) : (
@@ -303,10 +303,11 @@ export default function UpgradePage() {
             </Button>
             <Button
               variant="ghost"
+              size="lg"
               className="w-full"
               onClick={() => router.back()}
             >
-              <ArrowLeft className="mr-2 h-4 w-4" /> Back to Plans
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Plans
             </Button>
           </div>
         </div>
@@ -315,12 +316,12 @@ export default function UpgradePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
+    <div className="flex min-h-dvh flex-col items-center justify-center px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-background">
       <Script src="https://checkout.razorpay.com/v1/checkout.js" />
 
       <div className="w-full max-w-md space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-3xl font-bold tracking-tight">
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
             Complete Your Upgrade
           </h1>
           {!planId ? (
@@ -328,7 +329,7 @@ export default function UpgradePage() {
               No plan was selected. Please go back and choose a plan.
             </p>
           ) : (
-            <p className="text-muted-foreground">
+            <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
               You are upgrading to the{" "}
               <span className="font-semibold text-foreground capitalize">
                 {pricing?.plans[planId]?.name || planId.replace("-", " ")}
@@ -340,13 +341,13 @@ export default function UpgradePage() {
 
         <div className="flex flex-col gap-4">
           <Button
-            className="w-full h-12 text-lg"
+            className="w-full h-12 rounded-2xl text-base font-semibold"
             onClick={handlePayment}
             disabled={loading || !planId}
           >
             {loading ? (
               <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Processing...
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Processing...
               </>
             ) : (
               "Pay Now"
@@ -355,17 +356,18 @@ export default function UpgradePage() {
 
           <Button
             variant="ghost"
+            size="lg"
             className="w-full"
             onClick={() => router.back()}
           >
-            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Plans
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Plans
           </Button>
         </div>
 
         {error && (
           <div
             role="alert"
-            className="p-4 rounded-lg bg-destructive/10 text-destructive text-sm border border-destructive/20"
+            className="p-4 rounded-2xl bg-destructive/10 text-destructive text-sm border border-destructive/20"
           >
             {error}
           </div>

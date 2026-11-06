@@ -15,7 +15,6 @@ function KpiPill({
   sub,
   subPositive,
   icon: Icon,
-  iconBg,
   iconColor,
 }: {
   label: string;
@@ -23,20 +22,19 @@ function KpiPill({
   sub: string;
   subPositive: boolean;
   icon: React.ElementType;
-  iconBg: string;
   iconColor: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
-      <div className={cn("flex size-9 items-center justify-center rounded-lg shrink-0", iconBg)}>
-        <Icon className={cn("size-4", iconColor)} />
+    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-surface">
+      <div className="icon-tile size-9 rounded-xl">
+        <Icon className={cn("size-4", iconColor)} aria-hidden="true" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="text-xs font-medium text-muted-foreground">
           {label}
         </p>
-        <p className="text-xl font-bold tracking-tight mt-0.5 tabular-nums">{value}</p>
-        <p className={cn("text-xs mt-0.5", subPositive ? "text-emerald-500" : "text-destructive")}>
+        <p className="text-xl font-semibold tracking-tight mt-0.5 tabular-nums">{value}</p>
+        <p className={cn("text-xs mt-0.5", subPositive ? "text-success" : "text-destructive")}>
           {sub}
         </p>
       </div>
@@ -51,7 +49,7 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[76px] rounded-xl" />
+          <Skeleton key={i} className="h-[76px] rounded-2xl" />
         ))}
       </div>
     );
@@ -71,8 +69,7 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
         }
         subPositive={(performance?.trend ?? 0) >= 0}
         icon={Zap}
-        iconBg="bg-primary/10"
-        iconColor="text-primary"
+        iconColor="text-primary-emphasis"
       />
       <KpiPill
         label="Savings Rate"
@@ -84,8 +81,7 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
         }
         subPositive={(finance?.trend.savingsRateDelta ?? 0) >= 0}
         icon={Wallet}
-        iconBg="bg-emerald-500/10"
-        iconColor="text-emerald-600"
+        iconColor="text-chart-2"
       />
       <KpiPill
         label="Habits Today"
@@ -101,8 +97,7 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
             : true
         }
         icon={Flame}
-        iconBg="bg-orange-500/10"
-        iconColor="text-orange-500"
+        iconColor="text-chart-3"
       />
       <KpiPill
         label="Goals"
@@ -116,8 +111,7 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
         }
         subPositive={goals ? goals.overdue === 0 : true}
         icon={Target}
-        iconBg="bg-sky-500/10"
-        iconColor="text-sky-500"
+        iconColor="text-info"
       />
     </div>
   );

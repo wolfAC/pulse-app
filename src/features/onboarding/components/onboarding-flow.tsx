@@ -1,6 +1,6 @@
 "use client";
 
-import { AuthSplitLayout } from "@/components/layout/auth-split-layout";
+import { AuthBrand, AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { typedDb } from "@/db/dexie";
@@ -12,7 +12,7 @@ import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -184,66 +184,41 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     <FormProvider {...methods}>
       <AuthSplitLayout fullScreenMobile>
         <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215">
-          <div className="w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-xl lg:border lg:bg-card lg:shadow-sm">
-            {/* Progress stepper */}
-            <div className="px-4 sm:px-6 pt-4 sm:pt-6 shrink-0">
-              <p
-                className="text-xs font-medium text-muted-foreground mb-3 sm:hidden"
-                aria-hidden="true"
-              >
-                Step {currentStep} of {ONBOARDING_STEPS.length} — {currentStepTitle}
-              </p>
+          <div className="w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-3xl lg:border lg:border-border lg:bg-card lg:shadow-float">
+            {/* Mobile brand bar — the desktop brand lives in the side panel */}
+            <AuthBrand compact className="px-5 pt-4 sm:px-6 lg:hidden shrink-0 text-foreground" />
+
+            {/* Progress */}
+            <div className="px-5 sm:px-6 pt-5 lg:pt-7 shrink-0">
               <p aria-live="polite" className="sr-only">
                 Step {currentStep} of {ONBOARDING_STEPS.length}: {currentStepTitle}
               </p>
-              <div className="flex items-start justify-between">
-              {ONBOARDING_STEPS.map((step, index) => (
-                <div
-                  key={step.id}
-                  className="flex items-start flex-1 last:flex-none"
-                >
-                  <div className="flex flex-col items-center shrink-0">
+              <div
+                className="mb-2.5 flex items-baseline justify-between"
+                aria-hidden="true"
+                data-cy="onboarding-progress"
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary-emphasis">
+                  {currentStepTitle}
+                </span>
+                <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                  {currentStep} / {ONBOARDING_STEPS.length}
+                </span>
+              </div>
+              <div className="flex gap-1.5" aria-hidden="true">
+                {ONBOARDING_STEPS.map((step) => (
+                  <div
+                    key={step.id}
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                  >
                     <div
                       className={cn(
-                        "w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium transition-all duration-300",
-                        currentStep > step.id
-                          ? "bg-primary text-primary-foreground"
-                          : currentStep === step.id
-                            ? "bg-primary text-primary-foreground ring-4 ring-primary/20"
-                            : "bg-secondary text-muted-foreground",
+                        "h-full rounded-full bg-primary transition-[width] duration-500 ease-ios",
+                        currentStep >= step.id ? "w-full" : "w-0",
                       )}
-                    >
-                      {currentStep > step.id ? (
-                        <CheckCircle2 className="h-4 w-4" />
-                      ) : (
-                        step.id
-                      )}
-                    </div>
-
-                    <span
-                      className={cn(
-                        "text-[10px] mt-1.5 hidden sm:block text-center",
-                        currentStep >= step.id
-                          ? "text-foreground"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {step.title}
-                    </span>
+                    />
                   </div>
-
-                  {index < ONBOARDING_STEPS.length - 1 && (
-                    <div className="flex-1 pt-4.5 px-2">
-                      <div
-                        className={cn(
-                          "h-0.5 w-full transition-colors duration-300",
-                          currentStep > step.id ? "bg-primary" : "bg-secondary",
-                        )}
-                      />
-                    </div>
-                  )}
-                </div>
-              ))}
+                ))}
               </div>
             </div>
 
@@ -256,7 +231,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             >
               {renderStep()}
 
-              <div className="pt-4 pb-6 px-4 sm:px-6 shrink-0">
+              <div className="border-t border-border/60 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-6 px-5 sm:px-6 shrink-0">
                 <div className="flex gap-3">
                   {currentStep > 1 && (
                     <Button
@@ -265,9 +240,9 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       size="lg"
                       onClick={handleBack}
                       data-cy="onboarding-back-button"
-                      className="flex-1 h-12 text-base"
+                      className="h-12 shrink-0 rounded-2xl px-5 text-base"
                     >
-                      <ArrowLeft className="h-4 w-4 mr-2" />
+                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                       Back
                     </Button>
                   )}
@@ -276,31 +251,28 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     size="lg"
                     disabled={isNextDisabled}
                     data-cy="onboarding-next-button"
-                    className={cn(
-                      "h-12 text-base",
-                      currentStep === 1 ? "w-full" : "flex-1",
-                    )}
+                    className="h-12 flex-1 rounded-2xl text-base font-semibold"
                   >
                     {currentStep === ONBOARDING_STEPS.length && isSubmitting ? (
                       <>
-                        <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                         Setting up...
                       </>
                     ) : currentStep === ONBOARDING_STEPS.length ? (
                       <>
                         Get Started
-                        <ArrowRight className="h-4 w-4 ml-2" />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </>
                     ) : currentStep === 3 &&
                       watch("selectedGoals")?.length === 0 ? (
                       <>
                         Skip
-                        <ArrowRight className="h-4 w-4 ml-2" />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </>
                     ) : (
                       <>
                         Continue
-                        <ArrowRight className="h-4 w-4 ml-2" />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </>
                     )}
                   </Button>

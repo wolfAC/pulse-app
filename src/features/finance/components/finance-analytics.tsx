@@ -41,23 +41,23 @@ function SummaryStrip({
       label: "Spending",
       value: fmtCompact(thisMonthExpenses),
       sub: `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}% vs prev`,
-      iconColor: "text-orange-500",
-      subColor: expenseChange <= 0 ? "text-green-600" : "text-destructive",
+      iconColor: "text-destructive",
+      subColor: expenseChange <= 0 ? "text-success" : "text-destructive",
     },
     {
       icon: TrendingUp,
       label: "Income",
       value: fmtCompact(thisMonthIncome),
       sub: `${incomeChange > 0 ? "+" : ""}${incomeChange.toFixed(1)}% vs prev`,
-      iconColor: "text-green-500",
-      subColor: incomeChange >= 0 ? "text-green-600" : "text-destructive",
+      iconColor: "text-success",
+      subColor: incomeChange >= 0 ? "text-success" : "text-destructive",
     },
     {
       icon: PiggyBank,
       label: "Saved",
       value: fmtCompact(Math.abs(saved)),
       sub: `${Math.round(savingsRate)}% rate`,
-      iconColor: saved >= 0 ? "text-emerald-500" : "text-destructive",
+      iconColor: saved >= 0 ? "text-success" : "text-destructive",
       subColor: "text-muted-foreground",
     },
   ];
@@ -74,19 +74,19 @@ function SummaryStrip({
               {index > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[15%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[15%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
-                <Icon className={cn("size-3.5", iconColor)} />
-                <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
+                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
                   {value}
                 </span>
               </div>
-              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 {label}
               </p>
-              <p className={cn("text-[11px] leading-none mt-0.5", subColor)}>
+              <p className={cn("text-[11px] tabular-nums leading-none mt-0.5", subColor)}>
                 {sub}
               </p>
             </div>
@@ -247,9 +247,9 @@ export default function BudgetAnalytics({
       </div>
 
       {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
-      <Card className={cn(budgetComparison.length === 0 && "border-2 border-dashed shadow-none")}>
+      <Card>
         <CardHeader>
-          <CardTitle>Budget vs Actual</CardTitle>
+          <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Budget vs Actual</CardTitle>
           <CardDescription>
             How your spending compares to budgets set for {filterLabel}
           </CardDescription>
@@ -272,7 +272,7 @@ export default function BudgetAnalytics({
                   <div key={b.category} className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">{b.category}</span>
-                      <span className={cn(over ? "text-destructive" : "text-muted-foreground")}>
+                      <span className={cn("tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
                         {fmt(b.spent)} / {fmt(b.limit)}
                       </span>
                     </div>
@@ -292,7 +292,7 @@ export default function BudgetAnalytics({
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Income vs Expenses</CardTitle>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Income vs Expenses</CardTitle>
             <CardDescription>
               6-month comparison of your cash flow
             </CardDescription>
@@ -303,7 +303,7 @@ export default function BudgetAnalytics({
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Spending by Category</CardTitle>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Spending by Category</CardTitle>
             <CardDescription>
               Where your money went in {filterLabel}
             </CardDescription>
@@ -318,16 +318,16 @@ export default function BudgetAnalytics({
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle>Spending Trend</CardTitle>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Spending Trend</CardTitle>
             <CardDescription>Daily pattern for {filterLabel}</CardDescription>
           </CardHeader>
           <CardContent>
             <SpendingTrendChart transactions={selectedMonthTransactions} />
           </CardContent>
         </Card>
-        <Card className={cn(topCategories.length === 0 && "border-2 border-dashed shadow-none")}>
+        <Card>
           <CardHeader>
-            <CardTitle>Top Spending Categories</CardTitle>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Top Spending Categories</CardTitle>
             <CardDescription>Biggest areas in {filterLabel}</CardDescription>
           </CardHeader>
           <CardContent>
@@ -343,15 +343,15 @@ export default function BudgetAnalytics({
               ) : (
                 topCategories.map((cat, index) => (
                   <div key={cat.category} className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-muted text-sm font-medium shrink-0">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-medium tabular-nums text-muted-foreground shrink-0">
                       {index + 1}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-foreground truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {cat.category}
                       </p>
                     </div>
-                    <div className="text-right font-semibold text-foreground shrink-0">
+                    <div className="text-right text-sm font-semibold tabular-nums text-foreground shrink-0">
                       {fmt(cat.amount)}
                     </div>
                   </div>

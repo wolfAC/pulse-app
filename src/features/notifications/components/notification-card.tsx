@@ -11,22 +11,16 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import {
   Bell,
   BookOpen,
   Calendar,
-  Check,
-  Clock,
   Heart,
   Repeat,
   Star,
   Target,
-  Trash2,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -35,37 +29,37 @@ import React from "react";
 import { Notification } from "../types";
 
 const CATEGORY_CONFIG = {
-  goals: { icon: Target, color: "text-blue-500", bg: "bg-blue-500/10" },
-  finance: { icon: Wallet, color: "text-green-500", bg: "bg-green-500/10" },
-  health: { icon: Heart, color: "text-red-500", bg: "bg-red-500/10" },
+  goals: { icon: Target, color: "text-info" },
+  finance: { icon: Wallet, color: "text-chart-2" },
+  health: { icon: Heart, color: "text-chart-5" },
   productivity: {
     icon: TrendingUp,
-    color: "text-purple-500",
-    bg: "bg-purple-500/10",
+    color: "text-chart-1",
   },
   performance: {
     icon: Star,
-    color: "text-amber-500",
-    bg: "bg-amber-500/10",
+    color: "text-primary-emphasis",
   },
   habits: {
     icon: Repeat,
-    color: "text-teal-500",
-    bg: "bg-teal-500/10",
+    color: "text-chart-3",
   },
   learning: {
     icon: BookOpen,
-    color: "text-sky-500",
-    bg: "bg-sky-500/10",
+    color: "text-chart-4",
   },
-  events: { icon: Calendar, color: "text-orange-500", bg: "bg-orange-500/10" },
-  general: { icon: Bell, color: "text-gray-500", bg: "bg-gray-500/10" },
+  events: { icon: Calendar, color: "text-warning" },
+  general: {
+    icon: Bell,
+    color: "text-muted-foreground",
+  },
 };
 
+// Only medium/high priority are worth calling out; low stays quiet.
 const PRIORITY_CONFIG = {
-  low: "bg-muted-foreground",
-  medium: "bg-warning",
-  high: "bg-destructive",
+  low: null,
+  medium: { label: "Medium priority", className: "text-warning" },
+  high: { label: "High priority", className: "text-destructive" },
 };
 
 interface NotificationCardProps {
@@ -83,136 +77,117 @@ export const NotificationCard = React.memo(function NotificationCard({
     CATEGORY_CONFIG[notification.category] || CATEGORY_CONFIG.general;
   const Icon = config.icon;
 
+  const priority = PRIORITY_CONFIG[notification.priority];
+
+  const linkClass =
+    "rounded-sm text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+  // Timeline item: no box. A thread line joins this item's icon to the next
+  // one in the same day group (hidden on the last item).
   return (
-    <Card
+    <article
       data-cy="notification-card"
-      className={cn(
-        "relative overflow-hidden transition-all hover:shadow-sm hover:border-border/80",
-        !notification.read && "ring-1 ring-primary/20 bg-primary/5",
-      )}
+      className="relative flex gap-3.5 pb-6 last:pb-0 before:absolute before:top-10 before:bottom-1.5 before:left-4 before:w-px before:-translate-x-1/2 before:bg-border last:before:hidden"
     >
-      <CardContent className="p-4 flex gap-4">
-        <div className="flex flex-col items-center gap-2 min-w-12">
-          <div
+      <div
+        className={cn(
+          "icon-tile relative size-8 rounded-full",
+          !notification.read && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+        )}
+      >
+        <Icon className={cn("size-4", config.color)} aria-hidden="true" />
+      </div>
+
+      <div className="min-w-0 flex-1 pt-1">
+        <div className="flex items-baseline gap-3">
+          <h4
             className={cn(
-              "size-10 rounded-full flex items-center justify-center shrink-0",
-              config.bg,
+              "min-w-0 flex-1 text-sm leading-snug tracking-tight",
+              notification.read
+                ? "font-medium text-foreground/75"
+                : "font-semibold text-foreground",
             )}
           >
-            <Icon className={cn("size-5", config.color)} />
-          </div>
+            {capitalizeFirst(notification.title)}
+          </h4>
+          <time
+            dateTime={new Date(notification.createdAt).toISOString()}
+            className="shrink-0 text-[11px] text-muted-foreground tabular-nums"
+          >
+            {formatDistanceToNow(new Date(notification.createdAt), {
+              addSuffix: true,
+            })}
+          </time>
         </div>
 
-        <div className="flex-1 space-y-2">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant="secondary"
-                  className="text-xs font-medium px-1.5 py-0"
-                >
-                  {notification.category}
-                </Badge>
-                <span className="text-xs text-muted-foreground flex items-center gap-1">
-                  <Clock className="size-3" />
-                  {formatDistanceToNow(new Date(notification.createdAt), {
-                    addSuffix: true,
-                  })}
-                </span>
-              </div>
-              <h4
-                className={cn(
-                  "font-semibold text-sm leading-tight",
-                  !notification.read && "text-foreground",
-                )}
+        <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+          {capitalizeFirst(notification.message)}
+        </p>
+
+        <div className="mt-2 flex items-center gap-4">
+          {!notification.read && (
+            <button
+              type="button"
+              className={cn(linkClass, "text-primary-emphasis hover:text-primary")}
+              onClick={() => onMarkRead(notification.id)}
+              data-cy="mark-as-read-button"
+            >
+              Mark read
+            </button>
+          )}
+          {notification.actionUrl && (
+            <Link
+              href={notification.actionUrl}
+              className={cn(linkClass, "text-primary-emphasis hover:text-primary")}
+            >
+              View
+            </Link>
+          )}
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                type="button"
+                className={cn(linkClass, "text-muted-foreground hover:text-destructive")}
+                aria-label="Delete notification"
+                data-cy="delete-notification-button"
               >
-                {notification.title}
-              </h4>
-            </div>
-            <div className="flex items-center gap-1">
-              <div
-                role="img"
-                aria-label={`${notification.priority.charAt(0).toUpperCase()}${notification.priority.slice(1)} priority`}
-                className={cn(
-                  "size-2 rounded-full",
-                  PRIORITY_CONFIG[notification.priority],
-                )}
-                title={`Priority: ${notification.priority}`}
-              />
-            </div>
-          </div>
-
-          <p
-            className={cn(
-              "text-xs text-muted-foreground line-clamp-2 leading-relaxed",
-              !notification.read && "text-foreground/80",
-            )}
-          >
-            {notification.message}
-          </p>
-
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex items-center gap-2">
-              {!notification.read && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="px-2 text-[10px] gap-1 hover:bg-primary/10 hover:text-primary"
-                  onClick={() => onMarkRead(notification.id)}
-                  data-cy="mark-as-read-button"
+                Delete
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete notification?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  &quot;{notification.title}&quot; will be permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  data-cy="confirm-delete-notification-button"
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => onDelete(notification.id)}
                 >
-                  <Check className="size-3" />
-                  Mark as read
-                </Button>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+
+          {priority && (
+            <span
+              data-cy="notification-priority"
+              className={cn(
+                "ml-auto flex items-center gap-1.5 text-[11px] font-medium",
+                priority.className,
               )}
-            </div>
-            <div className="flex items-center gap-3">
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                    aria-label="Delete notification"
-                    data-cy="delete-notification-button"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete notification?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      &quot;{notification.title}&quot; will be permanently
-                      deleted.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter className="flex-row justify-end">
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      data-cy="confirm-delete-notification-button"
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      onClick={() => onDelete(notification.id)}
-                    >
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-              {notification.actionUrl && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="px-2 text-[10px]"
-                  asChild
-                >
-                  <Link href={notification.actionUrl}>View</Link>
-                </Button>
-              )}
-            </div>
-          </div>
+            >
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+              {priority.label}
+            </span>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 });

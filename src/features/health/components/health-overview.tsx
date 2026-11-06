@@ -106,16 +106,16 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
                     {index > 0 && (
                       <span
                         aria-hidden
-                        className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                        className="absolute inset-y-[22%] left-0 w-px bg-border"
                       />
                     )}
                     <div className="flex items-baseline justify-center gap-1.5">
-                      <Icon className={cn("size-3.5", color)} />
-                      <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                      <Icon className={cn("size-3.5", color)} aria-hidden="true" />
+                      <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
                         {value}
                       </span>
                     </div>
-                    <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <p className="text-[11px] font-medium text-muted-foreground">
                       {title}
                     </p>
                   </div>
@@ -145,22 +145,22 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
         <Card
           className={cn(
             "flex flex-col",
-            isEmpty && "flex-1 overflow-hidden border-2 border-dashed shadow-none",
+            isEmpty && "flex-1 overflow-hidden",
           )}
         >
           <CardHeader className="flex flex-row items-center justify-between pb-2 shrink-0">
-            <CardTitle className="text-base font-medium">Weekly Trends</CardTitle>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Weekly Trends</CardTitle>
             <div
               className={cn(
-                "flex items-center gap-1.5 text-xs",
-                trend === "up" && "text-emerald-500",
-                trend === "down" && "text-destructive",
-                trend === "flat" && "text-muted-foreground",
+                "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs",
+                trend === "up" && "bg-success/12 text-success",
+                trend === "down" && "bg-destructive/12 text-destructive",
+                trend === "flat" && "bg-foreground/[0.06] text-muted-foreground",
               )}
             >
-              {trend === "up" && <TrendingUp className="size-4" />}
-              {trend === "down" && <TrendingDown className="size-4" />}
-              {trend === "flat" && <Minus className="size-4" />}
+              {trend === "up" && <TrendingUp className="size-3.5" aria-hidden="true" />}
+              {trend === "down" && <TrendingDown className="size-3.5" aria-hidden="true" />}
+              {trend === "flat" && <Minus className="size-3.5" aria-hidden="true" />}
               <span className="font-medium">
                 {trend === "up"
                   ? `${selectedMetric.label} improving`
@@ -215,17 +215,20 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
                         dataKey="day"
                         axisLine={false}
                         tickLine={false}
-                        tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+                        tick={{ fontSize: 12, fill: "var(--muted-foreground)" }}
                       />
                       <YAxis hide />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "hsl(var(--card))",
-                          border: "1px solid hsl(var(--border))",
-                          borderRadius: "8px",
+                          backgroundColor: "var(--popover)",
+                          border: "1px solid var(--border)",
+                          borderRadius: "12px",
+                          boxShadow: "var(--elevation-float)",
+                          color: "var(--popover-foreground)",
                           fontSize: "12px",
                         }}
-                        labelStyle={{ color: "hsl(var(--foreground))" }}
+                        labelStyle={{ color: "var(--popover-foreground)" }}
+                        cursor={{ stroke: "var(--border)" }}
                         formatter={(value: number) => [
                           selectedMetric.formatter(value),
                           selectedMetric.label,
@@ -253,14 +256,15 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
                         type="button"
                         onClick={() => setSelectedMetric(metric)}
                         className={cn(
-                          "flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-all",
+                          "pressable flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-ios",
                           active
-                            ? "border-border bg-muted text-foreground"
-                            : "border-transparent text-muted-foreground hover:bg-muted/50",
+                            ? "border-border bg-foreground/[0.06] text-foreground"
+                            : "border-transparent text-muted-foreground hover:bg-foreground/[0.04]",
                         )}
                       >
                         <div
-                          className="size-3 rounded-full"
+                          className="size-2.5 rounded-full"
+                          aria-hidden="true"
                           style={{ backgroundColor: metric.color }}
                         />
                         <span>{metric.label}</span>

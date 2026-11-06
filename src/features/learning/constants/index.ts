@@ -223,6 +223,41 @@ export const ARCHITECTURE_DOMAIN_SUGGESTIONS = [
   "Logistics",
 ];
 
+// Podcast
+export const PODCAST_PLATFORM_SUGGESTIONS = [
+  "Spotify",
+  "Apple Podcasts",
+  "YouTube",
+  "Pocket Casts",
+  "Overcast",
+  "Audible",
+  "Castbox",
+];
+
+// Article
+export const ARTICLE_SOURCE_SUGGESTIONS = [
+  "Medium",
+  "Substack",
+  "Dev.to",
+  "Hacker News",
+  "Company Blog",
+  "Newsletter",
+  "Smashing Magazine",
+  "CSS-Tricks",
+  "Harvard Business Review",
+];
+
+// Mentoring
+export const MENTORING_PLATFORM_SUGGESTIONS = [
+  "ADPList",
+  "Company Program",
+  "MentorCruise",
+  "LinkedIn",
+  "Community",
+  "University",
+  "In-person",
+];
+
 // Global
 export const TAG_SUGGESTIONS = [
   "career",
@@ -251,8 +286,40 @@ export const LEARNING_STATUS_OPTIONS: Record<string, string[]> = {
   research: ["to-read", "reading", "read", "summarised"],
   "problem-solving": ["todo", "attempted", "solved", "needs-review"],
   "architecture-design": ["todo", "in-progress", "mastered"],
+  podcast: ["to-listen", "listening", "listened"],
+  article: ["to-read", "reading", "read"],
+  mentoring: ["planned", "ongoing", "completed", "paused"],
   custom: ["todo", "in-progress", "done"],
 };
+
+// Status buckets that drive the tracker's Active / Completed sections.
+// "Active" is anything not completed and not given up, so a freshly added
+// (not-started / to-read / planned …) item shows up there straight away.
+export const LEARNING_CLOSED_STATUSES = [
+  "abandoned",
+  "dropped",
+  "failed",
+  "missed",
+];
+
+export const LEARNING_COMPLETED_STATUSES = [
+  "completed",
+  "passed",
+  "watched",
+  "listened",
+  "attended",
+  "mastered",
+  "read",
+  "summarised",
+  "solved",
+  "done",
+];
+
+export const isLearningCompleted = (status: string) =>
+  LEARNING_COMPLETED_STATUSES.includes(status);
+
+export const isLearningActive = (status: string) =>
+  !isLearningCompleted(status) && !LEARNING_CLOSED_STATUSES.includes(status);
 
 export const LEARNING_DEFAULT_STATUS: Record<string, string> = {
   course: "not-started",
@@ -266,6 +333,9 @@ export const LEARNING_DEFAULT_STATUS: Record<string, string> = {
   research: "to-read",
   "problem-solving": "todo",
   "architecture-design": "todo",
+  podcast: "to-listen",
+  article: "to-read",
+  mentoring: "planned",
   custom: "todo",
 };
 

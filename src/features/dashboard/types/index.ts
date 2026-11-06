@@ -25,6 +25,11 @@ export interface WeeklyActivityChartProps {
 export interface TopNavbarProps {
   onSearchOpen: () => void;
   currentEmail: string;
+  /** Mobile: the header itself hosts the search input while search is open. */
+  searchOpen: boolean;
+  searchQuery: string;
+  onSearchQueryChange: (query: string) => void;
+  onSearchClose: () => void;
 }
 
 export interface FinanceScoreCardProps {

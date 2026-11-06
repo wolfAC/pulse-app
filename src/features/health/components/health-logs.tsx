@@ -25,7 +25,7 @@ import {
 import { metricTypes } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/queries";
 import { formatValue } from "@/features/health/utils";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import { healthRepo } from "@/repositories/healthRepo";
 import { formatDate } from "@/utils/formatters";
 import { toast } from "@/hooks/use-toast";
@@ -60,17 +60,12 @@ function HealthLogEntry({
   return (
     <div
       className={cn(
-        "group flex items-center gap-3 px-3.5 py-2.5 transition-colors hover:bg-accent/50",
+        "group flex min-h-14 items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 ease-ios hover:bg-foreground/[0.04]",
         !isLast && "border-b border-border",
       )}
     >
-      <div
-        className={cn(
-          "flex size-8 items-center justify-center rounded-full shrink-0",
-          config?.bgColor,
-        )}
-      >
-        {Icon && <Icon className={cn("size-3.5", config?.color)} />}
+      <div className="icon-tile size-8 rounded-xl">
+        {Icon && <Icon className={cn("size-3.5", config?.color)} aria-hidden="true" />}
       </div>
       <div className="flex-1 min-w-0">
         <span className="text-sm font-medium">
@@ -78,15 +73,15 @@ function HealthLogEntry({
         </span>
         {entry.notes && (
           <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {entry.notes}
+            {capitalizeFirst(entry.notes)}
           </p>
         )}
       </div>
       <div className="shrink-0 whitespace-nowrap text-right">
-        <span className="font-mono text-sm font-semibold tabular-nums">
+        <span className="text-sm font-semibold tracking-tight tabular-nums">
           {formatValue(entry)}
         </span>
-        <span className="ml-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="ml-1 text-[11px] font-medium text-muted-foreground">
           {entry.unit}
         </span>
       </div>
@@ -94,11 +89,11 @@ function HealthLogEntry({
         <Button
           variant="ghost"
           size="icon"
-          className="size-7 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+          className="size-9 rounded-lg text-muted-foreground hover:text-foreground md:size-8"
           data-cy="vital-edit-button"
           onClick={() => onEdit(entry.id)}
         >
-          <Pencil className="size-3.5" />
+          <Pencil className="size-3.5" aria-hidden="true" />
           <span className="sr-only">Edit entry</span>
         </Button>
         <AlertDialog>
@@ -106,10 +101,10 @@ function HealthLogEntry({
             <Button
               variant="ghost"
               size="icon"
-              className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+              className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:size-8"
               data-cy="vital-delete-button"
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
               <span className="sr-only">Delete entry</span>
             </Button>
           </AlertDialogTrigger>
@@ -227,13 +222,13 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
                 icon: Layers,
                 label: "Types",
                 value: String(summaryStats.uniqueTypes),
-                iconColor: "text-violet-500",
+                iconColor: "text-chart-4",
               },
               {
                 icon: CalendarDays,
                 label: "Days",
                 value: String(summaryStats.uniqueDays),
-                iconColor: "text-blue-500",
+                iconColor: "text-info",
               },
             ].map(({ icon: Icon, label, value, iconColor }, index) => (
               <div
@@ -243,16 +238,16 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
                 {index > 0 && (
                   <span
                     aria-hidden
-                    className="absolute inset-y-[22%] left-0 w-px bg-linear-to-b from-transparent via-border to-transparent"
+                    className="absolute inset-y-[22%] left-0 w-px bg-border"
                   />
                 )}
                 <div className="flex items-baseline justify-center gap-1.5">
-                  <Icon className={cn("size-3.5", iconColor)} />
-                  <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                  <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
+                  <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
                     {value}
                   </span>
                 </div>
-                <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] font-medium text-muted-foreground">
                   {label}
                 </p>
               </div>
@@ -283,7 +278,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
         >
           <SelectTrigger
             aria-label="Filter by log type"
-            className="h-8 w-36 shrink-0 text-xs"
+            className="h-8 w-36 shrink-0 rounded-xl text-xs"
           >
             <SelectValue placeholder="All Types" />
           </SelectTrigger>
@@ -317,7 +312,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           <div className="space-y-4">
             {paginatedGrouped.map(([date, dateEntries]) => (
               <div key={date}>
-                <p className="mb-2 text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
                   {formatDate(new Date(date).getTime(), {
                     includeWeekday: true,
                   })}
@@ -343,7 +338,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground tabular-nums">
               Showing {(currentPage - 1) * entriesPerPage + 1}–
               {Math.min(currentPage * entriesPerPage, filteredEntries.length)}{" "}
               of {filteredEntries.length}
@@ -352,24 +347,24 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
               <Button
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-9 rounded-lg"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
                 aria-label="Previous page of health logs"
               >
-                <ChevronLeft className="size-4" />
+                <ChevronLeft className="size-4" aria-hidden="true" />
               </Button>
               <Button
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-9 rounded-lg"
                 onClick={() =>
                   setCurrentPage((p) => Math.min(totalPages, p + 1))
                 }
                 disabled={currentPage === totalPages}
                 aria-label="Next page of health logs"
               >
-                <ChevronRight className="size-4" />
+                <ChevronRight className="size-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

@@ -72,9 +72,9 @@ function StatementImportStepContent({
             key={p.id}
             type="button"
             onClick={() => onSelectProvider(p.id)} // ← direct, no delegation
-            className="flex w-full items-center gap-3 rounded-xl border border-border p-4 text-left transition-colors hover:bg-muted/60 active:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-16"
+            className="pressable flex w-full items-center gap-3 rounded-xl bg-foreground/[0.04] p-4 text-left transition-colors hover:bg-foreground/[0.07] active:bg-foreground/[0.09] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring min-h-16"
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-lg">
+            <div aria-hidden="true" className="icon-tile h-10 w-10 rounded-xl text-primary-emphasis font-semibold text-lg">
               {p.icon}
             </div>
             <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ function StatementImportStepContent({
           onClick={onBack}
           className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground active:text-foreground transition-colors"
         >
-          <ChevronLeft className="h-3.5 w-3.5" /> Change provider
+          <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" /> Change provider
         </button>
         <input
           ref={fileRef}
@@ -133,10 +133,10 @@ function StatementImportStepContent({
               fileRef.current?.click();
             }
           }}
-          className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center transition-colors hover:border-primary hover:bg-muted/60 active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-foreground/[0.03] px-6 py-12 text-center transition-colors hover:border-primary hover:bg-foreground/[0.06] active:bg-foreground/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Upload className="h-6 w-6" />
+          <div className="icon-tile h-14 w-14 rounded-2xl text-primary-emphasis">
+            <Upload aria-hidden="true" className="h-6 w-6" />
           </div>
           <div>
             <p className="text-sm font-semibold">
@@ -150,7 +150,7 @@ function StatementImportStepContent({
         </div>
         {parser.status === "error" && (
           <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
             {parser.errorMsg}
           </div>
         )}
@@ -162,7 +162,7 @@ function StatementImportStepContent({
   if (derivedStatementImportStep === "parsing") {
     return (
       <div className="flex flex-col items-center gap-5 py-8 text-center">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
+        <Loader2 aria-hidden="true" className="h-12 w-12 animate-spin text-primary" />
         <div>
           <p className="text-sm font-semibold">Parsing {fileName}…</p>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -186,7 +186,7 @@ function StatementImportStepContent({
             {
               label: "Received",
               value: `+${formatCurrency(income)}`,
-              color: "text-green-600",
+              color: "text-success",
             },
             {
               label: "Sent",
@@ -196,36 +196,36 @@ function StatementImportStepContent({
           ].map(({ label, value, color }) => (
             <div
               key={label}
-              className="rounded-xl border border-border p-3 text-center"
+              className="rounded-xl bg-foreground/[0.04] p-3 text-center"
             >
               <p className="text-xs text-muted-foreground">{label}</p>
-              <p className={`text-base font-bold mt-0.5 ${color}`}>{value}</p>
+              <p className={`text-base font-semibold tabular-nums tracking-tight mt-0.5 ${color}`}>{value}</p>
             </div>
           ))}
         </div>
 
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="flex items-center gap-1.5 min-w-0">
-            <FileText className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+            <FileText aria-hidden="true" className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
             <span className="text-xs text-muted-foreground truncate max-w-36">
               {fileName}
             </span>
-            <Badge variant="secondary" className="shrink-0 text-[10px]">
+            <Badge variant="secondary" className="shrink-0 text-[11px]">
               {selectedProvider?.label ?? "Auto"}
             </Badge>
           </div>
           {parseDurationMs > 0 && (
             <div className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
-              <Timer className="h-3 w-3" />
+              <Timer aria-hidden="true" className="h-3 w-3" />
               {formatDuration(parseDurationMs)}
             </div>
           )}
         </div>
 
         {selfRows.length > 0 && (
-          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/30 px-3 py-3 gap-3">
+          <div className="flex items-center justify-between rounded-xl bg-foreground/[0.04] px-3 py-3 gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <ArrowLeftRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              <ArrowLeftRight aria-hidden="true" className="h-4 w-4 text-muted-foreground shrink-0" />
               <div className="min-w-0">
                 <Label
                   className="text-xs font-medium cursor-pointer"
@@ -247,31 +247,31 @@ function StatementImportStepContent({
           </div>
         )}
 
-        <div className="max-h-[36vh] space-y-1.5 overflow-y-auto pr-0.5 -mr-1 overscroll-contain">
+        <div className="max-h-[36vh] divide-y divide-border overflow-y-auto overscroll-contain rounded-xl bg-foreground/[0.04]">
           {visibleRows.map((row, idx) => (
             <div
               key={idx}
-              className={`flex items-center gap-3 rounded-xl border p-3 ${
+              className={`flex items-center gap-3 px-3 py-2.5 ${
                 row.type === "self"
-                  ? "border-muted-foreground/20 bg-muted/20"
-                  : "border-border"
+                  ? "bg-foreground/[0.03]"
+                  : ""
               }`}
             >
               <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                className={`icon-tile h-9 w-9 rounded-xl ${
                   row.type === "income"
-                    ? "bg-green-100 text-green-600"
+                    ? "text-success"
                     : row.type === "self"
-                      ? "bg-muted text-muted-foreground"
-                      : "bg-destructive/10 text-destructive"
+                      ? "text-muted-foreground"
+                      : "text-destructive"
                 }`}
               >
                 {row.type === "income" ? (
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
                 ) : row.type === "self" ? (
-                  <ArrowLeftRight className="h-4 w-4" />
+                  <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />
                 ) : (
-                  <ArrowDownRight className="h-4 w-4" />
+                  <ArrowDownRight aria-hidden="true" className="h-4 w-4" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -287,9 +287,9 @@ function StatementImportStepContent({
                 </p>
               </div>
               <span
-                className={`shrink-0 text-xs font-semibold ${
+                className={`shrink-0 text-xs font-semibold tabular-nums ${
                   row.type === "income"
-                    ? "text-green-600"
+                    ? "text-success"
                     : row.type === "self"
                       ? "text-muted-foreground"
                       : "text-foreground"
@@ -309,8 +309,8 @@ function StatementImportStepContent({
   if (derivedStatementImportStep === "done") {
     return (
       <div className="flex flex-col items-center gap-4 py-8 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
-          <CheckCircle2 className="h-8 w-8" />
+        <div className="icon-tile h-16 w-16 rounded-2xl text-success">
+          <CheckCircle2 aria-hidden="true" className="h-8 w-8" />
         </div>
         <div>
           <p className="text-base font-semibold">Import successful!</p>
@@ -325,7 +325,7 @@ function StatementImportStepContent({
           </p>
           {parseDurationMs > 0 && (
             <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" /> Parsed in{" "}
+              <Clock aria-hidden="true" className="h-3 w-3" /> Parsed in{" "}
               {formatDuration(parseDurationMs)}
             </p>
           )}

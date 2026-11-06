@@ -1,5 +1,6 @@
 "use client";
 
+import { capitalizeFirst } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -7,13 +8,12 @@ import { useGoals } from "@/features/goals/hooks/queries";
 import { CheckCircle2, Target } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GoalsProgressProps } from "../types";
-import { cn } from "@/lib/utils";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const statusColors = {
-  "on-track": "bg-accent/20 text-accent",
-  "in-progress": "bg-primary/20 text-primary",
-  behind: "bg-destructive/20 text-destructive",
+  "on-track": "bg-success/12 text-success",
+  "in-progress": "bg-primary/12 text-primary-emphasis",
+  behind: "bg-destructive/12 text-destructive",
 };
 
 const statusLabels = {
@@ -44,30 +44,30 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
   return (
     <Card
       data-cy="goals-progress-card"
-      className={cn("h-full", goals.length === 0 && "border-2 border-dashed shadow-none")}
+      className="h-full"
     >
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
           Goals Progress
         </CardTitle>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-chart-3/10">
-          <Target className="size-5 text-chart-3" />
+        <div className="icon-tile size-9 rounded-xl">
+          <Target className="size-5 text-info" aria-hidden="true" />
         </div>
       </CardHeader>
 
       {goals.length > 0 && (
         <div className="grid grid-cols-4 gap-px bg-border border-y border-border mx-0">
           {[
-            { label: "Done", value: done, color: "text-accent" },
-            { label: "In Progress", value: inProgress, color: "text-primary" },
+            { label: "Done", value: done, color: "text-success" },
+            { label: "In Progress", value: inProgress, color: "text-primary-emphasis" },
             { label: "Not Started", value: notStarted, color: "text-muted-foreground" },
             { label: "Abandoned", value: abandoned, color: "text-destructive" },
           ].map((s) => (
             <div key={s.label} className="bg-card px-3 py-2 text-center">
-              <p className={`text-lg font-bold tabular-nums ${s.color}`}>
+              <p className={`text-lg font-semibold tracking-tight tabular-nums ${s.color}`}>
                 {s.value}
               </p>
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
+              <p className="text-xs font-medium text-muted-foreground mt-0.5">
                 {s.label}
               </p>
             </div>
@@ -90,11 +90,11 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 min-w-0">
                   {goal.progress === 100 ? (
-                    <CheckCircle2 className="size-4 shrink-0 text-accent" />
+                    <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
                   ) : (
                     <div className="size-2 shrink-0 rounded-full bg-muted-foreground/40" />
                   )}
-                  <span className="text-sm font-medium truncate">{goal.title}</span>
+                  <span className="text-sm font-medium truncate">{capitalizeFirst(goal.title)}</span>
                 </div>
                 <Badge
                   variant="secondary"
@@ -105,7 +105,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
               </div>
               <Progress value={goal.progress} className="h-2" />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>{goal.progress}% complete</span>
+                <span className="tabular-nums">{goal.progress}% complete</span>
                 <span>Due {goal.dueDate}</span>
               </div>
             </div>

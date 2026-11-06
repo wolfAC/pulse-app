@@ -22,7 +22,6 @@ export interface MetricConfig {
   label: string;
   unit: string;
   color?: string;
-  bgColor?: string;
 }
 
 export interface WorkoutCardProps {
@@ -54,7 +53,6 @@ export interface MetricCardProps {
   trend: number;
   icon: LucideIcon;
   color: string;
-  bgColor: string;
 }
 
 export interface HealthFormData {

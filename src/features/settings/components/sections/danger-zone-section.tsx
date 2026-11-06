@@ -35,14 +35,14 @@ export function DangerZoneSection({
       icon={Trash2}
       title="Danger Zone"
       description="Irreversible actions"
-      className="border-destructive/50"
+      className="border-destructive/30"
     >
       <div className="flex gap-3">
         {/* Sign Out Dialog */}
         <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
           <AlertDialogTrigger asChild>
             <Button variant="outline" className="flex-1 gap-2">
-              <LogOut className="h-4 w-4" /> Sign Out
+              <LogOut className="size-4" aria-hidden="true" /> Sign Out
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -66,7 +66,7 @@ export function DangerZoneSection({
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" className="flex-1 gap-2">
-              <Trash2 className="h-4 w-4" /> Delete All Data
+              <Trash2 className="size-4" aria-hidden="true" /> Delete All Data
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>

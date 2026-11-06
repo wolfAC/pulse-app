@@ -5,7 +5,7 @@ export interface RadialScoreProps {
   size?: "sm" | "md" | "lg";
   showLabel?: boolean;
   className?: string;
-  color?: string; // e.g. "text-emerald-400 stroke-emerald-400"
+  color?: string; // e.g. "text-success stroke-success"
 }
 
 export interface PerformanceOptions {

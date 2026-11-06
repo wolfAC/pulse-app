@@ -22,11 +22,14 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   ARCHITECTURE_DOMAIN_SUGGESTIONS,
+  ARTICLE_SOURCE_SUGGESTIONS,
   CERTIFICATION_PROVIDER_SUGGESTIONS,
   COURSE_PLATFORM_SUGGESTIONS,
   DRILL_PLATFORM_SUGGESTIONS,
   LEARNING_DEFAULT_STATUS,
   LEARNING_STATUS_OPTIONS,
+  MENTORING_PLATFORM_SUGGESTIONS,
+  PODCAST_PLATFORM_SUGGESTIONS,
   PROBLEM_SOLVING_CATEGORY_SUGGESTIONS,
   PROBLEM_SOLVING_PLATFORM_SUGGESTIONS,
   PROJECT_DOMAIN_SUGGESTIONS,
@@ -52,7 +55,10 @@ import {
   FileSearch,
   FolderKanban,
   GraduationCap,
+  Handshake,
+  Mic,
   Network,
+  Newspaper,
   Play,
   Repeat,
   Tag,
@@ -86,6 +92,9 @@ const TYPE_CONFIG: Record<
   research: { label: "Research", icon: FileSearch },
   "problem-solving": { label: "Problem Solving", icon: BrainCircuit },
   "architecture-design": { label: "Architecture", icon: Network },
+  podcast: { label: "Podcast", icon: Mic },
+  article: { label: "Article", icon: Newspaper },
+  mentoring: { label: "Mentoring", icon: Handshake },
   custom: { label: "Custom", icon: Tag },
 };
 
@@ -251,6 +260,56 @@ function RatingField({
             {error && !!field.value && (
               <p
                 id="rating-error"
+                role="alert"
+                className="text-xs text-destructive"
+              >
+                {error.message}
+              </p>
+            )}
+          </div>
+        )}
+      />
+    </div>
+  );
+}
+
+function TextField({
+  control,
+  errors,
+  name,
+  label,
+  placeholder,
+}: {
+  control: Control<LearningItemInput>;
+  errors: Record<string, FieldError | undefined>;
+  name: string;
+  label: string;
+  placeholder: string;
+}) {
+  const error = errors[name];
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Controller
+        control={control}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        name={name as any}
+        render={({ field }) => (
+          <div className="space-y-1">
+            <Input
+              id={name}
+              value={(field.value as string) ?? ""}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              placeholder={placeholder}
+              aria-invalid={!!error && !!field.value}
+              aria-describedby={
+                error && !!field.value ? `${name}-error` : undefined
+              }
+            />
+            {error && !!field.value && (
+              <p
+                id={`${name}-error`}
                 role="alert"
                 className="text-xs text-destructive"
               >
@@ -461,19 +520,19 @@ function LearningDialogInner({
                             );
                           }}
                           className={cn(
-                            "flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors",
+                            "pressable flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ease-ios",
                             isActive
-                              ? "border-primary bg-primary/5 text-primary"
-                              : "border-border text-muted-foreground hover:border-primary/40 hover:bg-muted/30",
+                              ? "border-primary bg-primary/12 text-primary-emphasis"
+                              : "border-border text-muted-foreground hover:border-primary/40 hover:bg-foreground/[0.04]",
                           )}
                         >
                           <div
                             className={cn(
-                              "flex size-6 shrink-0 items-center justify-center rounded-md",
-                              isActive ? "bg-primary/10" : "bg-muted",
+                              "flex size-6 shrink-0 items-center justify-center rounded-lg",
+                              isActive ? "bg-primary/12" : "bg-foreground/[0.06]",
                             )}
                           >
-                            <Icon className="size-3.5" />
+                            <Icon className="size-3.5" aria-hidden="true" />
                           </div>
                           <span className="text-xs font-medium truncate">
                             {TYPE_CONFIG[type].label}
@@ -1071,6 +1130,81 @@ function LearningDialogInner({
                   </>
                 )}
 
+                {currentType === "podcast" && (
+                  <>
+                    <Controller
+                      control={control}
+                      name="platform"
+                      render={({ field }) => (
+                        <FormItemWrapper label="Platform">
+                          <ChipInput
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            suggestions={PODCAST_PLATFORM_SUGGESTIONS}
+                          />
+                        </FormItemWrapper>
+                      )}
+                    />
+                    <TextField
+                      control={control}
+                      errors={errors as Record<string, FieldError | undefined>}
+                      name="url"
+                      label="URL"
+                      placeholder="https://..."
+                    />
+                  </>
+                )}
+
+                {currentType === "article" && (
+                  <>
+                    <Controller
+                      control={control}
+                      name="source"
+                      render={({ field }) => (
+                        <FormItemWrapper label="Source">
+                          <ChipInput
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            suggestions={ARTICLE_SOURCE_SUGGESTIONS}
+                          />
+                        </FormItemWrapper>
+                      )}
+                    />
+                    <TextField
+                      control={control}
+                      errors={errors as Record<string, FieldError | undefined>}
+                      name="url"
+                      label="URL"
+                      placeholder="https://..."
+                    />
+                  </>
+                )}
+
+                {currentType === "mentoring" && (
+                  <>
+                    <TextField
+                      control={control}
+                      errors={errors as Record<string, FieldError | undefined>}
+                      name="organiser"
+                      label="Mentor"
+                      placeholder="Mentor's name"
+                    />
+                    <Controller
+                      control={control}
+                      name="platform"
+                      render={({ field }) => (
+                        <FormItemWrapper label="Program">
+                          <ChipInput
+                            value={field.value || ""}
+                            onChange={field.onChange}
+                            suggestions={MENTORING_PLATFORM_SUGGESTIONS}
+                          />
+                        </FormItemWrapper>
+                      )}
+                    />
+                  </>
+                )}
+
                 {currentType === "custom" && (
                   <div className="space-y-2">
                     <Label htmlFor="customTypeName">Type Name</Label>
@@ -1082,7 +1216,7 @@ function LearningDialogInner({
                           <Input
                             {...field}
                             id="customTypeName"
-                            placeholder="e.g. Podcast"
+                            placeholder="e.g. Newsletter"
                             aria-invalid={
                               !!(
                                 errors as Record<string, FieldError | undefined>
@@ -1195,6 +1329,9 @@ function LearningDialogInner({
                   "video",
                   "workshop",
                   "research",
+                  "podcast",
+                  "article",
+                  "mentoring",
                 ] as LearningItemType[]
               ).includes(currentType) && (
                 <RatingField
@@ -1281,6 +1418,43 @@ function LearningDialogInner({
                     name="watchedMins"
                     label="Watched (mins)"
                     placeholder="e.g. 20"
+                  />
+                </div>
+              )}
+
+              {currentType === "podcast" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="durationMins"
+                    label="Length (mins)"
+                    placeholder="e.g. 60"
+                  />
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="watchedMins"
+                    label="Listened (mins)"
+                    placeholder="e.g. 25"
+                  />
+                </div>
+              )}
+
+              {currentType === "mentoring" && (
+                <div className="grid grid-cols-2 gap-4">
+                  <LearningDateField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="eventDate"
+                    label="Next Session"
+                  />
+                  <NumberField
+                    control={control}
+                    errors={errors as Record<string, FieldError | undefined>}
+                    name="totalSessions"
+                    label="Sessions Held"
+                    placeholder="e.g. 4"
                   />
                 </div>
               )}

@@ -35,15 +35,15 @@ export const NotificationList = ({
   if (notifications.length === 0) return null;
 
   return (
-    <div className="space-y-8 overflow-y-auto h-full overscroll-contain">
+    <div className="space-y-8">
       {grouped.map(({ label, items }) => (
         <div key={label} className="space-y-4">
-          <div className="sticky top-0 z-10 py-2 bg-background/95 backdrop-blur-sm">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <div className="glass sticky top-0 z-10 py-2">
+            <h3 className="text-xs font-medium text-muted-foreground tabular-nums">
               {label}
             </h3>
           </div>
-          <div className="grid grid-cols-1 gap-3">
+          <div className="flex flex-col">
             {items.map(n => (
               <NotificationCard
                 key={n.id}

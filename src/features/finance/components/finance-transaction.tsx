@@ -26,7 +26,7 @@ import { useTransactions } from "@/features/finance/hooks/queries";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
 import { getLocalMonthKey } from "@/utils/date";
@@ -62,19 +62,19 @@ function SummaryStrip({
       icon: TrendingUp,
       label: "Income",
       value: formatCurrencyCompact(income),
-      iconColor: "text-green-500",
+      iconColor: "text-success",
     },
     {
       icon: TrendingDown,
       label: "Expenses",
       value: formatCurrencyCompact(expenses),
-      iconColor: "text-orange-500",
+      iconColor: "text-destructive",
     },
     {
       icon: Wallet,
       label: "Net",
       value: (net >= 0 ? "+" : "−") + formatCurrencyCompact(Math.abs(net)),
-      iconColor: net >= 0 ? "text-emerald-500" : "text-destructive",
+      iconColor: net >= 0 ? "text-success" : "text-destructive",
     },
   ];
 
@@ -90,16 +90,16 @@ function SummaryStrip({
               {index > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[22%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
-                <Icon className={cn("size-3.5", iconColor)} />
-                <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
+                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
                   {value}
                 </span>
               </div>
-              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 {label}
               </p>
             </div>
@@ -242,7 +242,7 @@ export function TransactionsSection({
               </span>
               <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
                 <Button size="sm" variant="outline" onClick={onImportTransaction}>
-                  <Download className="mr-1 h-3.5 w-3.5" />
+                  <Download aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
                   Import
                 </Button>
               </FeatureGate>
@@ -251,36 +251,34 @@ export function TransactionsSection({
             <div className="space-y-6">
               {grouped.map(([date, txs]) => (
                 <div key={date} className="space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  <p className="px-1 text-xs font-medium text-muted-foreground">
                     {formatDate(new Date(date + "T12:00:00").getTime(), {
                       includeWeekday: true,
                     })}
                   </p>
-                  <div className="space-y-2">
+                  <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-surface divide-y divide-border">
                     {txs.map((tx) => (
                       <Card
                         key={tx.id}
                         data-cy="transaction-item"
-                        className="transition-colors hover:border-primary/30"
+                        className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none transition-colors hover:bg-foreground/[0.04]"
                       >
-                        <CardContent className="flex items-center gap-3 p-3">
+                        <CardContent className="flex min-h-14 items-center gap-3 px-3 py-2.5">
                           <div
                             className={cn(
-                              "flex size-9 items-center justify-center rounded-lg shrink-0",
-                              tx.type === "income"
-                                ? "bg-green-500/10 text-green-600"
-                                : "bg-destructive/10 text-destructive",
+                              "icon-tile size-9 rounded-xl",
+                              tx.type === "income" ? "text-success" : "text-destructive",
                             )}
                           >
                             {tx.type === "income" ? (
-                              <TrendingUp className="size-4" />
+                              <TrendingUp aria-hidden="true" className="size-4" />
                             ) : (
-                              <TrendingDown className="size-4" />
+                              <TrendingDown aria-hidden="true" className="size-4" />
                             )}
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">
-                              {tx.counterParty || tx.note || tx.category}
+                              {capitalizeFirst(tx.counterParty || tx.note || tx.category)}
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {tx.category}
@@ -288,9 +286,9 @@ export function TransactionsSection({
                           </div>
                           <span
                             className={cn(
-                              "shrink-0 text-sm font-semibold",
+                              "shrink-0 text-sm font-semibold tabular-nums",
                               tx.type === "income"
-                                ? "text-green-600"
+                                ? "text-success"
                                 : "text-foreground",
                             )}
                           >
@@ -299,7 +297,7 @@ export function TransactionsSection({
                           </span>
                           <Link
                             href={`/finance/transaction/edit/${tx.id}`}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-primary transition-colors"
+                            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-primary transition-colors"
                             data-cy="transaction-edit-button"
                           >
                             <Pencil className="size-4" />

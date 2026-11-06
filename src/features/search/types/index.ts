@@ -14,4 +14,7 @@ export interface SearchResult {
 export interface GlobalSearchProps {
   open: boolean;
   onClose: () => void;
+  /** Lifted to the app layout so the mobile header input and the results panel share it. */
+  query: string;
+  onQueryChange: (query: string) => void;
 }

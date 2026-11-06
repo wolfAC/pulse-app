@@ -116,4 +116,52 @@ describe("Settings", () => {
     cy.get('[role="alertdialog"]').contains("Sign Out").click({ force: true });
     cy.url().should("include", "/login");
   });
+
+  it("should tint the background, sidebar and cards and keep it after reload", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/settings");
+
+    cy.get('[data-cy="background-tint-default"]').should("have.attr", "aria-checked", "true");
+    cy.get('[data-cy="background-tint-sand"]').click().should("have.attr", "aria-checked", "true");
+    cy.get('[data-cy="background-tint-default"]').should("have.attr", "aria-checked", "false");
+
+    // The tint's hue (Sand = 75) drives --background, --sidebar and --card via
+    // CSS variables; light-mode cards also get their own tint.
+    cy.document().its("documentElement.style").invoke("getPropertyValue", "--bg-hue").should("eq", "75");
+    cy.document().its("documentElement.style").invoke("getPropertyValue", "--card-chroma-light").should("eq", "0.006");
+    // The glass header gets its own, stronger light-mode tint.
+    cy.document().its("documentElement.style").invoke("getPropertyValue", "--glass-chroma-light").should("eq", "0.016");
+
+    cy.reload();
+
+    cy.get('[data-cy="background-tint-sand"]').should("have.attr", "aria-checked", "true");
+    cy.document().its("documentElement.style").invoke("getPropertyValue", "--bg-hue").should("eq", "75");
+  });
+
+  it("should switch to AMOLED black in dark mode", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/settings");
+
+    cy.get('[data-cy="background-tint-amoled"]').click().should("have.attr", "aria-checked", "true");
+    // globals.css keys the true-black override off this attribute + .dark.
+    cy.get("html").should("have.attr", "data-bg-tint", "amoled");
+    cy.get("html").then(($html) => {
+      if ($html.hasClass("dark")) {
+        cy.get("body")
+          .invoke("css", "background-color")
+          .should("match", /^(rgb\(0, 0, 0\)|oklch\(0 0 0\))$/);
+      }
+    });
+  });
+
+  it("should colour only the logo p's tail with the primary colour", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/");
+
+    // Stem and bowl keep the theme ink; the tail's gradient starts at --primary.
+    cy.get('[aria-label="Hold to switch context"] svg').within(() => {
+      cy.get("path").first().should("have.attr", "fill").and("contain", "--brand-glyph");
+      cy.get("linearGradient stop").first().should("have.attr", "style").and("contain", "--primary");
+    });
+  });
 });

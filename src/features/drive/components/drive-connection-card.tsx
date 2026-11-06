@@ -50,7 +50,7 @@ export function DriveConnectionCard() {
       {!isConnected ? (
         <>
           <div className="flex items-center gap-2">
-            <div className="size-1.5 rounded-full bg-muted-foreground/40" />
+            <div className="size-2 rounded-full bg-muted-foreground/40" aria-hidden="true" />
             <span className="text-sm text-muted-foreground">Not connected</span>
           </div>
 
@@ -58,7 +58,7 @@ export function DriveConnectionCard() {
 
           <SettingsRow label="Connect Google Drive" hint="Enable backup and sync across devices">
             <Button size="sm" className="gap-2 shrink-0" onClick={connectDrive} disabled={isConnecting}>
-              {isConnecting ? <Loader2 className="size-4 animate-spin" /> : <Cloud className="size-4" />}
+              {isConnecting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Cloud className="size-4" aria-hidden="true" />}
               {isConnecting ? "Connecting…" : "Connect"}
             </Button>
           </SettingsRow>
@@ -66,7 +66,7 @@ export function DriveConnectionCard() {
       ) : (
         <>
           <div className="flex items-center gap-2">
-            <div className="size-1.5 rounded-full bg-success" />
+            <div className="size-2 rounded-full bg-success" aria-hidden="true" />
             <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
 
@@ -80,7 +80,7 @@ export function DriveConnectionCard() {
               onClick={() => restoreNow(user.id)}
               disabled={isSyncing || isDisconnecting}
             >
-              <ArrowDownCircle className="size-3.5" />
+              <ArrowDownCircle className="size-3.5" aria-hidden="true" />
               Restore
             </Button>
           </SettingsRow>
@@ -94,7 +94,7 @@ export function DriveConnectionCard() {
               onClick={() => syncNow(user.id)}
               disabled={isSyncing || isDisconnecting}
             >
-              {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
+              {isSyncing ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-3.5" aria-hidden="true" />}
               {isSyncing ? "Syncing…" : "Sync Now"}
             </Button>
           </SettingsRow>
@@ -110,7 +110,7 @@ export function DriveConnectionCard() {
                   className="gap-2 shrink-0 border-destructive/40 text-destructive"
                   disabled={isDisconnecting || isSyncing}
                 >
-                  {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" /> : <Unplug className="size-3.5" />}
+                  {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Unplug className="size-3.5" aria-hidden="true" />}
                   {isDisconnecting ? "Disconnecting…" : "Disconnect"}
                 </Button>
               </AlertDialogTrigger>
@@ -140,7 +140,7 @@ export function DriveConnectionCard() {
             <>
               <Separator />
               <div className="space-y-1.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Last Sync</p>
+                <p className="text-xs font-medium text-muted-foreground">Last Sync</p>
                 {(
                   [
                     ["Inserted", syncSummary.inserted],
@@ -149,7 +149,7 @@ export function DriveConnectionCard() {
                     ["Conflicts resolved", syncSummary.conflictsFound],
                   ] as const
                 ).map(([label, value]) => (
-                  <div key={label} className="flex justify-between text-xs">
+                  <div key={label} className="flex justify-between text-sm">
                     <span className="text-muted-foreground">{label}</span>
                     <span className="font-medium tabular-nums">{value}</span>
                   </div>

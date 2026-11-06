@@ -39,21 +39,24 @@ export function PremiumDialog({
             <div className="relative">
               <div className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
               <div className="relative bg-primary rounded-full p-4 text-primary-foreground">
-                <CheckCircle2 className="size-12" />
+                <CheckCircle2 className="size-12" aria-hidden="true" />
               </div>
             </div>
 
             <ResponsiveDialogHeader>
-              <DialogTitle className="text-3xl font-bold tracking-tight">
+              <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
                 Premium Activated
               </DialogTitle>
-              <DialogDescription className="text-base pt-2">
+              <DialogDescription className="text-[0.9375rem] leading-relaxed pt-2">
                 You now have access to all premium features, including advanced
                 analytics, AI insights, and cloud sync.
               </DialogDescription>
             </ResponsiveDialogHeader>
 
-            <Button className="w-full h-12 text-lg" onClick={onContinue}>
+            <Button
+              className="w-full h-12 rounded-2xl text-base font-semibold"
+              onClick={onContinue}
+            >
               Continue
             </Button>
           </div>
@@ -87,7 +90,7 @@ export function PremiumDialog({
   if (!monthly || !yearly || !lifetime) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3 border-none bg-background p-0">
+        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
           <ResponsiveDialogHeader className="sr-only">
             <DialogTitle>Unable to Load Plans</DialogTitle>
           </ResponsiveDialogHeader>
@@ -115,10 +118,10 @@ export function PremiumDialog({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
         <ResponsiveDialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
-          <DialogTitle className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
             Unlock Pulse Premium
           </DialogTitle>
-          <DialogDescription className="text-base">
+          <DialogDescription className="text-[0.9375rem] leading-relaxed">
             Take control of your life with advanced analytics, cloud sync, and
             AI insights.
           </DialogDescription>
@@ -127,16 +130,16 @@ export function PremiumDialog({
         <div className="overflow-y-auto flex-1">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 p-3 sm:p-6 pt-0">
             {/* Yearly Plan */}
-            <div className="flex flex-col p-4 sm:p-6 rounded-2xl border bg-muted/30 space-y-4 sm:space-y-6">
+            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-border bg-card shadow-surface space-y-4 sm:space-y-6">
               <div className="space-y-1">
-                <h3 className="font-bold text-lg">{yearly.name}</h3>
+                <h3 className="font-semibold text-lg tracking-[-0.01em]">{yearly.name}</h3>
                 <p className="text-xs text-muted-foreground">
                   Best for consistent growth
                 </p>
               </div>
-              <div className="text-3xl font-bold">
+              <div className="text-3xl font-bold tabular-nums tracking-tight">
                 ₹{yearly.actualPrice}
-                <span className="text-sm font-normal text-muted-foreground">
+                <span className="text-sm font-normal tracking-normal text-muted-foreground">
                   /yr
                 </span>
               </div>
@@ -147,7 +150,7 @@ export function PremiumDialog({
               </ul>
               <Button
                 variant="outline"
-                className="w-full h-12"
+                className="w-full h-11"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-yearly")
                 }
@@ -157,22 +160,22 @@ export function PremiumDialog({
             </div>
 
             {/* Lifetime Plan - Highlighted */}
-            <div className="flex flex-col p-4 sm:p-6 rounded-2xl border-2 border-primary bg-background shadow-xl relative lg:scale-105 z-10 space-y-4 sm:space-y-6">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[10px] font-bold uppercase px-3 py-1 rounded-full whitespace-nowrap">
+            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-primary ring-1 ring-primary/30 bg-card shadow-float relative lg:scale-105 z-10 space-y-4 sm:space-y-6">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shadow-surface">
                 {lifetime.offerLabel || "Best Value"}
               </div>
               <div className="space-y-1">
-                <h3 className="font-bold text-lg">{lifetime.name}</h3>
+                <h3 className="font-semibold text-lg tracking-[-0.01em]">{lifetime.name}</h3>
                 <p className="text-xs text-muted-foreground">
                   Pay once, own forever
                 </p>
               </div>
               <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold text-primary">
+                <div className="text-3xl font-bold tabular-nums tracking-tight text-primary-emphasis">
                   ₹{lifetimeOffer}
                 </div>
                 {isLifetimeOffer && (
-                  <div className="text-sm text-muted-foreground line-through">
+                  <div className="text-sm text-muted-foreground line-through tabular-nums">
                     ₹{lifetimeActual}
                   </div>
                 )}
@@ -183,7 +186,7 @@ export function PremiumDialog({
                 ))}
               </ul>
               <Button
-                className="w-full h-12"
+                className="w-full h-11"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-lifetime")
                 }
@@ -193,16 +196,16 @@ export function PremiumDialog({
             </div>
 
             {/* Monthly Plan */}
-            <div className="flex flex-col p-4 sm:p-6 rounded-2xl border bg-muted/30 space-y-4 sm:space-y-6">
+            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-border bg-card shadow-surface space-y-4 sm:space-y-6">
               <div className="space-y-1">
-                <h3 className="font-bold text-lg">{monthly.name}</h3>
+                <h3 className="font-semibold text-lg tracking-[-0.01em]">{monthly.name}</h3>
                 <p className="text-xs text-muted-foreground">
                   Try it out risk-free
                 </p>
               </div>
-              <div className="text-3xl font-bold">
+              <div className="text-3xl font-bold tabular-nums tracking-tight">
                 ₹{monthly.actualPrice}
-                <span className="text-sm font-normal text-muted-foreground">
+                <span className="text-sm font-normal tracking-normal text-muted-foreground">
                   /mo
                 </span>
               </div>
@@ -213,7 +216,7 @@ export function PremiumDialog({
               </ul>
               <Button
                 variant="outline"
-                className="w-full h-12"
+                className="w-full h-11"
                 onClick={() =>
                   router.push("/payments/upgrade?plan=premium-monthly")
                 }
@@ -223,7 +226,7 @@ export function PremiumDialog({
             </div>
           </div>
 
-          <div className="p-4 sm:p-6 bg-muted/20 text-center">
+          <div className="p-4 sm:p-6 border-t border-border text-center">
             <p className="text-xs text-muted-foreground">
               Secure payment processed by Razorpay. Cancel anytime.
             </p>
@@ -236,8 +239,8 @@ export function PremiumDialog({
 
 function FeatureItem({ text }: { text: string }) {
   return (
-    <li className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Check className="size-3 text-primary" />
+    <li className="flex items-start gap-2.5 text-sm text-muted-foreground">
+      <Check className="size-4 mt-0.5 shrink-0 text-success" aria-hidden="true" />
       {text}
     </li>
   );

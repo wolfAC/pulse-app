@@ -17,7 +17,7 @@ import { usePrefs } from "@/lib/prefs/usePrefs";
 import { HabitCard } from "./habit-card";
 import { HabitsTrackerSkeleton } from "./habits-tracker-skeleton";
 
-type TabValue = "today" | "active" | "archived" | "all";
+type TabValue = "today" | "active" | "archived";
 
 export function HabitsTracker() {
   const router = useRouter();
@@ -136,7 +136,6 @@ export function HabitsTracker() {
     const todayDayIndex = new Date().getDay(); // 0-6
 
     return habits.filter((h) => {
-      if (activeTab === "all") return true;
       if (activeTab === "archived") return h.isArchived;
       if (activeTab === "active") return !h.isArchived;
       if (activeTab === "today") {
@@ -157,10 +156,6 @@ export function HabitsTracker() {
 
   // Correct tab labels based on counts
   const tabConfigs = [
-    {
-      value: "all" as TabValue,
-      label: `All (${habits.length})`,
-    },
     {
       value: "today" as TabValue,
       label: `Today (${
@@ -226,7 +221,7 @@ export function HabitsTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={activeTab}
@@ -287,7 +282,7 @@ export function HabitsTracker() {
           }}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           data-cy="habits-add-button"
           aria-label="Create habit"
         >

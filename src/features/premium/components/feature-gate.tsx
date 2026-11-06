@@ -17,7 +17,7 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
 
   if (isLoading)
     return (
-      <div className="animate-pulse bg-muted h-full min-h-32 w-full rounded-lg" />
+      <div className="animate-pulse bg-muted h-full min-h-32 w-full rounded-2xl" />
     );
 
   if (!hasFeature(feature)) {
@@ -40,9 +40,9 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
               }
             }}
           >
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background border shadow-sm">
-              <Lock className="size-3" />
-              <span className="text-[10px] font-bold uppercase tracking-tight">
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-card border border-border shadow-float">
+              <Lock className="size-3.5 text-primary-emphasis" aria-hidden="true" />
+              <span className="text-xs font-semibold">
                 Upgrade
               </span>
             </div>
@@ -62,7 +62,7 @@ export function PremiumBadge({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "px-2 py-0.5 rounded-full bg-warning text-warning-foreground text-[10px] font-bold uppercase tracking-wider shadow-sm",
+        "px-2 py-0.5 rounded-full bg-warning text-warning-foreground text-[11px] font-semibold",
         className,
       )}
     >

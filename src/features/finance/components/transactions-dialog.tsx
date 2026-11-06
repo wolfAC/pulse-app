@@ -166,7 +166,7 @@ function TransactionFormInner({
           onClick={() => handleTypeChange("income")}
           className="w-full"
         >
-          <ArrowUpRight className="mr-2 h-4 w-4" />
+          <ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />
           Income
         </Button>
         <Button
@@ -177,7 +177,7 @@ function TransactionFormInner({
           onClick={() => handleTypeChange("expense")}
           className="w-full"
         >
-          <ArrowDownRight className="mr-2 h-4 w-4" />
+          <ArrowDownRight aria-hidden="true" className="mr-2 h-4 w-4" />
           Expense
         </Button>
       </div>

@@ -19,7 +19,7 @@ import { EventFilters } from "./event-filters";
 import { EventTimeline } from "./event-timeline";
 import { EventTrackerSkeleton } from "./event-tracker-skeleton";
 
-type EventTab = "upcoming" | "past" | "all";
+type EventTab = "upcoming" | "past";
 
 export default function EventTracker() {
   const router = useRouter();
@@ -36,10 +36,10 @@ export default function EventTracker() {
     EventCategory | "all"
   >("all");
   const [selectedImpact, setSelectedImpact] = useState<string | "all">("all");
-  // TabbedCarousel (Embla) keeps all slides mounted at once, so all three
+  // TabbedCarousel (Embla) keeps all slides mounted at once, so both
   // tabs' card lists would otherwise render simultaneously regardless of
   // which is active. Render a tab's content only once it has been visited
-  // (and keep it mounted afterwards) instead of always rendering all three.
+  // (and keep it mounted afterwards) instead of always rendering both.
   const [visitedTabs, setVisitedTabs] = useState<Set<EventTab>>(
     () => new Set(["upcoming"]),
   );
@@ -103,7 +103,6 @@ export default function EventTracker() {
   };
 
   const tabs = [
-    { value: "all" as EventTab, label: `All (${filteredEvents.length})` },
     {
       value: "upcoming" as EventTab,
       label: `Upcoming (${upcomingEvents.length})`,
@@ -149,7 +148,7 @@ export default function EventTracker() {
                 </span>
               ) : (
                 <>
-                  <Plus className="size-4" />
+                  <Plus className="size-4" aria-hidden="true" />
                   Add New
                 </>
               )}
@@ -159,40 +158,13 @@ export default function EventTracker() {
       </div>
 
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as EventTab)}
           tabs={tabs}
         >
-          {/* All */}
-          <div className="h-full w-full flex flex-col overflow-hidden">
-            {filters}
-            <div className="flex-1 overflow-y-auto no-scrollbar">
-              {visitedTabs.has("all") &&
-                (filteredEvents.length > 0 ? (
-                  <EventTimeline
-                    events={filteredEvents}
-                    onEdit={openEditDialog}
-                    onDelete={handleDeleteEvent}
-                  />
-                ) : (
-                  <EmptyState
-                    icon={Calendar}
-                    centered
-                    title="No events found"
-                    description="Try adjusting your filters or create your first event to start tracking your journey."
-                    isLoading={isLoading}
-                    action={{
-                      label: "Create Event",
-                      onClick: openCreateDialog,
-                    }}
-                  />
-                ))}
-            </div>
-          </div>
-
           {/* Upcoming */}
           <div className="h-full w-full flex flex-col overflow-hidden">
             {filters}
@@ -249,13 +221,13 @@ export default function EventTracker() {
           onClick={openCreateDialog}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           aria-label="Add Event"
         >
           {isLoading ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
-            <Plus className="size-6" />
+            <Plus className="size-6" aria-hidden="true" />
           )}
         </Button>
       )}

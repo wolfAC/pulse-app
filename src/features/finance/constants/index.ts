@@ -12,12 +12,12 @@ import {
 import { ParserState, Transaction } from "../types";
 
 export const COLORS = [
-  "#6366f1", // indigo
-  "#10b981", // emerald
-  "#f59e0b", // amber
-  "#ef4444", // red
-  "#8b5cf6", // violet
-  "#06b6d4", // cyan
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-5)",
+  "var(--chart-4)",
+  "var(--info)",
 ];
 
 export const ICON_MAP: Record<string, LucideIcon> = {
@@ -43,9 +43,9 @@ export const ICON_OPTIONS = [
 
 export const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 
-export const TREND_COLOR = "#6366f1";
-export const INCOME_COLOR = "#10b981";
-export const EXPENSE_COLOR = "#f43f5e";
+export const TREND_COLOR = "var(--chart-1)";
+export const INCOME_COLOR = "var(--success)";
+export const EXPENSE_COLOR = "var(--destructive)";
 
 export const currencies = [
   { value: "USD", label: "US Dollar ($)" },

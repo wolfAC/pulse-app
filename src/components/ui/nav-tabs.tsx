@@ -27,8 +27,8 @@ export function NavTabs<T extends string>({
     <Tabs value={value} onValueChange={(v) => onValueChange(v as T)}>
       <TabsList
         className={cn(
-          "h-9 bg-transparent p-0 gap-0",
-          "border border-border rounded-md overflow-hidden",
+          "h-10 gap-0.5 rounded-xl p-1",
+          "bg-foreground/[0.06] dark:bg-foreground/[0.07]",
           "isolate",
           fullWidthOnMobile && isMobile ? "w-full" : "",
         )}
@@ -39,40 +39,30 @@ export function NavTabs<T extends string>({
             value={tab.value}
             className={cn(
               // Base layout
-              "relative z-0 h-full px-3 py-0",
-              "rounded-md",
-              "border border-transparent",
-              "text-muted-foreground",
+              "relative z-0 h-full px-3.5 py-0",
+              "rounded-lg",
+              "border-0",
+              "text-muted-foreground font-medium",
               "bg-transparent",
               "shadow-none",
 
               // Smooth transition
-              "transition-all duration-300 ease-in-out",
+              "transition-[color,background-color,box-shadow] duration-200 ease-ios",
 
-              // Animated active border
-              "after:absolute after:inset-0",
-              "after:rounded-md",
-              "after:border after:border-primary",
-              "after:opacity-0",
-              "after:scale-95",
-              "after:transition-all",
-              "after:duration-300",
-              "after:ease-out",
-              "after:pointer-events-none",
-
-              // Active state
+              // Active state: raised segment
               "data-[state=active]:z-10",
-              "data-[state=active]:text-primary",
-              "data-[state=active]:bg-primary/10!",
-              "data-[state=active]:after:opacity-100",
-              "data-[state=active]:after:scale-100",
+              "data-[state=active]:text-foreground!",
+              "data-[state=active]:font-semibold",
+              "data-[state=active]:bg-card!",
+              "dark:data-[state=active]:bg-foreground/[0.12]!",
+              "data-[state=active]:shadow-[0_1px_2px_oklch(0_0_0/0.12),0_2px_8px_-2px_oklch(0_0_0/0.12)]!",
 
               // Hover
-              "hover:bg-muted/50",
+              "hover:text-foreground",
 
-              // Remove default focus flash
-              "focus-visible:ring-0",
-              "focus-visible:ring-offset-0",
+              // Keyboard focus stays visible
+              "focus-visible:ring-2",
+              "focus-visible:ring-ring",
             )}
           >
             {tab.label}

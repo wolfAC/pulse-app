@@ -35,15 +35,15 @@ export function LearningTypeTabs({
           key={tab.value}
           onClick={() => onValueChange(tab.value)}
           className={cn(
-            "flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap snap-align-start",
+            "pressable flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ease-ios whitespace-nowrap snap-align-start",
             value === tab.value
               ? "bg-primary text-primary-foreground"
-              : "bg-secondary text-secondary-foreground hover:bg-accent",
+              : "bg-foreground/[0.06] text-secondary-foreground hover:bg-foreground/[0.1]",
           )}
         >
           {tab.label}
           {tab.value !== "all" && (
-            <Badge variant="outline" className="px-1.5 py-0 text-current">
+            <Badge variant="outline" className="px-1.5 py-0 text-current tabular-nums">
               {(() => {
                 const val = counts[tab.value];
                 if (val && typeof val === "object") {

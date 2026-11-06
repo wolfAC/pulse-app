@@ -62,7 +62,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         onClick={openPicker}
         disabled={disabled}
         data-cy={dataCy}
-        className="h-9 w-full flex items-center gap-2 rounded-md border border-input bg-transparent dark:bg-input/30 dark:hover:bg-input/50 px-3 text-xs text-foreground text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-full flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/[0.04] dark:hover:bg-foreground/[0.07] px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Clock className="size-3.5 text-muted-foreground shrink-0" />
         <span className="flex-1 truncate">{formatTime(value)}</span>
@@ -73,8 +73,8 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
           <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">Select Time</DialogTitle>
           <div className="grid grid-cols-3 gap-2 py-3">
             <div className="space-y-1">
-              <p className="text-center text-[10px] text-muted-foreground">Hour</p>
-              <div className={cn(PICKER_BODY_HEIGHT, "overflow-y-auto rounded-md border border-border")}>
+              <p className="text-center text-[11px] text-muted-foreground">Hour</p>
+              <div className={cn(PICKER_BODY_HEIGHT, "overflow-y-auto rounded-xl border border-border")}>
                 {HOURS.map((h) => (
                   <button
                     key={h}
@@ -92,8 +92,8 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-center text-[10px] text-muted-foreground">Minute</p>
-              <div className={cn(PICKER_BODY_HEIGHT, "overflow-y-auto rounded-md border border-border")}>
+              <p className="text-center text-[11px] text-muted-foreground">Minute</p>
+              <div className={cn(PICKER_BODY_HEIGHT, "overflow-y-auto rounded-xl border border-border")}>
                 {MINUTES.map((min) => (
                   <button
                     key={min}
@@ -111,7 +111,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-center text-[10px] text-muted-foreground">Period</p>
+              <p className="text-center text-[11px] text-muted-foreground">Period</p>
               <div className={cn(PICKER_BODY_HEIGHT, "flex flex-col justify-center gap-1.5")}>
                 {(["AM", "PM"] as const).map((p) => (
                   <button
@@ -120,7 +120,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
                     data-period={p}
                     onClick={() => setDraftPeriod(p)}
                     className={cn(
-                      "w-full rounded-md py-1.5 text-xs hover:bg-accent",
+                      "w-full rounded-lg py-1.5 text-xs hover:bg-foreground/[0.06]",
                       draftPeriod === p && "bg-primary text-primary-foreground hover:bg-primary",
                     )}
                   >
@@ -145,7 +145,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
               type="button"
               data-cy="time-picker-done"
               onClick={confirm}
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+              className="rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
             >
               Done
             </button>

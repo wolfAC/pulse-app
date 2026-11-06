@@ -76,10 +76,12 @@ export function ConflictDialog({
         >
         <ResponsiveDialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowRightLeft className="size-5 text-primary" />
+            <span className="icon-tile size-8 rounded-xl text-primary-emphasis">
+              <ArrowRightLeft className="size-4" aria-hidden="true" />
+            </span>
             Sync Conflict: {entityType}
             {conflictProgress && (
-              <span className="ml-auto text-xs font-normal text-muted-foreground">
+              <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">
                 Conflict {conflictProgress.current} of {conflictProgress.total}
               </span>
             )}
@@ -92,22 +94,22 @@ export function ConflictDialog({
         </ResponsiveDialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <Card className="p-4 space-y-4 border-border bg-muted/30">
-            <div className="flex items-center gap-2 font-bold text-foreground">
-              <Smartphone className="size-4" />
+          <Card className="gap-0 p-4 space-y-4 rounded-xl border-0 bg-foreground/[0.04] shadow-none">
+            <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-foreground">
+              <Smartphone className="size-4" aria-hidden="true" />
               Local Version
             </div>
             <div className="space-y-3">
               {diffs.map((d) => (
                 <div key={d.field} className="text-sm">
-                  <span className="text-muted-foreground block text-xs uppercase font-semibold">
+                  <span className="mb-1 text-muted-foreground block text-xs font-medium">
                     {d.field}
                   </span>
                   <button
                     type="button"
                     onClick={() => chooseField(d.field, "local")}
                     className={cn(
-                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      "w-full min-h-11 text-left px-3 py-2 rounded-lg bg-background border border-border transition-colors ease-ios",
                       fieldChoices[d.field] === "local"
                         ? "border-primary ring-1 ring-primary"
                         : "hover:border-foreground/30",
@@ -124,22 +126,22 @@ export function ConflictDialog({
             </Button>
           </Card>
 
-          <Card className="p-4 space-y-4 border-primary/20 bg-primary/5">
-            <div className="flex items-center gap-2 font-bold text-primary">
-              <Cloud className="size-4" />
+          <Card className="gap-0 p-4 space-y-4 rounded-xl border-primary/20 bg-primary/[0.06] shadow-none">
+            <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-primary-emphasis">
+              <Cloud className="size-4" aria-hidden="true" />
               Drive Version
             </div>
             <div className="space-y-3">
               {diffs.map((d) => (
                 <div key={d.field} className="text-sm">
-                  <span className="text-muted-foreground block text-xs uppercase font-semibold">
+                  <span className="mb-1 text-muted-foreground block text-xs font-medium">
                     {d.field}
                   </span>
                   <button
                     type="button"
                     onClick={() => chooseField(d.field, "remote")}
                     className={cn(
-                      "w-full text-left p-2 rounded bg-background border transition-colors",
+                      "w-full min-h-11 text-left px-3 py-2 rounded-lg bg-background border border-border transition-colors ease-ios",
                       fieldChoices[d.field] === "remote"
                         ? "border-primary ring-1 ring-primary"
                         : "hover:border-foreground/30",

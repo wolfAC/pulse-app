@@ -3,11 +3,11 @@ import { User, Briefcase, Wallet, Heart, Zap } from "lucide-react";
 import { EventCategory, EventImpactLevel } from "../types";
 
 export const EVENT_CATEGORIES: { label: string; value: EventCategory; icon: React.ReactNode; color: string }[] = [
-  { label: "Personal", value: "personal", icon: <User className="size-4" />, color: "bg-blue-500" },
-  { label: "Career", value: "career", icon: <Briefcase className="size-4" />, color: "bg-purple-500" },
-  { label: "Finance", value: "finance", icon: <Wallet className="size-4" />, color: "bg-emerald-500" },
-  { label: "Health", value: "health", icon: <Heart className="size-4" />, color: "bg-rose-500" },
-  { label: "Productivity", value: "productivity", icon: <Zap className="size-4" />, color: "bg-amber-500" },
+  { label: "Personal", value: "personal", icon: <User className="size-4" />, color: "bg-chart-1" },
+  { label: "Career", value: "career", icon: <Briefcase className="size-4" />, color: "bg-chart-4" },
+  { label: "Finance", value: "finance", icon: <Wallet className="size-4" />, color: "bg-chart-2" },
+  { label: "Health", value: "health", icon: <Heart className="size-4" />, color: "bg-chart-5" },
+  { label: "Productivity", value: "productivity", icon: <Zap className="size-4" />, color: "bg-chart-3" },
 ];
 
 export const IMPACT_LEVELS: { label: string; value: EventImpactLevel }[] = [

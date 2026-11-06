@@ -51,7 +51,6 @@ describe("Goals Management", () => {
 
     // Close the dialog (it stays open after duplicate rejection), then verify count
     cy.contains("Cancel").click();
-    // TabbedCarousel renders all tabs in DOM; 1 active goal = 2 goal-card elements (active + all)
     cy.get('[data-cy="goals-tabs"]').should("contain", "Active (1)");
   });
 
@@ -84,6 +83,18 @@ describe("Goals Management", () => {
 
     cy.url().should("eq", Cypress.config().baseUrl + "/goals");
     cy.get('[data-cy="goal-card"]').should("contain", "Learn Cypress");
+  });
+
+  it("should show a lowercase goal title with a capital first letter on the card", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("drink more water");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    cy.get('[data-cy="goal-card"]').find("h3").should("have.text", "Drink more water");
   });
 
   it("should edit an existing goal", () => {
@@ -225,6 +236,8 @@ describe("Goals Management", () => {
 
     // Verify 100% progress (1/1)
     cy.get('[data-cy="goal-card"]').should("contain", "100%");
+    // Clean-bar layout: a single progressbar reflecting the goal's progress
+    cy.get('[data-cy="goal-card"]').first().find('[role="progressbar"]').should("have.attr", "aria-valuenow", "100");
   });
 
   it("shows the same goals on the Dashboard card and the Goals Tracker page for a given context", () => {

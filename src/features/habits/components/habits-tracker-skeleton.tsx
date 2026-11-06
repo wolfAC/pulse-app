@@ -14,19 +14,19 @@ function HabitCardSkeleton() {
             </div>
           </div>
           <div className="flex gap-0.5 shrink-0">
-            <Skeleton className="size-8 rounded-md" />
-            <Skeleton className="size-8 rounded-md" />
+            <Skeleton className="size-9 rounded-lg" />
+            <Skeleton className="size-9 rounded-lg" />
           </div>
         </div>
 
         <div className="flex gap-1.5 items-end h-9">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="flex-1 h-full rounded-sm" />
+            <Skeleton key={i} className="flex-1 h-full rounded-[3px]" />
           ))}
         </div>
         <div className="flex justify-between -mt-1">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="h-2.5 w-3 rounded-sm mx-auto" />
+            <Skeleton key={i} className="h-2.5 w-3 rounded-full mx-auto" />
           ))}
         </div>
 
@@ -37,7 +37,7 @@ function HabitCardSkeleton() {
             <Skeleton className="h-4 w-12 rounded-full" />
             <Skeleton className="h-3 w-16" />
           </div>
-          <Skeleton className="h-7 w-20 rounded-full" />
+          <Skeleton className="h-11 w-24 rounded-xl sm:h-8" />
         </div>
       </CardContent>
     </Card>
@@ -53,16 +53,16 @@ export function HabitsTrackerSkeleton() {
             <Skeleton className="h-8 w-44" />
             <Skeleton className="h-5 w-72 mt-1" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-32 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-32 rounded-xl shrink-0" />
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 lg:p-6">
-          <div className="flex h-8.5 border border-border rounded-md overflow-hidden">
-            <Skeleton className="h-full w-24 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
-            <Skeleton className="h-full w-16 rounded-none" />
+          <div className="flex h-8.5 rounded-xl bg-foreground/[0.04] p-0.5 gap-0.5 overflow-hidden">
+            <Skeleton className="h-full w-24 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
+            <Skeleton className="h-full w-16 rounded-lg" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-28 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
       </div>
 

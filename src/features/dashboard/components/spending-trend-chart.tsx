@@ -62,24 +62,24 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
     <Card data-cy="spending-trend-chart">
       <CardHeader className="flex flex-row items-start justify-between pb-2">
         <div>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
             Income vs Expenses
           </CardTitle>
           <CardDescription className="mt-1 flex items-center gap-2">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {fmt(totalIncome)}
             </span>
             <Badge
               variant="secondary"
-              className="bg-success/15 text-success gap-1"
+              className="bg-success/12 text-success gap-1"
             >
-              <TrendingUp className="size-3" />
+              <TrendingUp className="size-3" aria-hidden="true" />
               6-month
             </Badge>
           </CardDescription>
         </div>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-chart-1/10">
-          <BarChart3 className="size-5 text-chart-1" />
+        <div className="icon-tile size-9 rounded-xl">
+          <BarChart3 className="size-5 text-chart-1" aria-hidden="true" />
         </div>
       </CardHeader>
       <CardContent>
@@ -137,7 +137,8 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
                 contentStyle={{
                   backgroundColor: "var(--popover)",
                   border: "1px solid var(--border)",
-                  borderRadius: "8px",
+                  borderRadius: "12px",
+                  boxShadow: "var(--elevation-float)",
                   color: "var(--popover-foreground)",
                 }}
                 labelStyle={{ color: "var(--popover-foreground)" }}

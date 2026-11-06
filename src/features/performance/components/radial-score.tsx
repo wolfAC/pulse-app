@@ -21,14 +21,14 @@ export function RadialScore({
   const offset = circumference - (score / 100) * circumference;
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-accent stroke-accent";
+    if (score >= 80) return "text-success stroke-success";
     if (score >= 60) return "text-primary stroke-primary";
     if (score >= 40) return "text-warning stroke-warning";
     return "text-destructive stroke-destructive";
   };
 
   const resolvedColor = color ?? getScoreColor(score);
-  const textColor = resolvedColor.split(" ")[0]; // e.g. "text-emerald-400"
+  const textColor = resolvedColor.split(" ")[0]; // e.g. "text-success"
 
   return (
     <div
@@ -41,15 +41,15 @@ export function RadialScore({
         width={config.width}
         height={config.width}
         className="transform -rotate-90"
+        aria-hidden="true"
       >
         <circle
           cx={config.width / 2}
           cy={config.width / 2}
           r={radius}
           fill="none"
-          stroke="currentColor"
+          stroke="var(--border)"
           strokeWidth={config.stroke}
-          className="text-muted/30"
         />
         <circle
           cx={config.width / 2}
@@ -60,12 +60,12 @@ export function RadialScore({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className={cn("transition-all duration-500", resolvedColor)}
+          className={cn("transition-[stroke-dashoffset] duration-500 ease-ios", resolvedColor)}
         />
       </svg>
       {showLabel && (
         <span
-          className={cn("absolute font-semibold", config.fontSize, textColor)}
+          className={cn("absolute font-semibold tabular-nums tracking-tight", config.fontSize, textColor)}
         >
           {score}
         </span>

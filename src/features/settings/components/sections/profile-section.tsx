@@ -34,12 +34,12 @@ export function ProfileSection({
       <div className="flex items-center gap-4">
         <Avatar className="h-16 w-16">
           <AvatarImage alt="User" />
-          <AvatarFallback className="bg-primary/10 text-primary text-lg font-medium">
+          <AvatarFallback className="bg-primary/12 text-primary-emphasis text-lg font-semibold">
             {name ? getInitials(name) : "U"}
           </AvatarFallback>
         </Avatar>
         <div>
-          <p className="font-medium text-foreground">{name || "User"}</p>
+          <p className="font-semibold tracking-tight text-foreground">{name || "User"}</p>
           <p className="text-sm text-muted-foreground">{email}</p>
         </div>
       </div>

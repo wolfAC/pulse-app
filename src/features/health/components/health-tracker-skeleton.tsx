@@ -12,7 +12,7 @@ function SummaryStripSkeleton() {
               {i > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[22%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
@@ -36,7 +36,7 @@ function HealthLogRowSkeleton({ isLast }: { isLast?: boolean }) {
         !isLast && "border-b border-border",
       )}
     >
-      <Skeleton className="size-8 rounded-full shrink-0" />
+      <Skeleton className="size-8 rounded-xl shrink-0" />
       <div className="flex-1 min-w-0 space-y-1">
         <Skeleton className="h-4 w-32" />
         <Skeleton className="h-3 w-48" />
@@ -70,14 +70,14 @@ export function HealthTrackerSkeleton() {
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-5 w-72 mt-1" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-24 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-24 rounded-xl shrink-0" />
         </div>
         <div className="p-4 lg:p-6">
-          <div className="flex h-8.5 border border-border rounded-md overflow-hidden">
-            <Skeleton className="h-full w-16 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
+          <div className="flex h-8.5 rounded-xl bg-foreground/[0.04] p-0.5 gap-0.5 overflow-hidden">
+            <Skeleton className="h-full w-16 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
           </div>
         </div>
       </div>
@@ -87,8 +87,8 @@ export function HealthTrackerSkeleton() {
           <SummaryStripSkeleton />
 
           <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-36 rounded-md" />
-            <Skeleton className="h-8 w-36 rounded-md" />
+            <Skeleton className="h-8 w-36 rounded-xl" />
+            <Skeleton className="h-8 w-36 rounded-xl" />
           </div>
 
           <div className="space-y-4">

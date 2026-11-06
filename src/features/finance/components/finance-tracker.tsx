@@ -100,7 +100,7 @@ export function FinanceTracker() {
                 </span>
               ) : (
                 <>
-                  <Plus className="size-4" />
+                  <Plus aria-hidden="true" className="size-4" />
                   Add New
                 </>
               )}
@@ -111,7 +111,7 @@ export function FinanceTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={activeTab}
@@ -167,13 +167,13 @@ export function FinanceTracker() {
           disabled={isLoading || activeTab === "analytics"}
           size="icon"
           data-cy="finance-fab-button"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           aria-label="Create goal"
         >
           {isLoading ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
-            <Plus className="size-6" />
+            <Plus aria-hidden="true" className="size-6" />
           )}
         </Button>
       )}

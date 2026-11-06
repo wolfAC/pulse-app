@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Briefcase, Home, Layers, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PulseIcon } from "@/components/ui/pulse-logo";
 import type { ActiveContext } from "@/lib/prefs/types";
 
 interface ContextOption {
@@ -20,8 +21,8 @@ const CONTEXT_OPTIONS: ContextOption[] = [
     label: "Work",
     hint: "Career & pro",
     icon: Briefcase,
-    color: "text-indigo-500",
-    ring: "ring-indigo-500",
+    color: "text-context-work",
+    ring: "ring-context-work",
   },
   {
     value: "all",
@@ -36,8 +37,8 @@ const CONTEXT_OPTIONS: ContextOption[] = [
     label: "Personal",
     hint: "Health, life",
     icon: Home,
-    color: "text-emerald-500",
-    ring: "ring-emerald-500",
+    color: "text-context-personal",
+    ring: "ring-context-personal",
   },
 ];
 
@@ -62,7 +63,6 @@ export function ContextLogoMenu({
   const activeOption = CONTEXT_OPTIONS.find((o) => o.value === activeContext);
 
   const logoRingClass = "ring-primary";
-  const logoBgClass = "bg-primary";
 
   // Shared "open" action — reused by both the 500ms hold gesture and the
   // keyboard (Enter/Space) path so there is a single source of truth for
@@ -156,8 +156,7 @@ export function ContextLogoMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "relative flex size-8 items-center justify-center rounded-lg text-primary-foreground transition-all select-none",
-          logoBgClass,
+          "relative flex size-8 items-center justify-center rounded-[22.5%] text-foreground transition-all select-none",
           holding && "scale-95",
           open &&
             cn("ring-2 ring-offset-2 ring-offset-background", logoRingClass),
@@ -204,18 +203,7 @@ export function ContextLogoMenu({
           </svg>
         )}
 
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="size-4 relative z-10"
-        >
-          <path d="M13 10V3L4 14h7v7l9-11h-7z" />
-        </svg>
+        <PulseIcon className="absolute inset-0 size-full" />
 
         {/* Context badge */}
         {activeContext !== "all" && BadgeIcon && (
@@ -232,7 +220,7 @@ export function ContextLogoMenu({
           aria-label="Switch context"
           onKeyDown={handleMenuKeyDown}
           className={cn(
-            "absolute z-50 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-popover shadow-xl",
+            "absolute z-50 mt-2 w-52 overflow-hidden rounded-xl border border-border glass-menu shadow-xl",
             "animate-in fade-in-0 zoom-in-95 slide-in-from-top-1",
           )}
           style={{ left: 0, top: "100%" }}

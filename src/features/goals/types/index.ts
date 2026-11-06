@@ -4,7 +4,7 @@ export type Priority = "low" | "medium" | "high";
 
 export type DialogTab = "details" | "progress";
 
-export type TabValue = "active" | "completed" | "all";
+export type TabValue = "active" | "completed" | "abandoned";
 
 export interface GoalOptions {
   userEmail?: string;

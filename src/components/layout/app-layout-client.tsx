@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -37,8 +37,14 @@ function useStalePointerEventsLockGuard() {
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const currentEmail = useCurrentEmail();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   useStalePointerEventsLockGuard();
+
+  const closeSearch = useCallback(() => {
+    setSearchOpen(false);
+    setSearchQuery("");
+  }, []);
 
   useEffect(() => {
     reminderWorkerManager.init();
@@ -68,16 +74,21 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
           avoid a full-tree CSS filter here — blurring the entire app forces
           a repaint of the whole page every frame and was the main cause of
           choppy open/close on the global search. */}
-      <div className="h-screen">
+      <div className="h-dvh">
         <SidebarProvider className="h-full">
           <AppSidebar currentEmail={currentEmail} />
           <SidebarInset className="flex flex-col h-full overflow-hidden">
             <TopNavbar
               onSearchOpen={() => {
+                setSearchQuery("");
                 setHasOpenedSearch(true);
                 setSearchOpen(true);
               }}
               currentEmail={currentEmail}
+              searchOpen={searchOpen}
+              searchQuery={searchQuery}
+              onSearchQueryChange={setSearchQuery}
+              onSearchClose={closeSearch}
             />
             <div className="flex-1 overflow-hidden pb-0 md:pb-0">
               <div className="h-full w-full">
@@ -90,7 +101,12 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
       </div>
 
       {hasOpenedSearch && (
-        <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+        <GlobalSearch
+          open={searchOpen}
+          onClose={closeSearch}
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+        />
       )}
       <PremiumPopupManager />
       <Toaster />

@@ -7,8 +7,8 @@ export const CATEGORIES: CategoryMeta[] = [
     label: "General Feedback",
     description: "Share your thoughts",
     icon: MessageSquare,
-    activeColor: "border-info/40 bg-info/10 text-info",
-    badgeClass: "bg-info/15 text-info border-info/20",
+    activeColor: "border-info/30 bg-info/12 text-info",
+    badgeClass: "bg-info/12 text-info border-transparent",
     ring: "ring-info/30",
   },
   {
@@ -16,8 +16,8 @@ export const CATEGORIES: CategoryMeta[] = [
     label: "Bug Report",
     description: "Something isn't working",
     icon: Bug,
-    activeColor: "border-destructive/40 bg-destructive/10 text-destructive",
-    badgeClass: "bg-destructive/15 text-destructive border-destructive/20",
+    activeColor: "border-destructive/30 bg-destructive/12 text-destructive",
+    badgeClass: "bg-destructive/12 text-destructive border-transparent",
     ring: "ring-destructive/30",
   },
   {
@@ -25,8 +25,8 @@ export const CATEGORIES: CategoryMeta[] = [
     label: "Feature Request",
     description: "Suggest something new",
     icon: Lightbulb,
-    activeColor: "border-chart-3/40 bg-chart-3/10 text-chart-3",
-    badgeClass: "bg-chart-3/15 text-chart-3 border-chart-3/20",
+    activeColor: "border-chart-3/30 bg-chart-3/12 text-chart-3",
+    badgeClass: "bg-chart-3/12 text-chart-3 border-transparent",
     ring: "ring-chart-3/30",
   },
 ];

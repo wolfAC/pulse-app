@@ -79,13 +79,13 @@ export function WorkoutsSection({
                   icon: Flame,
                   label: "Calories",
                   value: totalCalories.toLocaleString(),
-                  iconColor: "text-orange-500",
+                  iconColor: "text-chart-3",
                 },
                 {
                   icon: Clock,
                   label: "Duration",
                   value: formatDuration(totalDuration),
-                  iconColor: "text-emerald-500",
+                  iconColor: "text-success",
                 },
               ].map(({ icon: Icon, label, value, iconColor }, index) => (
                 <div
@@ -95,16 +95,16 @@ export function WorkoutsSection({
                   {index > 0 && (
                     <span
                       aria-hidden
-                      className="absolute inset-y-[22%] left-0 w-px bg-linear-to-b from-transparent via-border to-transparent"
+                      className="absolute inset-y-[22%] left-0 w-px bg-border"
                     />
                   )}
                   <div className="flex items-baseline justify-center gap-1.5">
-                    <Icon className={cn("size-3.5", iconColor)} />
-                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                    <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
+                    <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
                       {value}
                     </span>
                   </div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <p className="text-[11px] font-medium text-muted-foreground">
                     {label}
                   </p>
                 </div>

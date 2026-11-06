@@ -15,7 +15,7 @@ export default function Error({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 text-center">
-      <div className="flex size-40 items-center justify-center rounded-3xl bg-destructive/10">
+      <div className="icon-tile size-40 rounded-3xl">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="size-20 text-destructive"

@@ -32,7 +32,14 @@ function buildLearningKey(item: NewLearningItem): string {
       qualifier = i.platform?.toLowerCase().trim() ?? "";
       break;
     case "workshop":
+    case "mentoring":
       qualifier = i.organiser?.toLowerCase().trim() ?? "";
+      break;
+    case "podcast":
+      qualifier = i.platform?.toLowerCase().trim() ?? "";
+      break;
+    case "article":
+      qualifier = i.source?.toLowerCase().trim() ?? "";
       break;
   }
 
@@ -143,6 +150,8 @@ export const learningRepo = {
           i.status === "in-progress" ||
           i.status === "studying" ||
           i.status === "watching" ||
+          i.status === "listening" ||
+          i.status === "ongoing" ||
           i.status === "reading" ||
           i.status === "active",
       ).length,
@@ -175,6 +184,9 @@ export const learningRepo = {
       "research",
       "problem-solving",
       "architecture-design",
+      "podcast",
+      "article",
+      "mentoring",
       "custom",
     ];
 
@@ -187,6 +199,7 @@ export const learningRepo = {
             i.status === "completed" ||
             i.status === "passed" ||
             i.status === "watched" ||
+            i.status === "listened" ||
             i.status === "read" ||
             i.status === "mastered" ||
             i.status === "solved" ||

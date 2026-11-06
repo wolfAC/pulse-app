@@ -14,13 +14,7 @@ import {
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import {
   Select,
@@ -33,7 +27,7 @@ import { Progress } from "@/components/ui/progress";
 import { ICON_MAP } from "@/features/finance/constants";
 import { fmt, fmtCompact, fmtDate } from "@/features/finance/utils";
 import { useSavingsGoals } from "@/features/goals/hooks/queries";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useDeleteSavingsGoal, useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
 import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
@@ -60,13 +54,13 @@ function SummaryStrip({
       icon: PiggyBank,
       label: "Saved",
       value: fmtCompact(totalSaved),
-      iconColor: "text-green-500",
+      iconColor: "text-success",
     },
     {
       icon: Target,
       label: "Target",
       value: fmtCompact(totalTarget),
-      iconColor: "text-blue-500",
+      iconColor: "text-chart-1",
     },
     {
       icon: Trophy,
@@ -88,16 +82,16 @@ function SummaryStrip({
               {index > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[22%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
-                <Icon className={cn("size-3.5", iconColor)} />
-                <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
+                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
                   {value}
                 </span>
               </div>
-              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 {label}
               </p>
             </div>
@@ -223,42 +217,60 @@ export function SavingsSection({
               const Icon = ICON_MAP[goal.icon ?? "Target"] ?? Target;
 
               return (
-                <Card
-                  key={goal.id}
-                  className={cn(
-                    "transition-colors",
-                    isCompleted && "border-success/50 bg-success/10",
-                  )}
-                >
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={cn(
-                            "flex h-10 w-10 items-center justify-center rounded-xl",
-                            isCompleted
-                              ? "bg-success/20 text-success"
-                              : "bg-primary/10 text-primary",
-                          )}
-                        >
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <CardTitle className="text-base">
-                            {goal.title}
-                          </CardTitle>
-                          {goal.deadline && (
-                            <CardDescription>
-                              Due {fmtDate(goal.deadline)}
-                            </CardDescription>
-                          )}
-                        </div>
-                      </div>
-                      <div className="flex gap-1">
+                <Card key={goal.id}>
+                  <CardContent className="flex flex-col pt-4">
+                    {/* Goal icon + title + % saved */}
+                    <div className="flex items-center gap-2">
+                      <Icon
+                        aria-hidden="true"
+                        className={cn("size-4 shrink-0", isCompleted ? "text-success" : "text-primary-emphasis")}
+                      />
+                      <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tracking-tight">
+                        {capitalizeFirst(goal.title)}
+                      </h3>
+                      <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", isCompleted && "text-success")}>
+                        {Math.min(pct, 100).toFixed(0)}%
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+                      {fmt(goal.currentAmount)} of {fmt(goal.targetAmount)}
+                    </p>
+
+                    <Progress
+                      value={Math.min(pct, 100)}
+                      className={cn("mt-4 h-1.5", isCompleted ? "[&>div]:bg-success" : "[&>div]:bg-primary")}
+                    />
+
+                    {/* Meta: to go / achieved · due date, then actions */}
+                    <div className="mt-3.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                      {isCompleted ? (
+                        <span className="font-medium text-success">Goal achieved</span>
+                      ) : (
+                        <span className="font-medium tabular-nums">{fmt(remaining)} to go</span>
+                      )}
+                      {goal.deadline && (
+                        <>
+                          <span aria-hidden="true" className="size-0.5 rounded-full bg-muted-foreground/60" />
+                          <span className="truncate">Due {fmtDate(goal.deadline)}</span>
+                        </>
+                      )}
+                      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+                        {!isCompleted && contributionGoalId !== String(goal.id) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 gap-1 px-2 text-xs text-primary-emphasis hover:bg-primary/10"
+                            data-cy="savings-open-contribution-button"
+                            onClick={() => setContributionGoalId(String(goal.id))}
+                          >
+                            <Plus aria-hidden="true" className="size-3.5" />
+                            Add
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
                           data-cy="savings-edit-button"
                           onClick={() => {
                             navigate(`/finance/savings/edit/${goal.id}`);
@@ -266,9 +278,9 @@ export function SavingsSection({
                           disabled={isLoading}
                         >
                           {isLoading ? (
-                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="size-3.5" />
                           )}
                           <span className="sr-only">Edit savings goal</span>
                         </Button>
@@ -277,10 +289,10 @@ export function SavingsSection({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                              className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
                               data-cy="savings-delete-button"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="size-3.5" />
                               <span className="sr-only">Delete savings goal</span>
                             </Button>
                           </AlertDialogTrigger>
@@ -323,89 +335,38 @@ export function SavingsSection({
                         </AlertDialog>
                       </div>
                     </div>
-                  </CardHeader>
 
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Progress</span>
-                        <span
-                          className={cn(
-                            "font-medium",
-                            isCompleted ? "text-success" : "text-foreground",
-                          )}
+                    {/* Inline contribution entry */}
+                    {!isCompleted && contributionGoalId === String(goal.id) && (
+                      <div className="mt-3 flex gap-2">
+                        <CurrencyInput
+                          data-cy="savings-contribution-input"
+                          value={contributionAmount}
+                          onValueChange={setContributionAmount}
+                          currency={currentCurrency}
+                          placeholder="Amount"
+                          className="flex-1"
+                        />
+                        <Button
+                          size="sm"
+                          data-cy="savings-contribution-add-button"
+                          onClick={() => handleContribution(String(goal.id))}
                         >
-                          {Math.min(pct, 100).toFixed(0)}%
-                        </span>
+                          Add
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          data-cy="savings-contribution-cancel-button"
+                          onClick={() => {
+                            setContributionGoalId(null);
+                            setContributionAmount(0);
+                          }}
+                        >
+                          Cancel
+                        </Button>
                       </div>
-                      <Progress
-                        value={Math.min(pct, 100)}
-                        className={cn(
-                          "h-3",
-                          isCompleted && "[&>div]:bg-success",
-                        )}
-                      />
-                      <div className="flex justify-between text-sm text-muted-foreground">
-                        <span>{fmt(goal.currentAmount)}</span>
-                        <span>{fmt(goal.targetAmount)}</span>
-                      </div>
-
-                      {isCompleted ? (
-                        <p className="text-center text-sm font-medium text-success">
-                          🎉 Goal Achieved!
-                        </p>
-                      ) : (
-                        <>
-                          <p className="text-center text-sm text-muted-foreground">
-                            {fmt(remaining)} to go
-                          </p>
-                          {contributionGoalId === String(goal.id) ? (
-                            <div className="flex gap-2">
-                              <CurrencyInput
-                                data-cy="savings-contribution-input"
-                                value={contributionAmount}
-                                onValueChange={setContributionAmount}
-                                currency={currentCurrency}
-                                placeholder="Amount"
-                                className="flex-1"
-                              />
-                              <Button
-                                size="sm"
-                                data-cy="savings-contribution-add-button"
-                                onClick={() =>
-                                  handleContribution(String(goal.id))
-                                }
-                              >
-                                Add
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                data-cy="savings-contribution-cancel-button"
-                                onClick={() => {
-                                  setContributionGoalId(null);
-                                  setContributionAmount(0);
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                            </div>
-                          ) : (
-                            <Button
-                              variant="outline"
-                              className="w-full"
-                              data-cy="savings-open-contribution-button"
-                              onClick={() =>
-                                setContributionGoalId(String(goal.id))
-                              }
-                            >
-                              <Plus className="mr-2 h-4 w-4" />
-                              Add Contribution
-                            </Button>
-                          )}
-                        </>
-                      )}
-                    </div>
+                    )}
                   </CardContent>
                 </Card>
               );

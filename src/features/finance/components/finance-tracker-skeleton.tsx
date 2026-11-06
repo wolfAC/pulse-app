@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function SummaryStripSkeleton() {
@@ -11,7 +11,7 @@ function SummaryStripSkeleton() {
               {i > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[22%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
@@ -30,29 +30,19 @@ function SummaryStripSkeleton() {
 function BudgetCardSkeleton() {
   return (
     <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Skeleton className="size-9 rounded-xl" />
-            <Skeleton className="h-6 w-24" />
-          </div>
-          <div className="flex gap-1">
-            <Skeleton className="size-8 rounded-md" />
-            <Skeleton className="size-8 rounded-md" />
-          </div>
+      <CardContent className="flex flex-col pt-4">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-4 rounded-full" />
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="ml-auto h-4 w-9" />
         </div>
-        <Skeleton className="h-3 w-16 mt-1" />
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-3">
-          <div className="flex justify-between">
-            <Skeleton className="h-4 w-12" />
-            <Skeleton className="h-4 w-24" />
-          </div>
-          <Skeleton className="h-3 w-full rounded-full" />
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-5 w-16 rounded-full" />
+        <Skeleton className="mt-2 h-3 w-32" />
+        <Skeleton className="mt-4 h-1.5 w-full rounded-full" />
+        <div className="mt-3.5 flex items-center gap-2">
+          <Skeleton className="h-3 w-28" />
+          <div className="ml-auto flex gap-0.5">
+            <Skeleton className="size-8 rounded-lg" />
+            <Skeleton className="size-8 rounded-lg" />
           </div>
         </div>
       </CardContent>
@@ -69,16 +59,16 @@ export function FinanceTrackerSkeleton() {
             <Skeleton className="h-8 w-44" />
             <Skeleton className="h-5 w-72 mt-1" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-28 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
         <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex h-8.5 border border-border rounded-md overflow-hidden">
-            <Skeleton className="h-full w-20 rounded-none" />
-            <Skeleton className="h-full w-20 rounded-none" />
-            <Skeleton className="h-full w-28 rounded-none" />
-            <Skeleton className="h-full w-24 rounded-none" />
+          <div className="flex h-8.5 gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 overflow-hidden">
+            <Skeleton className="h-full w-20 rounded-lg" />
+            <Skeleton className="h-full w-20 rounded-lg" />
+            <Skeleton className="h-full w-28 rounded-lg" />
+            <Skeleton className="h-full w-24 rounded-lg" />
           </div>
-          <Skeleton className="hidden sm:block h-9 w-28 rounded-md shrink-0" />
+          <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
       </div>
 
@@ -87,8 +77,8 @@ export function FinanceTrackerSkeleton() {
           <SummaryStripSkeleton />
 
           <div className="flex items-center gap-2">
-            <Skeleton className="h-8 w-36 rounded-md" />
-            <Skeleton className="h-8 w-36 rounded-md" />
+            <Skeleton className="h-8 w-36 rounded-xl" />
+            <Skeleton className="h-8 w-36 rounded-xl" />
           </div>
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">

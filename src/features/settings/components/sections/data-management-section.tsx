@@ -38,7 +38,7 @@ export function DataManagementSection({
       >
         <SettingsRow label="Export Data" hint="Download a full JSON backup of all your data">
           <Button variant="outline" size="sm" className="gap-2 shrink-0" onClick={onExport}>
-            <Upload className="size-3.5" />
+            <Upload className="size-3.5" aria-hidden="true" />
             Export
           </Button>
         </SettingsRow>
@@ -52,7 +52,7 @@ export function DataManagementSection({
             className="gap-2 shrink-0"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Download className="size-3.5" />
+            <Download className="size-3.5" aria-hidden="true" />
             Import
           </Button>
           <input

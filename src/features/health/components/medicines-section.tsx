@@ -19,7 +19,7 @@ import { FREQUENCY_LABELS } from "@/features/health/constants";
 import type { Medicine, MedicinesSectionProps } from "@/features/health/types";
 import { getDateLogMap, getStreakData } from "@/features/health/utils";
 import { useHealth } from "@/features/health/hooks/queries";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import { useDeleteMedicine, useLogMedicine, useUnlogMedicine } from "@/features/health/hooks/mutations";
 import { DateFilter } from "@/components/ui/date-filter";
 import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
@@ -45,10 +45,8 @@ function MedicineCard({
   return (
     <Card
       className={cn(
-        "transition-colors",
-        taken
-          ? "border-success/30 bg-success/5"
-          : "hover:border-primary/30",
+        "transition-colors duration-200 ease-ios",
+        taken && "border-success/30 bg-success/[0.06]",
       )}
     >
       <CardContent className="flex items-center gap-3 p-3">
@@ -56,19 +54,19 @@ function MedicineCard({
           type="button"
           onClick={() => onToggle(medicine)}
           className={cn(
-            "size-8 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all",
+            "pressable relative size-8 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-150 ease-ios after:absolute after:-inset-1.5 after:content-['']",
             taken
               ? "bg-success border-success text-success-foreground"
-              : "border-border hover:border-success/60",
+              : "border-muted-foreground/40 hover:border-success hover:bg-success/12",
           )}
           aria-label={taken ? "Mark as not taken" : "Mark as taken"}
         >
-          {taken && <Check className="size-4" />}
+          {taken && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
         </button>
 
         <div className="flex-1 min-w-0">
-          <p className={cn("text-sm font-medium", taken && "opacity-50")}>
-            {medicine.name}
+          <p className={cn("text-sm font-medium tracking-tight", taken && "text-muted-foreground")}>
+            {capitalizeFirst(medicine.name)}
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
             {medicine.dose} {medicine.unit} ·{" "}
@@ -76,7 +74,7 @@ function MedicineCard({
           </p>
           {medicine.notes && (
             <p className="text-xs text-muted-foreground mt-0.5 italic">
-              {medicine.notes}
+              {capitalizeFirst(medicine.notes)}
             </p>
           )}
         </div>
@@ -84,7 +82,7 @@ function MedicineCard({
         {taken && (
           <Badge
             variant="secondary"
-            className="text-xs bg-success/10 text-success shrink-0"
+            className="text-xs bg-success/12 text-success shrink-0"
           >
             Taken
           </Badge>
@@ -94,10 +92,10 @@ function MedicineCard({
           <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+            className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
             onClick={() => onEdit(medicine.id)}
           >
-            <Pencil className="size-3.5" />
+            <Pencil className="size-3.5" aria-hidden="true" />
             <span className="sr-only">Edit medicine</span>
           </Button>
           <AlertDialog>
@@ -105,10 +103,10 @@ function MedicineCard({
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                 onClick={(e) => e.stopPropagation()}
               >
-                <Trash2 className="size-3.5" />
+                <Trash2 className="size-3.5" aria-hidden="true" />
                 <span className="sr-only">Delete medicine</span>
               </Button>
             </AlertDialogTrigger>
@@ -206,7 +204,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                   icon: Pill,
                   label: "Set Up",
                   value: String(medicines.length),
-                  iconColor: "text-violet-500",
+                  iconColor: "text-chart-4",
                 },
                 {
                   icon: Check,
@@ -218,7 +216,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                   icon: X,
                   label: "Missed",
                   value: String(missedCount),
-                  iconColor: missedCount > 0 ? "text-warning" : "text-success",
+                  iconColor: missedCount > 0 ? "text-destructive" : "text-success",
                 },
               ].map(({ icon: Icon, label, value, iconColor }, index) => (
                 <div
@@ -228,16 +226,16 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                   {index > 0 && (
                     <span
                       aria-hidden
-                      className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                      className="absolute inset-y-[22%] left-0 w-px bg-border"
                     />
                   )}
                   <div className="flex items-baseline justify-center gap-1.5">
-                    <Icon className={cn("size-3.5", iconColor)} />
-                    <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                    <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
+                    <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
                       {value}
                     </span>
                   </div>
-                  <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <p className="text-[11px] font-medium text-muted-foreground">
                     {label}
                   </p>
                 </div>
@@ -254,12 +252,12 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                <p className="text-[0.9375rem] font-semibold tracking-tight">
                   7-day streak
                 </p>
                 <div className="flex items-center gap-1.5 text-muted-foreground">
-                  <Pill className="size-3" />
-                  <span className="text-[10px] font-medium">
+                  <Pill className="size-3" aria-hidden="true" />
+                  <span className="text-[11px] font-medium tabular-nums">
                     {medicines.length} medicine{medicines.length !== 1 ? "s" : ""} set up
                   </span>
                 </div>
@@ -283,33 +281,33 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                       key={date}
                       type="button"
                       onClick={() => setSelectedDate(date)}
-                      className="flex flex-col items-center gap-1"
+                      className="pressable flex min-h-11 flex-col items-center gap-1 rounded-xl py-0.5"
                       aria-pressed={isSelected}
                       aria-label={`${fullDate}: ${statusLabel}`}
                     >
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {new Date(date + "T12:00:00").toLocaleDateString("en-US", {
                           weekday: "narrow",
                         })}
                       </span>
                       <div
                         className={cn(
-                          "size-8 rounded-full flex items-center justify-center text-xs font-medium border transition-all",
+                          "size-8 rounded-full flex items-center justify-center text-[11px] font-medium tabular-nums border transition-colors duration-150 ease-ios",
                           allTaken
                             ? "bg-success border-success text-success-foreground"
                             : someTaken
-                              ? "bg-warning/20 border-warning/40 text-warning"
-                              : "bg-muted border-border text-muted-foreground",
+                              ? "bg-warning/12 border-warning/40 text-warning"
+                              : "bg-foreground/[0.04] border-border text-muted-foreground",
                           isSelected && !allTaken && !someTaken
                             ? "border-primary ring-2 ring-primary/20"
                             : "",
                           isSelected && (allTaken || someTaken)
-                            ? "ring-2 ring-offset-1 ring-primary/40"
+                            ? "ring-2 ring-offset-2 ring-offset-card ring-primary/50"
                             : "",
                         )}
                       >
                         {allTaken ? (
-                          <Check className="size-3.5" />
+                          <Check className="size-3.5" aria-hidden="true" />
                         ) : total > 0 ? (
                           `${taken}/${total}`
                         ) : (

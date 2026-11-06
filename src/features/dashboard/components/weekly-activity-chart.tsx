@@ -57,22 +57,22 @@ export function WeeklyActivityChart({
     <Card data-cy="weekly-activity-chart" className="col-span-full lg:col-span-2">
       <CardHeader className="flex flex-row items-start justify-between pb-2">
         <div>
-          <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
             Weekly Activity
           </CardTitle>
           <CardDescription className="mt-1 flex items-center gap-2">
-            <span className="text-2xl font-bold text-foreground">
+            <span className="text-2xl font-semibold tracking-tight tabular-nums text-foreground">
               {totalHours.toFixed(1)}h
             </span>
             {prevHours > 0 && (
               <Badge
                 variant="secondary"
-                className={`gap-1 ${isPositive ? "bg-accent/20 text-accent" : "bg-destructive/20 text-destructive"}`}
+                className={`gap-1 ${isPositive ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive"}`}
               >
                 {isPositive ? (
-                  <TrendingUp className="size-3" />
+                  <TrendingUp className="size-3" aria-hidden="true" />
                 ) : (
-                  <TrendingDown className="size-3" />
+                  <TrendingDown className="size-3" aria-hidden="true" />
                 )}
                 {isPositive ? "+" : ""}
                 {percentChange.toFixed(1)}%
@@ -80,8 +80,8 @@ export function WeeklyActivityChart({
             )}
           </CardDescription>
         </div>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-chart-1/10">
-          <BarChart3 className="size-5 text-chart-1" />
+        <div className="icon-tile size-9 rounded-xl">
+          <BarChart3 className="size-5 text-chart-1" aria-hidden="true" />
         </div>
       </CardHeader>
       <CardContent>
@@ -151,7 +151,8 @@ export function WeeklyActivityChart({
                 contentStyle={{
                   backgroundColor: "var(--popover)",
                   border: "1px solid var(--border)",
-                  borderRadius: "8px",
+                  borderRadius: "12px",
+                  boxShadow: "var(--elevation-float)",
                   color: "var(--popover-foreground)",
                 }}
                 labelStyle={{ color: "var(--popover-foreground)" }}

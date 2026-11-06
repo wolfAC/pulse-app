@@ -13,6 +13,7 @@ export function BottomNav() {
   const navShowLabels = usePrefs((p) => p.navShowLabels).data ?? true;
 
   const activeRef = useRef<HTMLAnchorElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
 
   const items = (
     navItemOrder?.length
@@ -22,35 +23,52 @@ export function BottomNav() {
       : primaryNavItems
   ).filter((item) => item.href !== "/");
 
+  // Slide the active pill under the current tab. Positioned via the DOM
+  // directly so route changes don't cost an extra render.
   useEffect(() => {
+    const indicator = indicatorRef.current;
+    const place = () => {
+      const active = activeRef.current;
+      if (!indicator) return;
+      if (!active) {
+        indicator.style.opacity = "0";
+        return;
+      }
+      indicator.style.opacity = "1";
+      indicator.style.width = `${active.offsetWidth}px`;
+      indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+    };
+    place();
     activeRef.current?.scrollIntoView({
       behavior: "smooth",
       block: "nearest",
       inline: "center",
     });
-  }, [pathname]);
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [pathname, navShowLabels, items.length]);
 
   return (
-    <nav data-cy="bottom-nav" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/80 md:hidden">
-      <div className="relative">
-        {/* Edge-fade affordance hinting that overflow items are scrollable */}
+    <nav
+      data-cy="bottom-nav"
+      aria-label="Primary"
+      className="pointer-events-none fixed inset-x-0 z-50 px-3 md:hidden"
+      style={{ bottom: "calc(var(--dock-gap) + env(safe-area-inset-bottom))" }}
+    >
+      <div className="glass pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-[1.5rem] border border-border shadow-float">
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-6 bg-gradient-to-r from-background to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-6 bg-gradient-to-l from-background to-transparent"
-        />
-        <div
-          className="no-scrollbar py-2"
+          className="no-scrollbar relative flex h-(--dock-height) items-stretch p-1.5"
           style={{
-            display: "flex",
             overflowX: "scroll",
             scrollSnapType: "x mandatory",
             WebkitOverflowScrolling: "touch",
           }}
         >
+          <span
+            ref={indicatorRef}
+            aria-hidden="true"
+            className="absolute inset-y-1.5 left-0 rounded-[1.125rem] bg-primary/15 opacity-0 transition-[transform,width,opacity] duration-300 ease-ios dark:bg-primary/25"
+          />
           {items.map((item) => {
             const isActive =
               item.href === "/"
@@ -66,46 +84,34 @@ export function BottomNav() {
                 ref={isActive ? activeRef : undefined}
                 style={{ scrollSnapAlign: "start", minWidth: "20%" }}
                 className={cn(
-                  "relative flex shrink-0 flex-col items-center gap-1 rounded-lg px-2 py-2 transition-colors",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  "pressable relative z-10 flex shrink-0 flex-col items-center justify-center gap-1 rounded-[1.125rem] px-2",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "text-primary"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "text-primary-emphasis"
+                    : "text-muted-foreground",
                 )}
                 aria-current={isActive ? "page" : undefined}
               >
-                <div
-                  className={cn(
-                    "flex items-center justify-center rounded-full p-1.5 transition-all",
-                    isActive && "bg-primary/10",
-                  )}
-                >
-                  <Icon
-                    className={cn(
-                      "size-5 transition-transform",
-                      isActive && "scale-110",
-                    )}
-                  />
-                </div>
+                <Icon
+                  aria-hidden="true"
+                  className="size-[1.375rem]"
+                  strokeWidth={isActive ? 2.25 : 1.75}
+                />
                 {navShowLabels && (
                   <span
                     className={cn(
-                      "text-[10px] font-medium leading-none",
-                      isActive && "font-semibold",
+                      "text-[11px] leading-none tracking-tight",
+                      isActive ? "font-semibold" : "font-medium",
                     )}
                   >
                     {item.label}
                   </span>
-                )}
-                {isActive && (
-                  <span className="absolute -top-0.5 left-1/2 h-0.5 w-8 -translate-x-1/2 rounded-full bg-primary" />
                 )}
               </Link>
             );
           })}
         </div>
       </div>
-      <div className="h-[env(safe-area-inset-bottom)]" />
     </nav>
   );
 }

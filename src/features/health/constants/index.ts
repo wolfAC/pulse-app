@@ -17,54 +17,46 @@ import {
 
 export const workoutConfig: Record<
   WorkoutType,
-  { icon: typeof Dumbbell; color: string; bgColor: string; label: string }
+  { icon: typeof Dumbbell; color: string; label: string }
 > = {
   running: {
     icon: Footprints,
-    color: "text-emerald-500",
-    bgColor: "bg-emerald-500/10",
+    color: "text-chart-2",
     label: "Running",
   },
   cycling: {
     icon: Bike,
-    color: "text-sky-500",
-    bgColor: "bg-sky-500/10",
+    color: "text-info",
     label: "Cycling",
   },
   swimming: {
     icon: Waves,
-    color: "text-blue-500",
-    bgColor: "bg-blue-500/10",
+    color: "text-chart-1",
     label: "Swimming",
   },
   strength: {
     icon: Dumbbell,
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
+    color: "text-chart-3",
     label: "Strength",
   },
   yoga: {
     icon: PersonStanding,
-    color: "text-violet-500",
-    bgColor: "bg-violet-500/10",
+    color: "text-chart-4",
     label: "Yoga",
   },
   hiit: {
     icon: Zap,
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
+    color: "text-chart-5",
     label: "HIIT",
   },
   walking: {
     icon: Footprints,
-    color: "text-teal-500",
-    bgColor: "bg-teal-500/10",
+    color: "text-success",
     label: "Walking",
   },
   other: {
     icon: Activity,
-    color: "text-gray-500",
-    bgColor: "bg-gray-500/10",
+    color: "text-muted-foreground",
     label: "Other",
   },
 };
@@ -72,28 +64,28 @@ export const workoutConfig: Record<
 export const METRICS = [
   {
     key: "sleep",
-    color: "#6366f1",
+    color: "var(--chart-1)",
     gradientId: "colorSleep",
     label: "Sleep",
     formatter: (v: number) => `${v}h`,
   },
   {
     key: "steps",
-    color: "#10b981",
+    color: "var(--chart-2)",
     gradientId: "colorSteps",
     label: "Steps",
     formatter: (v: number) => `${(v / 1000).toFixed(1)}k`,
   },
   {
     key: "calories",
-    color: "#f97316",
+    color: "var(--chart-3)",
     gradientId: "colorCalories",
     label: "Calories",
     formatter: (v: number) => `${v} kcal`,
   },
   {
     key: "water",
-    color: "#0ea5e9",
+    color: "var(--info)",
     gradientId: "colorWater",
     label: "Water",
     formatter: (v: number) => `${v}L`,
@@ -121,8 +113,7 @@ export const metricTypes = [
     label: "Sleep",
     unit: "hours",
     placeholder: "7.5",
-    color: "text-indigo-500",
-    bgColor: "bg-indigo-500/10",
+    color: "text-chart-1",
   },
   {
     type: "steps",
@@ -130,8 +121,7 @@ export const metricTypes = [
     label: "Steps",
     unit: "steps",
     placeholder: "10000",
-    color: "text-emerald-500",
-    bgColor: "bg-emerald-500/10",
+    color: "text-chart-2",
   },
   {
     type: "calories",
@@ -139,8 +129,7 @@ export const metricTypes = [
     label: "Calories",
     unit: "kcal",
     placeholder: "2000",
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
+    color: "text-chart-3",
   },
   {
     type: "water",
@@ -148,8 +137,7 @@ export const metricTypes = [
     label: "Water",
     unit: "L",
     placeholder: "2.5",
-    color: "text-sky-500",
-    bgColor: "bg-sky-500/10",
+    color: "text-info",
   },
   {
     type: "heart_rate",
@@ -157,8 +145,7 @@ export const metricTypes = [
     label: "Heart Rate",
     unit: "bpm",
     placeholder: "72",
-    color: "text-red-500",
-    bgColor: "bg-red-500/10",
+    color: "text-chart-5",
   },
   {
     type: "weight",
@@ -166,8 +153,7 @@ export const metricTypes = [
     label: "Weight",
     unit: "kg",
     placeholder: "70",
-    color: "text-violet-500",
-    bgColor: "bg-violet-500/10",
+    color: "text-chart-4",
   },
 ] as const;
 

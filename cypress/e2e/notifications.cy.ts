@@ -46,6 +46,17 @@ describe("Notifications Center", () => {
     // The unread badge in the header should show 1 unread
     cy.contains(/1 unread/).should("be.visible");
 
+    // Timeline item: relative time on the title row, text-link actions below
+    cy.contains('[data-cy="notification-card"]', "Test Notification").within(() => {
+      cy.get("time").should("be.visible").and("contain", "ago");
+      cy.get('[data-cy="mark-as-read-button"]').should("contain", "Mark read");
+      // Neutral icon tile: no same-hue tint behind the coloured icon
+      cy.get(".icon-tile").should("exist").and("not.have.class", "bg-info/12");
+    });
+
+    // The sticky date header is frosted glass over the scrolling list
+    cy.get('[data-cy="notification-card"]').first().parent().prev().should("have.class", "glass");
+
     // Test mark as read
     cy.get('[data-cy="mark-as-read-button"]').first().click();
 

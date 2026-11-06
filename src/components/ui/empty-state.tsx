@@ -33,24 +33,27 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center text-center space-y-4",
-        centered ? "h-full py-20" : "py-20",
-        bordered && "border-2 border-dashed rounded-3xl",
+        // safe-centre: when space is short, content starts at the top and the
+        // parent scrolls instead of the icon/button being clipped off both ends
+        "flex flex-col items-center justify-center-safe px-6 text-center space-y-4",
+        centered ? "min-h-full py-12" : "py-12",
+        bordered && "rounded-3xl border border-border bg-card/60 shadow-surface",
         className,
       )}
     >
-      <div className="p-4 rounded-full bg-secondary text-muted-foreground">
-        <Icon className="size-12" />
+      <div className="icon-tile size-16 rounded-[1.25rem] text-primary-emphasis">
+        <Icon aria-hidden="true" className="size-7" strokeWidth={1.75} />
       </div>
-      <div className="space-y-1">
-        <h3 className="text-lg font-semibold">{title}</h3>
-        <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+      <div className="space-y-1.5">
+        <h3 className="text-[1.0625rem] font-semibold tracking-tight">{title}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground max-w-xs mx-auto">
           {description}
         </p>
       </div>
       {action && (
         <Button
-          variant={action.variant || "outline"}
+          variant={action.variant || "default"}
+          className="mt-1 h-10 rounded-full px-5"
           onClick={action.onClick}
           disabled={isLoading}
           data-cy={action.dataCy}

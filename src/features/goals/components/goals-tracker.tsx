@@ -30,6 +30,26 @@ export function GoalsTracker() {
   const deleteGoal = useDeleteGoal();
   const [activeTab, setActiveTab] = useState<TabValue>("active");
 
+  const abandonedGoals = goals.filter((g) => g.status === "abandoned");
+  // Abandoned goals get their own tab only while any exist, so they stay
+  // reachable for editing/deleting without an "All" tab.
+  const tabs: { value: TabValue; label: string }[] = [
+    {
+      value: "active",
+      label: `Active (${goals.filter((g) => g.status === "active").length})`,
+    },
+    {
+      value: "completed",
+      label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
+    },
+    ...(abandonedGoals.length > 0
+      ? [{ value: "abandoned" as const, label: `Abandoned (${abandonedGoals.length})` }]
+      : []),
+  ];
+
+  const currentTab: TabValue =
+    activeTab === "abandoned" && abandonedGoals.length === 0 ? "active" : activeTab;
+
   if (goalsLoading) return <GoalsTrackerSkeleton />;
 
   const handleEditGoal = (goal: Goal) => {
@@ -67,19 +87,9 @@ export function GoalsTracker() {
         <div className="flex items-center gap-3 shrink-0">
           <div data-cy="goals-tabs">
             <NavTabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              tabs={[
-                { value: "all", label: `All (${goals.length})` },
-                {
-                  value: "active",
-                  label: `Active (${goals.filter((g) => g.status === "active").length})`,
-                },
-                {
-                  value: "completed",
-                  label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
-                },
-              ]}
+              value={currentTab}
+              onValueChange={(v) => setActiveTab(v as TabValue)}
+              tabs={tabs}
             />
           </div>
           {isMobile === false && (
@@ -109,51 +119,13 @@ export function GoalsTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
-          value={activeTab}
-          onValueChange={setActiveTab}
-          tabs={[
-            { value: "all", label: `All (${goals.length})` },
-            {
-              value: "active",
-              label: `Active (${goals.filter((g) => g.status === "active").length})`,
-            },
-            {
-              value: "completed",
-              label: `Completed (${goals.filter((g) => g.status === "completed").length})`,
-            },
-          ]}
+          value={currentTab}
+          onValueChange={(v) => setActiveTab(v as TabValue)}
+          tabs={tabs}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
-            {goals.length === 0 ? (
-              <EmptyState
-                icon={Target}
-                centered
-                title="No goals found"
-                description="Create your first goal to start tracking your progress and achieving your milestones."
-                isLoading={isLoading}
-                action={{
-                  label: "Create Goal",
-                  onClick: () => {
-                    navigate("/goals/add");
-                  },
-                }}
-              />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {goals.map((goal) => (
-                  <GoalCard
-                    key={goal.id}
-                    goal={goal}
-                    onEdit={handleEditGoal}
-                    onDelete={handleDeleteGoal}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {goals.filter((g) => g.status === "active").length === 0 ? (
               <EmptyState
@@ -214,6 +186,20 @@ export function GoalsTracker() {
               </div>
             )}
           </div>
+          {abandonedGoals.length > 0 && (
+            <div className="h-full w-full overflow-y-auto no-scrollbar">
+              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {abandonedGoals.map((goal) => (
+                  <GoalCard
+                    key={goal.id}
+                    goal={goal}
+                    onEdit={handleEditGoal}
+                    onDelete={handleDeleteGoal}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </TabbedCarousel>
       </div>
 
@@ -225,7 +211,7 @@ export function GoalsTracker() {
           }}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           data-cy="goals-fab-button"
           aria-label="Create goal"
         >

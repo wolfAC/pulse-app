@@ -118,17 +118,17 @@ export default function SupportPage() {
       />
 
       <div
-        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <div className="space-y-6 max-w-2xl pt-4">
           {status === "success" ? (
             <Card>
               <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
-                  <CheckCircle2 className="h-8 w-8" />
+                <div className="icon-tile size-16 rounded-2xl text-success">
+                  <CheckCircle2 className="size-8" aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-base font-semibold">Message sent!</p>
+                  <p className="text-base font-semibold tracking-tight">Message sent!</p>
                   <p className="text-sm text-muted-foreground max-w-xs">
                     Thanks for reaching out. We&apos;ll get back to you
                     {watch("replyTo") ? ` at ${watch("replyTo")}` : ""} as soon
@@ -148,9 +148,11 @@ export default function SupportPage() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <HelpCircle className="h-5 w-5 text-muted-foreground" />
+                    <span className="icon-tile size-8 rounded-lg text-primary-emphasis">
+                      <HelpCircle className="size-4" aria-hidden="true" />
+                    </span>
                     <div>
-                      <CardTitle>Type</CardTitle>
+                      <CardTitle className="text-[0.9375rem] tracking-tight">Type</CardTitle>
                       <CardDescription>
                         What kind of message is this?
                       </CardDescription>
@@ -171,31 +173,31 @@ export default function SupportPage() {
                         aria-checked={category === cat.id}
                         onClick={() => setValue("category", cat.id)}
                         className={cn(
-                          "flex flex-col items-start gap-2 rounded-xl border p-3.5 text-left transition-all",
+                          "pressable flex min-h-11 flex-col items-start gap-2 rounded-xl border p-3.5 text-left",
                           category === cat.id
                             ? cn(
                                 cat.activeColor,
-                                "ring-2 ring-offset-2 ring-offset-background",
+                                "ring-2",
                                 cat.ring,
                               )
-                            : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40",
+                            : "border-transparent bg-foreground/[0.04] text-muted-foreground hover:bg-foreground/[0.07]",
                         )}
                       >
                         <div
                           className={cn(
-                            "rounded-lg p-1.5 border",
+                            "rounded-xl p-1.5",
                             category === cat.id
                               ? cat.activeColor
-                              : "border-border bg-muted/30",
+                              : "bg-foreground/[0.06]",
                           )}
                         >
-                          <cat.icon className="h-4 w-4" />
+                          <cat.icon className="size-4" aria-hidden="true" />
                         </div>
                         <div>
                           <p className="text-xs font-semibold leading-tight">
                             {cat.label}
                           </p>
-                          <p className="text-[10px] text-muted-foreground leading-snug mt-0.5 hidden sm:block">
+                          <p className="text-[11px] text-muted-foreground leading-snug mt-0.5 hidden sm:block">
                             {cat.description}
                           </p>
                         </div>
@@ -208,10 +210,12 @@ export default function SupportPage() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <Mail className="h-5 w-5 text-muted-foreground" />
+                    <span className="icon-tile size-8 rounded-lg text-primary-emphasis">
+                      <Mail className="size-4" aria-hidden="true" />
+                    </span>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <CardTitle>Message</CardTitle>
+                        <CardTitle className="text-[0.9375rem] tracking-tight">Message</CardTitle>
                         <Badge
                           variant="outline"
                           className={cn("text-[11px]", selectedMeta.badgeClass)}
@@ -229,7 +233,7 @@ export default function SupportPage() {
                   <div className="space-y-2">
                     <Label htmlFor="replyTo">Your email</Label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" aria-hidden="true" />
                       <Controller
                         control={control}
                         name="replyTo"
@@ -294,15 +298,15 @@ export default function SupportPage() {
                           {errors.message.message}
                         </p>
                       )}
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-[11px] tabular-nums text-muted-foreground">
                         {watch("message").length} characters
                       </p>
                     </div>
                   </div>
 
                   {status === "error" && (
-                    <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div className="flex items-start gap-2 rounded-xl bg-destructive/12 p-3 text-sm text-destructive">
+                      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                       {errorMsg}
                     </div>
                   )}
@@ -319,7 +323,7 @@ export default function SupportPage() {
                       </span>
                     ) : (
                       <span className="flex items-center gap-2">
-                        <Send className="h-4 w-4" />
+                        <Send className="size-4" aria-hidden="true" />
                         Send {selectedMeta.label}
                       </span>
                     )}
@@ -330,9 +334,11 @@ export default function SupportPage() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center gap-3">
-                    <ExternalLink className="h-5 w-5 text-muted-foreground" />
+                    <span className="icon-tile size-8 rounded-lg text-primary-emphasis">
+                      <ExternalLink className="size-4" aria-hidden="true" />
+                    </span>
                     <div>
-                      <CardTitle>Direct Contact</CardTitle>
+                      <CardTitle className="text-[0.9375rem] tracking-tight">Direct Contact</CardTitle>
                       <CardDescription>
                         Prefer to email us directly?
                       </CardDescription>
@@ -342,11 +348,11 @@ export default function SupportPage() {
                 <CardContent>
                   <a
                     href="mailto:support.pulse.app@gmail.com"
-                    className="flex items-center gap-2 text-sm text-primary underline underline-offset-2"
+                    className="flex min-h-11 items-center gap-2 text-sm text-primary-emphasis underline underline-offset-2"
                   >
-                    <Mail className="h-4 w-4" />
+                    <Mail className="size-4" aria-hidden="true" />
                     support.pulse.app@gmail.com
-                    <ExternalLink className="h-3 w-3" />
+                    <ExternalLink className="size-3" aria-hidden="true" />
                   </a>
                   <p className="text-xs text-muted-foreground mt-2">
                     We typically respond within 24–48 hours.

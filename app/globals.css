@@ -4,90 +4,129 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.98 0 0);
-  --foreground: oklch(0.1 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.1 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.1 0 0);
-  --primary: oklch(0.54 0.2 250);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.94 0 0);
-  --secondary-foreground: oklch(0.2 0 0);
-  --muted: oklch(0.94 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.65 0.2 250);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.88 0 0);
-  --input: oklch(0.92 0 0);
-  --ring: oklch(0.54 0.2 250);
-  --chart-1: oklch(0.54 0.2 250);
-  --chart-2: oklch(0.65 0.15 165);
-  --chart-3: oklch(0.7 0.18 45);
-  --chart-4: oklch(0.6 0.2 300);
-  --chart-5: oklch(0.55 0.22 25);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.96 0 0);
-  --sidebar-foreground: oklch(0.2 0 0);
-  --sidebar-primary: oklch(0.54 0.2 250);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.92 0 0);
-  --sidebar-accent-foreground: oklch(0.2 0 0);
-  --sidebar-border: oklch(0.88 0 0);
-  --sidebar-ring: oklch(0.65 0.2 250);
-  --success: oklch(0.6 0.15 145);
-  --success-foreground: oklch(0.98 0 0);
-  --warning: oklch(0.75 0.16 85);
-  --warning-foreground: oklch(0.28 0.05 85);
-  --info: oklch(0.62 0.15 220);
-  --info-foreground: oklch(0.98 0 0);
+  /* Cool paper canvas, white surfaces, ink text. Status + chart hues are
+     kept dark enough to read as text on their own 12% tint (>= 4.5:1). */
+  /* Background, sidebar, card, popover and glass (header/dock) hue/chroma
+     follow the Background Color setting (theme.tsx); the fallbacks are the
+     Default tint. */
+  --background: oklch(0.967 var(--bg-chroma-light, 0.008) var(--bg-hue, 265));
+  --foreground: oklch(0.2 0.03 265);
+  --card: oklch(var(--card-l-light, 1) var(--card-chroma-light, 0) var(--bg-hue, 265));
+  --card-foreground: oklch(0.2 0.03 265);
+  --popover: oklch(var(--card-l-light, 1) var(--card-chroma-light, 0) var(--bg-hue, 265));
+  --popover-foreground: oklch(0.2 0.03 265);
+  --primary: oklch(0.53 0.21 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.935 0.012 265);
+  --secondary-foreground: oklch(0.25 0.03 265);
+  --muted: oklch(0.935 0.012 265);
+  --muted-foreground: oklch(0.5 0.03 265);
+  --accent: oklch(0.93 0.03 264);
+  --accent-foreground: oklch(0.3 0.12 264);
+  --destructive: oklch(0.53 0.2 24);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(0.2 0.03 265 / 0.09);
+  --input: oklch(0.2 0.03 265 / 0.12);
+  --ring: oklch(0.53 0.21 264);
+  --chart-1: oklch(0.52 0.2 264);
+  --chart-2: oklch(0.5 0.12 165);
+  --chart-3: oklch(0.535 0.15 55);
+  --chart-4: oklch(0.52 0.2 305);
+  --chart-5: oklch(0.53 0.2 24);
+  --radius: 0.875rem;
+  --sidebar: oklch(0.985 calc(var(--bg-chroma-light, 0.008) * 0.5) var(--bg-hue, 265));
+  --sidebar-foreground: oklch(0.3 0.03 265);
+  --sidebar-primary: oklch(0.53 0.21 264);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(from var(--primary) l c h / 0.08);
+  --sidebar-accent-foreground: oklch(0.2 0.03 265);
+  --sidebar-border: oklch(0.2 0.03 265 / 0.07);
+  --sidebar-ring: oklch(0.53 0.21 264);
+  --success: oklch(0.5 0.12 165);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.53 0.13 62);
+  --warning-foreground: oklch(0.99 0 0);
+  --info: oklch(0.5 0.13 232);
+  --info-foreground: oklch(0.99 0 0);
   --context-work: oklch(0.585 0.233 264.376);
-  --context-personal: oklch(0.696 0.17 162.48);
+  --context-personal: oklch(0.62 0.15 162.48);
+
+  /* Surface depth + chrome */
+  --elevation-surface: 0 1px 2px oklch(0.2 0.03 265 / 0.04), 0 4px 16px -4px oklch(0.2 0.03 265 / 0.08);
+  --elevation-float: 0 2px 6px oklch(0.2 0.03 265 / 0.06), 0 16px 40px -8px oklch(0.2 0.03 265 / 0.18);
+  --glass: oklch(var(--glass-l-light, 1) var(--glass-chroma-light, 0) var(--bg-hue, 265) / 0.72);
+  /* Readable primary for text/icons: follows the chosen primary colour
+     (theme.tsx) at a fixed lightness so contrast holds for every hue. */
+  --primary-emphasis: oklch(from var(--primary) 0.5 c h);
+  /* Logo tile: navy with a white p in light mode, inverted in dark mode */
+  --brand-glyph: #0b1736;
+  --dock-height: 4rem;
+  --dock-gap: 0.75rem;
 }
 
 .dark {
-  --background: oklch(0.098 0 0);
-  --foreground: oklch(0.95 0 0);
-  --card: oklch(0.12 0 0);
-  --card-foreground: oklch(0.95 0 0);
+  /* Deep ink canvas with layered blue-slate surfaces */
+  --background: oklch(0.165 var(--bg-chroma-dark, 0.03) var(--bg-hue, 265));
+  --foreground: oklch(0.965 0.008 260);
+  --card: oklch(0.21 calc(var(--bg-chroma-dark, 0.03) * 1.17) var(--bg-hue, 266));
+  --card-foreground: oklch(0.965 0.008 260);
+  --popover: oklch(0.235 calc(var(--bg-chroma-dark, 0.03) * 1.27) var(--bg-hue, 266));
+  --popover-foreground: oklch(0.965 0.008 260);
+  --primary: oklch(0.575 0.2 264);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.26 0.035 266);
+  --secondary-foreground: oklch(0.9 0.01 260);
+  --muted: oklch(0.25 0.035 266);
+  --muted-foreground: oklch(0.72 0.03 260);
+  --accent: oklch(0.29 0.06 264);
+  --accent-foreground: oklch(0.95 0.02 264);
+  --destructive: oklch(0.6 0.2 22);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.11);
+  --ring: oklch(0.72 0.15 264);
+  --chart-1: oklch(0.68 0.17 264);
+  --chart-2: oklch(0.74 0.15 165);
+  --chart-3: oklch(0.8 0.15 70);
+  --chart-4: oklch(0.7 0.17 305);
+  --chart-5: oklch(0.68 0.19 22);
+  --sidebar: oklch(0.185 calc(var(--bg-chroma-dark, 0.03) * 1.07) var(--bg-hue, 265));
+  --sidebar-foreground: oklch(0.82 0.02 260);
+  --sidebar-primary: oklch(0.575 0.2 264);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(1 0 0 / 0.06);
+  --sidebar-accent-foreground: oklch(0.965 0.008 260);
+  --sidebar-border: oklch(1 0 0 / 0.07);
+  --sidebar-ring: oklch(0.72 0.15 264);
+  --success: oklch(0.74 0.15 165);
+  --success-foreground: oklch(0.2 0.04 165);
+  --warning: oklch(0.8 0.15 75);
+  --warning-foreground: oklch(0.25 0.06 75);
+  --info: oklch(0.72 0.13 230);
+  --info-foreground: oklch(0.2 0.04 230);
+  --context-work: oklch(0.68 0.17 264);
+  --context-personal: oklch(0.74 0.15 162.48);
+
+  --elevation-surface: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -8px oklch(0 0 0 / 0.45);
+  --elevation-float: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 8px oklch(0 0 0 / 0.35), 0 20px 48px -12px oklch(0 0 0 / 0.6);
+  --glass: oklch(0.21 calc(var(--bg-chroma-dark, 0.03) * 1.17) var(--bg-hue, 266) / 0.72);
+  --primary-emphasis: oklch(from var(--primary) 0.8 calc(c * 0.6) h);
+  --brand-glyph: #ffffff;
+}
+
+/* AMOLED background setting: true black in dark mode. Canvas, chrome and
+   cards are all pure black and separate by their borders (raised a little so
+   they read on black); only menus and fills get a near-black lift. */
+.dark[data-bg-tint="amoled"] {
+  --background: oklch(0 0 0);
+  --sidebar: oklch(0 0 0);
+  --glass: oklch(0 0 0 / 0.72);
+  --card: oklch(0 0 0);
   --popover: oklch(0.12 0 0);
-  --popover-foreground: oklch(0.95 0 0);
-  --primary: oklch(0.54 0.2 250);
-  --primary-foreground: oklch(0.98 0 0);
-  --secondary: oklch(0.18 0 0);
-  --secondary-foreground: oklch(0.85 0 0);
-  --muted: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.60 0 0);
-  --accent: oklch(0.65 0.2 250);
-  --accent-foreground: oklch(0.98 0 0);
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(0.3 0 0);
-  --input: oklch(0.28 0 0);
-  --ring: oklch(0.54 0.2 250);
-  --chart-1: oklch(0.54 0.2 250);
-  --chart-2: oklch(0.65 0.15 165);
-  --chart-3: oklch(0.7 0.18 45);
-  --chart-4: oklch(0.6 0.2 300);
-  --chart-5: oklch(0.55 0.22 25);
-  --sidebar: oklch(0.08 0 0);
-  --sidebar-foreground: oklch(0.85 0 0);
-  --sidebar-primary: oklch(0.54 0.2 250);
-  --sidebar-primary-foreground: oklch(0.98 0 0);
-  --sidebar-accent: oklch(0.15 0 0);
-  --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(0.28 0 0);
-  --sidebar-ring: oklch(0.65 0.2 250);
-  --success: oklch(0.6 0.15 145);
-  --success-foreground: oklch(0.98 0 0);
-  --warning: oklch(0.75 0.16 85);
-  --warning-foreground: oklch(0.28 0.05 85);
-  --info: oklch(0.62 0.15 220);
-  --info-foreground: oklch(0.98 0 0);
-  --context-work: oklch(0.585 0.233 264.376);
-  --context-personal: oklch(0.696 0.17 162.48);
+  --secondary: oklch(0.15 0 0);
+  --muted: oklch(0.14 0 0);
+  --border: oklch(1 0 0 / 0.14);
+  --sidebar-border: oklch(1 0 0 / 0.12);
 }
 
 @theme inline {
@@ -137,6 +176,10 @@
   --color-info-foreground: var(--info-foreground);
   --color-context-work: var(--context-work);
   --color-context-personal: var(--context-personal);
+  --color-primary-emphasis: var(--primary-emphasis);
+  --shadow-surface: var(--elevation-surface);
+  --shadow-float: var(--elevation-float);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.875rem;
 }
@@ -160,9 +203,33 @@
     user-select: text;
   }
 
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
     @apply bg-background text-foreground;
     overscroll-behavior-y: none;
+  }
+
+  /* Thin, token-coloured scrollbars instead of the chunky browser default */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  button,
+  [role="button"],
+  a {
+    touch-action: manipulation;
   }
 
   img {
@@ -181,6 +248,67 @@
 }
 
 @layer utilities {
+  /* Frosted chrome surface (top bar, dock) */
+  .glass {
+    background-color: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+  }
+
+  /* Frosted floating surface (menus, selects, toasts): the popover colour,
+     almost opaque so options stay readable, with a light blur at the edges. */
+  .glass-menu {
+    background-color: color-mix(in oklch, var(--popover) 96%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+  }
+
+  /* Native-style press feedback: dims and settles without moving layout */
+  /* Icon holder: a neutral tile so the icon carries the colour on its own.
+     (Avoids the same-hue icon-on-tint look.) Size and radius come from the
+     call site. */
+  .icon-tile {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--secondary);
+    border: 1px solid var(--border);
+  }
+
+  .pressable {
+    transition:
+      transform 160ms var(--ease-ios),
+      opacity 160ms var(--ease-ios),
+      background-color 160ms ease;
+  }
+  .pressable:active {
+    transform: scale(0.97);
+  }
+
+  /* Bottom clearance for scroll areas sitting under the floating dock */
+  .pb-dock {
+    padding-bottom: calc(
+      var(--dock-height) + var(--dock-gap) * 2 + env(safe-area-inset-bottom)
+    );
+  }
+  @media (min-width: 768px) {
+    .pb-dock {
+      padding-bottom: 1rem;
+    }
+  }
+
+  /* Floating action buttons sit just above the dock */
+  .fab-above-dock {
+    bottom: calc(
+      var(--dock-height) + var(--dock-gap) * 2 + env(safe-area-inset-bottom)
+    );
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -340,4 +468,18 @@ html {
 
 .animate-hold-ring {
   animation: var(--animate-hold-ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .pressable:active {
+    transform: none;
+  }
 }

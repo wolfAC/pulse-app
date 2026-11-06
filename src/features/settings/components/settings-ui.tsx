@@ -20,17 +20,21 @@ export function SettingsSection({
   id,
 }: SettingsSectionProps) {
   return (
-    <Card className={cn(className, id && `scroll-mt-20`)} id={id}>
-      <CardHeader>
+    <Card className={cn("gap-2 py-4", className, id && `scroll-mt-20`)} id={id}>
+      <CardHeader className="px-4 sm:px-5">
         <div className="flex items-center gap-3">
-          <Icon className="h-5 w-5 text-muted-foreground" />
-          <div>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription>{description}</CardDescription>
+          <span className="icon-tile size-8 rounded-lg text-primary-emphasis">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <CardTitle className="text-[0.9375rem] tracking-tight">{title}</CardTitle>
+            <CardDescription className="mt-1 text-xs">{description}</CardDescription>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">{children}</CardContent>
+      <CardContent className="divide-y divide-border px-4 sm:px-5 [&>*]:py-3 [&>*:last-child]:pb-0 [&>[data-slot=separator]]:hidden">
+        {children}
+      </CardContent>
     </Card>
   );
 }
@@ -55,10 +59,10 @@ export function SettingsRow({
   children,
 }: SettingsRowProps) {
   return (
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex min-h-12 items-center justify-between gap-4">
       <div className="min-w-0">
-        <Label htmlFor={controlId}>{label}</Label>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+        <Label htmlFor={controlId} className="text-sm font-medium">{label}</Label>
+        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
       </div>
       {children}
     </div>

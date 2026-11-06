@@ -96,6 +96,9 @@ describe("Finance Management", () => {
     // Feedback: create success toast
     cy.contains("Budget added").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("contain", "Food & Dining");
+    // Clean card: "% used" headline, "left" meta, readable month (not "2026-10")
+    cy.get('[data-cy="budget-item"]').first().should("contain", "0%").and("contain", "left").and("not.contain", "% used");
+    cy.get('[data-cy="budget-item"]').first().invoke("text").should("not.match", /\d{4}-\d{2}/);
 
     // The create dialog's close is delayed (finance-dialog.tsx
     // FinanceDialogInner.handleClose fires router.back() ~200ms after Save so
@@ -317,6 +320,12 @@ describe("Finance Management", () => {
 
     // Verify progress updated (1000/10000 = 10%)
     cy.contains("10%").should("be.visible");
+    // Clean card: "saved of target" line and "to go" meta; the contribution form closes after adding
+    cy.contains("h3", "New Car")
+      .closest('[data-slot="card"]')
+      .should("contain", " of ")
+      .and("contain", "to go");
+    cy.get('[data-cy="savings-contribution-input"]').should("not.exist");
 
     // Delete Savings Goal
     cy.get('[data-cy="savings-delete-button"]').first().click();

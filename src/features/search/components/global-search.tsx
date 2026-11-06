@@ -1,7 +1,6 @@
 "use client";
 
 import { DialogClose, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { DrawerClose } from "@/components/ui/drawer";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -22,6 +21,7 @@ import { formatDate } from "@/utils/formatters";
 import { Searcher } from "fast-fuzzy";
 import {
   ArrowRight,
+  ChevronRight,
   DollarSign,
   Loader2,
   Search,
@@ -55,6 +55,133 @@ const CATEGORY_ORDER: Category[] = [
   "Settings",
 ];
 
+// Module landing pages, used when a result has no deep link.
+const CATEGORY_ROOTS: Partial<Record<Category, string>> = {
+  Finance: "/finance",
+  Goals: "/goals",
+  Health: "/health",
+  Performance: "/performance",
+  Notifications: "/notifications",
+  Events: "/events",
+  Habits: "/habits",
+  Learning: "/learning",
+  Settings: "/settings",
+};
+
+const QUICK_ACTIONS = [
+  {
+    label: "Add Transaction",
+    path: "/finance/transaction/add",
+    icon: DollarSign,
+  },
+  {
+    label: "Create Event",
+    path: "/events/event/add",
+    icon: Target,
+  },
+  {
+    label: "Set New Goal",
+    path: "/goals/goal/add",
+    icon: Star,
+  },
+];
+
+/** Bolds the first case-insensitive occurrence of the query in a result title. */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const q = query.trim();
+  const at = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (at === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className="bg-transparent font-semibold text-primary-emphasis">
+        {text.slice(at, at + q.length)}
+      </mark>
+      {text.slice(at + q.length)}
+    </>
+  );
+}
+
+function MobileResultRow({
+  item,
+  id,
+  query,
+  isLoading,
+  onSelect,
+}: {
+  item: SearchResult;
+  id: string;
+  query: string;
+  isLoading: boolean;
+  onSelect: (id: string, category: Category) => void;
+}) {
+  const { icon: Icon, color } = categoryConfig[item.category];
+  return (
+    <button
+      id={id}
+      role="option"
+      aria-selected={false}
+      onClick={() => onSelect(item.id, item.category)}
+      className="pressable flex w-full min-h-15 items-center gap-3 px-3.5 py-2.5 text-left active:bg-foreground/[0.05]"
+    >
+      <div className="icon-tile size-9 rounded-xl">
+        <Icon className={cn("size-4", color)} aria-hidden="true" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[0.9375rem] font-medium leading-snug text-foreground">
+          <Highlight text={item.title} query={query} />
+        </p>
+        <p className="mt-0.5 truncate text-xs leading-snug text-muted-foreground">
+          {item.subtitle}
+        </p>
+      </div>
+      {item.badge && (
+        <span
+          className={cn(
+            "max-w-24 shrink-0 truncate rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium capitalize",
+            item.badgeColor ?? "text-muted-foreground",
+          )}
+        >
+          {item.badge}
+        </span>
+      )}
+      {isLoading ? (
+        <Loader2
+          className="size-4 shrink-0 animate-spin text-muted-foreground/60"
+          aria-hidden="true"
+        />
+      ) : (
+        <ChevronRight
+          className="size-4 shrink-0 text-muted-foreground/40"
+          aria-hidden="true"
+        />
+      )}
+    </button>
+  );
+}
+
+function MobileSection({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="px-4 pt-5">
+      <div className="mb-2 flex items-center justify-between px-1">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {title}
+        </h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 // Memoized so hovering a row (setActiveIndex) only re-renders the row whose
 // isActive flag actually changed, not the whole results list.
 const DesktopResultRow = memo(function DesktopResultRow({
@@ -82,8 +209,8 @@ const DesktopResultRow = memo(function DesktopResultRow({
       onMouseEnter={() => onHover(idx)}
       onClick={() => onSelect(item.id, item.category)}
       className={cn(
-        "flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0 transition-colors",
-        isActive ? "bg-accent/10" : "hover:bg-muted/40",
+        "pressable flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0",
+        isActive ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]",
       )}
     >
       <div
@@ -104,7 +231,7 @@ const DesktopResultRow = memo(function DesktopResultRow({
         <Badge
           variant="secondary"
           className={cn(
-            "shrink-0 text-[10px] font-medium capitalize",
+            "shrink-0 text-[11px] font-medium capitalize",
             item.badgeColor,
           )}
         >
@@ -112,30 +239,37 @@ const DesktopResultRow = memo(function DesktopResultRow({
         </Badge>
       )}
       {isLoading ? (
-        <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
+        <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" aria-hidden="true" />
       ) : (
         <ArrowRight
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground/30 transition-opacity",
+            "size-3.5 shrink-0 text-muted-foreground/50 transition-opacity",
             isActive ? "opacity-100" : "opacity-0",
           )}
+          aria-hidden="true"
         />
       )}
     </div>
   );
 });
 
-export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
+export function GlobalSearch({
+  open,
+  onClose,
+  query,
+  onQueryChange,
+}: GlobalSearchProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isMobile = useIsMobile();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query, 150);
   const [activeIndex, setActiveIndex] = useState(0);
   const [history, setHistory] = useState<SearchResult[]>([]);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  // Mobile-only category filter chip; reset whenever the query changes.
+  const [categoryFilter, setCategoryFilter] = useState<Category | null>(null);
   const pathAtClick = useRef("");
 
   useEffect(() => {
@@ -446,18 +580,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
         if (type) {
           targetPath = SEARCH_ROUTE_MAP[type](recordId);
         } else {
-          const roots: Record<string, string> = {
-            Finance: "/finance",
-            Goals: "/goals",
-            Health: "/health",
-            Performance: "/performance",
-            Notifications: "/notifications",
-            Events: "/events",
-            Habits: "/habits",
-            Learning: "/learning",
-            Settings: "/settings",
-          };
-          targetPath = roots[category] || "/";
+          targetPath = CATEGORY_ROOTS[category] || "/";
         }
       }
 
@@ -533,9 +656,9 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
   useEffect(() => {
     if (!open) return;
 
+    // On mobile the header input already holds focus (it opened search).
     const focusTimer = setTimeout(() => {
-      inputRef.current?.focus();
-      setQuery("");
+      if (!isMobile) inputRef.current?.focus();
       setActiveIndex(0);
     }, 50);
 
@@ -560,9 +683,219 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
       clearTimeout(focusTimer);
       clearTimeout(prefetchTimer);
     };
-  }, [open, router]);
+  }, [open, isMobile, router]);
+
+  useEffect(() => {
+    setCategoryFilter(null);
+  }, [debouncedQuery]);
+
+  const clearHistory = () => {
+    setHistory([]);
+    localStorage.removeItem("pulse_search_history");
+  };
 
   if (!open) return null;
+
+  const noResults =
+    corpus.length > 0 && query.trim() !== "" && results.length === 0;
+
+  if (isMobile) {
+    const hasQuery = debouncedQuery.trim() !== "";
+    const matchedCategories = CATEGORY_ORDER.filter(
+      (cat) => cat !== "History" && grouped.get(cat)?.length,
+    );
+    let rowIdx = 0;
+
+    return (
+      // Sits directly under the (still visible) app header, which hosts the
+      // input — covering the page and the dock without hiding the header.
+      <div
+        role="dialog"
+        aria-label="Search"
+        data-cy="global-search-panel"
+        className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+1px+env(safe-area-inset-top))] z-60 flex flex-col bg-background animate-in fade-in-0 slide-in-from-top-1 duration-200"
+      >
+        <div className="sr-only" aria-live="polite">
+          {hasQuery
+            ? `${results.length} result${results.length === 1 ? "" : "s"}`
+            : ""}
+        </div>
+
+        {hasQuery && matchedCategories.length > 1 && (
+          <div
+            className="flex shrink-0 gap-2 overflow-x-auto no-scrollbar border-b border-border/60 px-4 py-2.5"
+            role="group"
+            aria-label="Filter by category"
+          >
+            {[null, ...matchedCategories].map((cat) => {
+              const selected = categoryFilter === cat;
+              const count = cat ? grouped.get(cat)!.length : results.length;
+              return (
+                <button
+                  key={cat ?? "all"}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setCategoryFilter(cat)}
+                  className={cn(
+                    "pressable flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+                    selected
+                      ? "bg-foreground text-background"
+                      : "bg-foreground/[0.06] text-foreground/80",
+                  )}
+                >
+                  {cat ?? "Top"}
+                  <span
+                    className={cn(
+                      "tabular-nums text-[11px]",
+                      selected ? "text-background/70" : "text-muted-foreground",
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[calc(2rem+env(safe-area-inset-bottom))]">
+          {corpus.length === 0 && (
+            <EmptyState
+              icon={Search}
+              title="No data yet"
+              description="Add transactions, goals, or workouts to search them here."
+            />
+          )}
+
+          {corpus.length > 0 && !hasQuery && (
+            <>
+              {history.length > 0 && (
+                <MobileSection
+                  title="Recent"
+                  action={
+                    <button
+                      type="button"
+                      onClick={clearHistory}
+                      className="text-xs font-medium text-primary-emphasis"
+                    >
+                      Clear
+                    </button>
+                  }
+                >
+                  <div
+                    id="global-search-listbox"
+                    role="listbox"
+                    className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border bg-card"
+                  >
+                    {history.map((item) => (
+                      <MobileResultRow
+                        key={item.id}
+                        id={`search-option-${rowIdx++}`}
+                        item={item}
+                        query=""
+                        isLoading={item.id === loadingId}
+                        onSelect={handleAction}
+                      />
+                    ))}
+                  </div>
+                </MobileSection>
+              )}
+
+              {history.length === 0 && (
+                <div className="flex flex-col items-center gap-3 px-8 pt-16 text-center">
+                  <div className="icon-tile size-14 rounded-2xl">
+                    <Search className="size-6 text-primary-emphasis" aria-hidden="true" />
+                  </div>
+                  <p className="text-[0.9375rem] font-semibold text-foreground">
+                    Search everything
+                  </p>
+                  <p className="max-w-64 text-sm leading-relaxed text-muted-foreground">
+                    Find transactions, goals, habits, workouts, learning and more.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+
+          {noResults && (
+            <div className="flex flex-col items-center gap-6 px-6 py-12">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-foreground/[0.05]">
+                <Search className="size-6 text-muted-foreground" aria-hidden="true" />
+              </div>
+              <div className="space-y-1 text-center">
+                <p className="text-[0.9375rem] font-semibold text-foreground">
+                  No results for &ldquo;{query}&rdquo;
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Try a different word, or create something new.
+                </p>
+              </div>
+              <div className="grid w-full grid-cols-3 gap-2">
+                {QUICK_ACTIONS.map((action) => (
+                  <button
+                    key={action.path}
+                    onClick={() => {
+                      router.push(action.path);
+                      onClose();
+                    }}
+                    className="pressable flex flex-col items-center gap-1.5 rounded-2xl border border-border bg-card p-3 text-center"
+                  >
+                    <action.icon className="size-4 text-primary-emphasis" aria-hidden="true" />
+                    <span className="text-xs font-medium leading-tight text-foreground">
+                      {action.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {hasQuery && results.length > 0 && (
+            <div id="global-search-listbox" role="listbox">
+              {(categoryFilter ? [categoryFilter] : matchedCategories).map((cat) => {
+                const allItems = grouped.get(cat) ?? [];
+                const items = categoryFilter ? allItems : allItems.slice(0, 5);
+                return (
+                  <MobileSection
+                    key={cat}
+                    title={cat}
+                    action={
+                      !categoryFilter && allItems.length > items.length ? (
+                        <button
+                          type="button"
+                          onClick={() => setCategoryFilter(cat)}
+                          className="text-xs font-medium text-primary-emphasis"
+                        >
+                          See all {allItems.length}
+                        </button>
+                      ) : (
+                        <span className="text-[11px] tabular-nums text-muted-foreground">
+                          {allItems.length}
+                        </span>
+                      )
+                    }
+                  >
+                    <div className="divide-y divide-border/60 overflow-hidden rounded-2xl border border-border bg-card">
+                      {items.map((item) => (
+                        <MobileResultRow
+                          key={item.id}
+                          id={`search-option-${rowIdx++}`}
+                          item={item}
+                          query={debouncedQuery}
+                          isLoading={item.id === loadingId}
+                          onSelect={handleAction}
+                        />
+                      ))}
+                    </div>
+                  </MobileSection>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   let globalIdx = 0;
 
@@ -570,13 +903,13 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
     <ResponsiveDialog open={open} onOpenChange={onClose}>
       <ResponsiveDialogContent
         className="w-full flex flex-col overflow-hidden p-0 gap-0"
-        style={{ height: isMobile ? "100lvh" : "78dvh" }}
+        style={{ height: "78dvh" }}
         showCloseButton={false}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         {/* ── Search bar ─────────────────────────────────────────────────── */}
         <div className="flex shrink-0 items-center gap-2 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-muted-foreground/40" />
+          <Search className="size-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
           <input
             ref={inputRef}
             role="combobox"
@@ -591,48 +924,32 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             }
             value={query}
             onChange={(e) => {
-              setQuery(e.target.value);
+              onQueryChange(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder={
-              isMobile ? "Search…" : "Search transactions, goals, workouts…"
-            }
-            className={cn(
-              "flex-1 bg-transparent text-foreground placeholder:text-muted-foreground/40 outline-none",
-              isMobile ? "h-14 text-base" : "h-12 text-sm",
-            )}
+            placeholder="Search transactions, goals, workouts…"
+            className="h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 outline-none"
           />
           {query && (
             <button
               onClick={() => {
-                setQuery("");
+                onQueryChange("");
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
-              className="shrink-0 rounded-full p-1 text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+              className="shrink-0 rounded-full p-1 text-muted-foreground/60 hover:text-foreground transition-colors"
             >
-              <X className="size-3.5" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           )}
-          {isMobile ? (
-            <DrawerClose asChild>
-              <button
-                data-cy="global-search-close"
-                className="shrink-0 text-sm font-medium text-primary ml-1 px-1 py-1"
-              >
-                Cancel
-              </button>
-            </DrawerClose>
-          ) : (
-            <DialogClose asChild>
-              <button
-                data-cy="global-search-close"
-                className="shrink-0 rounded-sm p-1 text-muted-foreground/60 hover:text-muted-foreground transition-colors"
-              >
-                <X className="size-4" />
-              </button>
-            </DialogClose>
-          )}
+          <DialogClose asChild>
+            <button
+              data-cy="global-search-close"
+              className="shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground transition-colors"
+            >
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </DialogClose>
         </div>
 
         {/* Announces result count changes to screen readers */}
@@ -652,7 +969,7 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
             />
           )}
 
-          {corpus.length > 0 && query.trim() !== "" && results.length === 0 && (
+          {noResults && (
             <div className="flex flex-col items-center py-10 px-6 gap-6">
               <div className="text-center space-y-1">
                 <p className="text-sm font-medium text-foreground">
@@ -662,49 +979,21 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                   Try a different search term
                 </p>
               </div>
-              <div
-                className={cn(
-                  "w-full gap-2",
-                  isMobile ? "grid grid-cols-3" : "grid grid-cols-1 max-w-xs",
-                )}
-              >
-                {[
-                  {
-                    label: "Add Transaction",
-                    path: "/finance/transaction/add",
-                    icon: DollarSign,
-                  },
-                  {
-                    label: "Create Event",
-                    path: "/events/event/add",
-                    icon: Target,
-                  },
-                  {
-                    label: "Set New Goal",
-                    path: "/goals/goal/add",
-                    icon: Star,
-                  },
-                ].map((action) => (
+              <div className="grid w-full max-w-xs grid-cols-1 gap-2">
+                {QUICK_ACTIONS.map((action) => (
                   <button
                     key={action.path}
                     onClick={() => {
                       router.push(action.path);
                       onClose();
                     }}
-                    className={cn(
-                      "rounded-xl border border-border transition-colors",
-                      isMobile
-                        ? "flex flex-col items-center gap-1.5 p-3 text-center active:bg-muted/60"
-                        : "flex items-center gap-3 p-3 text-left hover:bg-muted/50",
-                    )}
+                    className="pressable flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-3 text-left transition-colors hover:bg-foreground/[0.07]"
                   >
-                    <action.icon className="size-4 text-muted-foreground" />
+                    <action.icon className="size-4 text-primary-emphasis" aria-hidden="true" />
                     <span className="text-xs font-medium text-foreground leading-tight">
                       {action.label}
                     </span>
-                    {!isMobile && (
-                      <ArrowRight className="ml-auto size-3.5 text-muted-foreground/30" />
-                    )}
+                    <ArrowRight className="ml-auto size-3.5 text-muted-foreground/50" aria-hidden="true" />
                   </button>
                 ))}
               </div>
@@ -731,89 +1020,22 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
                 return (
                   <div key={cat}>
                     {/* Category label */}
-                    {isMobile ? (
-                      <div className="flex items-center gap-1.5 px-4 pt-4 pb-1.5">
-                        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                          {cat}
-                        </span>
-                        <span className="text-[10px] text-muted-foreground">
-                          {countLabel}
-                        </span>
+                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border glass-menu px-4 py-2">
+                      <div className="icon-tile rounded-lg p-1">
+                        <Icon className={cn("size-3", color)} aria-hidden="true" />
                       </div>
-                    ) : (
-                      <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-2">
-                        <div
-                          className={cn(
-                            "flex items-center justify-center rounded-md p-1",
-                            bg,
-                          )}
-                        >
-                          <Icon className={cn("size-3", color)} />
-                        </div>
-                        <span
-                          className={cn(
-                            "text-[10px] font-bold uppercase tracking-widest",
-                            color,
-                          )}
-                        >
-                          {cat}
-                        </span>
-                        <span className="ml-auto rounded-full bg-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                          {countLabel}
-                        </span>
-                      </div>
-                    )}
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {cat}
+                      </span>
+                      <span className="ml-auto rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                        {countLabel}
+                      </span>
+                    </div>
 
                     {/* Result rows */}
                     {items.map((item) => {
                       const idx = globalIdx++;
                       const isActive = idx === activeIndex;
-
-                      if (isMobile) {
-                        return (
-                          <button
-                            key={item.id}
-                            id={`search-option-${idx}`}
-                            role="option"
-                            aria-selected={isActive}
-                            onClick={() => handleAction(item.id, item.category)}
-                            className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted/60 transition-colors"
-                          >
-                            <div
-                              className={cn(
-                                "flex size-8 shrink-0 items-center justify-center rounded-xl",
-                                bg,
-                              )}
-                            >
-                              <Icon className={cn("size-3.5", color)} />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-baseline gap-1.5 min-w-0">
-                                <p className="truncate text-sm font-medium text-foreground">
-                                  {item.title}
-                                </p>
-                                {item.badge && (
-                                  <span
-                                    className={cn(
-                                      "shrink-0 text-[10px]",
-                                      item.badgeColor ??
-                                        "text-muted-foreground",
-                                    )}
-                                  >
-                                    {item.badge}
-                                  </span>
-                                )}
-                              </div>
-                              <p className="truncate text-xs text-muted-foreground mt-0.5">
-                                {item.subtitle}
-                              </p>
-                            </div>
-                            {item.id === loadingId && (
-                              <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" />
-                            )}
-                          </button>
-                        );
-                      }
 
                       return (
                         <DesktopResultRow
@@ -835,32 +1057,30 @@ export function GlobalSearch({ open, onClose }: GlobalSearchProps) {
           )}
         </div>
 
-        {/* ── Footer — desktop only ──────────────────────────────────────── */}
-        {!isMobile && (
-          <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
-            <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-              <span>
-                <kbd className="font-mono rounded bg-border px-1 py-0.5">
-                  ↑↓
-                </kbd>{" "}
-                navigate
-              </span>
-              <span>
-                <kbd className="font-mono rounded bg-border px-1 py-0.5">↵</kbd>{" "}
-                open
-              </span>
-              <span>
-                <kbd className="font-mono rounded bg-border px-1 py-0.5">
-                  ESC
-                </kbd>{" "}
-                close
-              </span>
-            </div>
-            <span className="text-[10px] text-muted-foreground">
-              {results.length} result{results.length !== 1 ? "s" : ""}
+        {/* ── Footer ─────────────────────────────────────────────────────── */}
+        <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
+          <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+            <span>
+              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">
+                ↑↓
+              </kbd>{" "}
+              navigate
             </span>
-          </DialogFooter>
-        )}
+            <span>
+              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">↵</kbd>{" "}
+              open
+            </span>
+            <span>
+              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">
+                ESC
+              </kbd>{" "}
+              close
+            </span>
+          </div>
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            {results.length} result{results.length !== 1 ? "s" : ""}
+          </span>
+        </DialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

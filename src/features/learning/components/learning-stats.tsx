@@ -13,14 +13,14 @@ export function LearningStats({ stats }: { stats: LearningStats }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {keyMetrics.map((metric) => (
         <Card key={metric.label} className="p-4 flex items-center gap-4">
-          <div className="p-2 bg-primary/10 rounded-lg text-primary">
-            <metric.icon className="size-5" />
+          <div className="icon-tile size-10 rounded-xl text-primary-emphasis">
+            <metric.icon className="size-5" aria-hidden="true" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground font-medium">
               {metric.label}
             </p>
-            <p className="text-xl font-bold">{metric.value}</p>
+            <p className="text-xl font-semibold tabular-nums tracking-tight">{metric.value}</p>
           </div>
         </Card>
       ))}

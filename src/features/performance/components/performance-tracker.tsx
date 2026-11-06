@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ReviewCard } from "./review-card";
 import { PerformanceTrackerSkeleton } from "./performance-tracker-skeleton";
-type FilterType = "all" | ReviewPeriod;
+type FilterType = ReviewPeriod;
 
 export function PerformanceTracker() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export function PerformanceTracker() {
   const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
   const deleteReview = useDeleteReview();
 
-  const [filter, setFilter] = useState<FilterType>("all");
+  const [filter, setFilter] = useState<FilterType>("daily");
 
   if (reviewsLoading) return <PerformanceTrackerSkeleton />;
 
@@ -71,7 +71,6 @@ export function PerformanceTracker() {
               value={filter}
               onValueChange={setFilter}
               tabs={[
-                { value: "all", label: `All (${reviews.length})` },
                 {
                   value: "daily",
                   label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
@@ -103,7 +102,7 @@ export function PerformanceTracker() {
                 </span>
               ) : (
                 <>
-                  <Plus className="h-4 w-4" />
+                  <Plus className="size-4" aria-hidden="true" />
                   Add New
                 </>
               )}
@@ -114,13 +113,12 @@ export function PerformanceTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={filter}
           onValueChange={setFilter}
           tabs={[
-            { value: "all", label: `All (${reviews.length})` },
             {
               value: "daily",
               label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
@@ -136,13 +134,12 @@ export function PerformanceTracker() {
           ]}
         >
           <div className="h-full w-full overflow-y-auto no-scrollbar">
-            {reviews.filter((r) => filter === "all" || r.period === filter)
-              .length === 0 ? (
+            {reviews.filter((r) => r.period === "daily").length === 0 ? (
               <EmptyState
                 icon={Award}
                 centered
-                title="No reviews found"
-                description="Create your first review to start tracking your performance and growth."
+                title="No daily reviews"
+                description="Start tracking your daily wins!"
                 isLoading={isLoading}
                 action={{
                   label: "Add Review",
@@ -151,38 +148,6 @@ export function PerformanceTracker() {
                   },
                 }}
               />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
-                {reviews
-                  .filter((r) => filter === "all" || r.period === filter)
-                  .map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-              </div>
-            )}
-          </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
-            {reviews.filter((r) => r.period === "daily").length === 0 ? (
-              <div className="pb-4">
-                <EmptyState
-                  icon={Award}
-                  centered
-                  title="No daily reviews"
-                  description="Start tracking your daily wins!"
-                  isLoading={isLoading}
-                  action={{
-                    label: "Add Review",
-                    onClick: () => {
-                      navigate("/performance/add");
-                    },
-                  }}
-                />
-              </div>
             ) : (
               <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
@@ -200,21 +165,19 @@ export function PerformanceTracker() {
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "weekly").length === 0 ? (
-              <div className="pb-4">
-                <EmptyState
-                  icon={Award}
-                  centered
-                  title="No weekly reviews"
-                  description="Review your week to stay on track."
-                  isLoading={isLoading}
-                  action={{
-                    label: "Add Review",
-                    onClick: () => {
-                      navigate("/performance/add");
-                    },
-                  }}
-                />
-              </div>
+              <EmptyState
+                icon={Award}
+                centered
+                title="No weekly reviews"
+                description="Review your week to stay on track."
+                isLoading={isLoading}
+                action={{
+                  label: "Add Review",
+                  onClick: () => {
+                    navigate("/performance/add");
+                  },
+                }}
+              />
             ) : (
               <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
@@ -232,21 +195,19 @@ export function PerformanceTracker() {
           </div>
           <div className="h-full w-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "monthly").length === 0 ? (
-              <div className="pb-4">
-                <EmptyState
-                  icon={Award}
-                  centered
-                  title="No monthly reviews"
-                  description="Reflect on your month's achievements."
-                  isLoading={isLoading}
-                  action={{
-                    label: "Add Review",
-                    onClick: () => {
-                      navigate("/performance/add");
-                    },
-                  }}
-                />
-              </div>
+              <EmptyState
+                icon={Award}
+                centered
+                title="No monthly reviews"
+                description="Reflect on your month's achievements."
+                isLoading={isLoading}
+                action={{
+                  label: "Add Review",
+                  onClick: () => {
+                    navigate("/performance/add");
+                  },
+                }}
+              />
             ) : (
               <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
                 {reviews
@@ -272,14 +233,14 @@ export function PerformanceTracker() {
           }}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           aria-label="Create review"
           data-cy="performance-fab-button"
         >
           {isLoading ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
-            <Plus className="size-6" />
+            <Plus className="size-6" aria-hidden="true" />
           )}
         </Button>
       )}

@@ -21,8 +21,7 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
       target: "8h goal",
       progress: averages.sleep ? Math.min(100, (averages.sleep / 8) * 100) : 0,
       icon: Moon,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-500/10",
+      color: "text-chart-1",
     },
     {
       id: 2,
@@ -31,8 +30,7 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
       target: "10k goal",
       progress: averages.steps ? Math.min(100, (averages.steps / 10000) * 100) : 0,
       icon: Footprints,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
+      color: "text-chart-2",
     },
     {
       id: 3,
@@ -41,8 +39,7 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
       target: "2,200 goal",
       progress: averages.calories ? Math.min(100, (averages.calories / 2200) * 100) : 0,
       icon: Flame,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
+      color: "text-chart-3",
     },
     {
       id: 4,
@@ -51,20 +48,18 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
       target: "3L goal",
       progress: averages.water ? Math.min(100, (averages.water / 3) * 100) : 0,
       icon: Droplets,
-      color: "text-sky-500",
-      bgColor: "bg-sky-500/10",
+      color: "text-info",
     },
   ];
 
   return (
     <Card data-cy="health-summary-card" className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-linear-to-br from-destructive/10 via-transparent to-transparent" />
       <CardHeader className="relative flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
+        <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">
           Health Summary
         </CardTitle>
-        <div className="flex size-9 items-center justify-center rounded-lg bg-destructive/10">
-          <Heart className="size-5 text-destructive" />
+        <div className="icon-tile size-9 rounded-xl">
+          <Heart className="size-5 text-chart-5" aria-hidden="true" />
         </div>
       </CardHeader>
       <CardContent className="relative space-y-6">
@@ -73,9 +68,9 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex size-8 items-center justify-center rounded-lg ${metric.bgColor}`}
+                  className="icon-tile size-8 rounded-xl"
                 >
-                  <metric.icon className={`size-4 ${metric.color}`} />
+                  <metric.icon className={`size-4 ${metric.color}`} aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-sm font-medium">{metric.title}</p>
@@ -84,7 +79,7 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
                   </p>
                 </div>
               </div>
-              <span className="text-lg font-semibold">{metric.value}</span>
+              <span className="text-lg font-semibold tracking-tight tabular-nums">{metric.value}</span>
             </div>
             <Progress value={metric.progress} className="h-1.5" />
           </div>

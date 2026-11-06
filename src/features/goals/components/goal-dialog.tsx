@@ -216,7 +216,7 @@ function GoalDialogInner({
         <span className="flex items-center gap-1.5">
           Progress
           {isEditing && (
-            <Badge variant="secondary" className="text-xs">
+            <Badge variant="secondary" className="text-xs tabular-nums">
               {progress}%
             </Badge>
           )}
@@ -385,7 +385,7 @@ function GoalDialogInner({
           {/* ── Progress tab (goals only) ── */}
           {activeTab === "progress" && (
             <div className="mt-4 flex min-h-0 flex-col">
-              <div className="rounded-xl border overflow-hidden">
+              <div className="rounded-xl bg-foreground/[0.04] overflow-hidden">
                 {/* Overview: radial progress + goal name + mark complete */}
                 <div className="flex items-center gap-4 p-4">
                   <RadialScore
@@ -395,10 +395,10 @@ function GoalDialogInner({
                   />
                   <div className="min-w-0 flex-1 space-y-2">
                     <div>
-                      <p className="truncate text-sm font-semibold">
+                      <p className="truncate text-[0.9375rem] font-semibold tracking-tight">
                         {watch("title") || "Untitled goal"}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                         {(watch("milestones") ?? []).filter((m) => m.completed).length} of{" "}
                         {(watch("milestones") ?? []).length} milestones ·{" "}
                         {(watch("tasks") ?? []).filter((t) => t.completed).length} of{" "}
@@ -417,13 +417,13 @@ function GoalDialogInner({
                 </div>
 
                 {/* Milestones */}
-                <div className="space-y-3 border-t p-4">
+                <div className="space-y-3 border-t border-border/60 p-4">
                   <div className="flex items-center justify-between">
                     <Label className="flex items-center gap-1.5">
-                      <Flag className="size-3.5 text-muted-foreground" />
+                      <Flag className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       Milestones
                     </Label>
-                    <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
                       {(watch("milestones") ?? []).filter((m) => m.completed).length}/
                       {(watch("milestones") ?? []).length}
                     </span>
@@ -431,7 +431,7 @@ function GoalDialogInner({
                   <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
                     {(watch("milestones") ?? []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center">
-                        <Flag className="size-6 text-muted-foreground" />
+                        <Flag className="size-6 text-muted-foreground" aria-hidden="true" />
                         <p className="text-xs text-center text-muted-foreground">
                           No milestones added yet.
                         </p>
@@ -495,13 +495,13 @@ function GoalDialogInner({
                 </div>
 
                 {/* Tasks */}
-                <div className="space-y-3 border-t p-4">
+                <div className="space-y-3 border-t border-border/60 p-4">
                   <div className="flex items-center justify-between">
                     <Label className="flex items-center gap-1.5">
-                      <ListTodo className="size-3.5 text-muted-foreground" />
+                      <ListTodo className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       Tasks
                     </Label>
-                    <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-[10.5px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
                       {(watch("tasks") ?? []).filter((t) => t.completed).length}/
                       {(watch("tasks") ?? []).length}
                     </span>
@@ -509,7 +509,7 @@ function GoalDialogInner({
                   <div className="max-h-32 h-32 overflow-y-auto overscroll-contain space-y-2 pr-1">
                     {(watch("tasks") ?? []).length === 0 ? (
                       <div className="h-full flex flex-col items-center justify-center">
-                        <ListTodo className="size-6 text-muted-foreground" />
+                        <ListTodo className="size-6 text-muted-foreground" aria-hidden="true" />
                         <p className="text-xs text-center text-muted-foreground">
                           No tasks added yet.
                         </p>

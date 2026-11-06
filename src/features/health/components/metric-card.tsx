@@ -14,35 +14,29 @@ export function MetricCard({
   trend,
   icon: Icon,
   color,
-  bgColor,
 }: MetricCardProps) {
   const getTrendIcon = () => {
-    if (trend > 0) return <TrendingUp className="size-3" />;
-    if (trend < 0) return <TrendingDown className="size-3" />;
-    return <Minus className="size-3" />;
+    if (trend > 0) return <TrendingUp className="size-3" aria-hidden="true" />;
+    if (trend < 0) return <TrendingDown className="size-3" aria-hidden="true" />;
+    return <Minus className="size-3" aria-hidden="true" />;
   };
 
   const getTrendColor = () => {
-    if (trend > 0) return "text-emerald-500";
-    if (trend < 0) return "text-red-500";
-    return "text-muted-foreground";
+    if (trend > 0) return "bg-success/12 text-success";
+    if (trend < 0) return "bg-destructive/12 text-destructive";
+    return "bg-foreground/[0.06] text-muted-foreground";
   };
 
   return (
     <Card className="overflow-hidden">
       <CardContent className="p-4">
         <div className="flex items-start justify-between mb-4">
-          <div
-            className={cn(
-              "flex size-12 items-center justify-center rounded-xl",
-              bgColor,
-            )}
-          >
-            <Icon className={cn("size-6", color)} />
+          <div className="icon-tile size-12 rounded-xl">
+            <Icon className={cn("size-6", color)} aria-hidden="true" />
           </div>
           <div
             className={cn(
-              "flex items-center gap-1 text-xs font-medium",
+              "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
               getTrendColor(),
             )}
           >
@@ -52,17 +46,17 @@ export function MetricCard({
         </div>
 
         <div className="space-y-1 mb-3">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+          <p className="text-xs font-medium text-muted-foreground">
             {title}
           </p>
-          <p className="text-2xl font-bold tracking-tight">{value}</p>
+          <p className="text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
           <p className="text-xs text-muted-foreground">{target}</p>
         </div>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">Progress</span>
-            <span className="font-medium">{progress}%</span>
+            <span className="font-medium tabular-nums">{progress}%</span>
           </div>
           <Progress value={progress} className="h-2" />
         </div>

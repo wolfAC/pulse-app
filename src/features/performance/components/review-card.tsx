@@ -11,9 +11,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -22,12 +21,10 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { ReviewCardProps } from "@/features/performance/types";
 import { formatReviewDate } from "@/features/performance/utils";
-import { cn } from "@/lib/utils";
+import { cn, capitalizeFirst } from "@/lib/utils";
 import {
   AlertCircle,
-  Calendar,
   ChevronDown,
-  ChevronUp,
   Lightbulb,
   Pencil,
   Trash2,
@@ -37,10 +34,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { RadialScore } from "./radial-score";
 import {
-  metricIcons,
   metricLabels,
   periodLabels,
-  periodStyles,
 } from "../constants";
 
 export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
@@ -52,75 +47,53 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
     setEditLoading(false);
   }, [pathname]);
 
-  const styles = periodStyles[review.period] ?? {
-    period: "bg-secondary text-secondary-foreground border-border",
-    score: "bg-secondary text-secondary-foreground border-border",
-    indicator: "from-primary via-accent to-primary/50",
-    radialColor: "text-primary stroke-primary",
-    progressColor: "[&>div]:bg-primary",
-  };
+  const hasDetails =
+    review.highlights.length > 0 ||
+    review.blockers.length > 0 ||
+    review.improvements.length > 0 ||
+    Boolean(review.notes);
 
   return (
     <Card
       data-cy="review-card"
-      className="group relative overflow-hidden transition-all hover:border-primary/50"
+      className="relative overflow-hidden transition-colors ease-ios hover:border-foreground/15"
     >
       <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
-        <CardHeader className="pb-3 pl-5">
-          {/* Top row */}
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <RadialScore
-                score={review.overallScore}
-                size="md"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <Badge variant="outline" className={cn("text-xs", styles.period)}>
-                    {periodLabels[review.period]}
-                  </Badge>
-                  <Badge variant="outline" className={cn("text-xs", styles.score)}>
-                    Score: {review.overallScore}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-1.5 text-sm text-muted-foreground min-w-0">
-                  <Calendar className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate text-xs">{formatReviewDate(review.createdAt)}</span>
-                </div>
-              </div>
+        <CardContent className="flex flex-col pt-4">
+          {/* Header: score ring, period + date, actions */}
+          <div className="flex items-center gap-3">
+            <RadialScore score={review.overallScore} size="sm" />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[0.9375rem] font-semibold tracking-tight leading-snug">
+                {periodLabels[review.period]} review
+              </h3>
+              <p className="mt-0.5 truncate text-[13px] text-muted-foreground tabular-nums">
+                {formatReviewDate(review.createdAt)}
+              </p>
             </div>
-
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-0.5">
               <Button
                 data-cy="review-edit-button"
                 variant="ghost"
                 size="icon"
-                className="h-10 w-10 text-muted-foreground hover:text-foreground hover:bg-transparent!"
+                className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
                 onClick={() => { setEditLoading(true); onEdit(review); }}
                 disabled={editLoading}
               >
                 {editLoading
                   ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  : <Pencil className="h-3.5 w-3.5" />}
+                  : <Pencil className="size-3.5" aria-hidden="true" />}
                 <span className="sr-only">Edit review</span>
               </Button>
-
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-10 w-10 hover:bg-transparent">
-                  {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-                  <span className="sr-only">{isExpanded ? "Collapse review" : "Expand review"}</span>
-                </Button>
-              </CollapsibleTrigger>
-
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
                     data-cy="review-delete-trigger"
                     variant="ghost"
                     size="icon"
-                    className="h-10 w-10 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                    className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    <Trash2 className="size-3.5" aria-hidden="true" />
                     <span className="sr-only">Delete review</span>
                   </Button>
                 </AlertDialogTrigger>
@@ -147,80 +120,85 @@ export function ReviewCard({ review, onEdit, onDelete }: ReviewCardProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pl-1 pt-4 border-t border-border" />
-
-          {/* Metrics */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pl-1">
+          {/* Metrics: one row each (name, bar, value) so long names fit */}
+          <div className="mt-4 grid gap-2.5">
             {(Object.keys(review.metrics) as Array<keyof typeof review.metrics>).map((key) => {
-              const Icon = metricIcons[key];
               const value = review.metrics[key];
               return (
-                <div key={key} className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{metricLabels[key]}</span>
-                  </div>
-                  <Progress value={value} className={cn("h-1.5", styles.progressColor)} />
-                  <span className="text-xs font-medium">{value}%</span>
+                <div
+                  key={key}
+                  className="grid grid-cols-[7rem_1fr_2.5rem] items-center gap-2.5 text-[13px]"
+                >
+                  <span className="truncate text-muted-foreground">{metricLabels[key]}</span>
+                  <Progress value={value} className="h-1.5 [&>div]:bg-primary" />
+                  <span className="text-right font-medium tabular-nums">{value}%</span>
                 </div>
               );
             })}
           </div>
-        </CardHeader>
 
-        <CollapsibleContent>
-          <div className="pl-4 pr-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pl-1 pt-4 border-t border-border" />
-          </div>
-
-          <CardContent className="pt-0 pl-5 space-y-4">
-            {review.highlights.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-accent">
-                  <Lightbulb className="h-4 w-4" />
-                  Highlights
+          {hasDetails && (
+            <>
+              <CollapsibleContent>
+                <div className="mt-4 space-y-4 border-t border-border pt-4">
+                  {review.highlights.length > 0 && (
+                    <ReviewSection icon={Lightbulb} iconClassName="text-success" title="Highlights" items={review.highlights} />
+                  )}
+                  {review.blockers.length > 0 && (
+                    <ReviewSection icon={AlertCircle} iconClassName="text-destructive" title="Blockers" items={review.blockers} />
+                  )}
+                  {review.improvements.length > 0 && (
+                    <ReviewSection icon={TrendingUp} iconClassName="text-primary-emphasis" title="Areas for improvement" items={review.improvements} />
+                  )}
+                  {review.notes && (
+                    <p className="text-[13px] leading-relaxed text-muted-foreground">{capitalizeFirst(review.notes)}</p>
+                  )}
                 </div>
-                <ul className="space-y-1 pl-6">
-                  {review.highlights.map((h, idx) => (
-                    <li key={idx} className="text-sm text-muted-foreground list-disc">{h}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {review.blockers.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  Blockers
-                </div>
-                <ul className="space-y-1 pl-6">
-                  {review.blockers.map((b, idx) => (
-                    <li key={idx} className="text-sm text-muted-foreground list-disc">{b}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {review.improvements.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                  <TrendingUp className="h-4 w-4" />
-                  Areas for Improvement
-                </div>
-                <ul className="space-y-1 pl-6">
-                  {review.improvements.map((imp, idx) => (
-                    <li key={idx} className="text-sm text-muted-foreground list-disc">{imp}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {review.notes && (
-              <div className="rounded-lg bg-muted/30 p-3 text-sm text-muted-foreground">
-                {review.notes}
-              </div>
-            )}
-          </CardContent>
-        </CollapsibleContent>
+              </CollapsibleContent>
+              <CollapsibleTrigger asChild>
+                <button
+                  type="button"
+                  className="mt-3 flex w-fit items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {isExpanded ? "Hide details" : "Show details"}
+                  <ChevronDown
+                    className={cn("size-3.5 transition-transform", isExpanded && "rotate-180")}
+                    aria-hidden="true"
+                  />
+                </button>
+              </CollapsibleTrigger>
+            </>
+          )}
+        </CardContent>
       </Collapsible>
     </Card>
+  );
+}
+
+function ReviewSection({
+  icon: Icon,
+  iconClassName,
+  title,
+  items,
+}: {
+  icon: React.ElementType;
+  iconClassName: string;
+  title: string;
+  items: string[];
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-1.5 text-[13px] font-semibold tracking-tight">
+        <Icon className={cn("size-3.5", iconClassName)} aria-hidden="true" />
+        {title}
+      </div>
+      <ul className="mt-1.5 space-y-1 pl-5">
+        {items.map((item, idx) => (
+          <li key={idx} className="list-disc text-[13px] text-muted-foreground marker:text-muted-foreground/50">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

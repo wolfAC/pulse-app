@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -21,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Controller, useFormContext } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
 import { User } from "lucide-react";
+import { StepHeader } from "./step-header";
 
 export function ProfileStep({
   isEmailDisabled,
@@ -39,19 +35,14 @@ export function ProfileStep({
 
   return (
     <div className={cn(CARD_BODY_CLASS, "overflow-y-auto no-scrollbar")}>
-      <CardHeader className="text-center space-y-3 pb-2 pt-6">
-        <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-          <User className="h-8 w-8 text-primary" />
-        </div>
-        <div className="space-y-1">
-          <CardTitle className="text-xl">
-            {ONBOARDING_MESSAGES.profileTitle}
-          </CardTitle>
-          <CardDescription>{ONBOARDING_MESSAGES.profileDesc}</CardDescription>
-        </div>
-      </CardHeader>
+      <StepHeader
+        icon={User}
+        tone="text-primary-emphasis"
+        title={ONBOARDING_MESSAGES.profileTitle}
+        description={ONBOARDING_MESSAGES.profileDesc}
+      />
 
-      <CardContent className="flex flex-col space-y-4 py-4">
+      <CardContent className="flex flex-col gap-5 py-5">
         {/* Name */}
         <div className="space-y-1.5">
           <Label htmlFor="name">Your Name</Label>
@@ -71,7 +62,8 @@ export function ProfileStep({
                   {...field}
                   id="name"
                   data-cy="onboarding-name-input"
-                  placeholder="Enter your name"
+                  placeholder="What should we call you?"
+                  autoComplete="name"
                   aria-invalid={!!errors.name}
                   aria-describedby={errors.name ? "name-error" : undefined}
                   className={cn(
@@ -89,11 +81,7 @@ export function ProfileStep({
                   >
                     {errors.name.message}
                   </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    {ONBOARDING_MESSAGES.profileNameHint}
-                  </p>
-                )}
+                ) : null}
               </div>
             )}
           />

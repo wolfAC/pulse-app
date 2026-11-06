@@ -17,8 +17,7 @@ export function getHealthOverviewMetrics(latest: {
       progress: latest.sleep ? Math.round((latest.sleep.value / 8) * 100) : 0,
       trend: 5,
       icon: Moon,
-      color: "text-indigo-500",
-      bgColor: "bg-indigo-500/10",
+      color: "text-chart-1",
     },
     {
       title: "Steps",
@@ -29,8 +28,7 @@ export function getHealthOverviewMetrics(latest: {
         : 0,
       trend: 12,
       icon: Footprints,
-      color: "text-emerald-500",
-      bgColor: "bg-emerald-500/10",
+      color: "text-chart-2",
     },
     {
       title: "Calories",
@@ -41,8 +39,7 @@ export function getHealthOverviewMetrics(latest: {
         : 0,
       trend: -3,
       icon: Flame,
-      color: "text-orange-500",
-      bgColor: "bg-orange-500/10",
+      color: "text-chart-3",
     },
     {
       title: "Water",
@@ -51,8 +48,7 @@ export function getHealthOverviewMetrics(latest: {
       progress: latest.water ? Math.round((latest.water.value / 3) * 100) : 0,
       trend: 8,
       icon: Droplets,
-      color: "text-sky-500",
-      bgColor: "bg-sky-500/10",
+      color: "text-info",
     },
   ];
 }

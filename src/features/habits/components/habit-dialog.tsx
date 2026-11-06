@@ -316,7 +316,7 @@ function HabitDialogInner({
             </div>
 
             {frequency === "custom" && (
-              <div className="flex gap-2 flex-wrap p-2 border rounded-md bg-muted/30">
+              <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/[0.04]">
                 {[
                   "Sunday",
                   "Monday",
@@ -352,7 +352,7 @@ function HabitDialogInner({
 
             <Label
               htmlFor="isArchived"
-              className="flex items-center gap-2 rounded-md border p-3 bg-muted/40 cursor-pointer"
+              className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-foreground/[0.04] cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/[0.06]"
             >
               <Checkbox
                 id="isArchived"

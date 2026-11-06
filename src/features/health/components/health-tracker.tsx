@@ -80,7 +80,7 @@ export function HealthTracker() {
                 </span>
               ) : (
                 <>
-                  <Plus className="h-4 w-4" />
+                  <Plus className="size-4" aria-hidden="true" />
                   Add New
                 </>
               )}
@@ -91,7 +91,7 @@ export function HealthTracker() {
 
       {/* Scrollable content */}
       <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-24" : "pb-4"}`}
+        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
       >
         <TabbedCarousel
           value={activeTab}
@@ -129,7 +129,7 @@ export function HealthTracker() {
           }}
           disabled={isLoading}
           size="icon"
-          className="fixed bottom-24 right-4 size-12 rounded-full shadow-lg z-50"
+          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           aria-label="Add health entry"
         >
           {isLoading ? (

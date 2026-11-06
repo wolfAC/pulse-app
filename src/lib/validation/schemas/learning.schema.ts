@@ -118,6 +118,34 @@ const architectureDesignSchema = baseSchema.extend({
   status: z.enum(["todo", "in-progress", "mastered"]),
 });
 
+const podcastSchema = baseSchema.extend({
+  type: z.literal("podcast"),
+  platform: z.string().max(80).optional(),
+  url: z.string().url().optional().or(z.literal("")),
+  durationMins: z.number().min(0).optional(),
+  watchedMins: z.number().min(0).optional(),
+  status: z.enum(["to-listen", "listening", "listened"]),
+  rating: z.number().min(1).max(5).optional(),
+});
+
+const articleSchema = baseSchema.extend({
+  type: z.literal("article"),
+  source: z.string().max(80).optional(),
+  url: z.string().url().optional().or(z.literal("")),
+  status: z.enum(["to-read", "reading", "read"]),
+  rating: z.number().min(1).max(5).optional(),
+});
+
+const mentoringSchema = baseSchema.extend({
+  type: z.literal("mentoring"),
+  organiser: z.string().max(80).optional(),
+  platform: z.string().max(80).optional(),
+  eventDate: z.number().optional(),
+  totalSessions: z.number().min(0).optional(),
+  status: z.enum(["planned", "ongoing", "completed", "paused"]),
+  rating: z.number().min(1).max(5).optional(),
+});
+
 const customSchema = baseSchema.extend({
   type: z.literal("custom"),
   customTypeName: z.string().min(2).max(80),
@@ -138,6 +166,9 @@ export const learningItemSchema = z.discriminatedUnion("type", [
   researchSchema,
   problemSolvingSchema,
   architectureDesignSchema,
+  podcastSchema,
+  articleSchema,
+  mentoringSchema,
   customSchema,
 ]);
 

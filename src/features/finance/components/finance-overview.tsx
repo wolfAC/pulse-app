@@ -49,6 +49,13 @@ import { useMemo, useState, useTransition } from "react";
 import { getCategoryIcon, fmt, fmtCompact } from "@/features/finance/utils";
 import { BudgetsOverviewProps } from "../types";
 
+// "2026-10" → "Oct 2026"
+function formatBudgetMonth(monthKey: string): string {
+  const [y, m] = monthKey.split("-").map(Number);
+  if (!y || !m) return monthKey;
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}
+
 // ─── Summary strip ────────────────────────────────────────────────────────────
 
 function SummaryStrip({
@@ -66,13 +73,13 @@ function SummaryStrip({
       icon: Wallet,
       label: "Budget",
       value: fmtCompact(totalBudget),
-      iconColor: "text-blue-500",
+      iconColor: "text-chart-1",
     },
     {
       icon: CreditCard,
       label: "Spent",
       value: fmtCompact(totalSpent),
-      iconColor: "text-orange-500",
+      iconColor: "text-warning",
     },
     {
       icon: PiggyBank,
@@ -94,16 +101,16 @@ function SummaryStrip({
               {index > 0 && (
                 <span
                   aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-gradient-to-b from-transparent via-border to-transparent"
+                  className="absolute inset-y-[22%] left-0 w-px bg-border"
                 />
               )}
               <div className="flex items-baseline justify-center gap-1.5">
-                <Icon className={cn("size-3.5", iconColor)} />
-                <span className="font-mono text-lg font-bold tabular-nums leading-none">
+                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
+                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
                   {value}
                 </span>
               </div>
-              <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-[11px] font-medium text-muted-foreground">
                 {label}
               </p>
             </div>
@@ -186,7 +193,7 @@ export function BudgetsOverview({
 
   const overAlert = stats.overBudgetCount > 0 && (
     <Alert variant="destructive">
-      <AlertTriangle className="h-4 w-4" />
+      <AlertTriangle aria-hidden="true" className="h-4 w-4" />
       <AlertDescription>
         {stats.overBudgetCount} budget
         {stats.overBudgetCount > 1 ? "s have" : " has"} exceeded the limit this
@@ -224,7 +231,7 @@ export function BudgetsOverview({
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle>Budgets — {selectedMonthKey}</CardTitle>
+              <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Budgets — {selectedMonthKey}</CardTitle>
               <Button
                 variant="link"
                 disabled={isLoading}
@@ -259,7 +266,7 @@ export function BudgetsOverview({
                 return (
                   <div
                     key={b.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2 hover:bg-muted/50 transition-colors"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-2 py-2 hover:bg-foreground/[0.04] transition-colors"
                   >
                     {/* Category + mobile actions */}
                     <div className="flex w-full items-center gap-2 sm:w-28 sm:shrink-0">
@@ -346,7 +353,7 @@ export function BudgetsOverview({
                     {/* Amounts */}
                     <div
                       className={cn(
-                        "w-full text-sm sm:w-32 sm:shrink-0 sm:text-right",
+                        "w-full text-sm tabular-nums sm:w-32 sm:shrink-0 sm:text-right",
                         over ? "text-destructive" : "text-muted-foreground",
                       )}
                     >
@@ -457,52 +464,58 @@ export function BudgetsOverview({
               const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
               const over = pct > 100;
               const remaining = b.limit - b.spent;
+              const { icon: CategoryIcon, color: categoryColor } = getCategoryIcon(b.category);
               return (
-                <Card
-                  key={b.id}
-                  data-cy="budget-item"
-                  className={cn(
-                    "transition-colors",
-                    over && "border-destructive/50",
-                  )}
-                >
-                  <CardHeader className="pb-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {(() => {
-                          const {
-                            icon: Icon,
-                            color,
-                            bgColor,
-                          } = getCategoryIcon(b.category);
-                          return (
-                            <div
-                              className={cn(
-                                "flex size-9 items-center justify-center rounded-xl",
-                                bgColor,
-                              )}
-                            >
-                              <Icon className={cn("size-5", color)} />
-                            </div>
-                          );
-                        })()}
-                        <CardTitle className="text-lg">{b.category}</CardTitle>
-                      </div>
-                      <div className="flex gap-1">
+                <Card key={b.id} data-cy="budget-item">
+                  <CardContent className="flex flex-col pt-4">
+                    {/* Category + % used */}
+                    <div className="flex items-center gap-2">
+                      <CategoryIcon aria-hidden="true" className={cn("size-4 shrink-0", categoryColor)} />
+                      <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tracking-tight">
+                        {b.category}
+                      </h3>
+                      <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", over && "text-destructive")}>
+                        {pct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+                      {fmt(b.spent)} of {fmt(b.limit)}
+                    </p>
+
+                    <Progress
+                      value={Math.min(pct, 100)}
+                      className={cn(
+                        "mt-4 h-1.5",
+                        over
+                          ? "[&>div]:bg-destructive"
+                          : pct >= 80
+                            ? "[&>div]:bg-warning"
+                            : "[&>div]:bg-primary",
+                      )}
+                    />
+
+                    {/* Meta: left/over · month, then actions */}
+                    <div className="mt-3.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                      <span className={cn("font-medium tabular-nums", over && "text-destructive")}>
+                        {fmt(Math.abs(remaining))} {over ? "over" : "left"}
+                      </span>
+                      <span aria-hidden="true" className="size-0.5 rounded-full bg-muted-foreground/60" />
+                      <span>{formatBudgetMonth(b.month)}</span>
+                      <div className="ml-auto flex shrink-0 gap-0.5">
                         <Button
                           variant="ghost"
                           size="icon"
                           data-cy="budget-edit-button"
-                          className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
                           onClick={() => {
                             navigate(`/finance/budget/edit/${b.id}`);
                           }}
                           disabled={isLoading}
                         >
                           {isLoading ? (
-                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="size-3.5" />
                           )}
                           <span className="sr-only">Edit budget</span>
                         </Button>
@@ -512,9 +525,9 @@ export function BudgetsOverview({
                               variant="ghost"
                               size="icon"
                               data-cy="budget-delete-button"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                              className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="size-3.5" />
                               <span className="sr-only">Delete budget</span>
                             </Button>
                           </AlertDialogTrigger>
@@ -554,49 +567,6 @@ export function BudgetsOverview({
                             </AlertDialogFooter>
                           </AlertDialogContent>
                         </AlertDialog>
-                      </div>
-                    </div>
-                    <CardDescription>{b.month}</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Spent</span>
-                        <span
-                          className={cn(
-                            "font-medium",
-                            over ? "text-destructive" : "text-foreground",
-                          )}
-                        >
-                          {fmt(b.spent)} / {fmt(b.limit)}
-                        </span>
-                      </div>
-                      <Progress
-                        value={Math.min(pct, 100)}
-                        className={cn("h-3", over && "[&>div]:bg-destructive")}
-                      />
-                      <div className="flex items-center justify-between text-sm">
-                        <span
-                          className={cn(
-                            "font-medium",
-                            over ? "text-destructive" : "text-success",
-                          )}
-                        >
-                          {over ? "−" : "+"}
-                          {fmt(Math.abs(remaining))}
-                        </span>
-                        <span
-                          className={cn(
-                            "text-xs px-2 py-0.5 rounded-full font-medium",
-                            over
-                              ? "bg-destructive/10 text-destructive"
-                              : pct >= 80
-                                ? "bg-warning/20 text-warning-foreground"
-                                : "bg-success/20 text-success",
-                          )}
-                        >
-                          {pct.toFixed(0)}% used
-                        </span>
                       </div>
                     </div>
                   </CardContent>
