@@ -1,0 +1,110 @@
+import type { DesktopAPI, ElectronFetchResult } from "@/types/global";
+
+/**
+ * Implements the `window.desktop` contract (`DesktopAPI`) on top of Tauri 2 so
+ * the code written for the Electron shell (useDesktop, login, Drive) keeps
+ * working unchanged. Tauri modules are imported lazily so the web build never
+ * loads them.
+ *
+ * Not wired yet: OAuth loopback (Phase 4), deep links and updater (Phase 5),
+ * secure store. Those reject/no-op explicitly instead of failing silently.
+ */
+
+export function isTauriRuntime(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
+const notReady = (what: string, phase: string) =>
+  Promise.reject(new Error(`${what} is not available in the Tauri build yet (${phase}).`));
+
+function buildBridge(): DesktopAPI {
+  return {
+    async notify({ title, body }) {
+      const n = await import("@tauri-apps/plugin-notification");
+      let granted = await n.isPermissionGranted();
+      if (!granted) granted = (await n.requestPermission()) === "granted";
+      if (granted) n.sendNotification({ title, body });
+    },
+
+    async fetch(url, options): Promise<ElectronFetchResult> {
+      const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
+      const res = await tauriFetch(url, {
+        method: options?.method,
+        headers: options?.headers,
+        body: options?.body,
+      });
+      return {
+        ok: res.ok,
+        status: res.status,
+        statusText: res.statusText,
+        body: await res.text(),
+      };
+    },
+
+    async getVersion() {
+      const { getVersion } = await import("@tauri-apps/api/app");
+      return getVersion();
+    },
+
+    async openFile() {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const picked = await open({ multiple: true, directory: false });
+      if (!picked) return null;
+      return Array.isArray(picked) ? picked : [picked];
+    },
+
+    async openFolder() {
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      const picked = await open({ multiple: true, directory: true });
+      if (!picked) return null;
+      return Array.isArray(picked) ? picked : [picked];
+    },
+
+    async saveFile({ defaultName }) {
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      return (await save({ defaultPath: defaultName })) ?? null;
+    },
+
+    secureStore: {
+      set: () => notReady("secureStore", "Phase 5"),
+      get: () => notReady("secureStore", "Phase 5"),
+      delete: () => notReady("secureStore", "Phase 5"),
+    },
+
+    async checkForUpdates() {
+      return { status: "unsupported" };
+    },
+
+    async setIcon() {
+      return { success: false, error: "Changing the app icon is not supported." };
+    },
+
+    async openExternal(url) {
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(url);
+    },
+
+    // System browser replaces the embedded Electron popup (Google rejects
+    // embedded webviews). Fully wired together with the loopback server in Phase 4.
+    async openAuthPopup(url) {
+      const { openUrl } = await import("@tauri-apps/plugin-opener");
+      await openUrl(url);
+    },
+
+    onDeepLink() {
+      // Phase 5.
+    },
+
+    startOAuthServer: () => notReady("Google sign-in", "Phase 4"),
+    onOAuthCallback() {
+      // Phase 4.
+    },
+    stopOAuthServer: async () => {},
+  };
+}
+
+/** Installs `window.desktop` when running inside Tauri. Safe to call repeatedly. */
+export function installTauriBridge(): void {
+  if (!isTauriRuntime() || window.desktop) return;
+  window.desktop = buildBridge();
+}

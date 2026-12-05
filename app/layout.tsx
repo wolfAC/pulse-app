@@ -5,6 +5,7 @@ import { QueryProvider } from "@/providers/query-provider";
 import { AnalyticsProvider } from "@/providers/analytics-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { DesktopBridge } from "@/providers/desktop-bridge";
 import { MobileProvider } from "@/contexts/mobile-context";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -69,6 +70,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground font-sans antialiased">
+        <DesktopBridge />
         <QueryProvider>
           <AppProviders>
             <MobileProvider>

@@ -63,3 +63,22 @@ real id from the URL. Known limitation (same as Electron): hard-reloading direct
 falls back to the app shell, because only the placeholder page exists in the export.
 
 Other: service-worker registration skipped for the tauri target; `auth-web-popup.ts` uses `API_BASE`.
+
+## Phase 2 - Tauri desktop shell (done)
+
+- `src-tauri/`: Tauri 2 shell (`com.pulse.app`, 1400x900, min 1000x700), `frontendDist: ../out-tauri`,
+  CSP for Firebase/Google/Sentry/EmailJS/Razorpay/Vercel API, capability allow-list (core, opener,
+  notification, dialog, http scoped to `*.vercel.app` + Google token endpoints). Single-instance on
+  desktop. Icons generated from the Electron asset (`pnpm tauri icon`).
+- `script-src` keeps `'unsafe-inline'` and sets `dangerousDisableAssetCspModification: ["script-src"]`:
+  Next's static export relies on inline hydration scripts and Tauri's hash injection would otherwise
+  disable `'unsafe-inline'`. Revisit if Next gains nonce support for static export.
+- `src/lib/desktop/tauri-bridge.ts` implements `DesktopAPI` on Tauri plugins and installs
+  `window.desktop` (via `src/providers/desktop-bridge.tsx`), so `useDesktop`, login and Drive are
+  untouched. Stubs that reject/no-op explicitly: OAuth loopback (Phase 4), deep links, updater,
+  secure store (Phase 5).
+- Commands: `pnpm tauri dev`, `pnpm tauri build` (runs `build:tauri`).
+- Verified: `cargo check` clean; `pnpm tauri build --debug --no-bundle` builds; the binary launches and
+  stays running. **Not verified by me:** visual behavior in WKWebView (IndexedDB, Web Workers for the
+  pdf/statement parsers and reminder worker). That spike still needs a manual pass with `pnpm tauri dev`.
+- The http scope accepts bare origins: an empty path becomes `*` and matches every path.
