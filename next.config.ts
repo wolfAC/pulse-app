@@ -13,20 +13,6 @@ const nextConfig: NextConfig = {
   },
   turbopack: {},
   allowedDevOrigins: ["192.168.0.127", "10.206.127.250"],
-  // `headers()` is not supported by static export and the API stays on Vercel.
-  headers: isTauri ? undefined : async () => {
-    return [
-      {
-        source: "/api/drive/:path*",
-        headers: [
-          { key: "Access-Control-Allow-Origin", value: "pulse://local" },
-          { key: "Access-Control-Allow-Methods", value: "GET, POST, OPTIONS" },
-          { key: "Access-Control-Allow-Headers", value: "Authorization, Content-Type" },
-          { key: "Access-Control-Max-Age", value: "86400" },
-        ],
-      },
-    ];
-  },
 };
 
 // Generates public/sw.js from app/sw.ts at build time with a precache manifest

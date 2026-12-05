@@ -82,3 +82,21 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   stays running. **Not verified by me:** visual behavior in WKWebView (IndexedDB, Web Workers for the
   pdf/statement parsers and reminder worker). That spike still needs a manual pass with `pnpm tauri dev`.
 - The http scope accepts bare origins: an empty path becomes `*` and matches every path.
+
+## Phase 3 - network, CORS and API protection (done)
+
+- Native requests: `electronFetch` -> `window.desktop.fetch` -> `@tauri-apps/plugin-http` (wired in
+  Phase 2's bridge); no CORS involved, scope limited in `capabilities/default.json`.
+- Plain `fetch` callers (payments, `SyncProvider`, `google-exchange`, drive callback) are covered by a
+  real CORS allow-list: `src/lib/allowed-origins.ts` (adds `tauri://localhost`,
+  `http(s)://tauri.localhost`), used by `proxy.ts` (now matching all `/api/*`) and `src/lib/cors.ts`.
+- Removed the static single-origin `Access-Control-Allow-Origin: pulse://local` headers
+  (`vercel.json` deleted, `headers()` dropped from `next.config.ts`); they cannot express several
+  origins and would conflict with the proxy.
+- Verified against a dev server: preflight from `tauri://localhost` and `http://tauri.localhost`
+  returns allow headers (including `/api/payment/*`), an unknown origin gets none.
+- Bypass secret: nothing in the app reads `VERCEL_AUTOMATION_BYPASS_SECRET` and neither it nor the
+  desktop client secret appears in `out-tauri/` (grepped against `.env.prod`/`.env.preview`).
+  **Decision needed from you:** the production API host must not be behind Vercel Deployment
+  Protection (use a custom domain or exempt `/api/*`), because the app can no longer send the bypass
+  header. Then add that host to the http scope and CSP `connect-src` if it is not `*.vercel.app`.

@@ -17,6 +17,7 @@ export default [
       "out-tauri/**",
       ".tauri-build/**",
       "scripts/**",
+      "src-tauri/**",
       "coverage/**",
       "graphify-out/**",
       "public/**",

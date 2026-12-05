@@ -1,44 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { corsHeaders } from "@/lib/cors";
 
-const ELECTRON_ORIGIN = "pulse://local";
-
-const ALLOWED_ORIGINS = new Set([
-  ELECTRON_ORIGIN,
-  "http://localhost:3000",
-  "http://localhost:3001",
-]);
-
-const CORS_HEADERS = {
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Authorization, Content-Type",
-  "Access-Control-Max-Age": "86400",
-};
-
+// CORS for the hosted API. Native shells (Tauri, legacy Electron) and local dev
+// call these routes cross-origin; the allow-list lives in src/lib/allowed-origins.ts.
 export function proxy(req: NextRequest) {
-  const origin = req.headers.get("origin") ?? "";
-  const isAllowed = ALLOWED_ORIGINS.has(origin);
+  const headers = corsHeaders(req.headers.get("origin") ?? "");
 
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new NextResponse(null, {
-      status: 204,
-      headers: {
-        ...(isAllowed ? { "Access-Control-Allow-Origin": origin } : {}),
-        ...CORS_HEADERS,
-      },
-    });
+    return new NextResponse(null, { status: 204, headers });
   }
 
   const response = NextResponse.next();
-
-  if (isAllowed) {
-    response.headers.set("Access-Control-Allow-Origin", origin);
-    Object.entries(CORS_HEADERS).forEach(([k, v]) => response.headers.set(k, v));
-  }
-
+  Object.entries(headers).forEach(([k, v]) => response.headers.set(k, v));
   return response;
 }
 
 export const config = {
-  matcher: "/api/drive/:path*",
+  matcher: "/api/:path*",
 };

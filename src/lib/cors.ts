@@ -1,18 +1,19 @@
 import { NextResponse } from "next/server";
-
-const ALLOWED_ORIGINS = new Set([
-  "pulse://local",
-  "http://localhost:3000",
-  "http://localhost:3001",
-]);
+import {
+  ALLOWED_ORIGINS,
+  CORS_ALLOW_HEADERS,
+  CORS_MAX_AGE,
+  CORS_METHODS,
+} from "@/lib/allowed-origins";
 
 export function corsHeaders(origin: string): Record<string, string> {
   if (!ALLOWED_ORIGINS.has(origin)) return {};
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
-    "Access-Control-Max-Age": "86400",
+    "Access-Control-Allow-Methods": CORS_METHODS,
+    "Access-Control-Allow-Headers": CORS_ALLOW_HEADERS,
+    "Access-Control-Max-Age": CORS_MAX_AGE,
+    Vary: "Origin",
   };
 }
 

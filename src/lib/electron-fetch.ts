@@ -1,8 +1,9 @@
 /**
- * In the Electron desktop app (pulse://local), browser fetch() calls to the
- * Vercel backend get redirected to Vercel's SSO page, which CORS blocks.
- * Routing through the Electron main process via net.fetch() is a Node.js-level
- * request that bypasses both CORS and Vercel deployment protection entirely.
+ * In the native desktop shells (Tauri, legacy Electron), browser fetch() calls
+ * to the hosted backend are cross-origin. Routing through `window.desktop.fetch`
+ * (Tauri: plugin-http, Electron: net.fetch) makes a native request that is not
+ * subject to CORS. The API host must not sit behind Vercel Deployment
+ * Protection: no bypass secret ships in the app.
  */
 export async function electronFetch(
   url: string,
