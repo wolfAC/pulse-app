@@ -188,7 +188,7 @@ export function HabitsTracker() {
           description="Track your daily routines and build lasting habits"
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
           <NavTabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as TabValue)}
@@ -245,7 +245,7 @@ export function HabitsTracker() {
                   }
                   isLoading={isLoading}
                   action={{
-                    label: "Create Habit",
+                    label: "Add Habit",
                     onClick: () => {
                       navigate("/habits/add");
                     },
@@ -284,7 +284,7 @@ export function HabitsTracker() {
           size="icon"
           className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           data-cy="habits-add-button"
-          aria-label="Create habit"
+          aria-label="Add habit"
         >
           {isLoading ? (
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

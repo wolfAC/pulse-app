@@ -93,12 +93,12 @@ function EventDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>{event ? "Edit Event" : "Create Event"}</DialogTitle>
           <DialogDescription>
             {event
               ? "Update the details of this life event."
-              : "Track a key milestone or contextual life event."}
+              : "Track a key milestone or life event."}
           </DialogDescription>
         </ResponsiveDialogHeader>
         <form

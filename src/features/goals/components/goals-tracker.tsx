@@ -84,8 +84,8 @@ export function GoalsTracker() {
           description="Manage and track your goals progress"
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
-          <div data-cy="goals-tabs">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          <div data-cy="goals-tabs" className="min-w-0 flex-1 lg:flex-none">
             <NavTabs
               value={currentTab}
               onValueChange={(v) => setActiveTab(v as TabValue)}

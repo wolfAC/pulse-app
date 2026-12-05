@@ -127,7 +127,7 @@ export default function EventTracker() {
           description="Track key milestones and contextual life events."
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
           <NavTabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as EventTab)}

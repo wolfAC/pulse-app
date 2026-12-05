@@ -73,8 +73,8 @@ export function FinanceTracker() {
           description="Manage your budgets, transactions and savings"
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
-          <div data-cy="finance-tabs">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          <div data-cy="finance-tabs" className="min-w-0 flex-1 lg:flex-none">
             <NavTabs
               value={activeTab}
               onValueChange={setActiveTab}
@@ -160,11 +160,11 @@ export function FinanceTracker() {
         onImport={handleImportTransactions}
       />
 
-      {/* FAB — mobile only */}
-      {isMobile === true && (
+      {/* FAB — mobile only, not on the read-only Analytics tab */}
+      {isMobile === true && activeTab !== "analytics" && (
         <Button
           onClick={handleAdd}
-          disabled={isLoading || activeTab === "analytics"}
+          disabled={isLoading}
           size="icon"
           data-cy="finance-fab-button"
           className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"

@@ -84,7 +84,8 @@ describe("Health Tracker", () => {
     cy.get('input[name="metricValue"]').type("10000");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled");
 
-    cy.contains("Cancel").click({ force: true });
+    // The vital sheet has no Cancel button; dismiss it with Escape.
+    cy.get("body").type("{esc}");
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
   });

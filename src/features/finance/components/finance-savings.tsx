@@ -179,7 +179,7 @@ export function SavingsSection({
         <SummaryStrip {...stats} />
 
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-          <SelectTrigger aria-label="Filter by goal status" className="h-8 w-40 text-xs">
+          <SelectTrigger aria-label="Filter by goal status" data-active={statusFilter !== "all"} className="h-8 data-[size=default]:h-9 w-full text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

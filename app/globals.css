@@ -482,4 +482,8 @@ html {
   .pressable:active {
     transform: none;
   }
+  /* The select arrow flip always animates, even with reduced motion on. */
+  [data-slot="select-trigger"] > svg {
+    transition-duration: 0.3s !important;
+  }
 }

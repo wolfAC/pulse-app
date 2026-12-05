@@ -311,7 +311,7 @@ function HealthDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>
             {currentTab === "medicine"
               ? isEdit
@@ -333,7 +333,7 @@ function HealthDialogInner({
               : currentTab === "workout"
                 ? isEdit
                   ? "Update the details of this workout session."
-                  : "Log a workout session and track your fitness activity."
+                  : "Log a workout and track your fitness."
                 : isEdit
                   ? "Update the details of this vital reading."
                   : "Track your daily health metrics and vitals."}
@@ -344,12 +344,14 @@ function HealthDialogInner({
           onSubmit={handleSubmit(onSubmit)}
           className="flex-1 overflow-hidden px-6 py-4 space-y-5"
         >
-          <NavTabs
-            value={currentTab}
-            onValueChange={(val) => setValue("tab", val)}
-            tabs={visibleTabs}
-            fullWidthOnMobile
-          />
+          {!(!isEdit && (defaultTab === "metric" || defaultTab === "workout" || defaultTab === "medicine")) && (
+            <NavTabs
+              value={currentTab}
+              onValueChange={(val) => setValue("tab", val)}
+              tabs={visibleTabs}
+              fullWidthOnMobile
+            />
+          )}
           {currentTab === "metric" && (
             <div className="space-y-4 mt-4">
               <FieldGroup className="gap-4">
@@ -876,14 +878,6 @@ function HealthDialogInner({
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={onReset}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
           <Button
             data-cy="health-submit-button"
             type="submit"

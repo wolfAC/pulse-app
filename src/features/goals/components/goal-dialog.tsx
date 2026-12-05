@@ -231,12 +231,12 @@ function GoalDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
             {isEditing
               ? "Update goal details, milestones and tasks."
-              : "Set a new outcome-based goal to track your progress."}
+              : "Set an outcome-based goal and track progress."}
           </DialogDescription>
         </ResponsiveDialogHeader>
         <form
@@ -577,9 +577,6 @@ function GoalDialogInner({
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
-            Cancel
-          </Button>
           <Button
             type="submit"
             form="goal-dialog-form"

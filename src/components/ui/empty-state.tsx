@@ -53,7 +53,7 @@ export function EmptyState({
       {action && (
         <Button
           variant={action.variant || "default"}
-          className="mt-1 h-10 rounded-full px-5"
+          className="mt-1 rounded-full"
           onClick={action.onClick}
           disabled={isLoading}
           data-cy={action.dataCy}

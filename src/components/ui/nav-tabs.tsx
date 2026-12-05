@@ -24,7 +24,11 @@ export function NavTabs<T extends string>({
   const isMobile = useIsMobile();
 
   return (
-    <Tabs value={value} onValueChange={(v) => onValueChange(v as T)}>
+    <Tabs
+      value={value}
+      onValueChange={(v) => onValueChange(v as T)}
+      className={cn(fullWidthOnMobile && isMobile && "min-w-0 flex-1")}
+    >
       <TabsList
         className={cn(
           "h-10 gap-0.5 rounded-xl p-1",
@@ -39,7 +43,7 @@ export function NavTabs<T extends string>({
             value={tab.value}
             className={cn(
               // Base layout
-              "relative z-0 h-full px-3.5 py-0",
+              "relative z-0 h-full px-2 py-0 sm:px-3.5",
               "rounded-lg",
               "border-0",
               "text-muted-foreground font-medium",

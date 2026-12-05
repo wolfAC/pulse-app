@@ -426,14 +426,14 @@ function LearningDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>
             {item ? "Edit Learning Item" : "Create Learning Item"}
           </DialogTitle>
           <DialogDescription>
             {item
-              ? "Update details, status and notes for this resource."
-              : "Track a new course, book, certification or skill."}
+              ? "Update details, status and notes."
+              : "Track a new course, book or skill."}
           </DialogDescription>
         </ResponsiveDialogHeader>
         <form
@@ -1843,14 +1843,6 @@ function LearningDialogInner({
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            type="button"
-            variant="outline"
-            className="flex-1"
-            onClick={() => onOpenChange?.(false)}
-          >
-            Cancel
-          </Button>
           <Button
             type="submit"
             form="learning-dialog-form"

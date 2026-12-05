@@ -209,7 +209,7 @@ export function Login() {
             <CardTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
               Welcome back
             </CardTitle>
-            <CardDescription className="text-[0.9375rem]">
+            <CardDescription className="text-[0.9375rem] dark:text-white">
               Enter your PIN to unlock your dashboard.
             </CardDescription>
           </div>
@@ -275,7 +275,7 @@ export function Login() {
                 registeredUsers.find(
                   (u) => u.email === email.trim().toLowerCase(),
                 ) && (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground dark:text-white">
                     Signed in as{" "}
                     <span className="font-medium text-foreground">
                       {
@@ -335,7 +335,7 @@ export function Login() {
                   {errors.pin}
                 </p>
               )}
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground dark:text-white">
                 {AUTH_LABELS.pinHint}
               </p>
             </div>
@@ -398,7 +398,7 @@ export function Login() {
             </p>
           )}
 
-          <p className="text-sm text-center text-muted-foreground" data-cy="login-create-account-button">
+          <p className="text-sm text-center text-muted-foreground dark:text-white" data-cy="login-create-account-button">
             {AUTH_LABELS.newToPulse}{" "}
             <Link href="/onboarding" className="text-primary font-medium hover:underline">
               {AUTH_LABELS.createAccount}

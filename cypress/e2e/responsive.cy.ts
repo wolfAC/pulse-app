@@ -128,7 +128,8 @@ describe("Responsive — mobile (small screens)", () => {
     cy.contains("Title is required").should("be.visible");
     cy.get('[data-cy="goal-save-button"]').should("be.disabled");
 
-    cy.contains("Cancel").click();
+    // The goal sheet has no Cancel button; dismiss it with Escape.
+    cy.get("body").type("{esc}");
   });
 
   it("completes a full create flow on mobile and surfaces a success toast", () => {

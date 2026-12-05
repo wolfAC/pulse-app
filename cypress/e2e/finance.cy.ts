@@ -46,7 +46,8 @@ describe("Finance Management", () => {
     // matching the background empty-state "Add Transaction" button
     cy.get('button[form="finance-transaction-form"]').should("be.disabled");
 
-    cy.contains("Cancel").click({ force: true });
+    // The finance sheet has no Cancel button; dismiss it with Escape.
+    cy.get("body").type("{esc}");
   });
 
   it("should prevent creating duplicate transactions", () => {
@@ -215,7 +216,8 @@ describe("Finance Management", () => {
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("123456");
     cy.get('[data-cy="currency-amount-input"]').should("have.value", "1,23,456");
 
-    cy.contains("Cancel").click();
+    // The finance sheet has no Cancel button; dismiss it with Escape.
+    cy.get("body").type("{esc}");
   });
 
   it("should manage transactions", () => {

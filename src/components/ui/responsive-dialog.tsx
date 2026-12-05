@@ -131,12 +131,15 @@ export function ResponsiveDialogHeader({
   if (isMobile) {
     return (
       <DrawerHeader
-        className={cn("text-left px-4 pt-2 pb-0", className)}
+        className={cn(
+          "text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left group-data-[vaul-drawer-direction=top]/drawer-content:text-left px-4 pt-2 pb-0",
+          className,
+        )}
         {...props}
       />
     );
   }
-  return <DialogHeader className={className} {...props} />;
+  return <DialogHeader className={cn("text-left", className)} {...props} />;
 }
 
 export function ResponsiveDialogDescription({

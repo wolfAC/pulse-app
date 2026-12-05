@@ -65,8 +65,8 @@ export function PerformanceTracker() {
           description="Track and reflect on your work performance"
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
-          <div data-cy="performance-filter-tabs">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          <div data-cy="performance-filter-tabs" className="min-w-0 flex-1 lg:flex-none">
             <NavTabs
               value={filter}
               onValueChange={setFilter}

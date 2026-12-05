@@ -277,8 +277,8 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           }}
         >
           <SelectTrigger
-            aria-label="Filter by log type"
-            className="h-8 w-36 shrink-0 rounded-xl text-xs"
+            aria-label="Filter by log type" data-active={filter !== "all"}
+            className="h-8 data-[size=default]:h-9 w-36 min-w-0 flex-1 rounded-xl text-xs"
           >
             <SelectValue placeholder="All Types" />
           </SelectTrigger>
@@ -294,7 +294,12 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
       </div>
 
       {/* Scrollable data below filters */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-6 pb-1">
+      <div
+        className={cn(
+          "flex-1 overflow-y-auto no-scrollbar mt-4 space-y-6",
+          filteredEntries.length > 0 && "pb-1",
+        )}
+      >
         {/* Entries */}
         {filteredEntries.length === 0 ? (
           <EmptyState

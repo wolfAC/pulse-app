@@ -26,7 +26,8 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-save-button"]').should("be.disabled");
     cy.contains("Title is required").should("not.exist");
 
-    cy.contains("Cancel").click();
+    // The goal sheet has no Cancel button; dismiss it with Escape.
+    cy.get("body").type("{esc}");
   });
 
   it("should prevent creating duplicate goals (case-insensitive)", () => {
@@ -49,8 +50,8 @@ describe("Goals Management", () => {
     cy.contains("Duplicate Record").should("be.visible");
     cy.contains("A goal with this title already exists.").should("be.visible");
 
-    // Close the dialog (it stays open after duplicate rejection), then verify count
-    cy.contains("Cancel").click();
+    // Close the dialog (it stays open after duplicate rejection) with Escape, then verify count
+    cy.get("body").type("{esc}");
     cy.get('[data-cy="goals-tabs"]').should("contain", "Active (1)");
   });
 

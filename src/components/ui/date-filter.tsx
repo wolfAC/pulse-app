@@ -85,8 +85,9 @@ function PickerTrigger({
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedby}
       className={cn(
-        "h-9 flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/[0.04] dark:hover:bg-foreground/[0.07] px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
-        fitContent ? "w-fit" : "w-full",
+        fitContent ? "h-9" : "h-14.5",
+        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/[0.04] dark:hover:bg-foreground/[0.07] px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        fitContent ? "w-full min-w-0 flex-1" : "w-full",
       )}
     >
       <Icon className="size-3.5 text-muted-foreground shrink-0" />

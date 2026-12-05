@@ -182,18 +182,20 @@ export function TransactionsSection({
         <SummaryStrip {...totals} />
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <DateFilter
-            value={selectedMonthKey}
-            onChange={setSelectedMonthKey}
-            variant="month"
-            dataCy="transaction-month-filter"
-            fitContent
-          />
+          <div className="shrink-0">
+            <DateFilter
+              value={selectedMonthKey}
+              onChange={setSelectedMonthKey}
+              variant="month"
+              dataCy="transaction-month-filter"
+              fitContent
+            />
+          </div>
           <Select
             value={categoryFilter}
             onValueChange={setCategoryFilter}
           >
-            <SelectTrigger aria-label="Filter by category" data-cy="finance-category-filter" className="h-8 w-fit shrink-0 text-xs">
+            <SelectTrigger aria-label="Filter by category" data-active={categoryFilter !== "all"} data-cy="finance-category-filter" className="h-8 data-[size=default]:h-9 w-fit shrink-0 text-xs">
               <SelectValue placeholder="All Categories" />
             </SelectTrigger>
             <SelectContent>
@@ -209,7 +211,7 @@ export function TransactionsSection({
             value={typeFilter}
             onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
           >
-            <SelectTrigger aria-label="Filter by transaction type" data-cy="finance-type-filter" className="h-8 w-32 shrink-0 text-xs">
+            <SelectTrigger aria-label="Filter by transaction type" data-active={typeFilter !== "all"} data-cy="finance-type-filter" className="h-8 data-[size=default]:h-9 w-32 shrink-0 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

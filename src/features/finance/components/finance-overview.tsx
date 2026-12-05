@@ -206,7 +206,7 @@ export function BudgetsOverview({
     <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
       <DateFilter value={selectedMonthKey} onChange={setSelectedMonthKey} variant="month" dataCy="budgets-month-filter" fitContent />
       <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-        <SelectTrigger aria-label="Filter by budget status" className="h-8 w-36 shrink-0 text-xs">
+        <SelectTrigger aria-label="Filter by budget status" data-active={statusFilter !== "all"} className="h-8 data-[size=default]:h-9 w-36 min-w-0 flex-1 text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -444,7 +444,12 @@ export function BudgetsOverview({
         {filterBar}
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 pb-4">
+      <div
+        className={cn(
+          "flex-1 overflow-y-auto no-scrollbar mt-4",
+          filteredEnriched.length > 0 && "pb-4",
+        )}
+      >
         {filteredEnriched.length === 0 ? (
           <EmptyState
             icon={Wallet}

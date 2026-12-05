@@ -21,11 +21,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ReviewDialogProps,
   ReviewFormData,
+  ReviewMetrics,
 } from "@/features/performance/types";
 import { cn } from "@/lib/utils";
 import { reviewSchema } from "@/lib/validation/schemas/review.schema";
@@ -35,6 +35,7 @@ import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { MetricLineChart } from "./metric-line-chart";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const ItemInput = ({
@@ -66,16 +67,23 @@ const ItemInput = ({
   return (
   <div className="space-y-2" data-cy={dataCy}>
     <Label htmlFor={inputId} className={cn("text-sm font-medium", labelClass)}>{label}</Label>
-    <div className="flex gap-2">
+    <div className="relative">
       <Input
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Add ${type}...`}
         onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-        className={cn("flex-1", inputClass)}
+        className={cn("pr-14", inputClass)}
       />
-      <Button type="button" size="icon" variant="outline" onClick={onAdd} aria-label={`Add ${type}`}>
+      <Button
+        type="button"
+        size="icon-sm"
+        variant="ghost"
+        onClick={onAdd}
+        aria-label={`Add ${type}`}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg"
+      >
         <Plus className="size-4" aria-hidden="true" />
       </Button>
     </div>
@@ -217,14 +225,14 @@ function ReviewDialogInner({
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>
             {isEditing ? "Edit Review" : "Add Performance Review"}
           </DialogTitle>
           <DialogDescription>
             {isEditing
-              ? "Update your performance details and reflect on your progress."
-              : "Record your performance, track progress, and note key improvements."}
+              ? "Update your review and reflect on progress."
+              : "Record your performance and progress."}
           </DialogDescription>
         </ResponsiveDialogHeader>
 
@@ -250,7 +258,7 @@ function ReviewDialogInner({
           </div>
 
           {/* Date + Period — single row */}
-          <div className="flex items-end gap-3">
+          <div className="flex items-start gap-3">
             <div className="space-y-2 flex-1">
               <Label>Date</Label>
               <Controller
@@ -317,51 +325,23 @@ function ReviewDialogInner({
             </div>
           </div>
 
-          {/* Performance Metrics */}
+          {/* Performance Metrics — editable line/area chart */}
           <div className="space-y-3" role="group" aria-labelledby="metrics-group-label">
             <Label id="metrics-group-label">Performance Metrics</Label>
-            {activeMetrics.map((key) => {
-              const Icon = metricIcons[key];
-              return (
-                <Controller
-                  key={key}
-                  control={control}
-                  name={`metrics.${key}`}
-                  render={({ field }) => {
-                    const score = field.value ?? 75;
-                    const scoreColor =
-                      score >= 80
-                        ? "text-success bg-success/12 border-transparent"
-                        : score >= 60
-                          ? "text-warning bg-warning/12 border-transparent"
-                          : "text-destructive bg-destructive/12 border-transparent";
-                    return (
-                      <div className="rounded-xl bg-foreground/[0.04] px-3.5 py-3 space-y-2.5">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-sm font-medium">
-                            <div className="icon-tile size-7 rounded-lg text-primary-emphasis">
-                              <Icon className="size-3.5" aria-hidden="true" />
-                            </div>
-                            {metricLabels[key]}
-                          </div>
-                          <span className={cn("text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full border", scoreColor)}>
-                            {score}%
-                          </span>
-                        </div>
-                        <Slider
-                          value={[score]}
-                          onValueChange={([v]) => field.onChange(v)}
-                          max={100}
-                          step={5}
-                          className="w-full"
-                          aria-label={`${metricLabels[key]} score`}
-                        />
-                      </div>
-                    );
-                  }}
-                />
-              );
-            })}
+            <MetricLineChart
+              items={activeMetrics.map((key) => ({
+                key,
+                label: metricLabels[key],
+                icon: metricIcons[key],
+                value: watch(`metrics.${key}`) ?? 75,
+              }))}
+              onChange={(key, value) =>
+                setValue(`metrics.${key as keyof ReviewMetrics}`, value, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
           </div>
 
           <ItemInput
@@ -439,9 +419,6 @@ function ReviewDialogInner({
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button type="button" variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
-            Cancel
-          </Button>
           <Button
             type="submit"
             form="review-dialog-form"

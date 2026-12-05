@@ -26,7 +26,7 @@ export interface Prefs {
   premiumPopupDismissedAt: number | null;
 }
 
-export const DEFAULT_PRIMARY_COLOR = "oklch(0.65 0.2 250)";
+export const DEFAULT_PRIMARY_COLOR = "oklch(0.749 0.128 269.9)"; // #8EA9FF
 export const DEFAULT_WORK_COLOR = "oklch(0.60 0.2 220)";
 export const DEFAULT_PERSONAL_COLOR = "oklch(0.65 0.18 145)";
 

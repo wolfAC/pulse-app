@@ -40,7 +40,6 @@ export function ChipInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="h-10"
         />
         {value && (
           <button

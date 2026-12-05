@@ -5,7 +5,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { NavTabs } from "@/components/ui/nav-tabs";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -31,12 +30,6 @@ interface FinanceDialogProps {
   transactionProps?: Omit<TransactionFormProps, "formId" | "onDone" | "onValidityChange">;
 }
 
-const TABS = [
-  { value: "budget", label: "Budget" },
-  { value: "savings", label: "Savings" },
-  { value: "transaction", label: "Transaction" },
-] as const;
-
 function FinanceDialogInner({
   open,
   onOpenChange,
@@ -47,7 +40,8 @@ function FinanceDialogInner({
 }: FinanceDialogProps) {
   const isMobile = useIsMobile();
   const [localOpen, setLocalOpen] = useState(open);
-  const [activeTab, setActiveTab] = useState<FinanceTab>(defaultTab);
+  // The sheet is opened for one specific form (budget / savings / transaction), so there is no tab switching.
+  const activeTab: FinanceTab = defaultTab;
   const [saveState, setSaveState] = useState<SaveState>({ isValid: false, isSubmitting: false });
 
   useEffect(() => {
@@ -76,7 +70,7 @@ function FinanceDialogInner({
 
   const dialogDescription =
     activeTab === "budget"
-      ? "Set a monthly spending limit for a category to stay on track."
+      ? "Set a monthly spending limit per category."
       : activeTab === "savings"
       ? "Set a target amount and track your progress."
       : isEditingTransaction
@@ -91,19 +85,12 @@ function FinanceDialogInner({
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
         </ResponsiveDialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          <NavTabs
-            value={activeTab}
-            onValueChange={(v) => setActiveTab(v as FinanceTab)}
-            tabs={TABS}
-            fullWidthOnMobile
-          />
-
           {activeTab === "budget" && (
             <BudgetForm
               key={budgetProps?.editingBudgetId ?? "new"}
@@ -134,9 +121,6 @@ function FinanceDialogInner({
         </div>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={handleClose}>
-            Cancel
-          </Button>
           <Button
             className="flex-1"
             form={formId}

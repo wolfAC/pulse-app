@@ -114,12 +114,12 @@ function HabitDialogInner({
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
-          <DialogTitle>{habit ? "Edit Habit" : "Create Habit"}</DialogTitle>
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+          <DialogTitle>{habit ? "Edit Habit" : "Add Habit"}</DialogTitle>
           <DialogDescription>
             {habit
               ? "Update habit details, frequency and reminders."
-              : "Set up a new daily or weekly habit to track your progress."}
+              : "Set up a daily or weekly habit."}
           </DialogDescription>
         </ResponsiveDialogHeader>
         <form
@@ -365,13 +365,6 @@ function HabitDialogInner({
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={() => onOpenChange(false)}
-          >
-            Cancel
-          </Button>
           <Button
             className="flex-1"
             type="submit"

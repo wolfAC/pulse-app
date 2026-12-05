@@ -52,7 +52,7 @@ export function HealthTracker() {
           description="Monitor your daily health metrics and workouts"
           className="mb-0"
         />
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
           <NavTabs
             value={activeTab}
             onValueChange={setActiveTab}
