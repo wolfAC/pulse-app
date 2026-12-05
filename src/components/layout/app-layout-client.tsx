@@ -49,7 +49,10 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     reminderWorkerManager.init();
 
+    // No service worker in the Tauri build: it is unsupported on tauri:// origins
+    // and the app is already served from local assets.
     if (
+      process.env.NEXT_PUBLIC_TARGET !== "tauri" &&
       "serviceWorker" in navigator &&
       window.location.hostname !== "localhost"
     ) {

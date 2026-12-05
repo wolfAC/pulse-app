@@ -11,6 +11,8 @@
     "check": "pnpm typecheck && pnpm lint",
     "cypress": "cypress open",
     "cypress:run": "cypress run",
+    "build:tauri": "node scripts/build-tauri.mjs",
+    "build:tauri:prod": "node scripts/build-tauri.mjs --env .env.prod",
     "electron:prod": "node build-pulse-electron.mjs --env .env.prod",
     "electron:preview": "node build-pulse-electron.mjs --env .env.preview",
     "electron:linux:prod": "node build-pulse-electron.mjs --platform linux --env .env.prod",

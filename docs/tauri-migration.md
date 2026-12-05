@@ -43,3 +43,23 @@ static export from Phase 1, so it runs at the end of Phase 2 when the shell can 
 
 `tauri://localhost` and `http://tauri.localhost`, currently only `pulse://local` in `next.config.ts`,
 `vercel.json`, `proxy.ts`, `src/lib/cors.ts`, `src/lib/electron-fetch.ts`.
+
+## Phase 1 - static export build (done)
+
+`pnpm build:tauri` (or `build:tauri:prod` with `.env.prod`) runs `scripts/build-tauri.mjs`:
+
+- Copies `app/`, `src/`, `public/` and config into `.tauri-build/`, minus `app/api`,
+  `app/opengraph-image.tsx`, the service worker and the `@modal` intercepting routes (static export
+  does not support them; the full-page add/edit routes render the same dialogs). The working tree is
+  never modified.
+- Builds with `NEXT_PUBLIC_TARGET=tauri` (`next.config.ts`: `output: "export"`, unoptimized images,
+  no Sentry/Serwist, no `headers()`), then writes `out-tauri/` (the Tauri `frontendDist`).
+- Inlines only `NEXT_PUBLIC_*` vars and drops `NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP`; the Vercel
+  bypass secret is never read. Verified: neither secret appears in `out-tauri/`.
+
+`[id]` edit routes: kept `/<feature>/edit/<id>` URLs. Each `edit/[id]/page.tsx` is now a thin server
+wrapper (`generateStaticParams` -> `_placeholder_`) around `edit-client.tsx`; `useEditParam` reads the
+real id from the URL. Known limitation (same as Electron): hard-reloading directly on an edit URL
+falls back to the app shell, because only the placeholder page exists in the export.
+
+Other: service-worker registration skipped for the tauri target; `auth-web-popup.ts` uses `API_BASE`.

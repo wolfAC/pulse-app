@@ -30,5 +30,5 @@
     ".next/dev/types/**/*.ts",
     "eslint.config.mjs"
   ],
-  "exclude": ["node_modules", "out", "app/sw.ts"]
+  "exclude": ["node_modules", "out", "out-tauri", ".tauri-build", "app/sw.ts"]
 }

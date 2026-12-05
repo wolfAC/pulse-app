@@ -2,7 +2,7 @@
 import { useParams } from "next/navigation";
 
 /**
- * Electron static export serves _placeholder_.txt RSC payloads for all dynamic
+ * Static exports (Tauri/Electron) serve _placeholder_.txt RSC payloads for all dynamic
  * edit routes, which causes useParams() to return { id: '_placeholder_' }.
  * This hook falls back to window.location.pathname to get the real ID.
  */

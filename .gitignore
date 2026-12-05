@@ -16,6 +16,8 @@
 # next.js
 /.next/
 /out/
+/out-tauri/
+/.tauri-build/
 
 # serwist (service worker generated at build time)
 /public/sw.js

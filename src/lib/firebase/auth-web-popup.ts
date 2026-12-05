@@ -1,5 +1,6 @@
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { auth } from "./firebase";
+import { API_BASE } from "@/lib/api";
 
 const CALLBACK_PATH = "/login/callback";
 
@@ -93,7 +94,7 @@ export async function signInWithGoogleWebPopup(): Promise<void> {
 
       // ── 4. Exchange code server-side (client_secret stays on the server) ──────
       try {
-        const res = await fetch("/api/auth/google-exchange", {
+        const res = await fetch(`${API_BASE}/api/auth/google-exchange`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ code, codeVerifier, redirectUri }),

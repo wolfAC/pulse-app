@@ -2,13 +2,19 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs";
 import withSerwistInit from "@serwist/next";
 
+// `NEXT_PUBLIC_TARGET=tauri` builds a static export for the Tauri shell
+// (see scripts/build-tauri.mjs). Web/Vercel builds leave it unset.
+const isTauri = process.env.NEXT_PUBLIC_TARGET === "tauri";
+
 const nextConfig: NextConfig = {
+  ...(isTauri ? { output: "export" as const, trailingSlash: false } : {}),
   images: {
-    unoptimized: false,
+    unoptimized: isTauri,
   },
   turbopack: {},
   allowedDevOrigins: ["192.168.0.127", "10.206.127.250"],
-  async headers() {
+  // `headers()` is not supported by static export and the API stays on Vercel.
+  headers: isTauri ? undefined : async () => {
     return [
       {
         source: "/api/drive/:path*",
@@ -34,7 +40,9 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === "development",
 });
 
-export default withSentryConfig(withSerwist(nextConfig), {
+// Static Tauri export: no service worker, no Sentry build plugin (source maps
+// are uploaded by the Vercel build only).
+export default isTauri ? nextConfig : withSentryConfig(withSerwist(nextConfig), {
   // Source map upload target. Set these in the build environment
   // (Vercel + local .env.local); SENTRY_AUTH_TOKEN must stay secret.
   org: process.env.SENTRY_ORG,
