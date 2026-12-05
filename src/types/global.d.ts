@@ -27,6 +27,8 @@ export interface DesktopAPI {
   startOAuthServer(): Promise<number>;
   onOAuthCallback(cb: (relativeUrl: string) => void): void;
   stopOAuthServer(): Promise<void>;
+  /** Tauri only: Google token request signed with the desktop client secret held natively. */
+  googleTokenRequest?(formBody: string): Promise<ElectronFetchResult>;
 }
 
 declare global {

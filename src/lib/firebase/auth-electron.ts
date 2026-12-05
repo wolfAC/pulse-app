@@ -1,8 +1,7 @@
 import { GoogleAuthProvider, signInWithCredential } from "firebase/auth";
 import { auth } from "./firebase";
 import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
-
-const GOOGLE_TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
+import { requestGoogleToken } from "@/lib/desktop/google-token";
 
 // PKCE Google OAuth2 for Electron via loopback redirect.
 // Opens the system browser, spins up a temporary HTTP server on 127.0.0.1 to
@@ -16,9 +15,6 @@ export async function signInWithGoogleElectron(): Promise<void> {
 
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
   if (!clientId) throw new Error("NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP is not set");
-
-  const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
-  if (!clientSecret) throw new Error("NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP is not set");
 
   const port: number = await desktop.startOAuthServer();
   const redirectUri = `http://127.0.0.1:${port}`;
@@ -58,25 +54,18 @@ export async function signInWithGoogleElectron(): Promise<void> {
         if (error) throw new Error(`Google auth error: ${error}`);
         if (!code) throw new Error("No authorization code in callback");
 
-        const tokenRes = await fetch(GOOGLE_TOKEN_ENDPOINT, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            code,
-            client_id: clientId,
-            client_secret: clientSecret,
-            redirect_uri: redirectUri,
-            grant_type: "authorization_code",
-            code_verifier: codeVerifier,
-          }),
+        const tokenRes = await requestGoogleToken({
+          code,
+          redirect_uri: redirectUri,
+          grant_type: "authorization_code",
+          code_verifier: codeVerifier,
         });
 
         if (!tokenRes.ok) {
-          const err = await tokenRes.json().catch(() => ({}));
-          throw new Error(err.error_description ?? "Token exchange failed");
+          throw new Error(tokenRes.data.error_description ?? "Token exchange failed");
         }
 
-        const { id_token, access_token } = await tokenRes.json();
+        const { id_token, access_token } = tokenRes.data;
         const credential = GoogleAuthProvider.credential(id_token, access_token);
         await signInWithCredential(auth, credential);
         resolve();

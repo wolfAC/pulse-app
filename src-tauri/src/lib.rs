@@ -1,3 +1,5 @@
+mod oauth;
+
 use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -15,6 +17,12 @@ pub fn run() {
     }));
 
     builder
+        .manage(oauth::OAuthServer::default())
+        .invoke_handler(tauri::generate_handler![
+            oauth::start_oauth_server,
+            oauth::stop_oauth_server,
+            oauth::google_token_request,
+        ])
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())

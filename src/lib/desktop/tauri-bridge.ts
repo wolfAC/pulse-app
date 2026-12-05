@@ -6,8 +6,8 @@ import type { DesktopAPI, ElectronFetchResult } from "@/types/global";
  * working unchanged. Tauri modules are imported lazily so the web build never
  * loads them.
  *
- * Not wired yet: OAuth loopback (Phase 4), deep links and updater (Phase 5),
- * secure store. Those reject/no-op explicitly instead of failing silently.
+ * Not wired yet: deep links and updater (Phase 5), secure store. Those
+ * reject/no-op explicitly instead of failing silently.
  */
 
 export function isTauriRuntime(): boolean {
@@ -16,6 +16,8 @@ export function isTauriRuntime(): boolean {
 
 const notReady = (what: string, phase: string) =>
   Promise.reject(new Error(`${what} is not available in the Tauri build yet (${phase}).`));
+
+let oauthUnlisten: Promise<() => void> | undefined;
 
 function buildBridge(): DesktopAPI {
   return {
@@ -85,7 +87,7 @@ function buildBridge(): DesktopAPI {
     },
 
     // System browser replaces the embedded Electron popup (Google rejects
-    // embedded webviews). Fully wired together with the loopback server in Phase 4.
+    // embedded webviews); the loopback server in src-tauri/src/oauth.rs receives the redirect.
     async openAuthPopup(url) {
       const { openUrl } = await import("@tauri-apps/plugin-opener");
       await openUrl(url);
@@ -95,11 +97,31 @@ function buildBridge(): DesktopAPI {
       // Phase 5.
     },
 
-    startOAuthServer: () => notReady("Google sign-in", "Phase 4"),
-    onOAuthCallback() {
-      // Phase 4.
+    async startOAuthServer() {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return invoke<number>("start_oauth_server");
     },
-    stopOAuthServer: async () => {},
+
+    onOAuthCallback(cb) {
+      // One active listener: a new sign-in replaces the previous one.
+      oauthUnlisten?.then((off) => off());
+      oauthUnlisten = import("@tauri-apps/api/event").then(({ listen }) =>
+        listen<string>("oauth-callback", (event) => cb(event.payload)),
+      );
+    },
+
+    async stopOAuthServer() {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("stop_oauth_server");
+      const off = await oauthUnlisten;
+      oauthUnlisten = undefined;
+      off?.();
+    },
+
+    async googleTokenRequest(formBody) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return invoke<ElectronFetchResult>("google_token_request", { body: formBody });
+    },
   };
 }
 

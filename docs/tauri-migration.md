@@ -100,3 +100,29 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   **Decision needed from you:** the production API host must not be behind Vercel Deployment
   Protection (use a custom domain or exempt `/api/*`), because the app can no longer send the bypass
   header. Then add that host to the http scope and CSP `connect-src` if it is not `*.vercel.app`.
+
+## Phase 4 - Google sign-in and Drive connect (done, needs a manual end-to-end pass)
+
+- `src-tauri/src/oauth.rs`: one-shot loopback listener on `127.0.0.1:<random port>` (commands
+  `start_oauth_server` / `stop_oauth_server`). It ignores favicon/probe requests, answers the browser
+  with a "you can close this tab" page, emits `oauth-callback` with the request path and shuts down
+  (5 minute timeout). The system browser is opened through the opener plugin.
+- `google_token_request` command does the Google token exchange/refresh natively. The Desktop client
+  secret is compiled in from `PULSE_GOOGLE_DESKTOP_CLIENT_SECRET` (build-time env, `option_env!`),
+  so it is no longer in the JS bundle. The command only accepts the fields of the two grants Pulse
+  uses, never a caller-supplied `client_secret`, and codes are only redeemable for loopback redirects.
+  Note: a secret in a shipped binary is extractable; Google treats Desktop client secrets as
+  non-confidential, and PKCE is what protects the flow.
+- `src/lib/desktop/google-token.ts` (`requestGoogleToken`) replaces the three in-browser exchanges
+  (`auth-electron.ts`, `useDrive.ts`, `drive-transport.ts`); it falls back to the old
+  `NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP` path only for the legacy Electron shell.
+- PKCE (`pkce.ts`), the Firebase `signInWithCredential` step and the Drive Firestore token model are
+  unchanged.
+- Verified: Rust tests (callback parsing, form validation, and a real TCP round trip against the
+  listener on a mock Tauri app), `pnpm check`, debug build with a fake secret (present in the binary,
+  absent from `out-tauri/`).
+- **Not verified (needs you):** a real Google sign-in and Drive connect/backup/restore on desktop.
+  Run with `PULSE_GOOGLE_DESKTOP_CLIENT_SECRET=<secret> pnpm tauri dev` (or `build`), with
+  `NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP` set. Also check the Firebase Web API key's application
+  restrictions in Google Cloud: requests from `tauri://localhost` have no useful Referer, so an
+  HTTP-referrer restriction can reject them.

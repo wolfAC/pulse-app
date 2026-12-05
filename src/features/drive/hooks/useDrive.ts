@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
 import { API_BASE } from "@/lib/api";
 import { electronFetch } from "@/lib/electron-fetch";
+import { requestGoogleToken } from "@/lib/desktop/google-token";
 import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
 import { DriveToken } from "../types";
 import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
@@ -86,8 +87,7 @@ export function useDrive() {
   const connectDriveElectron = async (): Promise<void> => {
     const desktop = window.desktop!;
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
-    const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
-    if (!clientId || !clientSecret) {
+    if (!clientId) {
       throw new Error("Desktop OAuth client is not configured");
     }
 
@@ -134,25 +134,19 @@ export function useDrive() {
           if (error) throw new Error(`Google Drive auth error: ${error}`);
           if (!code) throw new Error("No authorization code received");
 
-          const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
-              code,
-              client_id: clientId,
-              client_secret: clientSecret,
-              redirect_uri: redirectUri,
-              grant_type: "authorization_code",
-              code_verifier: codeVerifier,
-            }),
+          const tokenRes = await requestGoogleToken({
+            code,
+            redirect_uri: redirectUri,
+            grant_type: "authorization_code",
+            code_verifier: codeVerifier,
           });
 
           if (!tokenRes.ok) {
-            const err = await tokenRes.json().catch(() => ({}));
-            throw new Error(err.error_description ?? "Token exchange failed");
+            throw new Error(tokenRes.data.error_description ?? "Token exchange failed");
           }
 
-          const { access_token, refresh_token, expires_in } = await tokenRes.json();
+          const { access_token, refresh_token, expires_in } = tokenRes.data;
+          if (!access_token || !expires_in) throw new Error("Token exchange returned no access token");
           if (!refresh_token) {
             throw new Error(
               "No refresh token returned. If you previously connected Drive, disconnect it from your Google account at myaccount.google.com/permissions and try again.",

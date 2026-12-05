@@ -2,6 +2,8 @@
 // Electron stores tokens directly in Firestore; these helpers read them back
 // and call Google Drive's REST API directly, the same way connect does.
 
+import { requestGoogleToken } from "@/lib/desktop/google-token";
+
 interface ElectronDriveIntegration {
   accessToken: string;
   refreshToken: string;
@@ -21,24 +23,15 @@ export async function getElectronDriveToken(forceRefresh = false): Promise<strin
   if (!data.connected) throw new Error("Drive not connected");
 
   if (forceRefresh || data.expiry - Date.now() < 60_000) {
-    const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP;
-    const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET_DESKTOP;
-    if (!clientId || !clientSecret) throw new Error("Desktop OAuth client not configured");
-    const res = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        client_id: clientId,
-        client_secret: clientSecret,
-        refresh_token: data.refreshToken,
-        grant_type: "refresh_token",
-      }),
+    const res = await requestGoogleToken({
+      refresh_token: data.refreshToken,
+      grant_type: "refresh_token",
     });
     if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error_description ?? `Token refresh failed (${res.status})`);
+      throw new Error(res.data.error_description ?? `Token refresh failed (${res.status})`);
     }
-    const { access_token, expires_in } = await res.json();
+    const { access_token, expires_in } = res.data;
+    if (!access_token || !expires_in) throw new Error("Token refresh returned no access token");
     await updateDoc(doc(db, "users", uid, "integrations", "googleDrive"), {
       accessToken: access_token,
       expiry: Date.now() + expires_in * 1000,
