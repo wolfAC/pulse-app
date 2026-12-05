@@ -215,3 +215,23 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   ran it through ARM translation).
 - Not done on purpose: `build-pulse-android.mjs` and the `isTWA` branch stay until parity is confirmed
   on a real device and the Play track is switched (Phase 9).
+
+## Phase 8 - iOS (blocked on prerequisites, nothing generated)
+
+Checked 2026-12-05: no full Xcode (only Command Line Tools), no iOS Rust targets, no CocoaPods, no
+code-signing identity. `tauri ios init` cannot run, so no `gen/apple/` exists yet.
+
+To unblock (yours):
+1. Install Xcode from the App Store, open it once, then `sudo xcode-select -s /Applications/Xcode.app`.
+2. `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios` and `brew install cocoapods`.
+3. Enrol in the Apple Developer Program, note the Team ID, and set it as `bundle.iOS.developmentTeam`
+   in `src-tauri/tauri.conf.json` (or `APPLE_DEVELOPMENT_TEAM`).
+4. `pnpm tauri ios init`, then `PULSE_ENV_FILE=.env.prod pnpm tauri ios dev` on the simulator.
+
+Expect these to need work once it runs (same checks that passed on Android):
+- Sign-in: loopback is not an option on iOS for Google; use an iOS OAuth client with the reverse
+  client-id scheme registered under `plugins.deep-link.mobile` and PKCE without a client secret.
+- Mobile bridge details already apply (no `writeTextFile`, no updater); verify the in-page JSON export.
+- Keyboard and safe-area handling, IndexedDB persistence and Web Workers in WKWebView.
+- App Store review: confirm whether Apple's in-app purchase rules apply to the Razorpay Premium flow
+  before shipping (open risk from the plan).
