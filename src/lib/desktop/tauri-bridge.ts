@@ -13,6 +13,10 @@ export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+function isMobileWebView(): boolean {
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
 const notReady = (what: string, phase: string) =>
   Promise.reject(new Error(`${what} is not available in the Tauri build yet (${phase}).`));
 
@@ -117,10 +121,16 @@ function buildBridge(): DesktopAPI {
       });
     },
 
-    async writeTextFile(path, contents) {
-      const { writeTextFile } = await import("@tauri-apps/plugin-fs");
-      await writeTextFile(path, contents);
-    },
+    // The native save dialog is desktop-only; on mobile callers fall back to
+    // the in-page download.
+    ...(isMobileWebView()
+      ? {}
+      : {
+          async writeTextFile(path: string, contents: string) {
+            const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+            await writeTextFile(path, contents);
+          },
+        }),
 
     async startOAuthServer() {
       const { invoke } = await import("@tauri-apps/api/core");

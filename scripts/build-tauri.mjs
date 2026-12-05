@@ -47,8 +47,27 @@ function loadEnvFile(path) {
   return vars;
 }
 
-const envFile = arg("--env") ?? process.env.PULSE_ENV_FILE;
+// Staging has no env files of its own, so values must be passed in explicitly.
+// Order: --env, PULSE_ENV_FILE, then .env.local (what `next build` reads locally).
+const envFile =
+  arg("--env") ?? process.env.PULSE_ENV_FILE ?? (existsSync(resolve(ROOT, ".env.local")) ? ".env.local" : undefined);
 const fileVars = envFile ? loadEnvFile(resolve(ROOT, envFile)) : {};
+if (envFile) console.log(`Using env file: ${envFile}`);
+
+// Without Firebase config the app boots into its error screen (auth/invalid-api-key),
+// so refuse to build rather than ship that.
+const REQUIRED = [
+  "NEXT_PUBLIC_FIREBASE_API_KEY",
+  "NEXT_PUBLIC_FIREBASE_PROJECT_ID",
+  "NEXT_PUBLIC_FIREBASE_APP_ID",
+];
+const missing = REQUIRED.filter((k) => !(fileVars[k] ?? process.env[k]));
+if (missing.length) {
+  console.error(
+    `Missing ${missing.join(", ")}. Pass --env <file> or set PULSE_ENV_FILE (e.g. .env.prod).`,
+  );
+  process.exit(1);
+}
 const apiUrl =
   arg("--api-url") ?? fileVars.NEXT_PUBLIC_APP_URL ?? "https://pulse-app-bice.vercel.app";
 
