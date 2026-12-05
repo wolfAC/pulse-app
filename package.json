@@ -58,6 +58,7 @@
     "@next/eslint-plugin-next": "^16.2.6",
     "@tailwindcss/postcss": "^4.2.0",
     "@tanstack/react-query-devtools": "^5.104.3",
+    "@tauri-apps/cli": "^2.13.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
