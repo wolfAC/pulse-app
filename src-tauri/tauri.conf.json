@@ -36,6 +36,13 @@
       "dangerousDisableAssetCspModification": ["script-src"]
     }
   },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["pulse"]
+      }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": "all",

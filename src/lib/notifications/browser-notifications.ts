@@ -9,6 +9,13 @@ export const BrowserNotifications = {
   },
 
   async send(title: string, options: NotificationOptions = {}) {
+    // Desktop shell: native OS notification. The WebView's Web Notification API
+    // is unreliable (notably WKWebView).
+    if (typeof window !== "undefined" && window.desktop?.notify) {
+      await window.desktop.notify({ title, body: options.body ?? "" });
+      return;
+    }
+
     if (!("Notification" in window)) {
       console.warn("Browser notifications not supported");
       return;

@@ -126,3 +126,24 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   `NEXT_PUBLIC_GOOGLE_CLIENT_ID_DESKTOP` set. Also check the Firebase Web API key's application
   restrictions in Google Cloud: requests from `tauri://localhost` have no useful Referer, so an
   HTTP-referrer restriction can reject them.
+
+## Phase 5 - native features (done, updater moved to Phase 6)
+
+- Notifications: `BrowserNotifications.send` uses `window.desktop.notify` (plugin-notification, asks
+  for permission on first use) in the desktop shell; the reminder worker is unchanged and still only
+  fires while the app is open.
+- Export: settings export uses the native save dialog + `plugin-fs` (`DesktopAPI.writeTextFile`,
+  Tauri only; the dialog adds the picked path to the fs scope). Cancelling shows no toast. Web keeps
+  the blob download. Import keeps the `FileReader` flow. `public/parsers/*` and the pdf worker are
+  present in `out-tauri/`.
+- Deep links: `pulse://` registered (`plugins.deep-link`), single-instance forwards the URL to the
+  running window, `DesktopAPI.onDeepLink` delivers the launch URL and later ones. Nothing in the app
+  consumes deep links yet.
+- Single-instance: done in Phase 2.
+- Updater: **moved to Phase 6.** The plugin requires a signing public key and an endpoint, which are
+  created together with the release pipeline; configuring it earlier fails at launch.
+  `checkForUpdates` returns `{ status: "unsupported" }` until then.
+- Secure store (keyring): not implemented; nothing in the app calls it, it rejects explicitly.
+- Verified: `pnpm check`, `cargo test`, debug build, launch stays up. Not verified by me: a real OS
+  notification, the save dialog, and a deep-link launch (these need a hands-on pass, deep links also
+  need a bundled build on macOS).

@@ -172,19 +172,29 @@ export function SettingsPage() {
   const handleExport = async () => {
     try {
       const payload = await exportAppData();
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = Object.assign(document.createElement("a"), {
-        href: url,
-        download: `backup-${new Date().toISOString().split("T")[0]}.json`,
-      });
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast({ title: "Export complete", description: "Your data was downloaded as a JSON backup." });
+      const json = JSON.stringify(payload, null, 2);
+      const fileName = `backup-${new Date().toISOString().split("T")[0]}.json`;
+      const desktop = window.desktop;
+
+      if (desktop?.saveFile && desktop.writeTextFile) {
+        // Desktop shell: native save dialog (blob downloads are unreliable in
+        // the system WebView).
+        const path = await desktop.saveFile({ defaultName: fileName });
+        if (!path) return; // user cancelled
+        await desktop.writeTextFile(path, json);
+      } else {
+        const blob = new Blob([json], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = Object.assign(document.createElement("a"), {
+          href: url,
+          download: fileName,
+        });
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+      toast({ title: "Export complete", description: "Your data was saved as a JSON backup." });
     } catch (error) {
       toast({
         variant: "destructive",

@@ -6,8 +6,8 @@ import type { DesktopAPI, ElectronFetchResult } from "@/types/global";
  * working unchanged. Tauri modules are imported lazily so the web build never
  * loads them.
  *
- * Not wired yet: deep links and updater (Phase 5), secure store. Those
- * reject/no-op explicitly instead of failing silently.
+ * Not wired yet: updater (Phase 6) and secure store. Those reject/no-op
+ * explicitly instead of failing silently.
  */
 
 export function isTauriRuntime(): boolean {
@@ -68,12 +68,13 @@ function buildBridge(): DesktopAPI {
     },
 
     secureStore: {
-      set: () => notReady("secureStore", "Phase 5"),
-      get: () => notReady("secureStore", "Phase 5"),
-      delete: () => notReady("secureStore", "Phase 5"),
+      set: () => notReady("secureStore", "not planned"),
+      get: () => notReady("secureStore", "not planned"),
+      delete: () => notReady("secureStore", "not planned"),
     },
 
     async checkForUpdates() {
+      // Updater plugin needs the signing key and endpoint created in Phase 6.
       return { status: "unsupported" };
     },
 
@@ -93,8 +94,17 @@ function buildBridge(): DesktopAPI {
       await openUrl(url);
     },
 
-    onDeepLink() {
-      // Phase 5.
+    onDeepLink(cb) {
+      void import("@tauri-apps/plugin-deep-link").then(async ({ getCurrent, onOpenUrl }) => {
+        // URL that launched the app (cold start), then any later ones.
+        (await getCurrent())?.forEach(cb);
+        await onOpenUrl((urls) => urls.forEach(cb));
+      });
+    },
+
+    async writeTextFile(path, contents) {
+      const { writeTextFile } = await import("@tauri-apps/plugin-fs");
+      await writeTextFile(path, contents);
     },
 
     async startOAuthServer() {
