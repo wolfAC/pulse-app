@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
 import { TopNavbar } from "@/features/dashboard/components/top-navbar";
 import { BottomNav } from "@/features/navigation/components/bottom-nav";
@@ -40,6 +41,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   useStalePointerEventsLockGuard();
+  useDesktopUpdates();
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);

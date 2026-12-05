@@ -17,6 +17,19 @@ pub fn run() {
     }));
 
     builder
+        .setup(|app| {
+            // The updater needs a signing public key + endpoint, supplied by
+            // src-tauri/tauri.release.conf.json in release builds. Dev and debug
+            // builds have no `updater` config, so the plugin is simply not loaded.
+            #[cfg(desktop)]
+            if app.config().plugins.0.contains_key("updater") {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+                app.handle().plugin(tauri_plugin_process::init())?;
+            }
+            let _ = app;
+            Ok(())
+        })
         .manage(oauth::OAuthServer::default())
         .invoke_handler(tauri::generate_handler![
             oauth::start_oauth_server,

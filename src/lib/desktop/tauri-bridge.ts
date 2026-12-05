@@ -6,8 +6,7 @@ import type { DesktopAPI, ElectronFetchResult } from "@/types/global";
  * working unchanged. Tauri modules are imported lazily so the web build never
  * loads them.
  *
- * Not wired yet: updater (Phase 6) and secure store. Those reject/no-op
- * explicitly instead of failing silently.
+ * Not wired: secure store. It rejects explicitly instead of failing silently.
  */
 
 export function isTauriRuntime(): boolean {
@@ -18,6 +17,7 @@ const notReady = (what: string, phase: string) =>
   Promise.reject(new Error(`${what} is not available in the Tauri build yet (${phase}).`));
 
 let oauthUnlisten: Promise<() => void> | undefined;
+let pendingUpdate: import("@tauri-apps/plugin-updater").Update | undefined;
 
 function buildBridge(): DesktopAPI {
   return {
@@ -74,8 +74,23 @@ function buildBridge(): DesktopAPI {
     },
 
     async checkForUpdates() {
-      // Updater plugin needs the signing key and endpoint created in Phase 6.
-      return { status: "unsupported" };
+      try {
+        const { check } = await import("@tauri-apps/plugin-updater");
+        const update = await check();
+        if (!update) return { status: "up-to-date" };
+        pendingUpdate = update;
+        return { status: "available", result: { version: update.version, notes: update.body } };
+      } catch {
+        // Plugin not loaded (dev/debug build without updater config) or offline.
+        return { status: "unsupported" };
+      }
+    },
+
+    async installUpdate() {
+      if (!pendingUpdate) throw new Error("No update to install. Check for updates first.");
+      await pendingUpdate.downloadAndInstall();
+      const { relaunch } = await import("@tauri-apps/plugin-process");
+      await relaunch();
     },
 
     async setIcon() {

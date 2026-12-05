@@ -147,3 +147,37 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
 - Verified: `pnpm check`, `cargo test`, debug build, launch stays up. Not verified by me: a real OS
   notification, the save dialog, and a deep-link launch (these need a hands-on pass, deep links also
   need a bundled build on macOS).
+
+## Phase 6 - packaging, signing, updates and CI (built, needs your one-time setup)
+
+- Targets: `bundle.targets: "all"` gives macOS `.app`/`.dmg`, Windows NSIS `.exe` + `.msi`, Linux
+  `.deb`/`.rpm`/AppImage. Electron's `pkg`, `portable` and mac `zip` have no Tauri equivalent.
+- Verified locally: `pnpm tauri build --bundles app` produces `Pulse.app` (9.6 MB), registers the
+  `pulse` URL scheme in Info.plist, and the bundled app launches. macOS prints a warning that
+  `com.pulse.app` ends in `.app`; the id is kept on purpose (Play listing continuity), the warning
+  is harmless.
+- Updater: `tauri-plugin-updater` + `process` (desktop only, `capabilities/desktop.json`) are loaded
+  at startup **only if** the merged config has `plugins.updater`. That config lives in
+  `src-tauri/tauri.release.conf.json` (also enables `createUpdaterArtifacts`), passed by CI via
+  `--config`. Endpoint: `https://github.com/wolfAC/pulse-app/releases/latest/download/latest.json`.
+  The app checks once on launch (`useDesktopUpdates`) and shows an "Install & restart" toast.
+- CI: `.github/workflows/release-tauri.yml` builds macOS (arm64 + x64), Linux and Windows with
+  `tauri-action` on `v*` tags (or manually) and creates a **draft** release with `latest.json`.
+  A guard job fails until the updater public key is set.
+- Not run: the workflow itself, signing, notarization, and an actual N -> N+1 update. None can be
+  exercised before the setup below.
+
+### One-time setup (yours)
+
+1. Updater key (do not reuse keys from other projects):
+   `pnpm tauri signer generate -w ~/.tauri/pulse.key`, keep the password, then put the **public** key
+   in `src-tauri/tauri.release.conf.json` (replace `REPLACE_WITH_PULSE_UPDATER_PUBLIC_KEY`).
+2. GitHub repo secrets: `TAURI_SIGNING_PRIVATE_KEY` (contents of `pulse.key`),
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, `PULSE_ENV_PROD` (the NEXT_PUBLIC_* lines of `.env.prod`),
+   `PULSE_GOOGLE_DESKTOP_CLIENT_SECRET`.
+3. macOS signing/notarization (needs the paid Apple Developer Program): `APPLE_CERTIFICATE`,
+   `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`
+   (app-specific), `APPLE_TEAM_ID`. Without them macOS builds are unsigned.
+4. Windows code signing is not configured (needs an OV/EV certificate); installers are unsigned and
+   trigger SmartScreen until one is added.
+5. Local release build: `PULSE_ENV_FILE=.env.prod PULSE_GOOGLE_DESKTOP_CLIENT_SECRET=... pnpm tauri build`.

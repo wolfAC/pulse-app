@@ -6,6 +6,8 @@
 // there with NEXT_PUBLIC_TARGET=tauri, and moves the result to out-tauri/.
 //
 // Usage: node scripts/build-tauri.mjs [--env .env.prod] [--api-url https://...]
+// The env file can also come from PULSE_ENV_FILE (used by `pnpm tauri build` and CI,
+// where the script runs as beforeBuildCommand and cannot take arguments).
 
 import { execSync } from "node:child_process";
 import {
@@ -45,7 +47,7 @@ function loadEnvFile(path) {
   return vars;
 }
 
-const envFile = arg("--env");
+const envFile = arg("--env") ?? process.env.PULSE_ENV_FILE;
 const fileVars = envFile ? loadEnvFile(resolve(ROOT, envFile)) : {};
 const apiUrl =
   arg("--api-url") ?? fileVars.NEXT_PUBLIC_APP_URL ?? "https://pulse-app-bice.vercel.app";
@@ -88,11 +90,15 @@ symlinkSync(resolve(ROOT, "node_modules"), resolve(STAGE, "node_modules"), "dir"
 
 // ── build ─────────────────────────────────────────────────────────────────────
 console.log(`Building static export (API base: ${apiUrl}) ...`);
+// Never inherit a secret that happens to be exported in the shell.
+const inherited = { ...process.env };
+for (const key of NEVER_SHIP) delete inherited[key];
+
 execSync("pnpm exec next build --webpack", {
   cwd: STAGE,
   stdio: "inherit",
   env: {
-    ...process.env,
+    ...inherited,
     ...fileVars,
     NEXT_PUBLIC_APP_URL: apiUrl,
     NEXT_PUBLIC_TARGET: "tauri",

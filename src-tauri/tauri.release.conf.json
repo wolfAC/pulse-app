@@ -1,0 +1,14 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "REPLACE_WITH_PULSE_UPDATER_PUBLIC_KEY",
+      "endpoints": [
+        "https://github.com/wolfAC/pulse-app/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

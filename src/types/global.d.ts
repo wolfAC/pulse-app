@@ -27,6 +27,8 @@ export interface DesktopAPI {
   startOAuthServer(): Promise<number>;
   onOAuthCallback(cb: (relativeUrl: string) => void): void;
   stopOAuthServer(): Promise<void>;
+  /** Tauri only: downloads the update found by `checkForUpdates`, installs it and restarts. */
+  installUpdate?(): Promise<void>;
   /** Tauri only: writes a file at a path the user picked via `saveFile`. */
   writeTextFile?(path: string, contents: string): Promise<void>;
   /** Tauri only: Google token request signed with the desktop client secret held natively. */
