@@ -235,3 +235,35 @@ Expect these to need work once it runs (same checks that passed on Android):
 - Keyboard and safe-area handling, IndexedDB persistence and Web Workers in WKWebView.
 - App Store review: confirm whether Apple's in-app purchase rules apply to the Razorpay Premium flow
   before shipping (open risk from the plan).
+
+## Phase 9 - testing, data migration and cutover (partly done; cutover intentionally not started)
+
+### Done
+- New `cypress/e2e/desktop-bridge.cy.ts` (4 tests, passing): desktop export through the native dialog +
+  write, cancel (no write, no toast), write failure (destructive toast), and a due habit reminder
+  delivered through `window.desktop.notify`. It stubs `window.desktop` like `drive-sync.cy.ts`.
+  (The old settings test clicked the "Export Data" row label, never the button, so it never exercised
+  export; the new tests target the button.)
+- Regression run of the web suite against the edit-route refactor (Phase 1), on the dev server:
+  `habits` 12/12, `goals` 11/11, `events` 8/8, `notifications` 3/3, `settings` export passes.
+- **Failures that are not from this migration.** The same specs were run against a scratch export of the
+  pre-migration commit `1cc3ff1` (webpack dev server). These fail there too: finance (budget month/year
+  filter, Analytics budget-vs-actual, mobile FAB, 60-transaction count), learning (re-edit course
+  rating/hours), performance (duplicate review), health (duplicate workout, medicine pre-fill).
+  Only one failure differs: `settings` "AMOLED black" fails on the Turbopack dev server
+  (`lab(0 0 0)` vs the expected rgb/oklch) and passes under webpack with my code, so it is a Turbopack
+  colour-serialization difference, not a regression. Some first-test timeouts are cold-compile flakes.
+  These pre-existing failures are worth a separate look.
+
+### Not done (needs you, or a decision)
+- Desktop smoke tests per OS: `tauri-driver` has no macOS WKWebView driver, so only Windows/Linux CI is
+  possible; not written because it cannot be run here.
+- Verifying desktop rendering, real Google sign-in, Drive backup/restore, notifications and the update
+  flow on each OS (see Phases 4-6).
+- Data migration for existing Electron users: the origin changes (`pulse://local` -> `tauri://localhost`),
+  so IndexedDB/localStorage do not carry over. Announce Drive backup/restore or the JSON export
+  (Settings > Export) before switching.
+- Removing Electron (`build-pulse-electron.mjs`, `electron-install.mjs`, `electron:*` scripts, the
+  `pulse://local` origin in `allowed-origins.ts`, the secret fallback in `google-token.ts`, the TWA
+  script and `isTWA`) is deliberately **not** done: do it after the staged rollout (internal build ->
+  GitHub pre-release -> default download) confirms parity.
