@@ -88,6 +88,27 @@ jobs:
           printf '%s\n' "$PULSE_ENV_PROD" > .env.prod
           echo "PULSE_ENV_FILE=.env.prod" >> "$GITHUB_ENV"
 
+      # Optional macOS code signing + notarization. Without the secrets the app is built
+      # unsigned (users see a Gatekeeper warning; auto-update still works).
+      - name: Apple signing (optional)
+        if: matrix.platform == 'macos-latest'
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ]; then
+            echo "::notice::No Apple signing secrets: the macOS build will be unsigned."
+            exit 0
+          fi
+          for v in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+            printf '%s<<__EOV__\n%s\n__EOV__\n' "$v" "${!v}" >> "$GITHUB_ENV"
+          done
+
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -96,13 +117,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # Compiled into the binary (src-tauri/src/oauth.rs), never into the JS bundle
           PULSE_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.PULSE_GOOGLE_DESKTOP_CLIENT_SECRET }}
-          # macOS signing + notarization (skipped when the secrets are empty)
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # macOS signing + notarization vars are added by the previous step, only when
+          # the secrets exist (an empty APPLE_CERTIFICATE still counts as "set" and
+          # makes `security import` fail).
         with:
           tauriScript: pnpm tauri
           tagName: ${{ github.ref_name }}
