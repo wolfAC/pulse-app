@@ -1,13 +1,12 @@
 "use client";
 
-import { AuthBrand, AuthSplitLayout } from "@/components/layout/auth-split-layout";
+import { AuthCardBanner, AuthSplitLayout } from "@/components/layout/auth-split-layout";
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/toaster";
 import { typedDb } from "@/db/dexie";
 import { User } from "@/db/types";
 import { ONBOARDING_STEPS } from "@/features/onboarding/constants";
 import { toast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
@@ -17,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { OnboardingFlowProps, OnboardingFormData } from "../types";
+import { OnboardingProgress } from "./onboarding-progress";
 import { FinanceStep } from "./steps/finance-step";
 import { FinishStep } from "./steps/finish-step";
 import { GoalsStep } from "./steps/goals-step";
@@ -63,7 +63,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       pin: "",
       selectedCurrency: "INR",
       monthlyIncome: "",
-      selectedBudgetCats: [],
       monthlySavingsGoal: "",
       selectedGoals: [],
     },
@@ -131,7 +130,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               selectedGoals: data.selectedGoals,
               selectedCurrency: data.selectedCurrency,
               monthlyIncome: data.monthlyIncome,
-              selectedBudgetCats: data.selectedBudgetCats,
               monthlySavingsGoal: data.monthlySavingsGoal,
             })
             .catch((syncError) => {
@@ -182,45 +180,24 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
 
   return (
     <FormProvider {...methods}>
-      <AuthSplitLayout fullScreenMobile>
+      <AuthSplitLayout
+        fullScreenMobile
+        heroContent={
+          <OnboardingProgress variant="hero" currentStep={currentStep} />
+        }
+      >
         <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215">
-          <div className="w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-3xl lg:border lg:border-border lg:bg-card lg:shadow-float">
-            {/* Mobile brand bar — the desktop brand lives in the side panel */}
-            <AuthBrand compact className="px-5 pt-4 sm:px-6 lg:hidden shrink-0 text-foreground" />
-
-            {/* Progress */}
-            <div className="px-5 sm:px-6 pt-5 lg:pt-7 shrink-0">
-              <p aria-live="polite" className="sr-only">
-                Step {currentStep} of {ONBOARDING_STEPS.length}: {currentStepTitle}
-              </p>
-              <div
-                className="mb-2.5 flex items-baseline justify-between"
-                aria-hidden="true"
-                data-cy="onboarding-progress"
-              >
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary-emphasis">
-                  {currentStepTitle}
-                </span>
-                <span className="text-xs font-medium tabular-nums text-muted-foreground">
-                  {currentStep} / {ONBOARDING_STEPS.length}
-                </span>
-              </div>
-              <div className="flex gap-1.5" aria-hidden="true">
-                {ONBOARDING_STEPS.map((step) => (
-                  <div
-                    key={step.id}
-                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
-                  >
-                    <div
-                      className={cn(
-                        "h-full rounded-full bg-primary transition-[width] duration-500 ease-ios",
-                        currentStep >= step.id ? "w-full" : "w-0",
-                      )}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="relative w-full flex flex-col min-h-0 flex-1 overflow-hidden lg:rounded-3xl lg:border lg:border-white/15 lg:bg-card/90 dark:lg:bg-card/70 lg:backdrop-blur-xl lg:backdrop-saturate-150 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_60px_-14px_rgba(0,0,0,0.55)]">
+            <AuthCardBanner />
+            <p aria-live="polite" className="sr-only">
+              Step {currentStep} of {ONBOARDING_STEPS.length}: {currentStepTitle}
+            </p>
+            {/* Desktop: ring sits at the card's top-right, beside the title. Mobile shows it in the hero */}
+            <OnboardingProgress
+              variant="card"
+              currentStep={currentStep}
+              className="absolute right-6 top-[calc(30%+1.25rem)] z-10 max-lg:hidden"
+            />
 
             <form
               onSubmit={(e) => {
@@ -229,7 +206,13 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
               }}
               className="flex-1 overflow-hidden min-h-0 flex flex-col"
             >
-              {renderStep()}
+              {/* key remounts the step so the entrance animation replays */}
+              <div
+                key={currentStep}
+                className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 slide-in-from-right-4 duration-300 ease-ios"
+              >
+                {renderStep()}
+              </div>
 
               <div className="border-t border-border/60 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-6 px-5 sm:px-6 shrink-0">
                 <div className="flex gap-3">
@@ -283,7 +266,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     <span className="font-medium text-foreground">{firstUser.name}</span>{" "}
                     is already set up.{" "}
                     <Link href="/login" className="text-primary font-medium hover:underline">
-                      Sign in
+                      Login
                     </Link>
                   </p>
                 )}

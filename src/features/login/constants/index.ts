@@ -14,5 +14,5 @@ export const AUTH_LABELS = {
   pin: "6-Digit PIN",
   pinHint: "Enter 6 digits for your secure PIN",
   newToPulse: "New to Pulse?",
-  createAccount: "Create account",
+  createAccount: "Register",
 } as const;

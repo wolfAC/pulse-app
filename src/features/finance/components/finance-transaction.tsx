@@ -258,11 +258,12 @@ export function TransactionsSection({
                       includeWeekday: true,
                     })}
                   </p>
-                  <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-surface divide-y divide-border">
+                  <div data-glass className="overflow-hidden rounded-2xl border border-border bg-card shadow-surface divide-y divide-border">
                     {txs.map((tx) => (
                       <Card
                         key={tx.id}
                         data-cy="transaction-item"
+                        data-glass="off"
                         className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none transition-colors hover:bg-foreground/[0.04]"
                       >
                         <CardContent className="flex min-h-14 items-center gap-3 px-3 py-2.5">

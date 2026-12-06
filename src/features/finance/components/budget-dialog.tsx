@@ -123,14 +123,14 @@ function BudgetFormInner({
   };
 
   return (
-    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="space-y-2">
         <Label>Month</Label>
         <Controller
           control={control}
           name="month"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <DateFilter
                 value={field.value ?? ""}
                 onChange={field.onChange}
@@ -153,7 +153,7 @@ function BudgetFormInner({
           control={control}
           name="category"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger
                   data-cy="budget-category-select"
@@ -192,7 +192,7 @@ function BudgetFormInner({
           control={control}
           name="limit"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <CurrencyInput
                 id={`${formId}-limit`}
                 value={field.value}

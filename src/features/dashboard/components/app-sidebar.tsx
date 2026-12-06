@@ -65,7 +65,8 @@ export function AppSidebar(_props: AppSidebarProps) {
       <Sidebar collapsible="icon">
         {/* Header */}
         <SidebarHeader className="h-14 justify-center border-b border-sidebar-border p-0">
-          <SidebarMenu>
+          {/* Collapsed rail: centre the logo in the rail instead of leaving it at the left edge */}
+          <SidebarMenu className="group-data-[collapsible=icon]:items-center">
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild

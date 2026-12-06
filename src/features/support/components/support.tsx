@@ -229,7 +229,7 @@ export default function SupportPage() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-5">
                   <div className="space-y-2">
                     <Label htmlFor="replyTo">Your email</Label>
                     <div className="relative">

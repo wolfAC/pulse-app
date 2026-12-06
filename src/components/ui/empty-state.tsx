@@ -32,6 +32,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
+      data-glass={bordered ? "" : undefined}
       className={cn(
         // safe-centre: when space is short, content starts at the top and the
         // parent scrolls instead of the icon/button being clipped off both ends

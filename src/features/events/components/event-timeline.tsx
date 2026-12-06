@@ -19,7 +19,7 @@ function TimelineGroup({ date, events, onEdit, onDelete }: TimelineGroupProps) {
           container while this group's events are in view. The wrapper's
           `sticky` makes it the dot's new containing block, so `-left-8`
           compensates for the group's `pl-8` to keep the dot on the line. */}
-      <div className="glass sticky top-0 z-20 flex items-center gap-3 mb-4 py-1">
+      <div className="glass sticky top-0 z-20 mb-4 flex items-center gap-3 rounded-xl px-3 py-1.5">
         <div className="absolute -left-8 z-10 size-6 rounded-full bg-background ring-1 ring-border flex items-center justify-center" aria-hidden="true">
           <div className="size-2.5 rounded-full bg-primary ring-4 ring-primary/15" />
         </div>

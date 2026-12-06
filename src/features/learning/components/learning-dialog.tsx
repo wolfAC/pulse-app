@@ -134,7 +134,7 @@ function NumberField({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         name={name as any}
         render={({ field }) => (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Input
               id={name}
               type="number"
@@ -186,7 +186,7 @@ function LearningDateField({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         name={name as any}
         render={({ field }) => (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <DateFilter
               id={name}
               variant="full"
@@ -235,7 +235,7 @@ function RatingField({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         name={"rating" as any}
         render={({ field }) => (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Select
               value={field.value ? String(field.value) : ""}
               onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
@@ -295,7 +295,7 @@ function TextField({
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         name={name as any}
         render={({ field }) => (
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <Input
               id={name}
               value={(field.value as string) ?? ""}
@@ -449,7 +449,7 @@ function LearningDialogInner({
           />
 
           {activeTab === "details" && (
-            <div className="mt-4 space-y-4">
+            <div className="mt-4 space-y-5">
               <div className="space-y-2">
                 <Label>Context</Label>
                 <ContextPicker
@@ -464,7 +464,7 @@ function LearningDialogInner({
                   control={control}
                   name="title"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Input
                         {...field}
                         id="title"
@@ -553,7 +553,7 @@ function LearningDialogInner({
               </div>
 
               {/* Dynamic Fields based on type */}
-              <div className="space-y-4">
+              <div className="space-y-5">
                 {currentType === "course" && (
                   <>
                     <Controller
@@ -575,7 +575,7 @@ function LearningDialogInner({
                         control={control}
                         name="url"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Input
                               {...field}
                               id="url"
@@ -630,7 +630,7 @@ function LearningDialogInner({
                       control={control}
                       name="author"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             {...field}
                             id="author"
@@ -707,7 +707,7 @@ function LearningDialogInner({
                         control={control}
                         name="url"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Input
                               {...field}
                               id="url"
@@ -772,7 +772,7 @@ function LearningDialogInner({
                 )}
 
                 {currentType === "skill-practice" && (
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     <Controller
                       control={control}
                       name="platform"
@@ -852,7 +852,7 @@ function LearningDialogInner({
                         control={control}
                         name="url"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Input
                               {...field}
                               id="url"
@@ -921,7 +921,7 @@ function LearningDialogInner({
                         control={control}
                         name="url"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Input
                               {...field}
                               id="url"
@@ -970,7 +970,7 @@ function LearningDialogInner({
                 )}
 
                 {currentType === "problem-solving" && (
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     <Controller
                       control={control}
                       name="platform"
@@ -1003,7 +1003,7 @@ function LearningDialogInner({
                         control={control}
                         name="difficulty"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Select
                               value={field.value}
                               onValueChange={field.onChange}
@@ -1082,7 +1082,7 @@ function LearningDialogInner({
                         control={control}
                         name="resourceUrl"
                         render={({ field }) => (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <Input
                               {...field}
                               id="resourceUrl"
@@ -1212,7 +1212,7 @@ function LearningDialogInner({
                       control={control}
                       name="customTypeName"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             {...field}
                             id="customTypeName"
@@ -1282,7 +1282,7 @@ function LearningDialogInner({
                   control={control}
                   name="status"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
@@ -1341,7 +1341,7 @@ function LearningDialogInner({
               )}
 
               {["course", "book", "project"].includes(currentType) && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <LearningDateField
                     control={control}
                     errors={errors as Record<string, FieldError | undefined>}
@@ -1376,7 +1376,7 @@ function LearningDialogInner({
               )}
 
               {currentType === "certification" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <NumberField
                     control={control}
                     errors={errors as Record<string, FieldError | undefined>}
@@ -1404,7 +1404,7 @@ function LearningDialogInner({
               )}
 
               {currentType === "video" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <NumberField
                     control={control}
                     errors={errors as Record<string, FieldError | undefined>}
@@ -1423,7 +1423,7 @@ function LearningDialogInner({
               )}
 
               {currentType === "podcast" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <NumberField
                     control={control}
                     errors={errors as Record<string, FieldError | undefined>}
@@ -1442,7 +1442,7 @@ function LearningDialogInner({
               )}
 
               {currentType === "mentoring" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <LearningDateField
                     control={control}
                     errors={errors as Record<string, FieldError | undefined>}
@@ -1480,14 +1480,14 @@ function LearningDialogInner({
               )}
 
               {currentType === "course" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label htmlFor="totalHours">Total Hours</Label>
                     <Controller
                       control={control}
                       name="totalHours"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="totalHours"
                             type="number"
@@ -1539,7 +1539,7 @@ function LearningDialogInner({
                       control={control}
                       name="completedHours"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="completedHours"
                             type="number"
@@ -1589,14 +1589,14 @@ function LearningDialogInner({
               )}
 
               {currentType === "book" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label htmlFor="totalPages">Total Pages</Label>
                     <Controller
                       control={control}
                       name="totalPages"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="totalPages"
                             type="number"
@@ -1648,7 +1648,7 @@ function LearningDialogInner({
                       control={control}
                       name="currentPage"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="currentPage"
                             type="number"
@@ -1698,14 +1698,14 @@ function LearningDialogInner({
               )}
 
               {currentType === "drill" && (
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-5">
                   <div className="space-y-2">
                     <Label htmlFor="totalReps">Total Reps</Label>
                     <Controller
                       control={control}
                       name="totalReps"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="totalReps"
                             type="number"
@@ -1757,7 +1757,7 @@ function LearningDialogInner({
                       control={control}
                       name="completedReps"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="completedReps"
                             type="number"
@@ -1812,7 +1812,7 @@ function LearningDialogInner({
                   control={control}
                   name="notes"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Textarea
                         {...field}
                         id="notes"

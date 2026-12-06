@@ -31,6 +31,14 @@ import { NotificationsSection } from "./sections/notifications-section";
 import { PlanSection } from "./sections/plan-section";
 import { ProfileSection } from "./sections/profile-section";
 import { SecuritySection } from "./sections/security-section";
+import { AppInfoSection } from "./sections/app-info-section";
+import {
+  APP_VERSION,
+  checkForAppUpdate,
+  clearAppCache,
+  getInstalledVersion,
+} from "../lib/app-maintenance";
+import { ToastAction } from "@/components/ui/toast";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -339,6 +347,96 @@ export function SettingsPage() {
     applyColorVars(effective, workColor, oklchValue);
   };
 
+  // ── about: version, update check, cache ──────────────────────────────────
+  const [appVersion, setAppVersion] = useState(APP_VERSION);
+  const [lastChecked, setLastChecked] = useState<number | null>(null);
+  const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [isClearingCache, setIsClearingCache] = useState(false);
+  const [clearCacheDialogOpen, setClearCacheDialogOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getInstalledVersion().then((v) => {
+      if (!cancelled) setAppVersion(v);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleCheckUpdate = async () => {
+    setIsCheckingUpdate(true);
+    try {
+      const result = await checkForAppUpdate();
+      setLastChecked(Date.now());
+      if (result.status === "available") {
+        toast({
+          title: "Update available",
+          description: result.version
+            ? `Pulse ${result.version} is ready to ${result.manual ? "download" : "install"}.`
+            : "A new version of Pulse is ready.",
+          action: (
+            <ToastAction
+              altText={result.manual ? "Download the update" : "Apply the update"}
+              onClick={() => {
+                void result.apply().catch((error: unknown) =>
+                  toast({
+                    variant: "destructive",
+                    title: "Update failed",
+                    description:
+                      error instanceof Error ? error.message : "Could not apply the update.",
+                  }),
+                );
+              }}
+            >
+              {result.manual ? "Download" : "Update now"}
+            </ToastAction>
+          ),
+        });
+      } else if (result.status === "up-to-date") {
+        toast({ title: "You're up to date", description: `Pulse v${appVersion.replace(/^v/, "")} is the latest version.` });
+      } else {
+        toast({
+          title: "Updates aren't managed here",
+          // Inside the Tauri shell this means no release is published yet (or offline).
+          description: window.desktop
+            ? "No published release was found yet. Try again after the next release."
+            : "This build doesn't have an update service. It refreshes when you reload.",
+        });
+      }
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Couldn't check for updates",
+        description: "Check your connection and try again.",
+      });
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  };
+
+  const handleClearCache = async () => {
+    setIsClearingCache(true);
+    try {
+      const removed = await clearAppCache();
+      toast({
+        title: "Cache cleared",
+        description:
+          removed > 0
+            ? `Removed ${removed} cached ${removed === 1 ? "store" : "stores"}. Reloading...`
+            : "Nothing was cached. Reloading...",
+      });
+      setTimeout(() => window.location.reload(), 900);
+    } catch {
+      setIsClearingCache(false);
+      toast({
+        variant: "destructive",
+        title: "Couldn't clear the cache",
+        description: "Please try again.",
+      });
+    }
+  };
+
   return (
     <div className="flex flex-col h-full px-4 pt-4 lg:px-6 lg:pt-6 overflow-hidden">
       <PageHeader
@@ -411,6 +509,18 @@ export function SettingsPage() {
             onExport={handleExport}
             onImport={handleImport}
             fileInputRef={fileInputRef}
+          />
+
+          <AppInfoSection
+            version={appVersion}
+            lastChecked={lastChecked}
+            isChecking={isCheckingUpdate}
+            isClearing={isClearingCache}
+            clearDialogOpen={clearCacheDialogOpen}
+            setClearDialogOpen={setClearCacheDialogOpen}
+            onCheckUpdate={handleCheckUpdate}
+            onClearCache={handleClearCache}
+            id="about"
           />
 
           <DangerZoneSection

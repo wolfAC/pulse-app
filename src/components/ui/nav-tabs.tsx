@@ -53,13 +53,14 @@ export function NavTabs<T extends string>({
               // Smooth transition
               "transition-[color,background-color,box-shadow] duration-200 ease-ios",
 
-              // Active state: raised segment
+              // Active state: primary-tinted glass, same as the nav bar
               "data-[state=active]:z-10",
-              "data-[state=active]:text-foreground!",
+              "data-[state=active]:text-primary-emphasis!",
               "data-[state=active]:font-semibold",
-              "data-[state=active]:bg-card!",
-              "dark:data-[state=active]:bg-foreground/[0.12]!",
-              "data-[state=active]:shadow-[0_1px_2px_oklch(0_0_0/0.12),0_2px_8px_-2px_oklch(0_0_0/0.12)]!",
+              "data-[state=active]:bg-primary/18!",
+              "dark:data-[state=active]:bg-primary/28!",
+              "data-[state=active]:backdrop-blur-md data-[state=active]:backdrop-saturate-150",
+              "data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-primary/25",
 
               // Hover
               "hover:text-foreground",

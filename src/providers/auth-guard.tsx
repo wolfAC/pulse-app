@@ -6,7 +6,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAuthUser } from "@/lib/auth/useAuthUser";
 import { useUsers } from "@/lib/auth/useUsers";
 
-const PUBLIC_PATHS = ["/login", "/onboarding"];
+const PUBLIC_PATHS = ["/welcome", "/login", "/onboarding"];
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -23,7 +23,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (isPublic || checkingUsers || authPending) return;
     if (currentEmail) return;
     if (!hasUsers) {
-      router.replace("/onboarding");
+      // Fresh device: start at the Login / Register choice.
+      router.replace("/welcome");
       return;
     }
     if (!currentEmail) {

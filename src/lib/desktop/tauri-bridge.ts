@@ -22,6 +22,48 @@ const notReady = (what: string, phase: string) =>
 
 let oauthUnlisten: Promise<() => void> | undefined;
 let pendingUpdate: import("@tauri-apps/plugin-updater").Update | undefined;
+let pendingApkUrl: string | undefined;
+
+const RELEASES_API = "https://api.github.com/repos/wolfAC/pulse-app/releases/latest";
+
+function isAndroid(): boolean {
+  return /Android/i.test(navigator.userAgent);
+}
+
+/** True when `latest` is a higher dotted version than `current` ("0.2.0" > "0.1.9"). */
+export function isNewerVersion(latest: string, current: string): boolean {
+  const parse = (v: string) => v.replace(/^v/i, "").split(/[.+-]/).map((n) => parseInt(n, 10) || 0);
+  const a = parse(latest);
+  const b = parse(current);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const d = (a[i] ?? 0) - (b[i] ?? 0);
+    if (d !== 0) return d > 0;
+  }
+  return false;
+}
+
+// Tauri's updater plugin does not run on Android, so read the latest published
+// GitHub release and hand the APK to the system downloader/installer.
+async function checkAndroidUpdate(): ReturnType<DesktopAPI["checkForUpdates"]> {
+  const { fetch: tauriFetch } = await import("@tauri-apps/plugin-http");
+  const res = await tauriFetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
+  if (!res.ok) return { status: "unsupported" }; // 404: nothing published yet
+  const release = (await res.json()) as {
+    tag_name?: string;
+    body?: string;
+    assets?: { name: string; browser_download_url: string }[];
+  };
+  const { getVersion } = await import("@tauri-apps/api/app");
+  const latest = release.tag_name ?? "";
+  if (!latest || !isNewerVersion(latest, await getVersion())) return { status: "up-to-date" };
+  const apk = release.assets?.find((a) => a.name.endsWith(".apk"));
+  if (!apk) return { status: "unsupported" };
+  pendingApkUrl = apk.browser_download_url;
+  return {
+    status: "available",
+    result: { version: latest.replace(/^v/i, ""), notes: release.body, manual: true },
+  };
+}
 
 function buildBridge(): DesktopAPI {
   return {
@@ -29,7 +71,16 @@ function buildBridge(): DesktopAPI {
       const n = await import("@tauri-apps/plugin-notification");
       let granted = await n.isPermissionGranted();
       if (!granted) granted = (await n.requestPermission()) === "granted";
-      if (granted) n.sendNotification({ title, body });
+      // Android needs a monochrome drawable (res/drawable/ic_notification.xml)
+      // for the status bar; elsewhere the platform default is used.
+      const android = isAndroid();
+      if (granted) {
+        n.sendNotification({
+          title,
+          body,
+          ...(android ? { icon: "ic_notification", iconColor: "#5B6BFF" } : {}),
+        });
+      }
     },
 
     async fetch(url, options): Promise<ElectronFetchResult> {
@@ -79,6 +130,7 @@ function buildBridge(): DesktopAPI {
 
     async checkForUpdates() {
       try {
+        if (isAndroid()) return await checkAndroidUpdate();
         const { check } = await import("@tauri-apps/plugin-updater");
         const update = await check();
         if (!update) return { status: "up-to-date" };
@@ -91,6 +143,12 @@ function buildBridge(): DesktopAPI {
     },
 
     async installUpdate() {
+      if (isAndroid()) {
+        if (!pendingApkUrl) throw new Error("No update to install. Check for updates first.");
+        const { openUrl } = await import("@tauri-apps/plugin-opener");
+        await openUrl(pendingApkUrl); // browser downloads; the user taps to install
+        return;
+      }
       if (!pendingUpdate) throw new Error("No update to install. Check for updates first.");
       await pendingUpdate.downloadAndInstall();
       const { relaunch } = await import("@tauri-apps/plugin-process");

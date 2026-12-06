@@ -28,7 +28,7 @@ export function ChipInput({
   const isMatching = suggestions.some((s) => s.toLowerCase() === value.toLowerCase());
 
   return (
-    <div className={cn("space-y-2.5", className)}>
+    <div className={cn("space-y-2", className)}>
       {label && (
         <Label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
           {label}

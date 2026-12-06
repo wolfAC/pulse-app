@@ -11,6 +11,14 @@ interface ElectronDriveIntegration {
   connected: boolean;
 }
 
+/** The saved Drive authorisation was rejected for good; the user must connect again. */
+export class DriveReconnectError extends Error {
+  constructor() {
+    super("Google Drive needs to be reconnected. Open Settings and tap Connect to authorise again.");
+    this.name = "DriveReconnectError";
+  }
+}
+
 export async function getElectronDriveToken(forceRefresh = false): Promise<string> {
   const { auth, db } = await import("@/lib/firebase/firebase");
   const { doc, getDoc, updateDoc } = await import("firebase/firestore");
@@ -28,7 +36,21 @@ export async function getElectronDriveToken(forceRefresh = false): Promise<strin
       grant_type: "refresh_token",
     });
     if (!res.ok) {
-      throw new Error(res.data.error_description ?? `Token refresh failed (${res.status})`);
+      // 400/401 (invalid_grant, invalid_client, unauthorized_client) means this
+      // refresh token cannot be used with this app's OAuth client, e.g. it was issued
+      // to another client or revoked. Retrying never helps: flag it as disconnected.
+      if (res.status === 400 || res.status === 401) {
+        await updateDoc(doc(db, "users", uid, "integrations", "googleDrive"), {
+          connected: false,
+          updatedAt: Date.now(),
+        }).catch(() => {});
+        console.error("Drive refresh rejected:", res.data.error, res.data.error_description);
+        throw new DriveReconnectError();
+      }
+      throw new Error(
+        [res.data.error, res.data.error_description].filter(Boolean).join(": ") ||
+          `Token refresh failed (${res.status})`,
+      );
     }
     const { access_token, expires_in } = res.data;
     if (!access_token || !expires_in) throw new Error("Token refresh returned no access token");
@@ -101,4 +123,15 @@ export async function driveDownloadDirect(token: string): Promise<string> {
   );
   if (!downloadRes.ok) throw new Error(`Drive download failed (${downloadRes.status})`);
   return await downloadRes.text();
+}
+
+/** Last-modified time of the Drive backup, or null when none exists. */
+export async function driveBackupModifiedTime(token: string): Promise<string | null> {
+  const res = await fetch(
+    "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'pulse-backup.json'&fields=files(id%2CmodifiedTime)",
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok) throw new Error(`Drive file list failed (${res.status})`);
+  const { files } = await res.json();
+  return files?.[0]?.modifiedTime ?? null;
 }

@@ -1,18 +1,24 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 interface SettingsSectionProps {
-  icon: React.ElementType;
   title: string;
-  description: string;
+  /** Read by assistive tech only; the visual design keeps just the title. */
+  description?: string;
+  /** Kept so existing call sites compile; the minimal design shows no icon. */
+  icon?: React.ElementType;
   children: React.ReactNode;
   className?: string;
   id?: string;
 }
 
+/**
+ * One quiet group: a small-caps heading above a single card whose rows are
+ * separated by hairlines. Every settings section uses this, so they all look
+ * the same.
+ */
 export function SettingsSection({
-  icon: Icon,
   title,
   description,
   children,
@@ -20,28 +26,29 @@ export function SettingsSection({
   id,
 }: SettingsSectionProps) {
   return (
-    <Card className={cn("gap-2 py-4", className, id && `scroll-mt-20`)} id={id}>
-      <CardHeader className="px-4 sm:px-5">
-        <div className="flex items-center gap-3">
-          <span className="icon-tile size-8 rounded-lg text-primary-emphasis">
-            <Icon className="size-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <CardTitle className="text-[0.9375rem] tracking-tight">{title}</CardTitle>
-            <CardDescription className="mt-1 text-xs">{description}</CardDescription>
-          </div>
+    <section
+      id={id}
+      aria-label={title}
+      className={cn("space-y-2", id && "scroll-mt-20")}
+    >
+      <h2 className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {title}
+      </h2>
+      {description && <p className="sr-only">{description}</p>}
+      <Card className={cn("gap-0 py-0", className)}>
+        <div className="divide-y divide-border px-4 sm:px-5 [&>*]:py-3.5 [&>[data-slot=separator]]:hidden">
+          {children}
         </div>
-      </CardHeader>
-      <CardContent className="divide-y divide-border px-4 sm:px-5 [&>*]:py-3 [&>*:last-child]:pb-0 [&>[data-slot=separator]]:hidden">
-        {children}
-      </CardContent>
-    </Card>
+      </Card>
+    </section>
   );
 }
 
 interface SettingsRowProps {
   label: string;
   hint?: string;
+  /** Show the hint in the error colour (e.g. a validation message). */
+  hintTone?: "default" | "error";
   /**
    * Id of the control rendered in `children` (e.g. a `Switch`). When provided,
    * it is wired to the row's `Label` via `htmlFor` so the control has a
@@ -55,14 +62,24 @@ interface SettingsRowProps {
 export function SettingsRow({
   label,
   hint,
+  hintTone = "default",
   controlId,
   children,
 }: SettingsRowProps) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-4">
+    <div className="flex min-h-11 items-center justify-between gap-4">
       <div className="min-w-0">
         <Label htmlFor={controlId} className="text-sm font-medium">{label}</Label>
-        {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+        {hint && (
+          <p
+            className={cn(
+              "mt-0.5 truncate text-xs",
+              hintTone === "error" ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
+            {hint}
+          </p>
+        )}
       </div>
       {children}
     </div>

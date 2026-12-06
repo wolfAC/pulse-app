@@ -104,7 +104,7 @@ function EventDialogInner({
         <form
           id="event-dialog-form"
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto px-6 py-4 space-y-4"
+          className="flex-1 overflow-y-auto px-6 py-4 space-y-5"
         >
           <div className="space-y-2">
             <Label htmlFor="title">Event Title</Label>
@@ -112,7 +112,7 @@ function EventDialogInner({
               control={control}
               name="title"
               render={({ field }) => (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Input
                     {...field}
                     id="title"
@@ -138,7 +138,7 @@ function EventDialogInner({
               control={control}
               name="description"
               render={({ field }) => (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Textarea
                     {...field}
                     id="description"
@@ -158,14 +158,14 @@ function EventDialogInner({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-5">
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
               <Controller
                 control={control}
                 name="category"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Select
                       onValueChange={field.onChange}
                       value={field.value as string}
@@ -202,7 +202,7 @@ function EventDialogInner({
                 control={control}
                 name="impactLevel"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Select
                       onValueChange={(val) => field.onChange(parseInt(val))}
                       value={field.value?.toString()}
@@ -237,14 +237,14 @@ function EventDialogInner({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-5">
             <div className="space-y-2">
               <Label htmlFor="startDate">Start Date</Label>
               <Controller
                 control={control}
                 name="startDate"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <DateFilter
                       id="startDate"
                       value={(field.value as string) ?? ""}
@@ -270,7 +270,7 @@ function EventDialogInner({
                 control={control}
                 name="endDate"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <DateFilter
                       id="endDate"
                       value={(field.value as string) ?? ""}
@@ -297,7 +297,7 @@ function EventDialogInner({
               control={control}
               name="tags"
               render={({ field }) => (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Input
                     {...field}
                     id="tags"
@@ -325,14 +325,6 @@ function EventDialogInner({
           </div>
         </form>
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
           <Button
             className="flex-1"
             type="submit"

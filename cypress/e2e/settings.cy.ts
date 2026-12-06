@@ -164,4 +164,35 @@ describe("Settings", () => {
       cy.get("linearGradient stop").first().should("have.attr", "style").and("contain", "--primary");
     });
   });
+
+  it("should show the app version and the update and cache controls", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/settings");
+
+    cy.get('[data-cy="app-version"]').scrollIntoView().invoke("text").should("match", /^v\d+\.\d+\.\d+/);
+    cy.get('[data-cy="check-update-button"]').should("be.visible");
+    cy.get('[data-cy="clear-cache-button"]').should("be.visible");
+  });
+
+  it("should report the result when checking for updates", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/settings");
+
+    cy.get('[data-cy="check-update-button"]').scrollIntoView().click();
+    // The test build has no service worker or desktop updater, so it reports
+    // that updates aren't managed; a real build says "up to date" or offers one.
+    cy.contains(/Updates aren't managed here|You're up to date|Update available/).should("be.visible");
+  });
+
+  it("should ask for confirmation before clearing the cache and keep data on cancel", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/settings");
+
+    cy.get('[data-cy="clear-cache-button"]').scrollIntoView().click();
+    cy.contains("Clear cache?").should("be.visible");
+    cy.contains("Your goals, logs, settings and account stay exactly as they are.").should("be.visible");
+    cy.contains("button", "Cancel").click();
+    cy.contains("Clear cache?").should("not.exist");
+    cy.get('input[id="name"]').should("have.value", testUser.name);
+  });
 });

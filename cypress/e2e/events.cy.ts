@@ -184,13 +184,13 @@ describe("Events Management", () => {
     cy.get('[data-day="31"]').should("have.attr", "aria-selected", "true");
   });
 
-  it("should cancel adding an event", () => {
+  it("should discard an event when the dialog is closed", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
     cy.contains("Add Event").click();
     cy.get('[data-cy="event-title-input"]').type("Abandoned Event");
-    cy.contains("Cancel").click();
+    cy.get('[role="dialog"]').contains("button", "Close").click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     cy.contains("Abandoned Event").should("not.exist");

@@ -1,26 +1,27 @@
 'use client'
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 
 /**
- * Static exports (Tauri/Electron) serve _placeholder_.txt RSC payloads for all dynamic
- * edit routes, which causes useParams() to return { id: '_placeholder_' }.
- * This hook falls back to window.location.pathname to get the real ID.
+ * Static exports (Tauri) only contain a `_placeholder_` page per edit route; the
+ * payload for every record id is that placeholder (see
+ * src/lib/desktop/static-edit-routes.ts), so useParams() returns
+ * { id: '_placeholder_' } there. The real id is in the URL.
+ *
+ * Read it with usePathname() rather than window.location: the router updates
+ * window.location only after the first render of a client-side navigation, so
+ * reading it during render saw the previous page's URL, returned undefined, and
+ * the edit dialog never rendered.
  */
 export function useEditParam(): string | undefined {
   const params = useParams<{ id: string }>();
+  const pathname = usePathname();
   const id = params?.id;
   if (id && id !== "_placeholder_") {
     return id;
   }
-  if (typeof window !== "undefined") {
-    // Only extract from URL when we're actually on an edit route.
-    // On the first render after router.push, window.location.pathname may still
-    // point to the previous page (e.g. /goals), causing the wrong segment to be
-    // returned as the ID.
-    const match = window.location.pathname.match(/\/edit\/([^/]+)$/);
-    if (match && match[1] !== "_placeholder_") {
-      return match[1];
-    }
+  const match = pathname?.match(/\/edit\/([^/]+)$/);
+  if (match && match[1] !== "_placeholder_") {
+    return match[1];
   }
   return undefined;
 }

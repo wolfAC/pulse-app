@@ -52,9 +52,11 @@ export function TopNavbar({
     userEmail: currentEmail ?? undefined,
   });
 
+  // On desktop the bar is exactly 3.5rem including its border, the same height as
+  // the sidebar's logo band, so the two divider lines meet on one line.
   return (
-    <header className="glass safe-top sticky top-0 z-50 border-b border-border">
-      <div className="flex h-14 items-center gap-3 px-4 lg:px-6">
+    <header className="glass safe-top sticky top-0 z-50 border-b border-border lg:h-14">
+      <div className="flex h-14 items-center gap-3 px-4 lg:h-[calc(3.5rem-1px)] lg:px-6">
         {!isMobile && <SidebarTrigger className="-ml-1 rounded-full" />}
 
         <div className="flex-1 min-w-0">

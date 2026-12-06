@@ -1,6 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Base application theme. The navy window background is what shows before
+         the WebView paints (and is the splash on Android 11 and below). -->
     <style name="Theme.pulse" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your theme here. -->
+        <item name="android:windowBackground">@color/pulse_splash_bg</item>
+        <item name="android:statusBarColor">@color/pulse_splash_bg</item>
+        <item name="android:navigationBarColor">@color/pulse_splash_bg</item>
     </style>
 </resources>

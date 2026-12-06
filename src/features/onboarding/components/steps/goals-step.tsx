@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useFormContext, useWatch } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
-import { Check, Target } from "lucide-react";
+import { Check } from "lucide-react";
 import { StepHeader } from "./step-header";
 
 export function GoalsStep() {
@@ -32,8 +32,6 @@ export function GoalsStep() {
   return (
     <div className={CARD_BODY_CLASS}>
       <StepHeader
-        icon={Target}
-        tone="text-info"
         title={ONBOARDING_MESSAGES.goalsTitle}
         description={ONBOARDING_MESSAGES.goalsDesc}
       />

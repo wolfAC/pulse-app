@@ -3,7 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { AlertCircle, ChevronDown } from "lucide-react";
+import { AuthCardBanner, MOBILE_TITLE_ACCENT } from "@/components/layout/auth-split-layout";
+import { cn } from "@/lib/utils";
 import { PulseIcon } from "@/components/ui/pulse-logo";
 import { getRedirectResult } from "firebase/auth";
 import { useUsers } from "@/lib/auth/useUsers";
@@ -12,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PinField } from "@/components/ui/pin-field";
 import {
   InputOTP,
   InputOTPGroup,
@@ -69,7 +72,7 @@ function getGoogleSignInErrorMessage(error: unknown): string | null {
     case "auth/user-disabled":
       return "This account has been disabled. Contact support for help.";
     default:
-      return "Google sign-in failed. Please try again.";
+      return "Google sign-in failed.";
   }
 }
 
@@ -199,25 +202,25 @@ export function Login() {
 
   return (
     <div className="w-full flex flex-col flex-1 min-h-0 lg:max-w-lg lg:max-h-215 lg:mx-auto">
-      <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:shadow-surface">
-        {/* Centered, scrollable content region */}
-        <div className="flex-1 flex flex-col justify-center min-h-0 overflow-y-auto overflow-x-hidden">
-          <div className="flex flex-col space-y-2 px-5 sm:px-6 pt-6 sm:pt-8 pb-2 text-center">
-            <div className="flex justify-center pb-3">
-              <PulseIcon className="size-14" />
-            </div>
-            <CardTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+      <div className="w-full flex-1 flex flex-col min-h-0 overflow-hidden lg:rounded-3xl lg:border lg:border-white/15 lg:bg-card/90 dark:lg:bg-card/70 lg:backdrop-blur-xl lg:backdrop-saturate-150 lg:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_24px_60px_-14px_rgba(0,0,0,0.55)]">
+        <AuthCardBanner />
+        {/* Scrollable content region */}
+        <div className="flex-1 flex flex-col justify-start min-h-0 overflow-y-auto overflow-x-hidden">
+          <div className="flex flex-col space-y-2 px-5 sm:px-6 pt-2 sm:pt-7 lg:pt-4 pb-2 text-left">
+            <CardTitle className={cn("text-[1.625rem] font-bold leading-tight tracking-[-0.025em] max-lg:text-[2rem] max-lg:font-extrabold max-lg:w-fit", MOBILE_TITLE_ACCENT)}>
               Welcome back
             </CardTitle>
-            <CardDescription className="text-[0.9375rem] dark:text-white">
+            <CardDescription className="text-[0.9375rem] max-lg:mt-2">
               Enter your PIN to unlock your dashboard.
             </CardDescription>
           </div>
 
-          <div className="space-y-5 px-5 sm:px-6 pt-6 pb-6">
+          <div className="space-y-5 px-5 sm:px-6 pt-6 pb-6 lg:pt-3 lg:pb-3">
             {/* Account selector */}
-            <div className="space-y-2">
-              <Label htmlFor="login-email">{AUTH_LABELS.account}</Label>
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="login-email" className="sr-only">
+                {AUTH_LABELS.account}
+              </Label>
               {registeredEmails.length > 1 ? (
                 <div className="relative">
                   <select
@@ -228,7 +231,7 @@ export function Login() {
                       setPin("");
                       setErrors({});
                     }}
-                    className="w-full h-11 rounded-xl border border-input bg-card px-3 pr-9 text-base appearance-none transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="w-full h-12 rounded-xl border border-input bg-card px-4 pr-10 text-base appearance-none transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     data-cy="login-email-select"
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -250,7 +253,7 @@ export function Login() {
                   type="email"
                   value={email}
                   readOnly
-                  className="h-11 text-base bg-muted/50 cursor-default"
+                  className="h-12 text-base bg-muted/50 cursor-default"
                   data-cy="login-email-input"
                 />
               ) : (
@@ -258,14 +261,14 @@ export function Login() {
                   id="login-email"
                   type="email"
                   inputMode="email"
-                  placeholder="you@example.com"
+                  placeholder="Email address"
                   value={email}
                   onChange={(e) => {
                     setEmail(e.target.value);
                     setPin("");
                     setErrors({});
                   }}
-                  className="h-11 text-base"
+                  className="h-12 text-base"
                   data-cy="login-email-input"
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -275,7 +278,7 @@ export function Login() {
                 registeredUsers.find(
                   (u) => u.email === email.trim().toLowerCase(),
                 ) && (
-                  <p className="text-xs text-muted-foreground dark:text-white">
+                  <p className="px-4 text-xs text-muted-foreground">
                     Signed in as{" "}
                     <span className="font-medium text-foreground">
                       {
@@ -290,7 +293,7 @@ export function Login() {
                 <p
                   id="login-email-error"
                   role="alert"
-                  className="text-sm text-destructive"
+                  className="px-4 text-sm text-destructive"
                   data-cy="login-email-error"
                 >
                   {errors.email}
@@ -299,9 +302,11 @@ export function Login() {
             </div>
 
             {/* PIN */}
-            <div className="space-y-2">
-              <Label htmlFor="pin">{AUTH_LABELS.pin}</Label>
-              <div className="w-full">
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="pin" className="sr-only">
+                {AUTH_LABELS.pin}
+              </Label>
+              <PinField hasValue={pin.length > 0} invalid={!!errors.pin}>
                 <InputOTP
                   id="pin"
                   maxLength={6}
@@ -324,25 +329,27 @@ export function Login() {
                     ))}
                   </InputOTPGroup>
                 </InputOTP>
-              </div>
-              {errors.pin && (
+              </PinField>
+              {/* The error replaces the hint line instead of stacking with it */}
+              {errors.pin ? (
                 <p
                   id="login-pin-error"
                   role="alert"
-                  className="text-sm text-destructive"
+                  className="px-4 text-xs text-destructive"
                   data-cy="login-pin-error"
                 >
                   {errors.pin}
                 </p>
+              ) : (
+                <p className="px-4 text-xs text-muted-foreground">
+                  {AUTH_LABELS.pinHint}
+                </p>
               )}
-              <p className="text-xs text-muted-foreground dark:text-white">
-                {AUTH_LABELS.pinHint}
-              </p>
             </div>
 
             <Button
               size="lg"
-              className="h-11 w-full text-[0.9375rem] font-semibold"
+              className="h-12 w-full text-[0.9375rem] font-semibold"
               onClick={handleLocalLogin}
               disabled={pin.length < 6 || isLoading}
               data-cy="login-submit-button"
@@ -360,28 +367,32 @@ export function Login() {
         </div>
 
         {/* Pinned bottom actions */}
-        <div className="px-5 sm:px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pb-6 shrink-0 space-y-5">
+        <div className="px-5 sm:px-6 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] lg:pt-2 lg:pb-5 shrink-0 space-y-5 lg:space-y-4">
           {/* Social Login Divider */}
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <span className="w-full border-t border-border" />
-            </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-background px-3 text-muted-foreground lg:bg-card">
-                Or continue with
-              </span>
-            </div>
+          {/* Lines flank the label (no filled label background, so it works on glass) */}
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            <span>Or continue with</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
 
           <Button
             variant="outline"
             size="lg"
-            className="w-full gap-2 h-11 text-[0.9375rem]"
+            className={cn(
+              "w-full gap-2 h-auto min-h-12 whitespace-normal py-2 text-[0.9375rem]",
+              googleError &&
+                !googleLoading &&
+                "border-destructive/50 bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive",
+            )}
             onClick={handleGoogleLogin}
             disabled={googleLoading}
+            data-cy="google-signin-button"
           >
             {googleLoading ? (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : googleError ? (
+              <AlertCircle className="size-4" aria-hidden="true" />
             ) : (
               <GoogleIcon />
             )}
@@ -389,16 +400,19 @@ export function Login() {
               ? "Waiting for browser..."
               : googleLoading && isTWA
               ? "Redirecting..."
-              : "Sign in with Google"}
+              : googleLoading
+              ? "Sign in with Google"
+              : googleError ?? "Sign in with Google"}
+            {googleError && !googleLoading && (
+              <span className="sr-only"> Select to try again.</span>
+            )}
           </Button>
+          {/* Announce the failure; the visible message lives inside the button */}
+          <p role="alert" className="sr-only">
+            {googleError}
+          </p>
 
-          {googleError && (
-            <p className="text-sm text-destructive text-center">
-              {googleError}
-            </p>
-          )}
-
-          <p className="text-sm text-center text-muted-foreground dark:text-white" data-cy="login-create-account-button">
+          <p className="text-sm text-center text-muted-foreground" data-cy="login-create-account-button">
             {AUTH_LABELS.newToPulse}{" "}
             <Link href="/onboarding" className="text-primary font-medium hover:underline">
               {AUTH_LABELS.createAccount}

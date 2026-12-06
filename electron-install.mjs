@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const RELEASES_DIR = resolve(__dirname, "../electron-app-generator/releases");
-const APP_ID = "com.pulse.app";
+const APP_ID = "dev.wolf.pulse.app";
 const APP_NAME = "Pulse App";
 const OS = process.platform; // 'linux' | 'win32' | 'darwin'
 

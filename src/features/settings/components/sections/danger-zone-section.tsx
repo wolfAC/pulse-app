@@ -11,7 +11,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { SettingsSection } from "../settings-ui";
+import { DialogTitle } from "@/components/ui/dialog";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
+import { SettingsSection, SettingsRow } from "../settings-ui";
 
 interface DangerZoneSectionProps {
   signOutDialogOpen: boolean;
@@ -32,41 +40,53 @@ export function DangerZoneSection({
 }: DangerZoneSectionProps) {
   return (
     <SettingsSection
-      icon={Trash2}
-      title="Danger Zone"
+      title="Danger zone"
       description="Irreversible actions"
       className="border-destructive/30"
     >
-      <div className="flex gap-3">
         {/* Sign Out Dialog */}
-        <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" className="flex-1 gap-2">
-              <LogOut className="size-4" aria-hidden="true" /> Sign Out
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Sign out?</AlertDialogTitle>
-              <AlertDialogDescription>
+      <SettingsRow label="Sign out" hint="Return to the login screen">
+        <Button
+          variant="outline"
+          size="sm"
+          className="shrink-0 gap-2"
+          onClick={() => setSignOutDialogOpen(true)}
+        >
+          <LogOut className="size-3.5" aria-hidden="true" /> Sign Out
+        </Button>
+        <ResponsiveDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
+          <ResponsiveDialogContent showCloseButton={false}>
+            <ResponsiveDialogHeader className="pt-4">
+              <DialogTitle>Sign out?</DialogTitle>
+              <ResponsiveDialogDescription>
                 You will be returned to the login screen. Any unsaved changes
                 will be lost.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="flex-row justify-end">
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={onLogout}>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <ResponsiveDialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={() => setSignOutDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setSignOutDialogOpen(false);
+                  onLogout();
+                }}
+              >
                 Sign Out
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </Button>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      </SettingsRow>
 
-        {/* Delete All Data Dialog */}
+      {/* Delete All Data Dialog */}
+      <SettingsRow label="Delete all data" hint="Permanently remove everything on this device">
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="flex-1 gap-2">
-              <Trash2 className="size-4" aria-hidden="true" /> Delete All Data
+            <Button variant="destructive" size="sm" className="shrink-0 gap-2">
+              <Trash2 className="size-3.5" aria-hidden="true" /> Delete All Data
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
@@ -89,7 +109,7 @@ export function DangerZoneSection({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </SettingsRow>
     </SettingsSection>
   );
 }

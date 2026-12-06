@@ -15,13 +15,14 @@ export function BottomNav() {
   const activeRef = useRef<HTMLAnchorElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
 
-  const items = (
-    navItemOrder?.length
-      ? navItemOrder
-          .map((href) => primaryNavItems.find((i) => i.href === href))
-          .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
-      : primaryNavItems
-  ).filter((item) => item.href !== "/");
+  const ordered = navItemOrder?.length
+    ? navItemOrder
+        .map((href) => primaryNavItems.find((i) => i.href === href))
+        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
+    : primaryNavItems;
+  // Dashboard is always first, even if a saved custom order predates it.
+  const dashboard = primaryNavItems.find((i) => i.href === "/")!;
+  const items = [dashboard, ...ordered.filter((item) => item.href !== "/")];
 
   // Slide the active pill under the current tab. Positioned via the DOM
   // directly so route changes don't cost an extra render.
@@ -61,13 +62,16 @@ export function BottomNav() {
           style={{
             overflowX: "scroll",
             scrollSnapType: "x mandatory",
+            // Snap/scroll to the padding edge, not the border edge, so the first
+            // and last tabs keep their inner gap instead of touching the dock edge.
+            scrollPaddingInline: "0.375rem",
             WebkitOverflowScrolling: "touch",
           }}
         >
           <span
             ref={indicatorRef}
             aria-hidden="true"
-            className="absolute inset-y-1.5 left-0 rounded-[1.125rem] bg-primary/15 opacity-0 transition-[transform,width,opacity] duration-300 ease-ios dark:bg-primary/25"
+            className="absolute inset-y-1.5 left-0 rounded-[1.125rem] bg-primary/18 backdrop-blur-md backdrop-saturate-150 opacity-0 ring-1 ring-inset ring-primary/25 transition-[transform,width,opacity] duration-300 ease-ios dark:bg-primary/28"
           />
           {items.map((item) => {
             const isActive =

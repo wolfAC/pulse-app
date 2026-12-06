@@ -22,6 +22,7 @@ import { performBackup } from "../services/backup.service";
 import {
   driveDownloadDirect,
   driveUploadDirect,
+  DriveReconnectError,
   getElectronDriveToken,
 } from "../services/drive-transport";
 
@@ -322,6 +323,7 @@ export function useDrive() {
       toast({ title: "Backup complete", description: "Backup uploaded successfully to Google Drive!" });
     } catch (error) {
       console.error("Backup failed:", error);
+      if (error instanceof DriveReconnectError) setConnected(false);
       toast({ variant: "destructive", title: "Backup failed", description: error instanceof Error ? error.message : "Backup failed" });
     }
   };
@@ -366,6 +368,7 @@ export function useDrive() {
       toast({ title: "Restore complete", description: `Restored ${result.count} records from Drive backup!` });
     } catch (error) {
       console.error("Restore failed:", error);
+      if (error instanceof DriveReconnectError) setConnected(false);
       toast({ variant: "destructive", title: "Restore failed", description: error instanceof Error ? error.message : "Restore failed" });
     }
   };
@@ -430,6 +433,7 @@ export function useDrive() {
       toast({ title: "Sync complete", description: "Sync completed successfully!" });
     } catch (error) {
       console.error("Sync failed:", error);
+      if (error instanceof DriveReconnectError) setConnected(false);
       toast({ variant: "destructive", title: "Sync failed", description: error instanceof Error ? error.message : "Sync failed" });
     }
   };

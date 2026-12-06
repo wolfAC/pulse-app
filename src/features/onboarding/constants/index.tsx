@@ -3,19 +3,12 @@ export const CARD_BODY_CLASS = "flex flex-col flex-1 min-h-0";
 import {
   BarChart3,
   BookOpen,
-  Car,
   Dumbbell,
-  Film,
-  GraduationCap,
   Heart,
-  HeartPulse,
   Moon,
   PiggyBank,
-  Plane,
-  ShoppingBag,
   Target,
   TrendingUp,
-  UtensilsCrossed,
   Wallet,
   Zap,
 } from "lucide-react";
@@ -71,49 +64,6 @@ export const GOAL_PRESETS = [
   },
 ];
 
-export const BUDGET_CATEGORIES = [
-  {
-    id: "food",
-    label: "Food & Dining",
-    icon: UtensilsCrossed,
-  },
-  {
-    id: "transport",
-    label: "Transportation",
-    icon: Car,
-  },
-  {
-    id: "shopping",
-    label: "Shopping",
-    icon: ShoppingBag,
-  },
-  {
-    id: "entertainment",
-    label: "Entertainment",
-    icon: Film,
-  },
-  {
-    id: "bills",
-    label: "Bills & Utilities",
-    icon: Zap,
-  },
-  {
-    id: "healthcare",
-    label: "Healthcare",
-    icon: HeartPulse,
-  },
-  {
-    id: "education",
-    label: "Education",
-    icon: GraduationCap,
-  },
-  {
-    id: "travel",
-    label: "Travel",
-    icon: Plane,
-  },
-];
-
 export const ONBOARDING_STEPS = [
   { id: 1, title: "Profile" },
   { id: 2, title: "Finance" },
@@ -165,16 +115,17 @@ export const ONBOARDING_MESSAGES = {
   welcomeHeadlineAccent: "one calm dashboard.",
   welcomeDesc: "Your personal dashboard for finance, health, and goals.",
   welcomeBanner: "Works offline · No account needed · Your data stays with you",
-  profileTitle: "Create your profile",
+  profileTitle: "Create profile",
   profileDesc:
-    "This stays on your device — no sign-up, no server, no verification email.",
+    "Everything stays on this device.",
+  profileNameHint: "How we'll greet you in the app.",
   profileEmailHint:
-    "Used as a local profile ID — not an account. We never send emails or connect to the internet.",
+    "Identifies your profile on this device.",
   profileEmailDisabledHint:
-    "Already linked to your local profile on this device — can't be changed here.",
+    "Linked to this device's profile, so it can't be changed here.",
   profilePinHint:
-    "Acts as a screen lock when you step away. Stored only on this device.",
-  financeTitle: "Your money basics",
+    "Stored only on this device.",
+  financeTitle: "Money basics",
   financeDesc: "Set your currency and, if you like, a few numbers to start from.",
   goalsTitle: "What do you want to improve?",
   goalsDesc:

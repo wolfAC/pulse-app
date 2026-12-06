@@ -133,7 +133,7 @@ function SavingsFormInner({
           control={control}
           name="title"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Input
                 {...field}
                 id={`${formId}-title`}
@@ -155,7 +155,7 @@ function SavingsFormInner({
           control={control}
           name="icon"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger
                   aria-invalid={!!errors.icon && !!field.value}
@@ -185,14 +185,14 @@ function SavingsFormInner({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-5">
         <div className="space-y-2">
           <Label htmlFor={`${formId}-target`}>Target Amount</Label>
           <Controller
             control={control}
             name="targetAmount"
             render={({ field }) => (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <CurrencyInput
                   id={`${formId}-target`}
                   data-cy="savings-target-amount-input"
@@ -217,7 +217,7 @@ function SavingsFormInner({
             control={control}
             name="currentAmount"
             render={({ field }) => (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <CurrencyInput
                   id={`${formId}-current`}
                   value={field.value}
@@ -243,7 +243,7 @@ function SavingsFormInner({
           control={control}
           name="deadline"
           render={({ field }) => (
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <DateFilter
                 value={field.value ?? ""}
                 onChange={field.onChange}

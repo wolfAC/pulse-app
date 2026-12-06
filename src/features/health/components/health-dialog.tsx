@@ -353,16 +353,16 @@ function HealthDialogInner({
             />
           )}
           {currentTab === "metric" && (
-            <div className="space-y-4 mt-4">
-              <FieldGroup className="gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field>
+            <div className="space-y-5 mt-4">
+              <FieldGroup className="gap-5">
+                <div className="grid grid-cols-2 gap-5">
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="metricType">Metric Type</FieldLabel>
                     <Controller
                       control={control}
                       name="metricType"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
@@ -405,13 +405,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="date">Date</FieldLabel>
                     <Controller
                       control={control}
                       name="date"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <DateFilter
                             id="date"
                             value={field.value ?? ""}
@@ -433,13 +433,13 @@ function HealthDialogInner({
                     />
                   </Field>
                 </div>
-                <Field>
+                <Field className="gap-2">
                   <FieldLabel htmlFor="metricValue">Value ({selectedMetricConfig?.unit})</FieldLabel>
                   <Controller
                     control={control}
                     name="metricValue"
                     render={({ field }) => (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Input
                           id="metricValue"
                           type="number"
@@ -465,7 +465,7 @@ function HealthDialogInner({
                     )}
                   />
                 </Field>
-                <Field>
+                <Field className="gap-2">
                   <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}
@@ -485,16 +485,16 @@ function HealthDialogInner({
           )}
 
           {currentTab === "workout" && (
-            <div className="space-y-4 mt-4">
-              <FieldGroup className="gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <Field>
+            <div className="space-y-5 mt-4">
+              <FieldGroup className="gap-5">
+                <div className="grid grid-cols-2 gap-5">
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="date">Date</FieldLabel>
                     <Controller
                       control={control}
                       name="date"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <DateFilter
                             id="date"
                             value={field.value ?? ""}
@@ -515,13 +515,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="workoutType">Workout Type</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutType"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
@@ -562,13 +562,13 @@ function HealthDialogInner({
                     />
                   </Field>
                 </div>
-                <Field>
+                <Field className="gap-2">
                   <FieldLabel htmlFor="workoutName">Workout Name</FieldLabel>
                   <Controller
                     control={control}
                     name="workoutName"
                     render={({ field }) => (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Input
                           id="workoutName"
                           placeholder="e.g. Morning Run"
@@ -593,14 +593,14 @@ function HealthDialogInner({
                     )}
                   />
                 </Field>
-                <div className="grid grid-cols-3 gap-4">
-                  <Field>
+                <div className="grid grid-cols-3 gap-5">
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="workoutDuration">Duration (min)</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutDuration"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="workoutDuration"
                             type="number"
@@ -626,13 +626,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="workoutCalories">Calories</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutCalories"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="workoutCalories"
                             type="number"
@@ -658,13 +658,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="workoutDistance">Distance (km)</FieldLabel>
                     <Controller
                       control={control}
                       name="workoutDistance"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="workoutDistance"
                             type="number"
@@ -691,7 +691,7 @@ function HealthDialogInner({
                     />
                   </Field>
                 </div>
-                <Field>
+                <Field className="gap-2">
                   <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}
@@ -711,15 +711,15 @@ function HealthDialogInner({
           )}
 
           {currentTab === "medicine" && (
-            <div className="space-y-4 mt-4">
-              <FieldGroup className="gap-4">
-                <Field>
+            <div className="space-y-5 mt-4">
+              <FieldGroup className="gap-5">
+                <Field className="gap-2">
                   <FieldLabel htmlFor="medName">Name</FieldLabel>
                   <Controller
                     control={control}
                     name="medName"
                     render={({ field }) => (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Input
                           id="medName"
                           placeholder="e.g. Vitamin D"
@@ -742,14 +742,14 @@ function HealthDialogInner({
                     )}
                   />
                 </Field>
-                <div className="grid grid-cols-3 gap-4">
-                  <Field>
+                <div className="grid grid-cols-3 gap-5">
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="medDose">Dose</FieldLabel>
                     <Controller
                       control={control}
                       name="medDose"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Input
                             id="medDose"
                             placeholder="e.g. 500"
@@ -772,13 +772,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="medUnit">Unit</FieldLabel>
                     <Controller
                       control={control}
                       name="medUnit"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
@@ -813,13 +813,13 @@ function HealthDialogInner({
                       )}
                     />
                   </Field>
-                  <Field>
+                  <Field className="gap-2">
                     <FieldLabel htmlFor="medFrequency">Frequency</FieldLabel>
                     <Controller
                       control={control}
                       name="medFrequency"
                       render={({ field }) => (
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                           <Select
                             value={field.value}
                             onValueChange={field.onChange}
@@ -857,7 +857,7 @@ function HealthDialogInner({
                     />
                   </Field>
                 </div>
-                <Field>
+                <Field className="gap-2">
                   <FieldLabel htmlFor="notes">Notes (optional)</FieldLabel>
                   <Controller
                     control={control}

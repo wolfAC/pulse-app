@@ -258,14 +258,14 @@ function ReviewDialogInner({
           </div>
 
           {/* Date + Period — single row */}
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-5">
             <div className="space-y-2 flex-1">
               <Label>Date</Label>
               <Controller
                 control={control}
                 name="createdAt"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <DateFilter
                       value={new Date(field.value).toISOString().split("T")[0]}
                       onChange={(v) => field.onChange(new Date(v).getTime())}
@@ -290,7 +290,7 @@ function ReviewDialogInner({
                 control={control}
                 name="period"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Select value={field.value} onValueChange={field.onChange}>
                       <SelectTrigger
                         data-cy="review-period-tabs"
@@ -326,7 +326,7 @@ function ReviewDialogInner({
           </div>
 
           {/* Performance Metrics — editable line/area chart */}
-          <div className="space-y-3" role="group" aria-labelledby="metrics-group-label">
+          <div className="space-y-2" role="group" aria-labelledby="metrics-group-label">
             <Label id="metrics-group-label">Performance Metrics</Label>
             <MetricLineChart
               items={activeMetrics.map((key) => ({
@@ -392,7 +392,7 @@ function ReviewDialogInner({
               control={control}
               name="notes"
               render={({ field }) => (
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Textarea
                     {...field}
                     placeholder="Any additional notes..."

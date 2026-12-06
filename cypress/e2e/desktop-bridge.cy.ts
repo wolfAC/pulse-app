@@ -112,4 +112,72 @@ describe("Desktop shell integration", () => {
       );
     });
   });
+  describe("updates", () => {
+    const available = (extra: Record<string, unknown> = {}) => () =>
+      Promise.resolve({ status: "available", result: { version: "9.9.9", ...extra } });
+
+    it("offers Install & restart for a desktop update and installs on click", () => {
+      createAndLoginUser(testUser);
+      const installUpdate = cy.stub().as("installUpdate").resolves();
+      cy.visit("/", withDesktop({ checkForUpdates: available(), installUpdate }));
+
+      cy.contains("Update available").should("be.visible");
+      cy.contains("Pulse 9.9.9 is ready to install.").should("be.visible");
+      cy.contains("button", "Install & restart").click();
+      cy.get("@installUpdate").should("have.been.calledOnce");
+    });
+
+    it("offers Download for a manual (Android) update", () => {
+      createAndLoginUser(testUser);
+      const installUpdate = cy.stub().as("installUpdate").resolves();
+      cy.visit("/", withDesktop({ checkForUpdates: available({ manual: true }), installUpdate }));
+
+      cy.contains("Pulse 9.9.9 is ready to download.").should("be.visible");
+      cy.contains("button", "Install & restart").should("not.exist");
+      cy.contains("button", "Download").click();
+      cy.get("@installUpdate").should("have.been.calledOnce");
+    });
+
+    it("stays quiet when already up to date", () => {
+      createAndLoginUser(testUser);
+      cy.visit(
+        "/",
+        withDesktop({
+          checkForUpdates: () => Promise.resolve({ status: "up-to-date" }),
+          installUpdate: () => Promise.resolve(),
+        }),
+      );
+      cy.wait(1500);
+      cy.contains("Update available").should("not.exist");
+    });
+  });
+  describe("settings > check for updates", () => {
+    const openSettings = (stub: Record<string, unknown>) => {
+      createAndLoginUser(testUser);
+      cy.visit("/settings", withDesktop(stub));
+      cy.get('[data-cy="check-update-button"]').scrollIntoView().click();
+    };
+
+    it("offers Download for an Android (manual) update and starts it on click", () => {
+      const installUpdate = cy.stub().as("installUpdate").resolves();
+      openSettings({
+        checkForUpdates: () =>
+          Promise.resolve({ status: "available", result: { version: "9.9.9", manual: true } }),
+        installUpdate,
+      });
+      cy.contains("Pulse 9.9.9 is ready to download.").should("be.visible");
+      cy.contains("button", "Download").click();
+      cy.get("@installUpdate").should("have.been.calledOnce");
+    });
+
+    it("confirms when already up to date", () => {
+      openSettings({ checkForUpdates: () => Promise.resolve({ status: "up-to-date" }) });
+      cy.contains("You're up to date").should("be.visible");
+    });
+
+    it("says no release is published when the check is unsupported", () => {
+      openSettings({ checkForUpdates: () => Promise.resolve({ status: "unsupported" }) });
+      cy.contains("No published release was found yet").should("be.visible");
+    });
+  });
 });

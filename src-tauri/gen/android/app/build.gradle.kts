@@ -19,7 +19,7 @@ val tauriProperties = Properties().apply {
 //   storePassword=...
 //   keyAlias=...
 //   keyPassword=...
-// It must be the same key as the existing Play listing (com.pulse.app). Without
+// It must be the same key as the existing Play listing (dev.wolf.pulse.app). Without
 // the file the release build is left unsigned.
 val keystoreProperties = Properties().apply {
     val propFile = rootProject.file("keystore.properties")
@@ -31,10 +31,10 @@ val hasReleaseKeystore = keystoreProperties.containsKey("storeFile")
 
 android {
     compileSdk = 37
-    namespace = "com.pulse.app"
+    namespace = "dev.wolf.pulse.app"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "com.pulse.app"
+        applicationId = "dev.wolf.pulse.app"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()

@@ -1,19 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  AlignJustify,
-  Briefcase,
-  ChevronDown,
-  ChevronUp,
-  Home,
-  Layers,
-  LayoutGrid,
-  LayoutList,
-  Palette,
-  Pin,
-  ZoomIn,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, Pin } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -21,9 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 import {
@@ -60,34 +45,10 @@ interface AppearanceSectionProps {
 }
 
 const UI_SCALE_OPTIONS = [
-  {
-    value: "minimal" as UiScale,
-    label: "Minimal",
-    description: "Maximum density, minimum spacing",
-    icon: LayoutList,
-    recommended: false,
-  },
-  {
-    value: "compact" as UiScale,
-    label: "Compact",
-    description: "More content with reduced spacing",
-    icon: AlignJustify,
-    recommended: false,
-  },
-  {
-    value: "comfortable" as UiScale,
-    label: "Comfortable",
-    description: "Balanced spacing and readability",
-    icon: LayoutGrid,
-    recommended: true,
-  },
-  {
-    value: "large" as UiScale,
-    label: "Large",
-    description: "Improved readability and accessibility",
-    icon: ZoomIn,
-    recommended: false,
-  },
+  { value: "minimal" as UiScale, label: "Minimal", description: "Maximum density, minimum spacing" },
+  { value: "compact" as UiScale, label: "Compact", description: "More content with reduced spacing" },
+  { value: "comfortable" as UiScale, label: "Comfortable", description: "Balanced spacing and readability (default)" },
+  { value: "large" as UiScale, label: "Large", description: "Improved readability and accessibility" },
 ] as const;
 
 type ColorContext = "all" | "work" | "personal";
@@ -115,6 +76,7 @@ export function AppearanceSection({
   id,
 }: AppearanceSectionProps) {
   const [openContext, setOpenContext] = useState<ColorContext | null>("work");
+  const [navOrderOpen, setNavOrderOpen] = useState(false);
   const showLabelsId = useId();
   const themeId = useId();
   const currencyId = useId();
@@ -126,21 +88,18 @@ export function AppearanceSection({
     {
       key: "all" as ColorContext,
       label: "All",
-      Icon: Layers,
       activeColor: primaryColor,
       onChange: onColorChange,
     },
     {
       key: "work" as ColorContext,
       label: "Work",
-      Icon: Briefcase,
       activeColor: workColor,
       onChange: onWorkColorChange,
     },
     {
       key: "personal" as ColorContext,
       label: "Personal",
-      Icon: Home,
       activeColor: personalColor,
       onChange: onPersonalColorChange,
     },
@@ -158,16 +117,19 @@ export function AppearanceSection({
     onNavReorder(next.map((i) => i.href));
   };
 
+  const activeScale = UI_SCALE_OPTIONS.find((o) => o.value === uiScale);
+  const swatchBase =
+    "size-6 rounded-full relative shrink-0 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+
   return (
     <SettingsSection
-      icon={Palette}
       title="Appearance"
-      description="Customize the look, feel, navigation and display density"
+      description="Theme, currency, colours, density and navigation"
       id={id}
     >
-      <SettingsRow label="Theme" hint="Select your preferred theme" controlId={themeId}>
+      <SettingsRow label="Theme" controlId={themeId}>
         <Select value={theme} onValueChange={(v) => onThemeChange(v as Theme)}>
-          <SelectTrigger id={themeId} className="w-37.5">
+          <SelectTrigger id={themeId} className="h-9! w-36">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -178,11 +140,9 @@ export function AppearanceSection({
         </Select>
       </SettingsRow>
 
-      <Separator />
-
-      <SettingsRow label="Currency" hint="Default currency for display" controlId={currencyId}>
+      <SettingsRow label="Currency" controlId={currencyId}>
         <Select value={currency} onValueChange={onCurrencyChange}>
-          <SelectTrigger id={currencyId} className="w-45">
+          <SelectTrigger id={currencyId} className="h-9! w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -195,110 +155,66 @@ export function AppearanceSection({
         </Select>
       </SettingsRow>
 
-      <Separator />
-
-      <div className="space-y-3">
-        <div>
-          <Label>Primary Color</Label>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            App accent colour per context
-          </p>
-        </div>
-
-        <div className="rounded-xl overflow-hidden bg-foreground/[0.04]">
-          {colorContextItems.map((item, idx) => {
+      {/* Accent colour: one quiet row per mode, the open one shows its swatches */}
+      <div>
+        <p className="text-sm font-medium">Accent colour</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">One colour for each mode</p>
+        <div className="-mx-2 mt-2">
+          {colorContextItems.map((item) => {
             const isOpen = openContext === item.key;
-            const { Icon } = item;
             return (
-              <div
-                key={item.key}
-                className={cn("relative", idx > 0 && "border-t border-border")}
-              >
-                {/* Active accent bar */}
-                <div
-                  className={cn(
-                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full transition-opacity duration-200",
-                    isOpen ? "opacity-100" : "opacity-0",
-                  )}
-                  style={{ background: item.activeColor }}
-                />
-
-                {/* Header */}
+              <div key={item.key}>
                 <button
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleContext(item.key)}
-                  className="w-full min-h-12 flex items-center gap-3 px-3.5 py-3 text-left hover:bg-foreground/[0.04] transition-colors ease-ios focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left transition-colors ease-ios hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
-                  <Icon
-                    className={cn(
-                      "size-4 shrink-0 transition-colors duration-200",
-                      isOpen ? "" : "text-muted-foreground",
-                    )}
-                    aria-hidden="true"
-                    style={isOpen ? { color: item.activeColor } : {}}
-                  />
                   <span
-                    className={cn(
-                      "text-sm font-medium flex-1 transition-colors duration-200",
-                      isOpen ? "text-foreground" : "text-muted-foreground",
-                    )}
-                  >
-                    {item.label}
-                  </span>
-                  <span
-                    className="size-2.5 rounded-full shrink-0 ring-1 ring-foreground/10"
+                    className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/10"
                     style={{ background: item.activeColor }}
                   />
+                  <span className={cn("flex-1 text-sm", isOpen ? "font-medium text-foreground" : "text-muted-foreground")}>
+                    {item.label}
+                  </span>
                   <ChevronDown
                     aria-hidden="true"
-                    className={cn(
-                      "size-4 text-muted-foreground transition-transform duration-250 ease-ios shrink-0",
-                      isOpen && "rotate-180",
-                    )}
+                    className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-250 ease-ios", isOpen && "rotate-180")}
                   />
                 </button>
-
-                {/* Animated body */}
                 <div
                   className="grid overflow-hidden"
                   style={{
                     gridTemplateRows: isOpen ? "1fr" : "0fr",
-                    transition:
-                      "grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1)",
+                    transition: "grid-template-rows 280ms cubic-bezier(0.4, 0, 0.2, 1)",
                   }}
                 >
                   <div className="overflow-hidden">
-                    <div className="px-3.5 pb-3.5 pt-1">
-                      <div
-                        className="flex flex-wrap gap-3"
-                        role="radiogroup"
-                        aria-label={`${item.label} accent color`}
-                      >
-                        {colorPresets.map((preset) => {
-                          const isActive = item.activeColor === preset.value;
-                          return (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              title={preset.label}
-                              aria-label={preset.label}
-                              role="radio"
-                              aria-checked={isActive}
-                              onClick={() => item.onChange(preset.value)}
-                              className={cn(
-                                "size-6 rounded-full relative shrink-0 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                                isActive ? "scale-110" : "hover:scale-[1.2]",
-                              )}
-                              style={{ backgroundColor: preset.ring }}
-                            >
-                              {isActive && (
-                                <span className="absolute -inset-0.75 rounded-full border-2 border-foreground/80 pointer-events-none" />
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
+                    <div
+                      className="flex flex-wrap gap-3 px-2 pb-3 pt-1"
+                      role="radiogroup"
+                      aria-label={`${item.label} accent color`}
+                    >
+                      {colorPresets.map((preset) => {
+                        const isActive = item.activeColor === preset.value;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            title={preset.label}
+                            aria-label={preset.label}
+                            role="radio"
+                            aria-checked={isActive}
+                            onClick={() => item.onChange(preset.value)}
+                            className={cn(swatchBase, isActive ? "scale-110" : "hover:scale-[1.2]")}
+                            style={{ backgroundColor: preset.ring }}
+                          >
+                            {isActive && (
+                              <span className="pointer-events-none absolute -inset-0.75 rounded-full border-2 border-foreground/80" />
+                            )}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -308,20 +224,12 @@ export function AppearanceSection({
         </div>
       </div>
 
-      <Separator />
-
-      <div className="space-y-3">
-        <div>
-          <Label>Background Color</Label>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Tints the background, header, sidebar, cards and menus. AMOLED is pure black in dark mode
-          </p>
-        </div>
-        <div
-          className="flex flex-wrap gap-3"
-          role="radiogroup"
-          aria-label="Background color"
-        >
+      <div>
+        <p className="text-sm font-medium">Background</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          Tints the whole app. AMOLED is pure black in dark mode.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label="Background color">
           {BACKGROUND_TINTS.map((tint) => {
             const isActive = backgroundTint === tint.value;
             return (
@@ -334,14 +242,11 @@ export function AppearanceSection({
                 aria-checked={isActive}
                 data-cy={`background-tint-${tint.value}`}
                 onClick={() => onBackgroundTintChange(tint.value)}
-                className={cn(
-                  "size-6 rounded-full relative shrink-0 ring-1 ring-foreground/10 transition-transform duration-130 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-                  isActive ? "scale-110" : "hover:scale-[1.2]",
-                )}
+                className={cn(swatchBase, "ring-1 ring-foreground/10", isActive ? "scale-110" : "hover:scale-[1.2]")}
                 style={{ backgroundColor: tint.swatch }}
               >
                 {isActive && (
-                  <span className="absolute -inset-0.75 rounded-full border-2 border-foreground/80 pointer-events-none" />
+                  <span className="pointer-events-none absolute -inset-0.75 rounded-full border-2 border-foreground/80" />
                 )}
               </button>
             );
@@ -349,154 +254,119 @@ export function AppearanceSection({
         </div>
       </div>
 
-      <Separator />
-
-      <div className="space-y-3">
-        <div>
-          <Label>Display Density</Label>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Customize content density and spacing
-          </p>
-        </div>
+      {/* Display density: one compact segmented control */}
+      <div>
+        <p className="text-sm font-medium">Display density</p>
         <div
-          className="rounded-xl overflow-hidden bg-foreground/[0.04]"
+          className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.06] p-1"
           role="radiogroup"
           aria-label="Display density"
         >
-          {UI_SCALE_OPTIONS.map((option, idx) => {
+          {UI_SCALE_OPTIONS.map((option) => {
             const isActive = uiScale === option.value;
-            const Icon = option.icon;
             return (
               <button
                 key={option.value}
                 type="button"
                 role="radio"
                 aria-checked={isActive}
+                title={option.description}
                 onClick={() => onUiScaleChange(option.value)}
                 className={cn(
-                  "relative w-full min-h-12 flex items-center gap-3 px-3.5 py-3 text-left hover:bg-foreground/[0.04] transition-colors ease-ios focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                  idx > 0 && "border-t border-border",
+                  "h-9 min-w-0 truncate rounded-lg px-0.5 text-[11px] font-medium sm:px-1 sm:text-xs transition-colors ease-ios focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  isActive
+                    ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 backdrop-blur-md dark:bg-primary/28"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {/* Active accent bar */}
-                <div
-                  className={cn(
-                    "absolute left-0 top-2 bottom-2 w-0.5 rounded-r-full bg-primary transition-opacity duration-200",
-                    isActive ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <Icon
-                  aria-hidden="true"
-                  className={cn(
-                    "size-4 shrink-0 transition-colors duration-200",
-                    isActive ? "text-primary-emphasis" : "text-muted-foreground",
-                  )}
-                />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "text-sm font-medium transition-colors duration-200",
-                        isActive
-                          ? "text-foreground"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {option.label}
-                    </span>
-                    {option.recommended && (
-                      <Badge
-                        variant="secondary"
-                        className="text-[11px] h-4.5 px-2 leading-none"
-                      >
-                        Default
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {option.description}
-                  </p>
-                </div>
-                <div
-                  className={cn(
-                    "size-4 rounded-full border-2 shrink-0 transition-colors duration-200",
-                    isActive
-                      ? "border-primary bg-primary"
-                      : "border-muted-foreground/30",
-                  )}
-                />
+                {option.label}
               </button>
             );
           })}
         </div>
+        {activeScale && (
+          <p className="mt-2 text-xs text-muted-foreground">{activeScale.description}</p>
+        )}
       </div>
 
-      <Separator />
+      <div className="lg:hidden">
+        <SettingsRow
+          label="Show labels"
+          hint="Names under the mobile nav icons"
+          controlId={showLabelsId}
+        >
+          <Switch
+            id={showLabelsId}
+            checked={navShowLabels}
+            onCheckedChange={onNavShowLabelsChange}
+          />
+        </SettingsRow>
+      </div>
 
-      <div className="space-y-3">
-        <div>
-          <Label>Navigation</Label>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Reorder items and toggle labels for mobile nav and sidebar
-          </p>
-        </div>
+      {/* Navigation order: tucked away until asked for */}
+      <div>
+        <button
+          type="button"
+          aria-expanded={navOrderOpen}
+          onClick={() => setNavOrderOpen((open) => !open)}
+          className="flex min-h-11 w-full items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <span>
+            <span className="block text-sm font-medium">Navigation order</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Reorder the sidebar and mobile bar
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-250 ease-ios", navOrderOpen && "rotate-180")}
+          />
+        </button>
 
-        <div className="lg:hidden">
-          <SettingsRow
-            label="Show Labels"
-            hint="Display item names below icons in the mobile nav bar"
-            controlId={showLabelsId}
-          >
-            <Switch
-              id={showLabelsId}
-              checked={navShowLabels}
-              onCheckedChange={onNavShowLabelsChange}
-            />
-          </SettingsRow>
-        </div>
-
-        <div className="space-y-1.5">
-          {navOrderedItems.map((item, index) => {
-            const Icon = item.icon;
-            const isPinned = item.href === PINNED_HREF;
-            return (
-              <div
-                key={item.href}
-                className="flex min-h-12 items-center gap-3 rounded-xl bg-foreground/[0.04] px-3.5 py-1.5"
-              >
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="flex-1 text-sm font-medium">{item.label}</span>
-                {isPinned ? (
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Pin className="size-3" aria-hidden="true" />
-                    <span className="text-xs">Pinned</span>
-                  </div>
-                ) : (
-                  <div className="flex gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => moveNavItem(index, -1)}
-                      disabled={index <= 1}
-                      className="size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                      aria-label={`Move ${item.label} up`}
-                    >
-                      <ChevronUp className="size-4" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => moveNavItem(index, 1)}
-                      disabled={index === navOrderedItems.length - 1}
-                      className="size-9 flex items-center justify-center rounded-lg text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:opacity-25 disabled:cursor-not-allowed transition-colors"
-                      aria-label={`Move ${item.label} down`}
-                    >
-                      <ChevronDown className="size-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {navOrderOpen && (
+          <div className="mt-2 space-y-0.5">
+            {navOrderedItems.map((item, index) => {
+              const Icon = item.icon;
+              const isPinned = item.href === PINNED_HREF;
+              return (
+                <div
+                  key={item.href}
+                  className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-foreground/[0.04]"
+                >
+                  <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                  <span className="flex-1 text-sm">{item.label}</span>
+                  {isPinned ? (
+                    <div className="flex items-center gap-1.5 text-muted-foreground">
+                      <Pin className="size-3" aria-hidden="true" />
+                      <span className="text-xs">Pinned</span>
+                    </div>
+                  ) : (
+                    <div className="flex">
+                      <button
+                        type="button"
+                        onClick={() => moveNavItem(index, -1)}
+                        disabled={index <= 1}
+                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
+                        aria-label={`Move ${item.label} up`}
+                      >
+                        <ChevronUp className="size-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveNavItem(index, 1)}
+                        disabled={index === navOrderedItems.length - 1}
+                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
+                        aria-label={`Move ${item.label} down`}
+                      >
+                        <ChevronDown className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </SettingsSection>
   );

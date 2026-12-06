@@ -78,7 +78,7 @@ try {
   console.log(`Writing app.json (websiteUrl: ${APP_URL_FINAL})...`);
   const config = {
     appName: "Pulse",
-    packageName: "com.pulse.app",
+    packageName: "dev.wolf.pulse.app",
     websiteUrl: APP_URL_FINAL,
     version: { code: 1, name: "1.0.0" },
     theme: {

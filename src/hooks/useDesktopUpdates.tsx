@@ -4,8 +4,8 @@ import { ToastAction } from "@/components/ui/toast";
 import { toast } from "@/hooks/use-toast";
 
 /**
- * Desktop shell only: checks for a new release once on launch and offers to
- * install it. No-op on the web, mobile and in builds without updater config.
+ * Tauri shell only (desktop + Android): checks for a new release once on launch and offers to
+ * install it. No-op on the web and in builds without updater config.
  */
 export function useDesktopUpdates() {
   useEffect(() => {
@@ -15,13 +15,18 @@ export function useDesktopUpdates() {
     let cancelled = false;
     void desktop.checkForUpdates().then((res) => {
       if (cancelled || res.status !== "available") return;
-      const version = (res.result as { version?: string } | undefined)?.version;
+      const info = res.result as { version?: string; manual?: boolean } | undefined;
+      const version = info?.version;
+      // Android downloads the APK and the user installs it; desktop restarts itself.
+      const manual = info?.manual === true;
       toast({
         title: "Update available",
-        description: version ? `Pulse ${version} is ready to install.` : "A new version of Pulse is ready.",
+        description: version
+          ? `Pulse ${version} is ready to ${manual ? "download" : "install"}.`
+          : "A new version of Pulse is ready.",
         action: (
           <ToastAction
-            altText="Install the update and restart Pulse"
+            altText={manual ? "Download the update" : "Install the update and restart Pulse"}
             onClick={() => {
               void desktop.installUpdate!().catch((error: unknown) =>
                 toast({
@@ -32,7 +37,7 @@ export function useDesktopUpdates() {
               );
             }}
           >
-            Install &amp; restart
+            {manual ? "Download" : "Install \u0026 restart"}
           </ToastAction>
         ),
       });

@@ -25,7 +25,7 @@ function KpiPill({
   iconColor: string;
 }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-surface">
+    <div data-glass className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-surface">
       <div className="icon-tile size-9 rounded-xl">
         <Icon className={cn("size-4", iconColor)} aria-hidden="true" />
       </div>

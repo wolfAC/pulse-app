@@ -135,7 +135,7 @@ function HabitDialogInner({
               completionRate={completionRate}
             />
           )}
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="space-y-2">
               <Label>Context</Label>
               <Controller
@@ -156,7 +156,7 @@ function HabitDialogInner({
                 control={control}
                 name="name"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Input
                       {...field}
                       value={(field.value as string) || ""}
@@ -183,7 +183,7 @@ function HabitDialogInner({
                 control={control}
                 name="description"
                 render={({ field }) => (
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Textarea
                       {...field}
                       value={(field.value as string) || ""}
@@ -204,14 +204,14 @@ function HabitDialogInner({
               />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="space-y-2">
                 <Label>Frequency</Label>
                 <Controller
                   control={control}
                   name="frequency"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Select
                         value={field.value as string}
                         onValueChange={field.onChange}
@@ -243,7 +243,7 @@ function HabitDialogInner({
                   control={control}
                   name="reminderTime"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <TimeFilter
                         value={(field.value as string) || ""}
                         onChange={field.onChange}
@@ -264,7 +264,7 @@ function HabitDialogInner({
                   control={control}
                   name="color"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Select
                         value={(field.value as string) || HABIT_COLORS[0].value}
                         onValueChange={field.onChange}

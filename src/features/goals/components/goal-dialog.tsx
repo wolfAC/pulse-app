@@ -253,7 +253,7 @@ function GoalDialogInner({
 
           {/* ── Details tab ── */}
           {activeTab === "details" && (
-            <div className="mt-4 space-y-4">
+            <div className="mt-4 space-y-5">
               <div className="space-y-2">
                 <Label>Context</Label>
                 <Controller
@@ -274,7 +274,7 @@ function GoalDialogInner({
                   control={control}
                   name="title"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Input
                         {...field}
                         id="title"
@@ -300,7 +300,7 @@ function GoalDialogInner({
                   control={control}
                   name="description"
                   render={({ field }) => (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <Textarea
                         {...field}
                         id="description"
@@ -321,14 +321,14 @@ function GoalDialogInner({
                 />
               </div>
 
-              <div className="grid gap-4 grid-cols-2">
+              <div className="grid gap-5 grid-cols-2">
                 <div className="space-y-2">
                   <Label>Priority</Label>
                   <Controller
                     control={control}
                     name="priority"
                     render={({ field }) => (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <Select
                           value={field.value}
                           onValueChange={field.onChange}
@@ -362,7 +362,7 @@ function GoalDialogInner({
                     control={control}
                     name="dueDate"
                     render={({ field }) => (
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <DateFilter
                           value={field.value ?? ""}
                           onChange={field.onChange}

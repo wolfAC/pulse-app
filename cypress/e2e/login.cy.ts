@@ -182,8 +182,8 @@ describe("Login Screen", () => {
     cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
   });
 
-  it("should navigate to onboarding when 'Create account' is clicked", () => {
-    cy.contains("Create account").click();
+  it("should navigate to onboarding when 'Register' is clicked", () => {
+    cy.contains("Register").click();
     cy.url().should("include", "/onboarding");
   });
 });

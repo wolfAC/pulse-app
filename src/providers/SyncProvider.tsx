@@ -5,6 +5,10 @@ import React, { useEffect, useRef } from "react";
 
 import { ToastAction } from "@/components/ui/toast";
 import { useDrive } from "@/features/drive/hooks/useDrive";
+import {
+  driveBackupModifiedTime,
+  getElectronDriveToken,
+} from "@/features/drive/services/drive-transport";
 import { toast } from "@/hooks/use-toast";
 import { keys } from "@/lib/query/keys";
 import { syncRepo } from "@/repositories/syncRepo";
@@ -15,15 +19,25 @@ import { useAuth } from "./AuthProvider";
 
 /** Whether Drive holds a backup newer than this device's last sync. */
 async function hasNewerRemoteBackup(uid: string): Promise<boolean> {
-  const response = await fetch(`${API_BASE}/api/drive/backup-metadata`);
-  if (!response.ok) return false;
+  let modifiedTime: string;
+  if (window.desktop) {
+    // Desktop shells keep Drive tokens in Firestore and talk to Google directly,
+    // so the hosted API (different OAuth client, CORS) is not involved.
+    const found = await driveBackupModifiedTime(await getElectronDriveToken());
+    if (!found) return false;
+    modifiedTime = found;
+  } else {
+    const response = await fetch(`${API_BASE}/api/drive/backup-metadata`);
+    if (!response.ok) return false;
 
-  const metadata = await response.json();
-  if (!metadata.exists) return false;
+    const metadata = await response.json();
+    if (!metadata.exists) return false;
+    modifiedTime = metadata.modifiedTime;
+  }
 
   const state = await syncRepo.getSyncState(uid);
   // Google Drive modifiedTime is in RFC 3339 format
-  return new Date(metadata.modifiedTime).getTime() > (state?.lastSyncAt || 0);
+  return new Date(modifiedTime).getTime() > (state?.lastSyncAt || 0);
 }
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {

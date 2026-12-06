@@ -85,8 +85,6 @@ describe("Onboarding Flow", () => {
     // Step 2: Finance
     cy.get('[data-cy="onboarding-income-input"]').type("50000");
     cy.get('[data-cy="onboarding-savings-input"]').type("10000");
-    cy.get('[data-cy="onboarding-budget-cat-food"]').click();
-    cy.get('[data-cy="onboarding-budget-cat-transport"]').click();
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     // Step 3: Goals
@@ -109,10 +107,6 @@ describe("Onboarding Flow", () => {
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     cy.get('[data-cy="onboarding-progress"]').should("contain", "Finance").and("contain", "2 / 4");
-    cy.get('[data-cy="onboarding-budget-cat-food"]')
-      .should("have.attr", "aria-pressed", "false")
-      .click()
-      .should("have.attr", "aria-pressed", "true");
     cy.get('[data-cy="onboarding-next-button"]').click();
 
     cy.get('[data-cy="onboarding-progress"]').should("contain", "Goals").and("contain", "3 / 4");
@@ -121,9 +115,9 @@ describe("Onboarding Flow", () => {
       .should("have.attr", "aria-pressed", "true");
     cy.get('[data-cy="onboarding-next-button"]').click();
 
-    // Finish summary lists the chosen budget category
+    // Finish summary lists the chosen currency
     cy.get('[data-cy="onboarding-progress"]').should("contain", "Finish").and("contain", "4 / 4");
-    cy.contains("dd", "Food & Dining").should("be.visible");
+    cy.contains("dd", "Indian Rupee").should("be.visible");
   });
 
   it("renders the brand as a single wordmark whose p is the logo mark", () => {

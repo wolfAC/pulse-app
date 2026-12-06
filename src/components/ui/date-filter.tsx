@@ -3,7 +3,8 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { DialogTitle } from "@/components/ui/dialog";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -37,6 +38,49 @@ const rangeStartFor = (year: number) => Math.floor(year / YEAR_RANGE_SIZE) * YEA
 export const PICKER_BODY_HEIGHT = "h-72";
 
 type DrillView = "days" | "months" | "years";
+
+// Shared by the month, date and time pickers so they read the same.
+export function PickerHeader({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="space-y-0.5 border-b border-border pb-3">
+      <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
+      <DialogDescription className="text-xs text-muted-foreground">{description}</DialogDescription>
+    </div>
+  );
+}
+
+/**
+ * Clear + one quick action as real, touch-sized buttons. The bottom padding
+ * for the phone's safe area lives on the dialog content (see PICKER_CONTENT_CLASS).
+ */
+export function PickerFooter({
+  onClear,
+  actionLabel,
+  onAction,
+  actionDataCy,
+}: {
+  onClear: () => void;
+  actionLabel: string;
+  onAction: () => void;
+  actionDataCy?: string;
+}) {
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-3 border-t border-border pt-3">
+      <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={onClear}>
+        Clear
+      </Button>
+      <Button type="button" size="sm" className="max-sm:h-11" data-cy={actionDataCy} onClick={onAction}>
+        {actionLabel}
+      </Button>
+    </div>
+  );
+}
+
+/** Keeps the footer clear of the home indicator / bottom edge on phones. */
+// (The drawer sets its own bottom padding through this exact variant, so use the
+// same one here, otherwise the drawer's more specific rule wins and it stays 0.)
+export const PICKER_CONTENT_CLASS =
+  "p-4 data-[vaul-drawer-direction=bottom]:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
 interface DateFilterProps {
   value: string;
@@ -269,6 +313,8 @@ function MonthYearPicker({
 
   const rangeStart = rangeStartFor(viewYear);
   const heading = view === "months" ? "Select Month" : "Select Year";
+  const description =
+    view === "months" ? "Choose the month to show." : "Choose a year, then pick a month.";
 
   return (
     <>
@@ -284,8 +330,8 @@ function MonthYearPicker({
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className="sm:max-w-64 p-4">
-          <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
+        <ResponsiveDialogContent className={cn("sm:max-w-64", PICKER_CONTENT_CLASS)}>
+          <PickerHeader title={heading} description={description} />
           <div className="flex items-center justify-between py-3">
             {view === "months" ? (
               <>
@@ -307,29 +353,18 @@ function MonthYearPicker({
             <YearGrid viewYear={viewYear} selectedYear={y} onSelect={selectYear} />
           )}
 
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-border">
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const t = new Date();
-                onChange(`${t.getFullYear()}-${pad2(t.getMonth() + 1)}`);
-                setOpen(false);
-              }}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              This month
-            </button>
-          </div>
+          <PickerFooter
+            onClear={() => {
+              onChange("");
+              setOpen(false);
+            }}
+            actionLabel="This month"
+            onAction={() => {
+              const t = new Date();
+              onChange(`${t.getFullYear()}-${pad2(t.getMonth() + 1)}`);
+              setOpen(false);
+            }}
+          />
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </>
@@ -425,6 +460,12 @@ function CalendarPicker({
 
   const rangeStart = rangeStartFor(viewYear);
   const heading = view === "days" ? "Select Date" : view === "months" ? "Select Month" : "Select Year";
+  const description =
+    view === "days"
+      ? "Pick a day."
+      : view === "months"
+        ? "Choose a month, then pick a day."
+        : "Choose a year, then pick a month.";
 
   return (
     <>
@@ -440,8 +481,8 @@ function CalendarPicker({
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className="sm:max-w-72 p-4">
-          <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">{heading}</DialogTitle>
+        <ResponsiveDialogContent className={cn("sm:max-w-72", PICKER_CONTENT_CLASS)}>
+          <PickerHeader title={heading} description={description} />
 
           <div className="flex items-center justify-between py-3">
             {view === "days" && (
@@ -515,29 +556,18 @@ function CalendarPicker({
           )}
           {view === "years" && <YearGrid viewYear={viewYear} selectedYear={py} onSelect={selectYear} />}
 
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-border">
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const t = new Date();
-                onChange(`${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`);
-                setOpen(false);
-              }}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Today
-            </button>
-          </div>
+          <PickerFooter
+            onClear={() => {
+              onChange("");
+              setOpen(false);
+            }}
+            actionLabel="Today"
+            onAction={() => {
+              const t = new Date();
+              onChange(`${t.getFullYear()}-${pad2(t.getMonth() + 1)}-${pad2(t.getDate())}`);
+              setOpen(false);
+            }}
+          />
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </>

@@ -97,6 +97,7 @@ describe("Responsive — mobile (small screens)", () => {
     APP_ROUTES.forEach((route) => {
       cy.visit(route);
       cy.get('[data-cy="bottom-nav"]').should("be.visible");
+      cy.get('[data-cy="bottom-nav"] a[href="/"]').should("exist");
       // On mobile the Sidebar renders as a closed Sheet, so the desktop
       // sidebar container is not rendered at all (not merely hidden).
       cy.get('[data-cy="app-sidebar"]').should("not.exist");

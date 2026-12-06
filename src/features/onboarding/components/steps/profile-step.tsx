@@ -3,6 +3,7 @@
 import { CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PinField } from "@/components/ui/pin-field";
 import {
   InputOTP,
   InputOTPGroup,
@@ -15,7 +16,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Controller, useFormContext } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
-import { User } from "lucide-react";
 import { StepHeader } from "./step-header";
 
 export function ProfileStep({
@@ -36,16 +36,14 @@ export function ProfileStep({
   return (
     <div className={cn(CARD_BODY_CLASS, "overflow-y-auto no-scrollbar")}>
       <StepHeader
-        icon={User}
-        tone="text-primary-emphasis"
         title={ONBOARDING_MESSAGES.profileTitle}
         description={ONBOARDING_MESSAGES.profileDesc}
       />
 
       <CardContent className="flex flex-col gap-5 py-5">
         {/* Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="name">Your Name</Label>
+        <div className="flex flex-col">
+          <Label htmlFor="name" className="sr-only">Name</Label>
           <Controller
             control={control}
             name="name"
@@ -57,17 +55,17 @@ export function ProfileStep({
               },
             }}
             render={({ field }) => (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Input
                   {...field}
                   id="name"
                   data-cy="onboarding-name-input"
-                  placeholder="What should we call you?"
+                  placeholder="Name"
                   autoComplete="name"
                   aria-invalid={!!errors.name}
-                  aria-describedby={errors.name ? "name-error" : undefined}
+                  aria-describedby={errors.name ? "name-error" : "name-hint"}
                   className={cn(
-                    "h-11",
+                    "h-12",
                     errors.name &&
                       "border-destructive focus-visible:ring-destructive",
                   )}
@@ -76,20 +74,24 @@ export function ProfileStep({
                   <p
                     id="name-error"
                     role="alert"
-                    className="text-xs text-destructive"
+                    className="px-4 text-xs text-destructive"
                     data-cy="onboarding-name-error"
                   >
                     {errors.name.message}
                   </p>
-                ) : null}
+                ) : (
+                  <p id="name-hint" className="px-4 text-xs text-muted-foreground">
+                    {ONBOARDING_MESSAGES.profileNameHint}
+                  </p>
+                )}
               </div>
             )}
           />
         </div>
 
         {/* Email */}
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Email Address</Label>
+        <div className="flex flex-col">
+          <Label htmlFor="email" className="sr-only">Email</Label>
           <Controller
             control={control}
             name="email"
@@ -101,19 +103,19 @@ export function ProfileStep({
               },
             }}
             render={({ field }) => (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Input
                   {...field}
                   id="email"
                   data-cy="onboarding-email-input"
                   type="email"
                   inputMode="email"
-                  placeholder="you@example.com"
+                  placeholder="Email address"
                   disabled={isEmailDisabled}
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "email-error" : undefined}
                   className={cn(
-                    "h-11",
+                    "h-12",
                     errors.email &&
                       "border-destructive focus-visible:ring-destructive",
                   )}
@@ -122,13 +124,13 @@ export function ProfileStep({
                   <p
                     id="email-error"
                     role="alert"
-                    className="text-xs text-destructive"
+                    className="px-4 text-xs text-destructive"
                     data-cy="onboarding-email-error"
                   >
                     {errors.email.message}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="px-4 text-xs text-muted-foreground">
                     {isEmailDisabled
                       ? ONBOARDING_MESSAGES.profileEmailDisabledHint
                       : ONBOARDING_MESSAGES.profileEmailHint}
@@ -140,8 +142,8 @@ export function ProfileStep({
         </div>
 
         {/* PIN */}
-        <div className="space-y-1.5">
-          <Label htmlFor="pin">6-Digit PIN</Label>
+        <div className="flex flex-col">
+          <Label htmlFor="pin" className="sr-only">6-digit PIN</Label>
           <Controller
             control={control}
             name="pin"
@@ -155,14 +157,15 @@ export function ProfileStep({
               },
             }}
             render={({ field }) => (
-              <div className="space-y-1">
+              <div className="space-y-1.5">
+                <PinField hasValue={!!field.value} invalid={!!errors.pin}>
                 <InputOTP
                   id="pin"
                   maxLength={6}
                   value={field.value}
                   onChange={handlePinChange}
                   data-cy="onboarding-pin-input"
-                  containerClassName="w-full h-11"
+                  containerClassName="w-full h-12"
                   aria-invalid={!!errors.pin}
                   aria-describedby={errors.pin ? "pin-error" : undefined}
                 >
@@ -179,17 +182,18 @@ export function ProfileStep({
                     ))}
                   </InputOTPGroup>
                 </InputOTP>
+                </PinField>
                 {errors.pin ? (
                   <p
                     id="pin-error"
                     role="alert"
-                    className="text-xs text-destructive"
+                    className="px-4 text-xs text-destructive"
                     data-cy="onboarding-pin-error"
                   >
                     {errors.pin.message}
                   </p>
                 ) : (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="px-4 text-xs text-muted-foreground">
                     {ONBOARDING_MESSAGES.profilePinHint}
                   </p>
                 )}

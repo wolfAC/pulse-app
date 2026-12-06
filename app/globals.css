@@ -263,6 +263,17 @@
     backdrop-filter: saturate(180%) blur(16px);
   }
 
+  /* Option lists (select, dropdown menus): the same glass as the cards, with a
+     translucent popover fill, strong blur, light top edge and soft shadow. */
+  .glass-options {
+    background-color: color-mix(in oklch, var(--popover) 68%, transparent);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 16%, transparent),
+      0 12px 32px -14px rgba(0, 0, 0, 0.4);
+  }
+
   /* Native-style press feedback: dims and settles without moving layout */
   /* Icon holder: a neutral tile so the icon carries the colour on its own.
      (Avoids the same-hue icon-on-tint look.) Size and radius come from the
@@ -470,20 +481,83 @@ html {
   animation: var(--animate-hold-ring);
 }
 
+/* ── Auth brand panel ambient motion ─────────────────────────────── */
+@keyframes orb-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(36px, -28px, 0) scale(1.12); }
+}
+/* Tauri launch splash (src/providers/splash-screen.tsx). Mirrors the Ninto app
+   splash: a brand plate holds the mark while its parts pulse in turn, then the
+   mark's silhouette opens as a hole that grows to reveal the app. */
+:root {
+  --splash-loop: 840ms;
+  --splash-hold: 0.22s;
+  --splash-hole: 1s;
+  --splash-reach: calc(8.4 * max(100vw, 100vh));
+  /* Filled "P" silhouette in a square, bbox-centred viewBox. */
+  --splash-glyph-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12.5 49 77 77'%3E%3Cpath d='M0 50H10V100H0Z'/%3E%3Cpath d='M0 100H10V116L0 126Z'/%3E%3Cpath d='M0 75a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z'/%3E%3C/svg%3E");
+}
+/* Hidden everywhere except while the launch splash is active (set by the inline
+   script in app/layout.tsx on Tauri, so it paints on the first frame). */
+.splash-root { display: none }
+html.is-splash .splash-root:not([hidden]) { display: block }
+html.is-splash,
+html.is-splash body {
+  background: #0b1736;
+}
+@keyframes splash-part-a { 0% { opacity: .4 } 10.5%, 83.3% { opacity: 1 } 93.8%, to { opacity: .4 } }
+@keyframes splash-part-b { 0%, 16.7% { opacity: .4 } 27.2%, 66.7% { opacity: 1 } 77.1%, to { opacity: .4 } }
+@keyframes splash-part-c { 0%, 33.3% { opacity: .4 } 43.8%, 50% { opacity: 1 } 60.5%, to { opacity: .4 } }
+@keyframes splash-mark-out { from { opacity: 1; transform: none } to { opacity: 0; transform: scale(.86) } }
+@keyframes splash-hole {
+  0% { opacity: 1; mask-size: 0 0, 100% 100%; -webkit-mask-size: 0 0, 100% 100% }
+  90% { opacity: 1 }
+  to {
+    opacity: 0;
+    mask-size: var(--splash-reach) var(--splash-reach), 100% 100%;
+    -webkit-mask-size: var(--splash-reach) var(--splash-reach), 100% 100%;
+  }
+}
+@keyframes splash-focus {
+  from { backdrop-filter: blur(.375rem); -webkit-backdrop-filter: blur(.375rem) }
+  to { backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0) }
+}
+.splash-blur { backdrop-filter: blur(.375rem); -webkit-backdrop-filter: blur(.375rem) }
+.splash-plate {
+  background: #0b1736;
+  mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
+  -webkit-mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+  mask-position: 50% 50%, 50%;
+  -webkit-mask-position: 50% 50%, 50%;
+  mask-size: 0 0, 100% 100%;
+  -webkit-mask-size: 0 0, 100% 100%;
+  mask-repeat: no-repeat, no-repeat;
+  -webkit-mask-repeat: no-repeat, no-repeat;
+}
+.splash-part-a { animation: splash-part-a var(--splash-loop) linear infinite }
+.splash-part-b { animation: splash-part-b var(--splash-loop) linear infinite }
+.splash-part-c { animation: splash-part-c var(--splash-loop) linear infinite }
+.splash-focus { animation: splash-focus var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
+.splash-hole { animation: splash-hole var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
+.splash-mark-out { animation: splash-mark-out var(--splash-hold) cubic-bezier(.4, 0, 1, .6) both }
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-  .pressable:active {
-    transform: none;
-  }
-  /* The select arrow flip always animates, even with reduced motion on. */
-  [data-slot="select-trigger"] > svg {
-    transition-duration: 0.3s !important;
+  .splash-part-a, .splash-part-b, .splash-part-c { animation: none }
+  .splash-hole, .splash-focus, .splash-mark-out { animation-duration: .01ms; animation-delay: 0s }
+}
+
+/* Glass cards (desktop only): every Card and [data-glass] surface gets the same
+   frosted look. Border colour is left alone so success/primary/hover borders keep
+   working. Cards that style their own background opt out with data-glass="off". */
+@media (min-width: 1024px) {
+  [data-slot="card"]:not([data-glass="off"]),
+  [data-glass]:not([data-glass="off"]) {
+    background-color: color-mix(in oklab, var(--card) 62%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
+      0 12px 32px -14px rgba(0, 0, 0, 0.35);
   }
 }

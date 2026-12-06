@@ -44,6 +44,7 @@ function MedicineCard({
 }: MedicineCardProps) {
   return (
     <Card
+      data-glass="off"
       className={cn(
         "transition-colors duration-200 ease-ios",
         taken && "border-success/30 bg-success/[0.06]",

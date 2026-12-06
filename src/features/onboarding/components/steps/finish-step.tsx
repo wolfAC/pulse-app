@@ -3,13 +3,12 @@
 import { CardContent } from "@/components/ui/card";
 import { currencies } from "@/features/finance/constants";
 import {
-  BUDGET_CATEGORIES,
   CARD_BODY_CLASS,
   GOAL_PRESETS,
   ONBOARDING_MESSAGES,
 } from "@/features/onboarding/constants";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { OnboardingFormData } from "../../types";
 import { StepHeader } from "./step-header";
@@ -20,8 +19,6 @@ export function FinishStep() {
   const email = useWatch({ control, name: "email" });
   const selectedCurrency = useWatch({ control, name: "selectedCurrency" });
   const monthlyIncome = useWatch({ control, name: "monthlyIncome" });
-  const selectedBudgetCats =
-    useWatch({ control, name: "selectedBudgetCats" }) ?? [];
   const selectedGoals = useWatch({ control, name: "selectedGoals" }) ?? [];
 
   const currencySymbol =
@@ -46,24 +43,11 @@ export function FinishStep() {
           },
         ]
       : []),
-    ...(selectedBudgetCats.length > 0
-      ? [
-          {
-            label: "Budgets",
-            value: selectedBudgetCats
-              .map((id) => BUDGET_CATEGORIES.find((c) => c.id === id)?.label)
-              .filter(Boolean)
-              .join(", "),
-          },
-        ]
-      : []),
   ];
 
   return (
     <div className={CARD_BODY_CLASS}>
       <StepHeader
-        icon={CheckCircle2}
-        tone="text-success"
         title={ONBOARDING_MESSAGES.finishTitle}
         description={ONBOARDING_MESSAGES.finishDesc(name)}
       />

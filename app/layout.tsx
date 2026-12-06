@@ -6,9 +6,11 @@ import { AnalyticsProvider } from "@/providers/analytics-provider";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { DesktopBridge } from "@/providers/desktop-bridge";
+import { SplashScreen } from "@/providers/splash-screen";
 import { MobileProvider } from "@/contexts/mobile-context";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const geist = Geist({
@@ -70,7 +72,18 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground font-sans antialiased">
+        {/* Inside Tauri, show the launch splash on the very first paint (CSS in
+            globals.css) instead of waiting for React to hydrate. */}
+        <Script
+          id="tauri-splash-flag"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html:
+              'if("__TAURI_INTERNALS__"in window)document.documentElement.classList.add("is-splash")',
+          }}
+        />
         <DesktopBridge />
+        <SplashScreen />
         <QueryProvider>
           <AppProviders>
             <MobileProvider>

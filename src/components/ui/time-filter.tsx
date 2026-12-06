@@ -3,12 +3,16 @@
 import { Clock, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { DialogTitle } from "@/components/ui/dialog";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
 } from "@/components/ui/responsive-dialog";
-import { PICKER_BODY_HEIGHT } from "@/components/ui/date-filter";
+import {
+  PICKER_BODY_HEIGHT,
+  PICKER_CONTENT_CLASS,
+  PickerFooter,
+  PickerHeader,
+} from "@/components/ui/date-filter";
 
 const HOURS = Array.from({ length: 12 }, (_, i) => i + 1);
 const MINUTES = Array.from({ length: 60 }, (_, i) => i);
@@ -69,8 +73,8 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
       </button>
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className="sm:max-w-64 p-4">
-          <DialogTitle className="text-sm font-semibold pb-3 border-b border-border">Select Time</DialogTitle>
+        <ResponsiveDialogContent className={cn("sm:max-w-64", PICKER_CONTENT_CLASS)}>
+          <PickerHeader title="Select Time" description="Choose the hour, minute and AM or PM." />
           <div className="grid grid-cols-3 gap-2 py-3">
             <div className="space-y-1">
               <p className="text-center text-[11px] text-muted-foreground">Hour</p>
@@ -130,26 +134,15 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-3 mt-2 border-t border-border">
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setOpen(false);
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              data-cy="time-picker-done"
-              onClick={confirm}
-              className="rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-            >
-              Done
-            </button>
-          </div>
+          <PickerFooter
+            onClear={() => {
+              onChange("");
+              setOpen(false);
+            }}
+            actionLabel="Done"
+            actionDataCy="time-picker-done"
+            onAction={confirm}
+          />
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     </>
