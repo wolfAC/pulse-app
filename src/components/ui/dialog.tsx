@@ -42,9 +42,7 @@ function DialogOverlay({
         className,
       )}
       {...props}
-    >
-      <span aria-hidden="true" className="pointer-events-none absolute inset-0 animate-shimmer" />
-    </DialogPrimitive.Overlay>
+    />
   )
 }
 

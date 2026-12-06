@@ -37,6 +37,10 @@ function useStalePointerEventsLockGuard() {
 
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const currentEmail = useCurrentEmail();
+  const pathname = usePathname();
+  // Add/edit dialogs are intercepted routes (/x/add, /x/edit/:id) rendered over
+  // the section page. Shimmer that page so it reads as "paused behind the modal".
+  const isModalRoute = /\/(add|edit)(\/|$)/.test(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
@@ -95,10 +99,17 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               onSearchQueryChange={setSearchQuery}
               onSearchClose={closeSearch}
             />
-            <div className="flex-1 overflow-hidden pb-0 md:pb-0">
+            <div className="relative flex-1 overflow-hidden pb-0 md:pb-0">
               <div className="h-full w-full">
                 <PageTransition>{children}</PageTransition>
               </div>
+              {isModalRoute && (
+                <div
+                  aria-hidden="true"
+                  data-cy="modal-bg-shimmer"
+                  className="pointer-events-none absolute inset-0 z-10 animate-shimmer"
+                />
+              )}
             </div>
           </SidebarInset>
           <BottomNav />
