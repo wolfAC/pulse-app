@@ -312,7 +312,6 @@ export function Login() {
                   maxLength={6}
                   value={pin}
                   onChange={handlePinChange}
-                  autoFocus
                   containerClassName="w-full"
                   data-cy="login-pin-input"
                   aria-invalid={!!errors.pin}
