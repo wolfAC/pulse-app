@@ -225,6 +225,18 @@ export function TransactionsSection({
 
       {/* ── Transaction list ──────────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground font-medium">
+            {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
+          </span>
+          <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
+            <Button size="sm" variant="outline" onClick={onImportTransaction}>
+              <Download aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
+              Import
+            </Button>
+          </FeatureGate>
+        </div>
+
         {filtered.length === 0 ? (
           <EmptyState
             icon={CreditCard}
@@ -238,18 +250,6 @@ export function TransactionsSection({
           />
         ) : (
           <>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground font-medium">
-                {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
-              </span>
-              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-                <Button size="sm" variant="outline" onClick={onImportTransaction}>
-                  <Download aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
-                  Import
-                </Button>
-              </FeatureGate>
-            </div>
-
             <div className="space-y-6">
               {grouped.map(([date, txs]) => (
                 <div key={date} className="space-y-2">
