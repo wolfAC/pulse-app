@@ -1,12 +1,12 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
-export const dynamic = "force-dynamic";
+// Node runtime, prerendered at build time. The edge runtime bundles the OG
+// renderer + font (~1.1 MB), which exceeds Vercel's 1 MB edge function limit.
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 // Inlined copies of public/brand/pulse-icon.svg and pulse-wordmark-white.svg
-// (the edge runtime has no fs).
+// (kept inline so the route has no fs dependency).
 const PULSE_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B6BFF"/><stop offset="1" stop-color="#7A4DFF"/></linearGradient></defs><rect width="100" height="100" rx="22.5" fill="#0B1736"/><g transform="translate(31.62 -18.19) scale(0.7838)"><path d="M0 50H10V100H0Z" fill="#FFFFFF"/><path d="M0 100H10V116L0 126Z" fill="url(#a)"/><path d="M5 75A21 21 0 1 1 5 75.04" fill="none" stroke="#FFFFFF" stroke-width="10"/></g></svg>',
 )}`;
