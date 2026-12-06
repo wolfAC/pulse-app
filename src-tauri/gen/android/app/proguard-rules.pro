@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Page -> app signal used to hand over from the system splash (MainActivity).
+-keepclassmembers class dev.wolf.pulse.app.MainActivity$PulseNativeBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}

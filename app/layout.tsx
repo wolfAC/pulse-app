@@ -10,7 +10,6 @@ import { SplashScreen } from "@/providers/splash-screen";
 import { MobileProvider } from "@/contexts/mobile-context";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
 import "./globals.css";
 
 const geist = Geist({
@@ -72,14 +71,17 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="bg-background text-foreground font-sans antialiased">
-        {/* Inside Tauri, show the launch splash on the very first paint (CSS in
-            globals.css) instead of waiting for React to hydrate. */}
-        <Script
-          id="tauri-splash-flag"
-          strategy="beforeInteractive"
+        {/* Inside Tauri, flag the document as "launching" so the splash (CSS in
+            globals.css) is shown on the very first paint. This must be a real inline
+            script: next/script's beforeInteractive is queued and only runs after the JS
+            bundle loads, which let the page's own dark background flash first. */}
+        <script
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html:
-              'if("__TAURI_INTERNALS__"in window)document.documentElement.classList.add("is-splash")',
+              'if("__TAURI_INTERNALS__"in window)document.documentElement.classList.add("is-splash");' +
+              // Android only: tell the native shell the splash is in the DOM, so it can drop the system splash.
+              'document.addEventListener("DOMContentLoaded",function(){window.PulseNative&&window.PulseNative.splashReady()})',
           }}
         />
         <DesktopBridge />
