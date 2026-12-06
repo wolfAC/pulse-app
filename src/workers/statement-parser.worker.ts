@@ -13,6 +13,7 @@
  *   { type: "error",     message: string }
  */
 
+import "@/lib/polyfills/readable-stream-async-iterator"; // WebKit lacks it; PDF.js needs it
 import { search } from "fast-fuzzy";
 
 export interface ParsedRow {
