@@ -8,7 +8,7 @@
 // Usage: node scripts/tauri-build.mjs --platform <mac|win|linux|android|ios>
 //          [--env .env.prod] [--arch <arm|intel|universal>]   (mac only)
 //          [--format <apk|aab>]                               (android only)
-//          [--debug] [--dry-run] [-- <extra args for tauri>]
+//          [--debug] [--force] [--dry-run] [-- <extra args for tauri>]
 //
 // Desktop installers can only be built on their own OS (Tauri does not cross-compile),
 // so mac/ios need macOS, win needs Windows, linux needs Linux. Android builds anywhere
@@ -94,11 +94,26 @@ const debug = flag("--debug");
 const hasSigningKey = Boolean(env.TAURI_SIGNING_PRIVATE_KEY || env.TAURI_SIGNING_PRIVATE_KEY_PATH);
 const args = ["tauri"];
 
+// Cache Rust compilation across builds when sccache is installed (never in CI,
+// which has its own caching, and never over a wrapper the caller already set).
+if (!env.RUSTC_WRAPPER && !env.CI) {
+  const found = spawnSync(process.platform === "win32" ? "where" : "which", ["sccache"], {
+    encoding: "utf8",
+  });
+  if (found.status === 0) env.RUSTC_WRAPPER = "sccache";
+  else console.log("Tip: install sccache (brew install sccache) to cache Rust builds.");
+}
+// --force rebuilds the static web export even when its inputs are unchanged.
+if (flag("--force")) env.PULSE_FORCE_EXPORT = "1";
+
 if (platform === "android") {
   const format = arg("--format") ?? "apk";
   if (!["apk", "aab"].includes(format)) fail("--format must be apk or aab");
   // aarch64 + armv7 covers real phones; omit x86 emulators to keep the app smaller.
-  args.push("android", "build", `--${format}`, "--target", "aarch64", "--target", "armv7");
+  // Debug builds are only for testing on a modern phone, so skip armv7 and halve
+  // the Rust compile.
+  const androidTargets = debug ? ["aarch64"] : ["aarch64", "armv7"];
+  args.push("android", "build", `--${format}`, ...androidTargets.flatMap((t) => ["--target", t]));
   if (debug) args.push("--debug");
   if (!debug && !existsSync(resolve(ROOT, "src-tauri/gen/android/keystore.properties"))) {
     console.warn(

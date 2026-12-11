@@ -9,9 +9,10 @@
 // The env file can also come from PULSE_ENV_FILE (used by `pnpm tauri build` and CI,
 // where the script runs as beforeBuildCommand and cannot take arguments).
 
+import { createHash } from "node:crypto";
 import { execSync } from "node:child_process";
 import {
-  cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync,
+  cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,6 +72,41 @@ if (missing.length) {
 const apiUrl =
   arg("--api-url") ?? fileVars.NEXT_PUBLIC_APP_URL ?? "https://pulse-app-bice.vercel.app";
 
+// ── skip the export when nothing it depends on changed ────────────────────────
+// The hash covers the sources, config, lockfile and the NEXT_PUBLIC_* values and
+// API base that get inlined. Set PULSE_FORCE_EXPORT=1 (or pass --force to
+// scripts/tauri-build.mjs) to rebuild anyway.
+function hashInputs() {
+  const hash = createHash("sha1");
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const full = resolve(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) hash.update(full).update(readFileSync(full));
+    }
+  };
+  for (const entry of ["app", "src", "public"]) walk(resolve(ROOT, entry));
+  for (const file of [
+    "next.config.ts", "tsconfig.json", "postcss.config.mjs", "package.json",
+    "pnpm-lock.yaml", "instrumentation-client.ts",
+  ]) {
+    if (existsSync(resolve(ROOT, file))) hash.update(file).update(readFileSync(resolve(ROOT, file)));
+  }
+  hash.update(JSON.stringify(fileVars)).update(apiUrl);
+  return hash.digest("hex");
+}
+const HASH_FILE = resolve(ROOT, "node_modules/.cache/pulse-tauri-export.hash");
+const inputsHash = hashInputs();
+if (
+  !process.env.PULSE_FORCE_EXPORT &&
+  existsSync(resolve(OUT, "index.html")) &&
+  existsSync(HASH_FILE) &&
+  readFileSync(HASH_FILE, "utf8") === inputsHash
+) {
+  console.log("Static export is up to date (inputs unchanged), skipping. Use --force to rebuild.");
+  process.exit(0);
+}
+
 // ── stage sources ─────────────────────────────────────────────────────────────
 console.log("Staging sources in .tauri-build/ ...");
 rmSync(STAGE, { recursive: true, force: true });
@@ -127,4 +163,6 @@ execSync("pnpm exec next build --webpack", {
 rmSync(OUT, { recursive: true, force: true });
 cpSync(resolve(STAGE, "out"), OUT, { recursive: true });
 rmSync(STAGE, { recursive: true, force: true });
+mkdirSync(dirname(HASH_FILE), { recursive: true });
+writeFileSync(HASH_FILE, inputsHash);
 console.log(`\nDone. Static export: ${OUT}`);

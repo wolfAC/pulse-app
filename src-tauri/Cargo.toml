@@ -28,6 +28,14 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
+# Faster debug builds: line tables are enough for backtraces, and dependencies
+# are optimised once so the app isn't sluggish while testing.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+
 [profile.release]
 codegen-units = 1
 lto = true
