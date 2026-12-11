@@ -163,12 +163,12 @@ export function NotificationsTracker() {
         </div >
       </div>
 
-      <div className="flex-1 overflow-hidden no-scrollbar mt-4 px-4 lg:px-6">
-        {filters}
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden no-scrollbar mt-4 px-4 lg:px-6">
+        <div className="shrink-0">{filters}</div>
         {/* -mx/px: the unread ring sits 4px outside each icon; widen the
             scroll area into the page padding so it isn't clipped while the
             cards stay aligned with the filters. */}
-        <div className="-mx-1.5 h-full overflow-y-auto overscroll-contain no-scrollbar px-1.5">
+        <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar px-1.5">
           {filteredNotifications.length > 0 ? (
             <NotificationList
               notifications={filteredNotifications}

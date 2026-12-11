@@ -5,16 +5,107 @@ import { Select as SelectPrimitive } from "radix-ui";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/use-mobile";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
+
+// On phones every Select opens as a bottom sheet (vaul drawer) instead of the
+// popper dropdown. Radix still owns the value (so <SelectValue> keeps showing
+// the chosen label, which it reads from a hidden render of the items); only
+// the picking UI changes. Its own `open` is pinned to false and the trigger's
+// open request opens the sheet instead.
+type SheetContextValue = {
+  value: string | undefined;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  select: (value: string) => void;
+  title: string | undefined;
+  setTitle: (title: string | undefined) => void;
+};
+
+const SheetContext = React.createContext<SheetContextValue | null>(null);
+// True while rendering the items inside the sheet (vs Radix's hidden copy).
+const InSheetContext = React.createContext(false);
 
 function Select({
+  value,
+  defaultValue,
+  onValueChange,
+  open,
+  onOpenChange,
+  disabled,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+  const isMobile = useIsMobile();
+  const [internalValue, setInternalValue] = React.useState(defaultValue);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [title, setTitle] = React.useState<string>();
+
+  if (!isMobile) {
+    return (
+      <SelectPrimitive.Root
+        data-slot="select"
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={onValueChange}
+        open={open}
+        onOpenChange={onOpenChange}
+        disabled={disabled}
+        {...props}
+      />
+    );
+  }
+
+  const current = value ?? internalValue;
+  const changeValue = (next: string) => {
+    setInternalValue(next);
+    onValueChange?.(next);
+  };
+  const changeSheet = (next: boolean) => {
+    setSheetOpen(next);
+    onOpenChange?.(next);
+  };
+
+  return (
+    <SheetContext.Provider
+      value={{
+        value: current,
+        open: sheetOpen,
+        setOpen: changeSheet,
+        select: (next) => {
+          changeValue(next);
+          changeSheet(false);
+        },
+        title,
+        setTitle,
+      }}
+    >
+      <SelectPrimitive.Root
+        data-slot="select"
+        value={current}
+        onValueChange={changeValue}
+        open={false}
+        onOpenChange={(next) => {
+          if (next && !disabled) changeSheet(true);
+        }}
+        disabled={disabled}
+        {...props}
+      />
+    </SheetContext.Provider>
+  );
 }
 
 function SelectGroup({
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Group>) {
+  if (React.useContext(InSheetContext)) {
+    return <div role="group" data-slot="select-group" {...(props as React.ComponentProps<"div">)} />;
+  }
   return <SelectPrimitive.Group data-slot="select-group" {...props} />;
 }
 
@@ -32,6 +123,13 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default";
 }) {
+  const sheet = React.useContext(SheetContext);
+  const setTitle = sheet?.setTitle;
+  const ariaLabel = props["aria-label"];
+  React.useEffect(() => {
+    setTitle?.(ariaLabel);
+  }, [setTitle, ariaLabel]);
+
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
@@ -56,6 +154,37 @@ function SelectContent({
   position = "popper",
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  const sheet = React.useContext(SheetContext);
+
+  if (sheet) {
+    return (
+      <>
+        {/* Closed Radix content: renders the items off-screen so SelectValue can read the label. */}
+        <SelectPrimitive.Content position={position} {...props}>
+          {children}
+        </SelectPrimitive.Content>
+        <Drawer open={sheet.open} onOpenChange={sheet.setOpen}>
+          <DrawerContent
+            data-slot="select-content"
+            className={cn("max-h-[85dvh]", className)}
+          >
+            <DrawerHeader className="px-5 pt-2 pb-2 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+              <DrawerTitle>{sheet.title ?? "Select"}</DrawerTitle>
+              <DrawerDescription>Choose an option.</DrawerDescription>
+            </DrawerHeader>
+            <div
+              role="listbox"
+              aria-label={sheet.title}
+              className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-4"
+            >
+              <InSheetContext.Provider value={true}>{children}</InSheetContext.Provider>
+            </div>
+          </DrawerContent>
+        </Drawer>
+      </>
+    );
+  }
+
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -89,6 +218,15 @@ function SelectLabel({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Label>) {
+  if (React.useContext(InSheetContext)) {
+    return (
+      <div
+        data-slot="select-label"
+        className={cn("text-muted-foreground px-2 pt-2 pb-1 text-xs", className)}
+        {...(props as React.ComponentProps<"div">)}
+      />
+    );
+  }
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
@@ -103,6 +241,32 @@ function SelectItem({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Item>) {
+  const sheet = React.useContext(SheetContext);
+  const inSheet = React.useContext(InSheetContext);
+
+  if (sheet && inSheet) {
+    const selected = sheet.value === props.value;
+    return (
+      <button
+        type="button"
+        role="option"
+        aria-selected={selected}
+        data-slot="select-item"
+        data-state={selected ? "checked" : "unchecked"}
+        disabled={props.disabled}
+        onClick={() => sheet.select(props.value)}
+        className={cn(
+          "text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors active:bg-foreground/6 disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          selected && "bg-primary/10 text-primary-emphasis font-medium",
+          className,
+        )}
+      >
+        <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{children}</span>
+        {selected && <CheckIcon className="size-4 shrink-0 text-primary-emphasis" />}
+      </button>
+    );
+  }
+
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
@@ -126,6 +290,9 @@ function SelectSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Separator>) {
+  if (React.useContext(InSheetContext)) {
+    return <div role="separator" data-slot="select-separator" className={cn("bg-border pointer-events-none mx-1 my-1 h-px", className)} />;
+  }
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"

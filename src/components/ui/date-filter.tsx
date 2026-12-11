@@ -135,7 +135,7 @@ function PickerTrigger({
       )}
     >
       <Icon className="size-3.5 text-muted-foreground shrink-0" />
-      <span className={cn("truncate", !fitContent && "flex-1")}>{label}</span>
+      <span className="flex-1 truncate">{label}</span>
       <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
     </button>
   );

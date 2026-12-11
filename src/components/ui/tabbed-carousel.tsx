@@ -17,6 +17,21 @@ interface TabbedCarouselProps<T extends string> {
   className?: string;
 }
 
+// A drag that starts inside a horizontally scrollable strip (e.g. the filter
+// row) belongs to that strip, not to the tab carousel, or the strip can't be
+// scrolled by touch.
+function startsInHorizontalScroller(target: EventTarget | null): boolean {
+  let el = target instanceof Element ? target : null;
+  while (el && el !== document.body) {
+    if (el.scrollWidth > el.clientWidth + 1) {
+      const overflowX = getComputedStyle(el).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+    }
+    el = el.parentElement;
+  }
+  return false;
+}
+
 export function TabbedCarousel<T extends string>({
   value,
   onValueChange,
@@ -65,7 +80,7 @@ export function TabbedCarousel<T extends string>({
       opts={{
         loop: false,
         dragFree: false,
-        watchDrag: tabs.length > 1,
+        watchDrag: (_api, evt) => tabs.length > 1 && !startsInHorizontalScroller(evt.target),
       }}
       className={cn("h-full", className)}
     >

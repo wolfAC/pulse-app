@@ -63,12 +63,13 @@ export function DangerZoneSection({
                 will be lost.
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <ResponsiveDialogFooter className="flex-row justify-end gap-2">
-              <Button variant="outline" onClick={() => setSignOutDialogOpen(false)}>
+            <ResponsiveDialogFooter className="flex-row gap-2">
+              <Button variant="outline" className="flex-1" onClick={() => setSignOutDialogOpen(false)}>
                 Cancel
               </Button>
               <Button
                 variant="destructive"
+                className="flex-1"
                 onClick={() => {
                   setSignOutDialogOpen(false);
                   onLogout();

@@ -223,9 +223,9 @@ export function AppSidebar(_props: AppSidebarProps) {
               be lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex-row justify-end">
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleSignOut}>
+          <AlertDialogFooter className="flex-row gap-2">
+            <AlertDialogCancel className="flex-1">Cancel</AlertDialogCancel>
+            <AlertDialogAction className="flex-1" onClick={handleSignOut}>
               Sign Out
             </AlertDialogAction>
           </AlertDialogFooter>

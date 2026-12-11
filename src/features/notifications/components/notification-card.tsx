@@ -1,16 +1,14 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { DialogTitle } from "@/components/ui/dialog";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import { cn, capitalizeFirst } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -73,6 +71,7 @@ export const NotificationCard = React.memo(function NotificationCard({
   onMarkRead,
   onDelete,
 }: NotificationCardProps) {
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
   const config =
     CATEGORY_CONFIG[notification.category] || CATEGORY_CONFIG.general;
   const Icon = config.icon;
@@ -143,36 +142,45 @@ export const NotificationCard = React.memo(function NotificationCard({
               View
             </Link>
           )}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <button
-                type="button"
-                className={cn(linkClass, "text-muted-foreground hover:text-destructive")}
-                aria-label="Delete notification"
-                data-cy="delete-notification-button"
-              >
-                Delete
-              </button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete notification?</AlertDialogTitle>
-                <AlertDialogDescription>
+          <button
+            type="button"
+            className={cn(linkClass, "text-muted-foreground hover:text-destructive")}
+            aria-label="Delete notification"
+            data-cy="delete-notification-button"
+            onClick={() => setDeleteOpen(true)}
+          >
+            Delete
+          </button>
+          <ResponsiveDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+            <ResponsiveDialogContent showCloseButton={false}>
+              <ResponsiveDialogHeader className="pt-4">
+                <DialogTitle>Delete notification?</DialogTitle>
+                <ResponsiveDialogDescription>
                   &quot;{notification.title}&quot; will be permanently deleted.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter className="flex-row justify-end">
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
+                </ResponsiveDialogDescription>
+              </ResponsiveDialogHeader>
+              <ResponsiveDialogFooter className="flex-row gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setDeleteOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  className="flex-1"
                   data-cy="confirm-delete-notification-button"
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => onDelete(notification.id)}
+                  onClick={() => {
+                    setDeleteOpen(false);
+                    onDelete(notification.id);
+                  }}
                 >
                   Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+                </Button>
+              </ResponsiveDialogFooter>
+            </ResponsiveDialogContent>
+          </ResponsiveDialog>
 
           {priority && (
             <span
