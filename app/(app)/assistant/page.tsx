@@ -1,20 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { DEFAULT_LLM_MODEL_ID, LLM_MODELS } from "@/features/ai/constants";
+import { ModelPicker } from "@/features/ai/components/model-picker";
+import { LLM_MODELS } from "@/features/ai/constants";
+import { useDeviceBenchmark } from "@/features/ai/hooks/use-device-benchmark";
 import { useLLM } from "@/features/ai/hooks/use-llm";
+import { useModelRecovery } from "@/features/ai/hooks/use-model-recovery";
+import { pickRecommended, recommendModels } from "@/features/ai/utils/model-recommender";
 
 // Phase 1 stub: proves a local model loads and streams a reply. Replaced by the
 // real assistant (domain switcher, grounded context, guardrails) in a later phase.
 export default function AssistantPage() {
-  const llm = useLLM();
-  const [modelId, setModelId] = useState(DEFAULT_LLM_MODEL_ID);
+  const recovery = useModelRecovery();
+  const llm = useLLM({
+    onLoadStart: recovery.onLoadStart,
+    onLoadSuccess: recovery.onLoadSuccess,
+    onLoadError: recovery.onLoadError,
+  });
+  const device = useDeviceBenchmark();
+  const [override, setOverride] = useState<string | null>(null);
+
+  const recommendations = useMemo(
+    () =>
+      device.signals
+        ? recommendModels(device.signals, device.benchmark, LLM_MODELS, {
+            failedModelIds: recovery.failedModelIds,
+          })
+        : [],
+    [device.signals, device.benchmark, recovery.failedModelIds],
+  );
+  const recommended = pickRecommended(recommendations);
+  const selectedId = override ?? recommended?.modelId ?? null;
+  const canLoad = recommendations.some((r) => r.modelId === selectedId && r.label !== "unavailable");
   const [prompt, setPrompt] = useState("");
   const [reply, setReply] = useState("");
 
@@ -42,30 +65,31 @@ export default function AssistantPage() {
         {llm.status !== "unsupported" && !isReady && (
           <Card data-cy="assistant-load-card">
             <CardContent className="space-y-3 p-4">
-              <label className="text-sm font-medium" htmlFor="assistant-model">
-                Model
-              </label>
-              <select
-                id="assistant-model"
-                data-cy="assistant-model-select"
-                className="w-full rounded-md border bg-background p-2 text-sm"
-                value={modelId}
-                disabled={isLoading}
-                onChange={(e) => setModelId(e.target.value)}
-              >
-                {LLM_MODELS.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.label} · about {m.downloadMB} MB
-                  </option>
-                ))}
-              </select>
+              {device.signals ? (
+                <ModelPicker
+                  recommendations={recommendations}
+                  selectedId={selectedId}
+                  onSelect={setOverride}
+                  disabled={isLoading}
+                  hasBenchmark={!!device.benchmark}
+                  isChecking={device.status === "running"}
+                  onCheckDevice={() => void device.run(LLM_MODELS)}
+                  checkError={device.error}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">Checking your device…</p>
+              )}
               {isLoading && (
                 <div className="space-y-1" data-cy="assistant-progress">
                   <Progress value={Math.round((llm.progress?.progress ?? 0) * 100)} />
                   <p className="text-xs text-muted-foreground">{llm.progress?.text}</p>
                 </div>
               )}
-              <Button data-cy="assistant-load" disabled={isLoading} onClick={() => void llm.load(modelId)}>
+              <Button
+                data-cy="assistant-load"
+                disabled={isLoading || !canLoad || device.status === "running"}
+                onClick={() => selectedId && void llm.load(selectedId)}
+              >
                 {isLoading ? "Downloading…" : "Download and start"}
               </Button>
             </CardContent>

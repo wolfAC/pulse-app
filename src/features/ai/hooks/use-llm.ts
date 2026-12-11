@@ -12,6 +12,7 @@ import type {
   LLMStatus,
 } from "../types";
 import { detectEngineSupport } from "../utils/engine-support";
+import { errorMessage } from "../utils/error-message";
 
 export interface UseLLMResult {
   status: LLMStatus;
@@ -32,12 +33,21 @@ export interface UseLLMResult {
   unload: () => Promise<void>;
 }
 
+export interface UseLLMOptions {
+  /** Awaited before loading starts (used to record a crash-recovery marker). */
+  onLoadStart?: (modelId: string) => void | Promise<void>;
+  onLoadSuccess?: (modelId: string) => void | Promise<void>;
+  onLoadError?: (modelId: string, error: unknown) => void | Promise<void>;
+}
+
 /**
  * Local-model hook: capability check, model load with progress, streamed chat, abort and unload.
  * Engine state is transient UI state, so it stays in local `useState` (not a store).
  * The model is released when the component unmounts (route leave).
  */
-export function useLLM(): UseLLMResult {
+export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
   const engineRef = useRef<LLMEngine | null>(null);
   const abortedRef = useRef(false);
   const [status, setStatus] = useState<LLMStatus>("idle");
@@ -81,11 +91,15 @@ export function useLLM(): UseLLMResult {
       setProgress({ progress: 0, text: "Starting" });
       setStatus("loading");
       try {
+        await optionsRef.current.onLoadStart?.(modelId);
         await getEngine().load(modelId, setProgress);
         setLoadedModelId(modelId);
         setStatus("ready");
+        await optionsRef.current.onLoadSuccess?.(modelId);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "The model could not be loaded.");
+        // Record the failure before reporting it, so a quick reload cannot lose it.
+        await Promise.resolve(optionsRef.current.onLoadError?.(modelId, e)).catch(() => undefined);
+        setError(errorMessage(e, "The model could not be loaded."));
         setStatus("error");
       } finally {
         setProgress(null);
@@ -108,7 +122,7 @@ export function useLLM(): UseLLMResult {
         }
         return text;
       } catch (e) {
-        setError(e instanceof Error ? e.message : "The assistant could not answer.");
+        setError(errorMessage(e, "The assistant could not answer."));
         setStatus("error");
         return text;
       } finally {

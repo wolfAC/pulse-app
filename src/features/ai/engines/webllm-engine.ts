@@ -46,10 +46,19 @@ export class WebLLMEngine implements LLMEngine {
       stream: true,
       temperature: options.temperature ?? 0.2,
       max_tokens: options.maxTokens ?? 256,
+      stream_options: { include_usage: true },
     });
     for await (const chunk of stream) {
       const delta = chunk.choices[0]?.delta?.content;
       if (delta) yield delta;
+      // With include_usage, the last chunk carries WebLLM's measured speeds.
+      const extra = chunk.usage?.extra;
+      if (extra) {
+        options.onStats?.({
+          promptTokensPerSec: extra.prefill_tokens_per_s,
+          generationTokensPerSec: extra.decode_tokens_per_s,
+        });
+      }
     }
   }
 

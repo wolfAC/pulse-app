@@ -1,3 +1,5 @@
+import type { BenchmarkResult } from "@/features/ai/types";
+
 export type Theme = "light" | "dark" | "system";
 export type UiScale = "minimal" | "compact" | "comfortable" | "large";
 export type ActiveContext = "work" | "personal" | "all";
@@ -24,6 +26,12 @@ export interface Prefs {
   navShowLabels: boolean;
   deviceId: string | null;
   premiumPopupDismissedAt: number | null;
+  /** On-device assistant: latest speed check on this device. */
+  aiBenchmark: BenchmarkResult | null;
+  /** On-device assistant: model ids that failed to load on this device. */
+  aiFailedModels: string[];
+  /** On-device assistant: model being loaded right now; still set after a crash. */
+  aiLoadingModelId: string | null;
 }
 
 export const DEFAULT_PRIMARY_COLOR = "oklch(0.749 0.128 269.9)"; // #8EA9FF
@@ -74,4 +82,7 @@ export const DEFAULT_PREFS: Prefs = {
   navShowLabels: true,
   deviceId: null,
   premiumPopupDismissedAt: null,
+  aiBenchmark: null,
+  aiFailedModels: [],
+  aiLoadingModelId: null,
 };
