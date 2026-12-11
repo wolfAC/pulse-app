@@ -92,4 +92,5 @@ export const localDataKeys = [
   keys.finance.all,
   keys.notifications.all,
   keys.analytics.all,
+  keys.ai.all,
 ] as const;

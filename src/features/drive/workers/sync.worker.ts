@@ -45,8 +45,9 @@ export const syncWorker = {
     for (const entityType of Object.keys(mergedData) as Array<
       keyof BackupData
     >) {
-      const localItems = localData[entityType] as SyncableEntity[];
-      const remoteItems = remoteData[entityType] as SyncableEntity[];
+      // Backups made before a table existed have no entry for it.
+      const localItems = (localData[entityType] ?? []) as SyncableEntity[];
+      const remoteItems = (remoteData[entityType] ?? []) as SyncableEntity[];
 
       const localMap = new Map(localItems.map((i) => [i.id, i]));
       const finalMap = new Map<string, SyncableEntity>();

@@ -1,0 +1,46 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { keys } from "@/lib/query/keys";
+import { type AIMemoryInput, aiMemoryRepo } from "@/repositories/aiMemoryRepo";
+
+// Mutation hooks: call the repo, then invalidate. No toasts here; the screen owns feedback.
+
+function useInvalidateAI() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: keys.ai.all });
+}
+
+export function useUpsertAIMemory() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (input: AIMemoryInput) => aiMemoryRepo.upsert(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateAIMemory() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: async ({ id, content }: { id: string; content: string }) => {
+      const ok = await aiMemoryRepo.updateContent(id, content);
+      if (!ok) throw new Error("That memory could not be updated.");
+    },
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteAIMemory() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (id: string) => aiMemoryRepo.remove(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useClearAIMemory() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (userEmail: string) => aiMemoryRepo.clearAll(userEmail),
+    onSuccess: invalidate,
+  });
+}

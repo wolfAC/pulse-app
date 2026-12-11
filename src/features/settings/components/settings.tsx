@@ -32,6 +32,13 @@ import { PlanSection } from "./sections/plan-section";
 import { ProfileSection } from "./sections/profile-section";
 import { SecuritySection } from "./sections/security-section";
 import { AppInfoSection } from "./sections/app-info-section";
+import { AssistantMemorySection } from "./sections/assistant-memory-section";
+import { useAIMemory } from "@/features/ai/hooks/queries";
+import {
+  useClearAIMemory,
+  useDeleteAIMemory,
+  useUpdateAIMemory,
+} from "@/features/ai/hooks/mutations";
 import {
   APP_VERSION,
   checkForAppUpdate,
@@ -111,6 +118,52 @@ export function SettingsPage() {
     toast({
       title: "Saved",
       description: "Your changes have been saved successfully.",
+    });
+  };
+
+  // ── assistant memory ──────────────────────────────────────────────────────
+  const { entries: memoryEntries } = useAIMemory(currentEmail);
+  const updateMemory = useUpdateAIMemory();
+  const deleteMemory = useDeleteAIMemory();
+  const clearMemory = useClearAIMemory();
+
+  const handleUpdateMemory = (id: string, content: string) => {
+    updateMemory.mutate(
+      { id, content },
+      {
+        onSuccess: () => toast({ title: "Memory updated", description: "The assistant will use your change." }),
+        onError: (error) =>
+          toast({
+            variant: "destructive",
+            title: "Couldn't update memory",
+            description: error instanceof Error ? error.message : "Something went wrong.",
+          }),
+      },
+    );
+  };
+
+  const handleDeleteMemory = (id: string) => {
+    deleteMemory.mutate(id, {
+      onSuccess: () => toast({ title: "Memory removed", description: "The assistant has forgotten that." }),
+      onError: (error) =>
+        toast({
+          variant: "destructive",
+          title: "Couldn't remove memory",
+          description: error instanceof Error ? error.message : "Something went wrong.",
+        }),
+    });
+  };
+
+  const handleClearMemory = () => {
+    if (!currentEmail) return;
+    clearMemory.mutate(currentEmail, {
+      onSuccess: () => toast({ title: "Memory cleared", description: "The assistant has forgotten everything." }),
+      onError: (error) =>
+        toast({
+          variant: "destructive",
+          title: "Couldn't clear memory",
+          description: error instanceof Error ? error.message : "Something went wrong.",
+        }),
     });
   };
 
@@ -510,6 +563,16 @@ export function SettingsPage() {
             onImport={handleImport}
             fileInputRef={fileInputRef}
           />
+
+          {memoryEntries.length > 0 && (
+            <AssistantMemorySection
+              entries={memoryEntries}
+              onUpdate={handleUpdateMemory}
+              onDelete={handleDeleteMemory}
+              onClear={handleClearMemory}
+              id="assistant-memory"
+            />
+          )}
 
           <AppInfoSection
             version={appVersion}

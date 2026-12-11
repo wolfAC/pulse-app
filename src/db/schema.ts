@@ -16,6 +16,7 @@ import {
   SyncQueueItem,
   AnalyticsCache,
   AIInsight,
+  AIMemoryEntry,
   ImportDataset,
   AuditLog,
   Notification,
@@ -47,6 +48,7 @@ export interface PulseDatabase extends Dexie {
   healthMedicineLogs: Table<HealthMedicineLog, string>;
   analyticsCache: Table<AnalyticsCache, string>;
   aiInsightsCache: Table<AIInsight, string>;
+  aiMemory: Table<AIMemoryEntry, string>;
   syncQueue: Table<SyncQueueItem, string>;
   imports: Table<ImportDataset, string>;
   notifications: Table<Notification, string>;
@@ -80,6 +82,7 @@ export const dbSchema = {
   categories: "id, name, normalizedName, type, icon, color, parentId, userEmail",
   analyticsCache: "id, userEmail, period, data, windowStart, windowEnd, createdAt",
   aiInsightsCache: "id, insightType, content, severity, category, createdAt, userEmail",
+  aiMemory: "id, userEmail, kind, memoryKey, updatedAt",
   syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
   imports: "id, source, fileName, parsedData, status, createdAt",
   notifications: "id, userEmail, read, createdAt, category, normalizedTitle",

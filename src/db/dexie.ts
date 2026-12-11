@@ -46,6 +46,9 @@ db.version(8).stores(dbSchema).upgrade(async (tx) => {
   if (reviewUpdates.length > 0) await tx.table('reviews').bulkPut(reviewUpdates);
 });
 
+// Version 9: Add the aiMemory table (assistant memory, synced)
+db.version(9).stores(dbSchema);
+
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";
 

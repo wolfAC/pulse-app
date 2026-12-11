@@ -1,5 +1,5 @@
 import { Table } from "dexie";
-import { typedDb } from "@/db/dexie";
+import { typedDb } from "../../../db/dexie";
 import { SyncableEntity } from "@/src/db/base/syncable";
 
 /**
@@ -35,4 +35,5 @@ export const SYNCABLE_TABLES: SyncableTableConfig[] = [
   { key: "habitCheckIns", table: () => asSyncableTable(typedDb.habitCheckIns) },
   { key: "learningItems", table: () => asSyncableTable(typedDb.learningItems), businessKey: "learningKey" },
   { key: "healthMedicines", table: () => asSyncableTable(typedDb.healthMedicines) },
+  { key: "aiMemory", table: () => asSyncableTable(typedDb.aiMemory), businessKey: "memoryKey" },
 ];

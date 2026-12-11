@@ -1,4 +1,4 @@
-import { typedDb } from "@/db/dexie";
+import { typedDb } from "../../../db/dexie";
 import { BackupFile } from "./backup.worker";
 import { SYNCABLE_TABLES } from "./syncable-tables";
 
@@ -12,8 +12,10 @@ export const importWorker = {
         "rw",
         SYNCABLE_TABLES.map(({ table }) => table()),
         async () => {
-          // Clear existing data first for a clean restore
-          for (const { table } of SYNCABLE_TABLES) {
+          // Clear existing data first for a clean restore. A table the backup has no
+          // entry for (an older backup that predates it) is left untouched, not wiped.
+          for (const { key, table } of SYNCABLE_TABLES) {
+            if (data[key] === undefined) continue;
             await table().clear();
           }
 

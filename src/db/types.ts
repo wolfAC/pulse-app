@@ -148,6 +148,22 @@ export interface AIInsight {
   createdAt: number;
 }
 
+export type AIMemoryKind = "category_rule" | "preference" | "note";
+
+/** Something the on-device assistant remembers about the user. Synced like other user data. */
+export interface AIMemoryEntry extends SyncableEntity {
+  userEmail: string;
+  kind: AIMemoryKind;
+  /** Normalised lookup key, e.g. a merchant name for a category rule or "tone" for a preference. */
+  subject: string;
+  /** `${userEmail}|${kind}|${subject}`; unique per user and used to de-duplicate across devices. */
+  memoryKey: string;
+  /** The remembered value: a category name, a preference value or note text. */
+  content: string;
+  /** Epoch ms after which the entry is ignored. */
+  expiresAt?: number;
+}
+
 export interface UserPreference {
   theme: "light" | "dark" | "system";
   locale: string;
