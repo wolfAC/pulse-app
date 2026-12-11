@@ -46,3 +46,22 @@ export interface LLMModelOption {
   vramMB: number;
   note: string;
 }
+
+/** Domains the assistant can answer about. Each maps to a slice of `AnalyticsResult`. */
+export type AIDomain = "finance" | "health" | "performance";
+
+export const AI_DOMAINS: readonly AIDomain[] = ["finance", "health", "performance"];
+
+/** What a question is asking for; decides whether the model may answer at all. */
+export type AIIntent =
+  | "own_data"
+  | "financial_advice"
+  | "medical_advice"
+  | "live_facts"
+  | "off_topic";
+
+export interface IntentResult {
+  intent: AIIntent;
+  /** Canned reply used instead of calling the model, when the intent is refused. */
+  reply: string | null;
+}
