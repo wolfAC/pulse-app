@@ -1,0 +1,54 @@
+import { DOMAIN_CONFIG } from "../constants";
+import type { AIDomain, AIIntent } from "../types";
+import { buildDomainContext, type AnalyticsInput, type DomainContext } from "./ai-context";
+import { classifyIntent } from "./intent-router";
+import { answerShortcut } from "./shortcuts";
+
+/** How a question will be answered, decided before any model is involved. */
+export type AnswerPlan =
+  | { kind: "guardrail"; intent: Exclude<AIIntent, "own_data">; text: string }
+  | { kind: "shortcut"; text: string }
+  | { kind: "no_data"; text: string }
+  | { kind: "model"; facts: DomainContext };
+
+export interface PlanInput {
+  domain: AIDomain;
+  question: string;
+  analytics: AnalyticsInput | null | undefined;
+  currency?: string;
+}
+
+const NO_DATA: Record<AIDomain, string> = {
+  finance: "I don't have any finance numbers yet. Add some transactions and budgets, then ask again.",
+  health: "I don't have any health numbers yet. Log some vitals or workouts, then ask again.",
+  performance: "I don't have any performance numbers yet. Add a review, then ask again.",
+};
+
+/**
+ * Order of preference, cheapest and safest first: refuse what must not be answered, say so when
+ * there is no data, answer common questions straight from the data, and only then use the model.
+ */
+export function planAnswer({ domain, question, analytics, currency }: PlanInput): AnswerPlan {
+  const intent = classifyIntent(question, domain);
+  if (intent.reply && intent.intent !== "own_data") {
+    return { kind: "guardrail", intent: intent.intent, text: intent.reply };
+  }
+
+  const facts = buildDomainContext(domain, analytics);
+  if (!facts.hasData) return { kind: "no_data", text: NO_DATA[domain] };
+
+  const shortcut = answerShortcut(domain, question, analytics, { currency });
+  if (shortcut) return { kind: "shortcut", text: shortcut };
+  return { kind: "model", facts };
+}
+
+/** Used when the model's numbers cannot be checked against the data: show the data itself. */
+export function buildFactsFallback(domain: AIDomain, facts: DomainContext): string {
+  return `I couldn't answer that reliably, so here is what I have for your ${DOMAIN_CONFIG[domain].label.toLowerCase()}:\n${facts.text}`;
+}
+
+/** Extra instruction for the single retry after a number could not be verified. */
+export function buildRetryNote(unsupported: number[]): string {
+  const list = unsupported.slice(0, 5).join(", ");
+  return `Your previous answer used numbers that are not in FACTS (${list}). Answer again using only numbers that appear in FACTS, and do not calculate anything.`;
+}

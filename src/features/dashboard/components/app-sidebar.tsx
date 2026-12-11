@@ -33,7 +33,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { useAuth } from "@/providers/AuthProvider";
 import { AppSidebarProps } from "../types";
 import {
-  primaryNavItems,
+  orderNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
 import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
@@ -47,11 +47,7 @@ export function AppSidebar(_props: AppSidebarProps) {
   const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const updatePrefs = useUpdatePrefs();
 
-  const orderedPrimaryItems = navItemOrder?.length
-    ? navItemOrder
-        .map((href) => primaryNavItems.find((i) => i.href === href))
-        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
-    : primaryNavItems;
+  const orderedPrimaryItems = orderNavItems(navItemOrder);
 
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 

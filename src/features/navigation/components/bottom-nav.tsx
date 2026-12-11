@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { usePrefs } from "@/lib/prefs/usePrefs";
-import { primaryNavItems } from "../constants";
+import { orderNavItems, primaryNavItems } from "../constants";
 
 export function BottomNav() {
   const pathname = usePathname();
@@ -15,11 +15,7 @@ export function BottomNav() {
   const activeRef = useRef<HTMLAnchorElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
 
-  const ordered = navItemOrder?.length
-    ? navItemOrder
-        .map((href) => primaryNavItems.find((i) => i.href === href))
-        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
-    : primaryNavItems;
+  const ordered = orderNavItems(navItemOrder);
   // Dashboard is always first, even if a saved custom order predates it.
   const dashboard = primaryNavItems.find((i) => i.href === "/")!;
   const items = [dashboard, ...ordered.filter((item) => item.href !== "/")];

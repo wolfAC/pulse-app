@@ -2,7 +2,7 @@
 
 import { PageHeader } from "@/components/ui/page-header";
 import { typedDb } from "@/db/dexie";
-import { primaryNavItems } from "@/features/navigation/constants";
+import { orderNavItems } from "@/features/navigation/constants";
 import { usePremium } from "@/features/premium/hooks/usePremium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
@@ -341,11 +341,7 @@ export function SettingsPage() {
     { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
   ];
 
-  const orderedNavItems = navItemOrder?.length
-    ? navItemOrder
-        .map((href) => primaryNavItems.find((i) => i.href === href))
-        .filter(Boolean as unknown as <T>(x: T | undefined) => x is T)
-    : primaryNavItems;
+  const orderedNavItems = orderNavItems(navItemOrder);
 
   const handleUiScaleChange = (scale: UiScale) => {
     updatePrefs.mutate({ uiScale: scale });

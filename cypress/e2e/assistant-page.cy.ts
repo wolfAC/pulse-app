@@ -1,0 +1,66 @@
+import { clearIDB, createAndLoginUser } from "../support/constants";
+import { assistantReplies, patchPrefs, visitAssistant } from "../support/assistant";
+
+describe("Assistant page: access, navigation and deep links", () => {
+  const testUser = { email: "assistant-page@example.com", name: "Page Tester", pin: "123456" };
+
+  beforeEach(() => {
+    const denied = { statusCode: 403, body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } } };
+    cy.intercept("GET", "https://firestore.googleapis.com/**", denied);
+    cy.intercept("POST", "https://firestore.googleapis.com/**", denied);
+    cy.clearLocalStorage();
+    cy.visit("/login");
+    clearIDB();
+    cy.reload();
+    createAndLoginUser(testUser);
+  });
+
+  it("locks the page behind the premium gate for free users", () => {
+    visitAssistant("", { premium: false });
+    cy.get('[aria-label="Upgrade to unlock Advanced Analytics"]', { timeout: 15000 }).should("exist");
+    cy.get('[data-cy="assistant-input"]').should("exist"); // visible but dimmed and not interactive
+    cy.get('[data-cy="assistant-input"]').parents().should(($els) => {
+      const blocked = $els.toArray().some((el) => getComputedStyle(el).pointerEvents === "none");
+      expect(blocked, "an ancestor blocks pointer events").to.equal(true);
+    });
+  });
+
+  it("shows an Assistant entry in the sidebar", () => {
+    cy.visit("/");
+    cy.get('a[href="/assistant"]', { timeout: 15000 }).should("exist");
+  });
+
+  it("still shows the Assistant entry for people with a saved custom nav order", () => {
+    patchPrefs({ navItemOrder: ["/", "/goals", "/finance"] });
+    cy.visit("/");
+    cy.get('a[href="/finance"]', { timeout: 15000 }).should("exist");
+    cy.get('a[href="/assistant"]').should("exist");
+  });
+
+  it("switches topics through the URL and shows 'coming next' for unfinished ones", () => {
+    visitAssistant();
+    cy.get('[data-cy="assistant-tab-health"]', { timeout: 15000 }).click();
+    cy.location("search").should("contain", "domain=health");
+    cy.get('[data-cy="assistant-coming-next"]').should("contain.text", "Health questions are coming next");
+    cy.get('[data-cy="assistant-input"]').should("not.exist");
+    cy.get('[data-cy="assistant-tab-finance"]').click();
+    cy.location("search").should("contain", "domain=finance");
+    cy.get('[data-cy="assistant-input"]').should("exist");
+  });
+
+  it("opens a topic from a link and asks its question once", () => {
+    // A refused question needs no data, so this does not depend on the analytics run.
+    visitAssistant("?domain=finance&q=What%20is%20my%20tax%20liability%3F");
+    cy.get('[data-cy="chat-message"][data-cy-role="user"]', { timeout: 15000 }).should(
+      "contain.text",
+      "What is my tax liability?",
+    );
+    assistantReplies().last().should("have.attr", "data-cy-source", "guardrail");
+    // The question is dropped from the URL so a refresh does not ask it again.
+    cy.location("search").should("not.contain", "q=");
+    cy.location("search").should("contain", "domain=finance");
+    cy.reload();
+    cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
+    cy.get('[data-cy="chat-message"]').should("have.length", 0);
+  });
+});

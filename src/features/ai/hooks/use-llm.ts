@@ -30,6 +30,8 @@ export interface UseLLMResult {
     options?: LLMChatOptions,
   ) => Promise<string>;
   abort: () => void;
+  /** True if the last (or current) generation was stopped by the user. */
+  wasAborted: () => boolean;
   unload: () => Promise<void>;
 }
 
@@ -145,5 +147,7 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
     if (engine) await engine.unload();
   }, []);
 
-  return { status, unsupportedReason, progress, error, loadedModelId, load, chat, abort, unload };
+  const wasAborted = useCallback(() => abortedRef.current, []);
+
+  return { status, unsupportedReason, progress, error, loadedModelId, load, chat, abort, wasAborted, unload };
 }

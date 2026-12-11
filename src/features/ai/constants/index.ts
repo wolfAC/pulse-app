@@ -1,4 +1,4 @@
-import type { LLMModelOption } from "../types";
+import type { AIDomain, LLMModelOption } from "../types";
 
 /**
  * Models offered by the WebLLM engine (ids from the prebuilt WebLLM model list).
@@ -78,3 +78,44 @@ export const BENCHMARK_PROMPT =
     8,
   ) + "In one short sentence, what is the top spending category?";
 export const BENCHMARK_MAX_TOKENS = 48;
+
+export interface DomainConfig {
+  label: string;
+  /** False until the domain is wired end to end; the tab then shows "coming next". */
+  enabled: boolean;
+  description: string;
+  /** Starter questions; the first ones are answered straight from the data. */
+  prompts: string[];
+}
+
+export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
+  finance: {
+    label: "Finance",
+    enabled: true,
+    description: "Spending, budgets and savings",
+    prompts: [
+      "How much did I spend this month?",
+      "Which budgets am I over?",
+      "What is my savings rate?",
+      "Why is my spending changing?",
+    ],
+  },
+  health: {
+    label: "Health",
+    enabled: false,
+    description: "Sleep, steps, workouts and medicines",
+    prompts: ["What is my average sleep?", "How many workouts did I do this week?"],
+  },
+  performance: {
+    label: "Performance",
+    enabled: false,
+    description: "Review scores and trends",
+    prompts: ["What is my latest score?", "What is my weakest metric?"],
+  },
+};
+
+export const DEFAULT_DOMAIN: AIDomain = "finance";
+
+export function parseDomain(value: string | null | undefined): AIDomain {
+  return value === "finance" || value === "health" || value === "performance" ? value : DEFAULT_DOMAIN;
+}

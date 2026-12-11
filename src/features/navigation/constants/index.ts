@@ -11,6 +11,7 @@ import {
   Calendar,
   Repeat2,
   GraduationCap,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ export const primaryNavItems: NavItem[] = [
   },
   { label: "Health", icon: Heart, href: "/health" },
   { label: "Finance", href: "/finance", icon: PiggyBank },
+  { label: "Assistant", href: "/assistant", icon: Sparkles },
   { label: "Events", icon: Calendar, href: "/events" },
 ];
 
@@ -39,3 +41,17 @@ export const secondaryNavItems: NavItem[] = [
   { label: "Settings", icon: Settings, href: "/settings" },
   { label: "Help", icon: HelpCircle, href: "/support" },
 ];
+
+/**
+ * Applies a saved custom nav order. Items missing from it (for example ones added in a later
+ * release) are appended in their default position order, so a new item never disappears for
+ * people who once reordered their nav.
+ */
+export function orderNavItems(savedOrder: string[] | null | undefined): NavItem[] {
+  if (!savedOrder?.length) return primaryNavItems;
+  const ordered = savedOrder
+    .map((href) => primaryNavItems.find((item) => item.href === href))
+    .filter((item): item is NavItem => item !== undefined);
+  const missing = primaryNavItems.filter((item) => !savedOrder.includes(item.href));
+  return [...ordered, ...missing];
+}

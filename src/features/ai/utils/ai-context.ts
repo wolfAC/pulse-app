@@ -88,6 +88,25 @@ function performanceLines(a: NonNullable<AnalyticsInput["performance"]>): string
 }
 
 /**
+ * The analytics worker writes all-zero analytics for a user with no data yet. That is "nothing
+ * to talk about", not "you spent nothing", so it must not reach the model or the shortcuts.
+ */
+function isEmptySlice(domain: AIDomain, analytics: AnalyticsInput): boolean {
+  if (domain === "finance") {
+    const m = analytics.finance?.currentMonth;
+    return !m || (m.totalIncome === 0 && m.totalExpense === 0 && m.budgetUtilization === 0);
+  }
+  if (domain === "health") {
+    const a = analytics.health;
+    const averages = a?.averages;
+    const noAverages = !averages || (averages.sleep === 0 && averages.steps === 0 && averages.calories === 0 && averages.water === 0);
+    return noAverages && (a?.workouts?.countLast7Days ?? 0) === 0;
+  }
+  const p = analytics.performance;
+  return !p || (p.latestScore === 0 && p.averageScore30Days === 0);
+}
+
+/**
  * Builds the grounded facts block for a domain from the analytics the app already computes.
  * Insight strings are added last and dropped first when the token budget is tight.
  */
@@ -97,7 +116,9 @@ export function buildDomainContext(
   tokenBudget: number = DEFAULT_CONTEXT_TOKEN_BUDGET,
 ): DomainContext {
   const slice = analytics?.[domain];
-  if (!slice) return { text: "", tokenEstimate: 0, hasData: false };
+  if (!analytics || !slice || isEmptySlice(domain, analytics)) {
+    return { text: "", tokenEstimate: 0, hasData: false };
+  }
 
   const facts =
     domain === "finance"
