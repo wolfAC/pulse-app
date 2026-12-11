@@ -57,6 +57,11 @@ export const keys = {
     budget: (id: string) => ["finance", "budget", id] as const,
     stats: (email: string) => ["finance", "stats", email] as const,
   },
+  ai: {
+    all: ["ai"] as const,
+    memory: (email: string) => ["ai", "memory", email] as const,
+    insights: (email: string) => ["ai", "insights", email] as const,
+  },
   notifications: {
     all: ["notifications"] as const,
     list: (email: string) => ["notifications", "list", email] as const,
