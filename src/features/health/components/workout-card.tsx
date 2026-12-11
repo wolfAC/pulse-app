@@ -83,18 +83,18 @@ export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
           <Badge variant="secondary" className="mb-4">{config.label}</Badge>
 
           <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
               <Clock className="size-4 text-muted-foreground mb-1" aria-hidden="true" />
               <span className="text-sm font-semibold tracking-tight tabular-nums">{formatDuration(workout.duration)}</span>
               <span className="text-[11px] text-muted-foreground">Duration</span>
             </div>
-            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
               <Flame className="size-4 text-chart-3 mb-1" aria-hidden="true" />
               <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.caloriesBurned}</span>
               <span className="text-[11px] text-muted-foreground">Calories</span>
             </div>
             {workout.distance !== undefined && (
-              <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/[0.04]">
+              <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
                 <Route className="size-4 text-info mb-1" aria-hidden="true" />
                 <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.distance}km</span>
                 <span className="text-[11px] text-muted-foreground">Distance</span>

@@ -94,7 +94,7 @@ export function ConflictDialog({
         </ResponsiveDialogHeader>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-0 bg-foreground/[0.04] shadow-none">
+          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-0 bg-foreground/4 shadow-none">
             <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-foreground">
               <Smartphone className="size-4" aria-hidden="true" />
               Local Version
@@ -126,7 +126,7 @@ export function ConflictDialog({
             </Button>
           </Card>
 
-          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-primary/20 bg-primary/[0.06] shadow-none">
+          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-primary/20 bg-primary/6 shadow-none">
             <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-primary-emphasis">
               <Cloud className="size-4" aria-hidden="true" />
               Drive Version

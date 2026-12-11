@@ -5,6 +5,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useLearningItems } from "@/features/learning/hooks/queries";
 import { useDeleteLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
@@ -40,6 +41,8 @@ export function LearningTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const isLoading = isNavigating;
   const [activeTab, setActiveTab] = useState<string>("active");
 
@@ -104,10 +107,10 @@ export function LearningTracker() {
             />
           </div>
           {isMobile === false && (
-            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0 min-w-[140px]">
+            <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0 min-w-35">
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -140,7 +143,7 @@ export function LearningTracker() {
             );
 
             return (
-              <div key={tab.value} className="h-full w-full overflow-y-auto no-scrollbar">
+              <div key={tab.value} className="size-full overflow-y-auto no-scrollbar">
                 {tabItems.length === 0 ? (
                   <EmptyState
                     icon={GraduationCap}
@@ -169,7 +172,7 @@ export function LearningTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile === true && (
+      {isMobile === true && !hasEmptyState && (
         <Button
           onClick={handleAddItem}
           disabled={isLoading}
@@ -178,7 +181,7 @@ export function LearningTracker() {
           aria-label="Add item"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" />
           )}

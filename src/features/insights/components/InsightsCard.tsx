@@ -58,11 +58,11 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
     return (
       <Card data-cy={`insights-card-${module}`} data-cy-state="loading" className="relative overflow-hidden">
         <div className="p-6 space-y-3">
-          <div className="h-4 w-24 bg-foreground/[0.06] animate-shimmer rounded-full" />
+          <div className="h-4 w-24 bg-foreground/6 animate-shimmer rounded-full" />
           <div className="space-y-2">
-            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
-            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
-            <div className="h-3 w-full bg-foreground/[0.06] animate-shimmer rounded-full" />
+            <div className="h-3 w-full bg-foreground/6 animate-shimmer rounded-full" />
+            <div className="h-3 w-full bg-foreground/6 animate-shimmer rounded-full" />
+            <div className="h-3 w-full bg-foreground/6 animate-shimmer rounded-full" />
           </div>
         </div>
       </Card>

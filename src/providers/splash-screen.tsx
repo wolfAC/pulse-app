@@ -65,7 +65,7 @@ export function SplashScreen() {
       ref={rootRef}
       aria-hidden
       data-cy="splash-plate"
-      className="splash-root pointer-events-none fixed inset-0 z-[9999]"
+      className="splash-root pointer-events-none fixed inset-0 z-9999"
     >
       <div data-splash-blur className="splash-blur absolute inset-0" />
       <div

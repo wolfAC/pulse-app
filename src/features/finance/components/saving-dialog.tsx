@@ -169,7 +169,7 @@ function SavingsFormInner({
                     return (
                       <SelectItem key={opt.value} value={opt.value}>
                         <div className="flex items-center gap-2">
-                          <Icon aria-hidden="true" className="h-4 w-4" />
+                          <Icon aria-hidden="true" className="size-4" />
                           {opt.label}
                         </div>
                       </SelectItem>
@@ -281,9 +281,9 @@ function SavingsGoalDialogInner({
   const isEditing = !!editingGoalId;
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
             {isEditing ? "Edit Goal" : "Create Savings Goal"}
           </DialogTitle>

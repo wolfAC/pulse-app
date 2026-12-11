@@ -61,7 +61,11 @@ describe("App shell — mobile dock", () => {
   });
 
   it("keeps the FAB clear of the dock", () => {
-    cy.visit("/goals");
+    // The FAB is hidden while the empty state shows, so create a goal first.
+    cy.visit("/goals/add");
+    cy.get('[data-cy="goal-title-input"]').type("Dock clearance");
+    cy.get('[data-cy="goal-save-button"]').click();
+    cy.url().should("not.include", "/add");
     cy.get('[data-cy="goals-fab-button"]')
       .should("be.visible")
       .then(($fab) => {

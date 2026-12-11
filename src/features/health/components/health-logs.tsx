@@ -60,7 +60,7 @@ function HealthLogEntry({
   return (
     <div
       className={cn(
-        "group flex min-h-14 items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 ease-ios hover:bg-foreground/[0.04]",
+        "group flex min-h-14 items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 ease-ios hover:bg-foreground/4",
         !isLast && "border-b border-border",
       )}
     >

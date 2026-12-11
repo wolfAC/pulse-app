@@ -38,7 +38,7 @@ export function LearningTypeTabs({
             "pressable flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ease-ios whitespace-nowrap snap-align-start",
             value === tab.value
               ? "bg-primary text-primary-foreground"
-              : "bg-foreground/[0.06] text-secondary-foreground hover:bg-foreground/[0.1]",
+              : "bg-foreground/6 text-secondary-foreground hover:bg-foreground/10",
           )}
         >
           {tab.label}

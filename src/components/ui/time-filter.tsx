@@ -66,7 +66,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         onClick={openPicker}
         disabled={disabled}
         data-cy={dataCy}
-        className="h-9 w-full flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/[0.04] dark:hover:bg-foreground/[0.07] px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-full flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/4 dark:hover:bg-foreground/7 px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Clock className="size-3.5 text-muted-foreground shrink-0" />
         <span className="flex-1 truncate">{formatTime(value)}</span>
@@ -124,7 +124,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
                     data-period={p}
                     onClick={() => setDraftPeriod(p)}
                     className={cn(
-                      "w-full rounded-lg py-1.5 text-xs hover:bg-foreground/[0.06]",
+                      "w-full rounded-lg py-1.5 text-xs hover:bg-foreground/6",
                       draftPeriod === p && "bg-primary text-primary-foreground hover:bg-primary",
                     )}
                   >

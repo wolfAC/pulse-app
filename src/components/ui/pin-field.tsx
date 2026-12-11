@@ -28,7 +28,7 @@ export function PinField({
           aria-hidden="true"
           className={cn(
             // Same look as <Input>: border-input, bg-card, dark tint, px-4, text-base/md:text-sm
-            "pointer-events-none flex h-12 w-full items-center rounded-xl border bg-card px-4 text-base text-muted-foreground group-focus-within/pin:invisible dark:bg-foreground/[0.04] md:text-sm",
+            "pointer-events-none flex h-12 w-full items-center rounded-xl border bg-card px-4 text-base text-muted-foreground group-focus-within/pin:invisible dark:bg-foreground/4 md:text-sm",
             invalid ? "border-destructive" : "border-input",
           )}
         >

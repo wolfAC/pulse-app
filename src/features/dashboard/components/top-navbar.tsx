@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/features/notifications/hooks/queries";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { Bell, Command, Search, X } from "lucide-react";
+import { ArrowLeft, Bell, Command, Search, X } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { getInitials, cn } from "@/lib/utils";
@@ -26,6 +26,19 @@ export function TopNavbar({
   const { user, currentEmail } = useAuth();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isMobileSearch = isMobile && searchOpen;
+  // The Android WebView focuses the first focusable element (this input) on
+  // load with no tap, which would open search and the keyboard at launch.
+  // Only treat focus as intent once the user has actually interacted.
+  const userInteracted = useRef(false);
+
+  useEffect(() => {
+    const mark = () => {
+      userInteracted.current = true;
+    };
+    const events = ["pointerdown", "touchstart", "keydown"] as const;
+    events.forEach((e) => window.addEventListener(e, mark, { capture: true, once: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, mark, { capture: true }));
+  }, []);
 
   // Search can close from outside the header (result tapped → route change),
   // so drop focus here too or the keyboard would stay up on the next page.
@@ -56,7 +69,7 @@ export function TopNavbar({
   // the sidebar's logo band, so the two divider lines meet on one line.
   return (
     <header className="glass safe-top sticky top-0 z-50 border-b border-border lg:h-14">
-      <div className="flex h-14 items-center gap-3 px-4 lg:h-[calc(3.5rem-1px)] lg:px-6">
+      <div className="flex h-14 items-center gap-3 px-4 lg:h-13.75 lg:px-6">
         {!isMobile && <SidebarTrigger className="-ml-1 rounded-full" />}
 
         <div className="flex-1 min-w-0">
@@ -65,13 +78,25 @@ export function TopNavbar({
             // tap gesture) opens search and brings up the keyboard, while the
             // header stays put and results fill the screen beneath it.
             <div className="relative">
-              <Search
-                aria-hidden="true"
-                className={cn(
-                  "pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 transition-colors",
-                  isMobileSearch ? "text-primary-emphasis" : "text-muted-foreground",
-                )}
-              />
+              {isMobileSearch ? (
+                // While searching, the magnifier becomes a back arrow that
+                // leaves search (replaces the old "Cancel" text button).
+                <button
+                  type="button"
+                  data-cy="global-search-close"
+                  aria-label="Close search"
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={onSearchClose}
+                  className="pressable absolute left-1.5 top-1/2 z-10 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-primary-emphasis animate-in fade-in-0 duration-200"
+                >
+                  <ArrowLeft aria-hidden="true" className="size-4.5" />
+                </button>
+              ) : (
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground transition-colors"
+                />
+              )}
               <input
                 ref={searchInputRef}
                 type="search"
@@ -88,7 +113,11 @@ export function TopNavbar({
                 placeholder="Search"
                 value={isMobileSearch ? searchQuery : ""}
                 onChange={(e) => onSearchQueryChange(e.target.value)}
-                onFocus={() => {
+                onFocus={(e) => {
+                  if (!userInteracted.current) {
+                    e.currentTarget.blur();
+                    return;
+                  }
                   if (!searchOpen) onSearchOpen();
                 }}
                 onKeyDown={(e) => {
@@ -100,8 +129,8 @@ export function TopNavbar({
                   "h-10 w-full rounded-full pl-10 text-base text-foreground outline-none transition-[background-color,box-shadow] duration-200 ease-ios placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden",
                   searchQuery && isMobileSearch ? "pr-9" : "pr-4",
                   isMobileSearch
-                    ? "bg-foreground/[0.08] ring-2 ring-primary/30"
-                    : "bg-foreground/[0.05] dark:bg-foreground/[0.06]",
+                    ? "bg-foreground/8 ring-2 ring-primary/30"
+                    : "bg-foreground/5 dark:bg-foreground/6",
                 )}
               />
               {isMobileSearch && searchQuery && (
@@ -124,7 +153,7 @@ export function TopNavbar({
               variant="ghost"
               onClick={onSearchOpen}
               data-cy="global-search-trigger"
-              className="relative h-10 w-full max-w-sm justify-start rounded-full bg-foreground/[0.05] px-4 text-sm font-normal text-muted-foreground hover:bg-foreground/[0.08] hover:text-muted-foreground sm:w-64 md:w-80 dark:bg-foreground/[0.06] dark:hover:bg-foreground/[0.09]"
+              className="relative h-10 w-full max-w-sm justify-start rounded-full bg-foreground/5 px-4 text-sm font-normal text-muted-foreground hover:bg-foreground/8 hover:text-muted-foreground sm:w-64 md:w-80 dark:bg-foreground/6 dark:hover:bg-foreground/9"
             >
               <Search aria-hidden="true" className="size-4" />
               <span className="hidden sm:inline-flex">Search anything</span>
@@ -136,17 +165,7 @@ export function TopNavbar({
           )}
         </div>
 
-        {isMobileSearch ? (
-          <button
-            type="button"
-            data-cy="global-search-close"
-            onClick={onSearchClose}
-            className="pressable shrink-0 px-1 py-2 text-[0.9375rem] font-medium text-primary-emphasis animate-in fade-in-0 slide-in-from-right-2 duration-200"
-          >
-            Cancel
-          </button>
-        ) : (
-          <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
@@ -186,8 +205,7 @@ export function TopNavbar({
                 </Avatar>
               </Button>
             )}
-          </div>
-        )}
+        </div>
       </div>
     </header>
   );

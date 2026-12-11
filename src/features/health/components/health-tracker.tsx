@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +31,8 @@ export function HealthTracker() {
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const searchParams = useSearchParams();
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
   const isLoading = isNavigating;
   const [activeTab, setActiveTab] = useState("vitals");
@@ -75,7 +78,7 @@ export function HealthTracker() {
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -103,16 +106,16 @@ export function HealthTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <HealthLogs userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <WorkoutsSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <MedicinesSection userEmail={currentEmail} isLoading={isLoading} />
           </div>
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
               <HealthOverview userEmail={currentEmail} isLoading={isLoading} />
             </FeatureGate>
@@ -121,7 +124,7 @@ export function HealthTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile === true && activeTab !== "analytics" && (
+      {isMobile === true && activeTab !== "analytics" && !hasEmptyState && (
         <Button
           onClick={() => {
             const href = ADD_ROUTES[activeTab as keyof typeof ADD_ROUTES];
@@ -133,7 +136,7 @@ export function HealthTracker() {
           aria-label="Add health entry"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" />
           )}

@@ -1,3 +1,7 @@
+"use client";
+
+import { useRef } from "react";
+import { useRegisterEmptyState } from "@/hooks/useEmptyStateVisible";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { LucideIcon } from "lucide-react";
@@ -30,8 +34,12 @@ export function EmptyState({
   centered,
   bordered = true,
 }: EmptyStateProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Only an empty state with its own action replaces the add FAB.
+  useRegisterEmptyState(ref, Boolean(action));
   return (
     <div
+      ref={ref}
       data-glass={bordered ? "" : undefined}
       className={cn(
         // safe-centre: when space is short, content starts at the top and the
@@ -61,7 +69,7 @@ export function EmptyState({
         >
           {isLoading ? (
             <span className="flex items-center gap-2">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
               Loading...
             </span>
           ) : (

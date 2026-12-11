@@ -64,7 +64,7 @@ export const EventCard = React.memo(function EventCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
+                className="text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
                 onClick={() => { setEditLoading(true); onEdit(event); }}
                 disabled={editLoading}
                 data-cy="event-edit-trigger"
@@ -129,7 +129,7 @@ export const EventCard = React.memo(function EventCard({
             {event.tags.map((tag) => (
               <span
                 key={tag}
-                className="px-2 py-0.5 rounded-full bg-foreground/[0.05] text-[11px] text-muted-foreground"
+                className="px-2 py-0.5 rounded-full bg-foreground/5 text-[11px] text-muted-foreground"
               >
                 #{tag}
               </span>

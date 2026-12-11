@@ -26,14 +26,14 @@ export function WelcomeScreen() {
               <Link
                 href="/login"
                 data-cy="welcome-login-button"
-                className="inline-flex min-h-11 items-center rounded-lg px-1 text-base font-semibold text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex min-h-11 items-center rounded-lg px-1 text-base font-semibold text-foreground underline-offset-4 transition-colors hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {WELCOME_MESSAGES.login}
               </Link>
               <Link
                 href="/onboarding"
                 data-cy="welcome-register-button"
-                className="group inline-flex min-h-11 items-center gap-3 rounded-full text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="group inline-flex min-h-11 items-center gap-3 rounded-full text-base font-semibold text-foreground focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {WELCOME_MESSAGES.register}
                 <span

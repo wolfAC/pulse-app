@@ -81,11 +81,12 @@ function FinanceDialogInner({
 
   return (
     <ResponsiveDialog
+      asPage
       open={localOpen}
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
         </ResponsiveDialogHeader>

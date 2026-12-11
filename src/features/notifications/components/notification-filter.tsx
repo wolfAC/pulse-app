@@ -31,7 +31,7 @@ export const NotificationFilters = ({
       {/* Edge-fade affordance hinting that the Priority filter can be scrolled into view */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 right-0 bottom-4 z-10 w-6 bg-gradient-to-l from-background to-transparent"
+        className="pointer-events-none absolute inset-y-0 right-0 bottom-4 z-10 w-6 bg-linear-to-l from-background to-transparent"
       />
       <div className="flex items-center gap-2 pb-4 overflow-x-auto no-scrollbar">
         <Select

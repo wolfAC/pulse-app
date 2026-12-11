@@ -55,7 +55,7 @@ function AmbientMotion() {
 
 /** Title treatment on mobile: left aligned with a thick brand underline. */
 export const MOBILE_TITLE_ACCENT =
-  "max-lg:underline max-lg:decoration-primary max-lg:decoration-[3px] max-lg:underline-offset-[10px]";
+  "max-lg:underline max-lg:decoration-primary max-lg:decoration-3 max-lg:underline-offset-10";
 
 /**
  * Desktop-only banner at the top of the auth cards (login, onboarding): the
@@ -118,9 +118,9 @@ function MobileHero({
       className={cn(
         "relative shrink-0 overflow-hidden bg-primary text-primary-foreground lg:hidden",
         // Entrance: the coloured section drops in from the top first
-        "animate-in fade-in-0 slide-in-from-top-full duration-[900ms] ease-[cubic-bezier(0.33,1,0.68,1)] fill-mode-both will-change-transform",
+        "animate-in fade-in-0 slide-in-from-top-full duration-900 ease-[cubic-bezier(0.33,1,0.68,1)] fill-mode-both will-change-transform",
         size === "full" && "h-[clamp(18rem,62dvh,38rem)]",
-        size === "tall" && "h-[40dvh] min-h-[12rem]",
+        size === "tall" && "h-[40dvh] min-h-48",
         size === "compact" && "h-[clamp(8rem,20dvh,13rem)]",
       )}
     >
@@ -248,7 +248,7 @@ export function AuthSplitLayout({
       >
         <MobileHero size={heroSize}>{heroContent}</MobileHero>
         {/* On mobile the form area rises from the bottom after the hero lands */}
-        <div className="relative z-10 -mt-1 flex min-h-0 w-full flex-1 flex-col bg-background max-lg:animate-in max-lg:fade-in-0 max-lg:slide-in-from-bottom-24 max-lg:duration-[800ms] max-lg:delay-[450ms] max-lg:ease-[cubic-bezier(0.33,1,0.68,1)] max-lg:fill-mode-both lg:mt-0 lg:contents">
+        <div className="relative z-10 -mt-1 flex min-h-0 w-full flex-1 flex-col bg-background max-lg:animate-in max-lg:fade-in-0 max-lg:slide-in-from-bottom-24 max-lg:duration-800 max-lg:delay-450 max-lg:ease-[cubic-bezier(0.33,1,0.68,1)] max-lg:fill-mode-both lg:mt-0 lg:contents">
           {children}
         </div>
       </main>

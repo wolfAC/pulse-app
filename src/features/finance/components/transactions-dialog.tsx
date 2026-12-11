@@ -166,7 +166,7 @@ function TransactionFormInner({
           onClick={() => handleTypeChange("income")}
           className="w-full"
         >
-          <ArrowUpRight aria-hidden="true" className="mr-2 h-4 w-4" />
+          <ArrowUpRight aria-hidden="true" className="mr-2 size-4" />
           Income
         </Button>
         <Button
@@ -177,7 +177,7 @@ function TransactionFormInner({
           onClick={() => handleTypeChange("expense")}
           className="w-full"
         >
-          <ArrowDownRight aria-hidden="true" className="mr-2 h-4 w-4" />
+          <ArrowDownRight aria-hidden="true" className="mr-2 size-4" />
           Expense
         </Button>
       </div>
@@ -299,9 +299,9 @@ function TransactionDialogInner({
   const isEditing = !!transaction;
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
             {isEditing ? "Edit Transaction" : "Add Transaction"}
           </DialogTitle>

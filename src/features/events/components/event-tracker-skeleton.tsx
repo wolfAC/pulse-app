@@ -7,8 +7,8 @@ function EventCardSkeleton() {
       <CardContent className="p-4 flex gap-3">
         <div className="flex flex-col items-center pt-0.5 w-10 shrink-0">
           <Skeleton className="h-3 w-8" />
-          <Skeleton className="h-7 w-7 mt-1" />
-          <div className="flex-1 w-px bg-border mt-2 min-h-[40px]" />
+          <Skeleton className="size-7 mt-1" />
+          <div className="flex-1 w-px bg-border mt-2 min-h-10" />
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-2">
@@ -67,7 +67,7 @@ export function EventTrackerSkeleton() {
           <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
         <div className="px-4 py-4 lg:px-6">
-          <div className="flex h-[34px] rounded-xl overflow-hidden">
+          <div className="flex h-8.5 rounded-xl overflow-hidden">
             <Skeleton className="h-full w-28 rounded-none" />
             <Skeleton className="h-full w-20 rounded-none" />
             <Skeleton className="h-full w-18 rounded-none" />

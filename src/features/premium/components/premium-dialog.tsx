@@ -44,7 +44,7 @@ export function PremiumDialog({
             </div>
 
             <ResponsiveDialogHeader>
-              <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+              <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-tight">
                 Premium Activated
               </DialogTitle>
               <DialogDescription className="text-[0.9375rem] leading-relaxed pt-2">
@@ -74,7 +74,7 @@ export function PremiumDialog({
           </ResponsiveDialogHeader>
           <div className="flex h-96 items-center justify-center">
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
               Loading pricing plans...
             </span>
           </div>
@@ -118,7 +118,7 @@ export function PremiumDialog({
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
         <ResponsiveDialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
-          <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+          <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-tight">
             Unlock Pulse Premium
           </DialogTitle>
           <DialogDescription className="text-[0.9375rem] leading-relaxed">

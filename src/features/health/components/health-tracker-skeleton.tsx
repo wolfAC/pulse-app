@@ -73,7 +73,7 @@ export function HealthTrackerSkeleton() {
           <Skeleton className="hidden sm:block h-9 w-24 rounded-xl shrink-0" />
         </div>
         <div className="p-4 lg:p-6">
-          <div className="flex h-8.5 rounded-xl bg-foreground/[0.04] p-0.5 gap-0.5 overflow-hidden">
+          <div className="flex h-8.5 rounded-xl bg-foreground/4 p-0.5 gap-0.5 overflow-hidden">
             <Skeleton className="h-full w-16 rounded-lg" />
             <Skeleton className="h-full w-24 rounded-lg" />
             <Skeleton className="h-full w-24 rounded-lg" />

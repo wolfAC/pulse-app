@@ -109,12 +109,12 @@ function HabitDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>{habit ? "Edit Habit" : "Add Habit"}</DialogTitle>
           <DialogDescription>
             {habit
@@ -316,7 +316,7 @@ function HabitDialogInner({
             </div>
 
             {frequency === "custom" && (
-              <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/[0.04]">
+              <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/4">
                 {[
                   "Sunday",
                   "Monday",
@@ -352,7 +352,7 @@ function HabitDialogInner({
 
             <Label
               htmlFor="isArchived"
-              className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-foreground/[0.04] cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/[0.06]"
+              className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-foreground/4 cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/6"
             >
               <Checkbox
                 id="isArchived"

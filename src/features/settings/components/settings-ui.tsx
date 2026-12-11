@@ -36,7 +36,7 @@ export function SettingsSection({
       </h2>
       {description && <p className="sr-only">{description}</p>}
       <Card className={cn("gap-0 py-0", className)}>
-        <div className="divide-y divide-border px-4 sm:px-5 [&>*]:py-3.5 [&>[data-slot=separator]]:hidden">
+        <div className="divide-y divide-border px-4 sm:px-5 *:py-3.5 *:data-[slot=separator]:hidden">
           {children}
         </div>
       </Card>

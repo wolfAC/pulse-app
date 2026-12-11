@@ -5,6 +5,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useGoals } from "@/features/goals/hooks/queries";
 import { Goal, TabValue } from "@/features/goals/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -22,6 +23,8 @@ export function GoalsTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
   const isLoading = isNavigating;
   const { goals: allGoals, isLoading: goalsLoading } = useGoals({ userEmail: currentEmail });
@@ -98,12 +101,12 @@ export function GoalsTracker() {
                 navigate("/goals/add");
               }}
               disabled={isLoading}
-              className="gap-2 min-w-[140px]"
+              className="gap-2 min-w-35"
               data-cy="goals-create-button"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -126,7 +129,7 @@ export function GoalsTracker() {
           onValueChange={(v) => setActiveTab(v as TabValue)}
           tabs={tabs}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             {goals.filter((g) => g.status === "active").length === 0 ? (
               <EmptyState
                 icon={Target}
@@ -156,7 +159,7 @@ export function GoalsTracker() {
               </div>
             )}
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             {goals.filter((g) => g.status === "completed").length === 0 ? (
               <EmptyState
                 icon={Target}
@@ -187,7 +190,7 @@ export function GoalsTracker() {
             )}
           </div>
           {abandonedGoals.length > 0 && (
-            <div className="h-full w-full overflow-y-auto no-scrollbar">
+            <div className="size-full overflow-y-auto no-scrollbar">
               <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {abandonedGoals.map((goal) => (
                   <GoalCard
@@ -204,7 +207,7 @@ export function GoalsTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile === true && (
+      {isMobile === true && !hasEmptyState && (
         <Button
           onClick={() => {
             navigate("/goals/add");
@@ -216,7 +219,7 @@ export function GoalsTracker() {
           aria-label="Create goal"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" />
           )}

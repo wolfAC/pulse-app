@@ -47,7 +47,7 @@ function MedicineCard({
       data-glass="off"
       className={cn(
         "transition-colors duration-200 ease-ios",
-        taken && "border-success/30 bg-success/[0.06]",
+        taken && "border-success/30 bg-success/6",
       )}
     >
       <CardContent className="flex items-center gap-3 p-3">
@@ -298,7 +298,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                             ? "bg-success border-success text-success-foreground"
                             : someTaken
                               ? "bg-warning/12 border-warning/40 text-warning"
-                              : "bg-foreground/[0.04] border-border text-muted-foreground",
+                              : "bg-foreground/4 border-border text-muted-foreground",
                           isSelected && !allTaken && !someTaken
                             ? "border-primary ring-2 ring-primary/20"
                             : "",

@@ -29,7 +29,7 @@ export function NotificationsTrackerSkeleton() {
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-5 w-60 mt-1" />
           </div>
-          <Skeleton className="h-9 w-9 rounded-xl shrink-0 sm:hidden" />
+          <Skeleton className="size-9 rounded-xl shrink-0 sm:hidden" />
           <Skeleton className="hidden sm:block h-9 w-32 rounded-xl shrink-0" />
         </div>
 

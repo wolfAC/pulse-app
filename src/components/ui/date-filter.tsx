@@ -130,7 +130,7 @@ function PickerTrigger({
       aria-describedby={ariaDescribedby}
       className={cn(
         fitContent ? "h-9" : "h-14.5",
-        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/[0.04] dark:hover:bg-foreground/[0.07] px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/4 dark:hover:bg-foreground/7 px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
         fitContent ? "w-full min-w-0 flex-1" : "w-full",
       )}
     >
@@ -154,7 +154,7 @@ function NavArrow({
     <button
       type="button"
       onClick={onClick}
-      className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-foreground/[0.06]"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-foreground/6"
       aria-label={label}
     >
       {direction === "prev" ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
@@ -182,7 +182,7 @@ function NavLabel({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-2 py-1 text-sm font-semibold hover:bg-foreground/[0.06]"
+      className="rounded-lg px-2 py-1 text-sm font-semibold hover:bg-foreground/6"
       {...dataAttr}
     >
       {value}
@@ -214,7 +214,7 @@ function MonthGrid({
               onClick={() => onSelect(i)}
               aria-selected={isSelected}
               className={cn(
-                "rounded-xl px-2 py-3 text-xs hover:bg-foreground/[0.06]",
+                "rounded-xl px-2 py-3 text-xs hover:bg-foreground/6",
                 isSelected && "bg-primary text-primary-foreground hover:bg-primary",
               )}
             >
@@ -249,7 +249,7 @@ function YearGrid({
             onClick={() => onSelect(yr)}
             aria-selected={yr === selectedYear}
             className={cn(
-              "rounded-xl px-2 py-3 text-xs hover:bg-foreground/[0.06]",
+              "rounded-xl px-2 py-3 text-xs hover:bg-foreground/6",
               yr === selectedYear && "bg-primary text-primary-foreground hover:bg-primary",
             )}
           >
@@ -539,7 +539,7 @@ function CalendarPicker({
                       aria-selected={isSelected(day)}
                       aria-current={isToday(day) ? "date" : undefined}
                       className={cn(
-                        "aspect-square rounded-full text-xs hover:bg-foreground/[0.06]",
+                        "aspect-square rounded-full text-xs hover:bg-foreground/6",
                         isSelected(day) && "bg-primary text-primary-foreground hover:bg-primary",
                         !isSelected(day) && isToday(day) && "border border-primary",
                       )}

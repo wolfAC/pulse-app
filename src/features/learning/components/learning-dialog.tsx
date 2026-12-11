@@ -421,12 +421,12 @@ function LearningDialogInner({
   ] satisfies { value: "details" | "progress"; label: React.ReactNode }[];
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
             {item ? "Edit Learning Item" : "Create Learning Item"}
           </DialogTitle>
@@ -523,13 +523,13 @@ function LearningDialogInner({
                             "pressable flex min-h-11 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ease-ios",
                             isActive
                               ? "border-primary bg-primary/12 text-primary-emphasis"
-                              : "border-border text-muted-foreground hover:border-primary/40 hover:bg-foreground/[0.04]",
+                              : "border-border text-muted-foreground hover:border-primary/40 hover:bg-foreground/4",
                           )}
                         >
                           <div
                             className={cn(
                               "flex size-6 shrink-0 items-center justify-center rounded-lg",
-                              isActive ? "bg-primary/12" : "bg-foreground/[0.06]",
+                              isActive ? "bg-primary/12" : "bg-foreground/6",
                             )}
                           >
                             <Icon className="size-3.5" aria-hidden="true" />

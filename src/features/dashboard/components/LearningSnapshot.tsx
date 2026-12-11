@@ -85,7 +85,7 @@ export function LearningSnapshot() {
         {metrics.map((m) => (
           <div
             key={m.label}
-            className="flex items-center gap-3 p-2.5 rounded-xl bg-foreground/[0.04]"
+            className="flex items-center gap-3 p-2.5 rounded-xl bg-foreground/4"
           >
             <div className={cn("icon-tile size-7 rounded-lg", m.color)}>
               <m.icon className="size-4" aria-hidden="true" />

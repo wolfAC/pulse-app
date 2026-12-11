@@ -226,12 +226,12 @@ function GoalDialogInner({
   ] satisfies { value: DialogTab; label: React.ReactNode }[];
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
       >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:[&_[data-slot=dialog-description]]:truncate">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>{isEditing ? "Edit Goal" : "Create Goal"}</DialogTitle>
           <DialogDescription>
             {isEditing
@@ -385,7 +385,7 @@ function GoalDialogInner({
           {/* ── Progress tab (goals only) ── */}
           {activeTab === "progress" && (
             <div className="mt-4 flex min-h-0 flex-col">
-              <div className="rounded-xl bg-foreground/[0.04] overflow-hidden">
+              <div className="rounded-xl bg-foreground/4 overflow-hidden">
                 {/* Overview: radial progress + goal name + mark complete */}
                 <div className="flex items-center gap-4 p-4">
                   <RadialScore
@@ -423,7 +423,7 @@ function GoalDialogInner({
                       <Flag className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       Milestones
                     </Label>
-                    <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-foreground/6 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
                       {(watch("milestones") ?? []).filter((m) => m.completed).length}/
                       {(watch("milestones") ?? []).length}
                     </span>
@@ -501,7 +501,7 @@ function GoalDialogInner({
                       <ListTodo className="size-3.5 text-muted-foreground" aria-hidden="true" />
                       Tasks
                     </Label>
-                    <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
+                    <span className="rounded-full bg-foreground/6 px-2 py-0.5 tabular-nums text-[11px] font-semibold text-muted-foreground">
                       {(watch("tasks") ?? []).filter((t) => t.completed).length}/
                       {(watch("tasks") ?? []).length}
                     </span>

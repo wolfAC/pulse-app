@@ -231,7 +231,7 @@ export function TransactionsSection({
           </span>
           <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
             <Button size="sm" variant="outline" onClick={onImportTransaction}>
-              <Download aria-hidden="true" className="mr-1 h-3.5 w-3.5" />
+              <Download aria-hidden="true" className="mr-1 size-3.5" />
               Import
             </Button>
           </FeatureGate>
@@ -264,7 +264,7 @@ export function TransactionsSection({
                         key={tx.id}
                         data-cy="transaction-item"
                         data-glass="off"
-                        className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none transition-colors hover:bg-foreground/[0.04]"
+                        className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none transition-colors hover:bg-foreground/4"
                       >
                         <CardContent className="flex min-h-14 items-center gap-3 px-3 py-2.5">
                           <div

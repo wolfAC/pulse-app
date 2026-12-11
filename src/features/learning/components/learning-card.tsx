@@ -163,7 +163,7 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
           aria-valuenow={progress}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="mt-4 h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]"
+          className="mt-4 h-1.5 overflow-hidden rounded-full bg-foreground/7"
         >
           <div
             className={cn(
@@ -185,7 +185,7 @@ export function LearningCard({ item, onEdit, onDelete }: LearningCardProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
+              className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
               onClick={(e) => { e.stopPropagation(); setEditLoading(true); onEdit(item); }}
               disabled={editLoading}
             >

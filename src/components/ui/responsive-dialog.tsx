@@ -3,8 +3,10 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { ArrowLeft } from "lucide-react";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogFooter,
@@ -19,6 +21,7 @@ import {
 } from "@/components/ui/drawer";
 
 const ResponsiveDialogContext = React.createContext<boolean>(false);
+const ResponsiveDialogPageContext = React.createContext<boolean>(false);
 
 interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   children: React.ReactNode;
@@ -35,6 +38,13 @@ interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
    * default `dismissible` behavior), so existing callers are unaffected.
    */
   preventDismiss?: boolean;
+  /**
+   * Render as a full-screen page instead of a modal/bottom sheet: always the
+   * plain dialog primitive (never the swipe-to-dismiss drawer), no dimmed
+   * overlay, content fills the screen. Used by the add/edit forms. Defaults to
+   * `false`, so every other dialog keeps its modal behavior.
+   */
+  asPage?: boolean;
 }
 
 export function ResponsiveDialog({
@@ -42,9 +52,10 @@ export function ResponsiveDialog({
   open,
   onOpenChange,
   preventDismiss,
+  asPage = false,
   ...props
 }: ResponsiveDialogProps) {
-  const isMobile = useIsMobile();
+  const isMobile = useIsMobile() && !asPage;
   const [internalOpen, setInternalOpen] = React.useState(open);
 
   React.useEffect(() => {
@@ -68,6 +79,7 @@ export function ResponsiveDialog({
 
   return (
     <ResponsiveDialogContext.Provider value={isMobile}>
+      <ResponsiveDialogPageContext.Provider value={asPage}>
       {isMobile ? (
         <Drawer
           open={internalOpen}
@@ -82,6 +94,7 @@ export function ResponsiveDialog({
           {children}
         </Dialog>
       )}
+      </ResponsiveDialogPageContext.Provider>
     </ResponsiveDialogContext.Provider>
   );
 }
@@ -99,6 +112,30 @@ export function ResponsiveDialogContent({
   ...props
 }: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);
+  const asPage = React.useContext(ResponsiveDialogPageContext);
+
+  if (asPage) {
+    return (
+      <DialogContent
+        overlay={false}
+        // The page has its own header with a back button (ResponsiveDialogHeader).
+        showCloseButton={false}
+        // Page classes go last so they win over the modal sizing callers pass
+        // (max-w-lg, h-[90vh], ...). Full screen on phones; a centered column
+        // with side borders on wider screens.
+        className={cn(
+          className,
+          "inset-0 top-0 left-0 flex h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 shadow-none sm:max-w-none",
+          "pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+          "md:left-1/2 md:max-w-2xl md:-translate-x-1/2 md:border-x md:border-border",
+          "data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right-8 data-[state=closed]:slide-out-to-right-8",
+        )}
+        {...props}
+      >
+        {children}
+      </DialogContent>
+    );
+  }
 
   if (isMobile) {
     return (
@@ -127,6 +164,29 @@ export function ResponsiveDialogHeader({
   ...props
 }: React.ComponentProps<typeof DialogHeader>) {
   const isMobile = React.useContext(ResponsiveDialogContext);
+  const asPage = React.useContext(ResponsiveDialogPageContext);
+
+  if (asPage) {
+    // Proper top bar: back arrow, then title + description. The status-bar
+    // inset is already applied by the page container.
+    return (
+      <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-2">
+        <DialogClose
+          aria-label="Back"
+          data-cy="dialog-back-button"
+          className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </DialogClose>
+        <DialogHeader
+          className={cn(
+            "min-w-0 flex-1 gap-0 pr-3 text-left **:data-[slot=dialog-description]:truncate **:data-[slot=dialog-description]:text-xs **:data-[slot=dialog-title]:truncate **:data-[slot=dialog-title]:text-base",
+          )}
+          {...props}
+        />
+      </div>
+    );
+  }
 
   if (isMobile) {
     return (

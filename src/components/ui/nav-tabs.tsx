@@ -32,7 +32,7 @@ export function NavTabs<T extends string>({
       <TabsList
         className={cn(
           "h-10 gap-0.5 rounded-xl p-1",
-          "bg-foreground/[0.06] dark:bg-foreground/[0.07]",
+          "bg-foreground/6 dark:bg-foreground/7",
           "isolate",
           fullWidthOnMobile && isMobile ? "w-full" : "",
         )}

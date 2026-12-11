@@ -193,7 +193,7 @@ export function BudgetsOverview({
 
   const overAlert = stats.overBudgetCount > 0 && (
     <Alert variant="destructive">
-      <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+      <AlertTriangle aria-hidden="true" className="size-4" />
       <AlertDescription>
         {stats.overBudgetCount} budget
         {stats.overBudgetCount > 1 ? "s have" : " has"} exceeded the limit this
@@ -266,7 +266,7 @@ export function BudgetsOverview({
                 return (
                   <div
                     key={b.id}
-                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-2 py-2 hover:bg-foreground/[0.04] transition-colors"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-2 py-2 hover:bg-foreground/4 transition-colors"
                   >
                     {/* Category + mobile actions */}
                     <div className="flex w-full items-center gap-2 sm:w-28 sm:shrink-0">
@@ -277,16 +277,16 @@ export function BudgetsOverview({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-9 w-9 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                          className="size-9 text-muted-foreground hover:text-primary hover:bg-transparent!"
                           onClick={() => {
                             navigate(`/finance/budget/edit/${b.id}`);
                           }}
                           disabled={isLoading}
                         >
                           {isLoading ? (
-                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="h-4 w-4" />
+                            <Pencil className="size-4" />
                           )}
                           <span className="sr-only">Edit budget</span>
                         </Button>
@@ -295,10 +295,10 @@ export function BudgetsOverview({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-9 w-9 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                              className="size-9 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                               onClick={(e) => e.stopPropagation()}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Trash2 className="size-4" />
                               <span className="sr-only">Delete budget</span>
                             </Button>
                           </AlertDialogTrigger>
@@ -365,13 +365,13 @@ export function BudgetsOverview({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                        className="size-7 text-muted-foreground hover:text-primary hover:bg-transparent!"
                         data-cy="budget-edit-button"
                         onClick={() =>
                           navigate(`/finance/budget/edit/${b.id}`)
                         }
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="size-3.5" />
                         <span className="sr-only">Edit budget</span>
                       </Button>
                       <AlertDialog>
@@ -379,10 +379,10 @@ export function BudgetsOverview({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
+                            className="size-7 text-muted-foreground hover:text-destructive hover:bg-transparent!"
                             data-cy="budget-delete-button"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="size-3.5" />
                             <span className="sr-only">Delete budget</span>
                           </Button>
                         </AlertDialogTrigger>
@@ -511,7 +511,7 @@ export function BudgetsOverview({
                           variant="ghost"
                           size="icon"
                           data-cy="budget-edit-button"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
+                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
                           onClick={() => {
                             navigate(`/finance/budget/edit/${b.id}`);
                           }}

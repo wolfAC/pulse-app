@@ -6,6 +6,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { usePerformance } from "@/features/performance/hooks/queries";
 import { Review, ReviewPeriod } from "@/features/performance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -23,6 +24,8 @@ export function PerformanceTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
   const isLoading = isNavigating;
   const { toast } = useToast();
@@ -97,7 +100,7 @@ export function PerformanceTracker() {
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -133,7 +136,7 @@ export function PerformanceTracker() {
             },
           ]}
         >
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "daily").length === 0 ? (
               <EmptyState
                 icon={Award}
@@ -163,7 +166,7 @@ export function PerformanceTracker() {
               </div>
             )}
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "weekly").length === 0 ? (
               <EmptyState
                 icon={Award}
@@ -193,7 +196,7 @@ export function PerformanceTracker() {
               </div>
             )}
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "monthly").length === 0 ? (
               <EmptyState
                 icon={Award}
@@ -226,7 +229,7 @@ export function PerformanceTracker() {
         </TabbedCarousel>
       </div>
       {/* FAB — mobile only */}
-      {isMobile === true && (
+      {isMobile === true && !hasEmptyState && (
         <Button
           onClick={() => {
             navigate("/performance/add");
@@ -238,7 +241,7 @@ export function PerformanceTracker() {
           data-cy="performance-fab-button"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" aria-hidden="true" />
           )}

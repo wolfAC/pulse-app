@@ -168,7 +168,7 @@ describe("Global Search", () => {
     cy.viewport("iphone-xr");
 
     cy.visit("/goals");
-    cy.get('[data-cy="goals-fab-button"]').click();
+    cy.contains("button", "Create Goal").click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     cy.get('[data-cy="goal-save-button"]').click();
 

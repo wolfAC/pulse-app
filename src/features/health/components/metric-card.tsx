@@ -24,7 +24,7 @@ export function MetricCard({
   const getTrendColor = () => {
     if (trend > 0) return "bg-success/12 text-success";
     if (trend < 0) return "bg-destructive/12 text-destructive";
-    return "bg-foreground/[0.06] text-muted-foreground";
+    return "bg-foreground/6 text-muted-foreground";
   };
 
   return (

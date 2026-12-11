@@ -42,8 +42,9 @@ const APP_ROUTES = [
 // each with a distinct data-cy on both elements.
 const FAB_FEATURES = [
   { route: "/finance", addButton: "finance-add-button", fab: "finance-fab-button" },
-  { route: "/goals", addButton: "goals-create-button", fab: "goals-fab-button" },
-  { route: "/performance", addButton: "performance-add-button", fab: "performance-fab-button" },
+  // emptyCta: the empty state's own add button, shown instead of the FAB on a new account.
+  { route: "/goals", addButton: "goals-create-button", fab: "goals-fab-button", emptyCta: "Create Goal" },
+  { route: "/performance", addButton: "performance-add-button", fab: "performance-fab-button", emptyCta: "Add Review" },
 ];
 
 describe("Responsive — desktop & tablet (large screens)", () => {
@@ -104,14 +105,17 @@ describe("Responsive — mobile (small screens)", () => {
     });
   });
 
-  it("shows mobile FABs and hides desktop header add buttons", () => {
+  it("hides desktop header add buttons, and the FAB while the empty state shows its own", () => {
     cy.viewport("iphone-xr");
     createAndLoginUser(testUser);
 
-    FAB_FEATURES.forEach(({ route, addButton, fab }) => {
+    FAB_FEATURES.forEach(({ route, addButton, fab, emptyCta }) => {
       cy.visit(route);
-      cy.get(`[data-cy="${fab}"]`).should("be.visible");
       cy.get(`[data-cy="${addButton}"]`).should("not.exist");
+      if (emptyCta) {
+        cy.contains("button", emptyCta).should("be.visible");
+        cy.get(`[data-cy="${fab}"]`).should("not.exist");
+      }
     });
   });
 
@@ -121,7 +125,7 @@ describe("Responsive — mobile (small screens)", () => {
     cy.visit("/goals");
 
     // Open the create dialog via the mobile FAB (navigates to /goals/add).
-    cy.get('[data-cy="goals-fab-button"]').should("be.visible").click();
+    cy.contains("button", "Create Goal").should("be.visible").click();
     cy.url().should("include", "/goals/add");
 
     // Empty title → validation message + disabled save.
@@ -138,7 +142,7 @@ describe("Responsive — mobile (small screens)", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-fab-button"]').should("be.visible").click();
+    cy.contains("button", "Create Goal").should("be.visible").click();
     cy.get('[data-cy="goal-title-input"]').type("Mobile Flow Goal");
     cy.get('[data-cy="goal-due-date-input"]')
       .invoke("val", "2026-12-31")

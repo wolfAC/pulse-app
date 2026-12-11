@@ -62,7 +62,7 @@ export function FinanceTrackerSkeleton() {
           <Skeleton className="hidden sm:block h-9 w-28 rounded-xl shrink-0" />
         </div>
         <div className="flex flex-col gap-4 p-4 lg:p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex h-8.5 gap-0.5 rounded-xl bg-foreground/[0.06] p-0.5 overflow-hidden">
+          <div className="flex h-8.5 gap-0.5 rounded-xl bg-foreground/6 p-0.5 overflow-hidden">
             <Skeleton className="h-full w-20 rounded-lg" />
             <Skeleton className="h-full w-20 rounded-lg" />
             <Skeleton className="h-full w-28 rounded-lg" />

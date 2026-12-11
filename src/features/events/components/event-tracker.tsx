@@ -6,6 +6,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import { useDeleteEvent } from "../hooks/mutations";
@@ -26,6 +27,8 @@ export default function EventTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const isLoading = isNavigating;
   const currentEmail = useCurrentEmail();
   const { toast } = useToast();
@@ -143,7 +146,7 @@ export default function EventTracker() {
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -166,7 +169,7 @@ export default function EventTracker() {
           tabs={tabs}
         >
           {/* Upcoming */}
-          <div className="h-full w-full flex flex-col overflow-hidden">
+          <div className="size-full flex flex-col overflow-hidden">
             {filters}
             <div className="flex-1 overflow-y-auto no-scrollbar">
               {visitedTabs.has("upcoming") &&
@@ -191,7 +194,7 @@ export default function EventTracker() {
           </div>
 
           {/* Past */}
-          <div className="h-full w-full flex flex-col overflow-hidden">
+          <div className="size-full flex flex-col overflow-hidden">
             {filters}
             <div className="flex-1 overflow-y-auto no-scrollbar">
               {visitedTabs.has("past") &&
@@ -216,7 +219,7 @@ export default function EventTracker() {
         </TabbedCarousel>
       </div>
 
-      {isMobile && (
+      {isMobile && !hasEmptyState && (
         <Button
           onClick={openCreateDialog}
           disabled={isLoading}
@@ -225,7 +228,7 @@ export default function EventTracker() {
           aria-label="Add Event"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" aria-hidden="true" />
           )}

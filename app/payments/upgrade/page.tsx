@@ -266,7 +266,7 @@ export default function UpgradePage() {
   if (pricingLoading || !authChecked || authLoading) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center p-4 bg-background">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <Loader2 className="size-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -276,7 +276,7 @@ export default function UpgradePage() {
       <div className="flex min-h-dvh flex-col items-center justify-center px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-background">
         <div className="w-full max-w-md space-y-8 text-center">
           <div className="space-y-2">
-            <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">
               Sign in with Google to continue
             </h1>
             <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
@@ -294,7 +294,7 @@ export default function UpgradePage() {
             >
               {googleLoading ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Signing
+                  <Loader2 className="size-5 animate-spin" aria-hidden="true" /> Signing
                   in...
                 </>
               ) : (
@@ -307,7 +307,7 @@ export default function UpgradePage() {
               className="w-full"
               onClick={() => router.back()}
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Plans
+              <ArrowLeft className="size-4" aria-hidden="true" /> Back to Plans
             </Button>
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function UpgradePage() {
 
       <div className="w-full max-w-md space-y-8 text-center">
         <div className="space-y-2">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.025em]">
+          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">
             Complete Your Upgrade
           </h1>
           {!planId ? (
@@ -347,7 +347,7 @@ export default function UpgradePage() {
           >
             {loading ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Processing...
+                <Loader2 className="size-5 animate-spin" aria-hidden="true" /> Processing...
               </>
             ) : (
               "Pay Now"
@@ -360,7 +360,7 @@ export default function UpgradePage() {
             className="w-full"
             onClick={() => router.back()}
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to Plans
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to Plans
           </Button>
         </div>
 

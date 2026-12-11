@@ -19,7 +19,7 @@ export function StepHeader({
 }) {
   return (
     <CardHeader className="shrink-0 gap-0 pt-6 pb-2 sm:pt-7 lg:pt-5 lg:pr-24">
-      <CardTitle className={cn("text-[1.625rem] font-bold leading-tight tracking-[-0.025em] outline-none max-lg:text-[1.875rem] max-lg:font-extrabold", MOBILE_TITLE_ACCENT)}>
+      <CardTitle className={cn("text-[1.625rem] font-bold leading-tight tracking-tight outline-none max-lg:text-[1.875rem] max-lg:font-extrabold", MOBILE_TITLE_ACCENT)}>
         {title}
       </CardTitle>
       <CardDescription className="mt-3 lg:mt-1.5 text-[0.9375rem] leading-relaxed">

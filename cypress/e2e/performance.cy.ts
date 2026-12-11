@@ -139,14 +139,15 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="performance-filter-tabs"]').should("not.contain", "All");
   });
 
-  it("should use the FAB to add a review on mobile", () => {
+  it("should add a review from the empty state on mobile (no FAB while it shows)", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
     // Set viewport to mobile
     cy.viewport("iphone-xr");
 
-    cy.get('[data-cy="performance-fab-button"]').click();
+    cy.get('[data-cy="performance-fab-button"]').should("not.exist");
+    cy.contains("button", "Add Review").click();
     cy.get('[data-cy="review-save-button"]').should("be.visible");
   });
 

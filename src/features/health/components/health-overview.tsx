@@ -155,7 +155,7 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
                 "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs",
                 trend === "up" && "bg-success/12 text-success",
                 trend === "down" && "bg-destructive/12 text-destructive",
-                trend === "flat" && "bg-foreground/[0.06] text-muted-foreground",
+                trend === "flat" && "bg-foreground/6 text-muted-foreground",
               )}
             >
               {trend === "up" && <TrendingUp className="size-3.5" aria-hidden="true" />}
@@ -258,8 +258,8 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
                         className={cn(
                           "pressable flex min-h-9 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ease-ios",
                           active
-                            ? "border-border bg-foreground/[0.06] text-foreground"
-                            : "border-transparent text-muted-foreground hover:bg-foreground/[0.04]",
+                            ? "border-border bg-foreground/6 text-foreground"
+                            : "border-transparent text-muted-foreground hover:bg-foreground/4",
                         )}
                       >
                         <div

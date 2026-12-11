@@ -6,6 +6,7 @@ import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCheckInHabit, useDeleteHabit, useUndoCheckInHabit } from "@/features/habits/hooks/mutations";
 import { useHabits, useTodayCheckIns, useWeekCheckIns } from "@/features/habits/hooks/queries";
 import { toast } from "@/hooks/use-toast";
@@ -24,6 +25,8 @@ export function HabitsTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const isLoading = isNavigating;
 
   const currentEmail = useCurrentEmail();
@@ -205,7 +208,7 @@ export function HabitsTracker() {
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -231,7 +234,7 @@ export function HabitsTracker() {
           {tabConfigs.map((tab) => (
             <div
               key={tab.value}
-              className="h-full w-full overflow-y-auto no-scrollbar"
+              className="size-full overflow-y-auto no-scrollbar"
             >
               {activeTab === tab.value && filteredHabits.length === 0 ? (
                 <EmptyState
@@ -275,7 +278,7 @@ export function HabitsTracker() {
       </div>
 
       {/* FAB — mobile only */}
-      {isMobile === true && (
+      {isMobile === true && !hasEmptyState && (
         <Button
           onClick={() => {
             navigate("/habits/add");
@@ -287,7 +290,7 @@ export function HabitsTracker() {
           aria-label="Add habit"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus className="size-6" />
           )}

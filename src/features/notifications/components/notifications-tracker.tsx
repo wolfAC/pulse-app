@@ -158,7 +158,7 @@ export function NotificationsTracker() {
             title="Mark all as read"
             data-cy="mark-all-as-read-button"
           >
-            {isMobile ? <CheckCheck className="w-4 h-4" /> : "Mark all as read"}
+            {isMobile ? <CheckCheck className="size-4" /> : "Mark all as read"}
           </Button>
         </div >
       </div>

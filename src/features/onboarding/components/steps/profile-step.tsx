@@ -169,7 +169,7 @@ export function ProfileStep({
                   aria-invalid={!!errors.pin}
                   aria-describedby={errors.pin ? "pin-error" : undefined}
                 >
-                  <InputOTPGroup className="w-full h-full">
+                  <InputOTPGroup className="size-full">
                     {[0, 1, 2, 3, 4, 5].map((i) => (
                       <InputOTPSlot
                         key={i}

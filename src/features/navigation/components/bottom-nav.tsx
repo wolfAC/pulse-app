@@ -56,7 +56,7 @@ export function BottomNav() {
       className="pointer-events-none fixed inset-x-0 z-50 px-3 md:hidden"
       style={{ bottom: "calc(var(--dock-gap) + env(safe-area-inset-bottom))" }}
     >
-      <div className="glass pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-[1.5rem] border border-border shadow-float">
+      <div className="glass pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-3xl border border-border shadow-float">
         <div
           className="no-scrollbar relative flex h-(--dock-height) items-stretch p-1.5"
           style={{
@@ -85,6 +85,9 @@ export function BottomNav() {
               <Link
                 key={item.href}
                 href={item.href}
+                // Tabs replace each other like a native bottom bar: switching
+                // tabs is not history, so Back never replays tab hops.
+                replace
                 ref={isActive ? activeRef : undefined}
                 style={{ scrollSnapAlign: "start", minWidth: "20%" }}
                 className={cn(
@@ -98,7 +101,7 @@ export function BottomNav() {
               >
                 <Icon
                   aria-hidden="true"
-                  className="size-[1.375rem]"
+                  className="size-5.5"
                   strokeWidth={isActive ? 2.25 : 1.75}
                 />
                 {navShowLabels && (

@@ -225,7 +225,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       data-cy="onboarding-back-button"
                       className="h-12 shrink-0 rounded-2xl px-5 text-base"
                     >
-                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                      <ArrowLeft className="size-4" aria-hidden="true" />
                       Back
                     </Button>
                   )}
@@ -238,24 +238,24 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                   >
                     {currentStep === ONBOARDING_STEPS.length && isSubmitting ? (
                       <>
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                        <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                         Setting up...
                       </>
                     ) : currentStep === ONBOARDING_STEPS.length ? (
                       <>
                         Get Started
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </>
                     ) : currentStep === 3 &&
                       watch("selectedGoals")?.length === 0 ? (
                       <>
                         Skip
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </>
                     ) : (
                       <>
                         Continue
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        <ArrowRight className="size-4" aria-hidden="true" />
                       </>
                     )}
                   </Button>

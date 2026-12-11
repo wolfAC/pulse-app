@@ -385,7 +385,9 @@ describe("Finance Management", () => {
     cy.get('[data-cy="finance-fab-button"]').should("be.disabled");
 
     cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
-    cy.get('[data-cy="finance-fab-button"]').should("not.be.disabled").click();
+    // New account: the empty Budgets tab shows its own button instead of the FAB.
+    cy.get('[data-cy="finance-fab-button"]').should("not.exist");
+    cy.contains("button", "Add Budget").click();
     // FAB with activeTab="overview" navigates to /finance/budget/add → FinanceDialog title
     cy.contains("Create Budget").should("be.visible");
   });

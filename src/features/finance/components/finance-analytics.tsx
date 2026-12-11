@@ -343,7 +343,7 @@ export default function BudgetAnalytics({
               ) : (
                 topCategories.map((cat, index) => (
                   <div key={cat.category} className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-foreground/[0.06] text-sm font-medium tabular-nums text-muted-foreground shrink-0">
+                    <div className="flex size-8 items-center justify-center rounded-xl bg-foreground/6 text-sm font-medium tabular-nums text-muted-foreground shrink-0">
                       {index + 1}
                     </div>
                     <div className="flex-1 min-w-0">

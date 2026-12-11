@@ -122,7 +122,7 @@ function MobileResultRow({
       role="option"
       aria-selected={false}
       onClick={() => onSelect(item.id, item.category)}
-      className="pressable flex w-full min-h-15 items-center gap-3 px-3.5 py-2.5 text-left active:bg-foreground/[0.05]"
+      className="pressable flex w-full min-h-15 items-center gap-3 px-3.5 py-2.5 text-left active:bg-foreground/5"
     >
       <div className="icon-tile size-9 rounded-xl">
         <Icon className={cn("size-4", color)} aria-hidden="true" />
@@ -138,7 +138,7 @@ function MobileResultRow({
       {item.badge && (
         <span
           className={cn(
-            "max-w-24 shrink-0 truncate rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium capitalize",
+            "max-w-24 shrink-0 truncate rounded-full bg-foreground/6 px-2 py-0.5 text-[11px] font-medium capitalize",
             item.badgeColor ?? "text-muted-foreground",
           )}
         >
@@ -210,7 +210,7 @@ const DesktopResultRow = memo(function DesktopResultRow({
       onClick={() => onSelect(item.id, item.category)}
       className={cn(
         "pressable flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0",
-        isActive ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]",
+        isActive ? "bg-foreground/6" : "hover:bg-foreground/4",
       )}
     >
       <div
@@ -740,7 +740,7 @@ export function GlobalSearch({
                     "pressable flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium transition-colors",
                     selected
                       ? "bg-foreground text-background"
-                      : "bg-foreground/[0.06] text-foreground/80",
+                      : "bg-foreground/6 text-foreground/80",
                   )}
                 >
                   {cat ?? "Top"}
@@ -819,7 +819,7 @@ export function GlobalSearch({
 
           {noResults && (
             <div className="flex flex-col items-center gap-6 px-6 py-12">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-foreground/[0.05]">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-foreground/5">
                 <Search className="size-6 text-muted-foreground" aria-hidden="true" />
               </div>
               <div className="space-y-1 text-center">
@@ -945,7 +945,7 @@ export function GlobalSearch({
           <DialogClose asChild>
             <button
               data-cy="global-search-close"
-              className="shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground transition-colors"
+              className="shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-foreground/6 hover:text-foreground transition-colors"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -987,7 +987,7 @@ export function GlobalSearch({
                       router.push(action.path);
                       onClose();
                     }}
-                    className="pressable flex items-center gap-3 rounded-xl bg-foreground/[0.04] p-3 text-left transition-colors hover:bg-foreground/[0.07]"
+                    className="pressable flex items-center gap-3 rounded-xl bg-foreground/4 p-3 text-left transition-colors hover:bg-foreground/7"
                   >
                     <action.icon className="size-4 text-primary-emphasis" aria-hidden="true" />
                     <span className="text-xs font-medium text-foreground leading-tight">
@@ -1027,7 +1027,7 @@ export function GlobalSearch({
                       <span className="text-xs font-medium text-muted-foreground">
                         {cat}
                       </span>
-                      <span className="ml-auto rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <span className="ml-auto rounded-full bg-foreground/6 px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
                         {countLabel}
                       </span>
                     </div>
@@ -1061,17 +1061,17 @@ export function GlobalSearch({
         <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
           <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
             <span>
-              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">
+              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">
                 ↑↓
               </kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">↵</kbd>{" "}
+              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">↵</kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="font-mono rounded bg-foreground/[0.08] px-1 py-0.5">
+              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">
                 ESC
               </kbd>{" "}
               close

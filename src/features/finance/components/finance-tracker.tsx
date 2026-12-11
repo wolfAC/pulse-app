@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
+import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -24,6 +25,8 @@ import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
 export function FinanceTracker() {
   const { isMobile } = useMobileContext();
+  // The empty state has its own add button, so skip the FAB while it shows.
+  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
   const [isLoading, startNavigation] = useTransition();
 
@@ -90,12 +93,12 @@ export function FinanceTracker() {
             <Button
               onClick={handleAdd}
               disabled={isLoading || activeTab === "analytics"}
-              className="gap-2 min-w-[140px]"
+              className="gap-2 min-w-35"
               data-cy="finance-add-button"
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   Opening...
                 </span>
               ) : (
@@ -123,21 +126,21 @@ export function FinanceTracker() {
             { value: "analytics", label: "Analytics" },
           ]}
         >
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <BudgetsOverview
               viewMode="grid"
               currentEmail={currentEmail}
               onAddBudget={() => router.push("/finance/budget/add")}
             />
           </div>
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <SavingsSection
               viewMode="grid"
               currentEmail={currentEmail}
               onAddSavingsGoal={handleAdd}
             />
           </div>
-          <div className="h-full w-full overflow-hidden">
+          <div className="size-full overflow-hidden">
             <TransactionsSection
               viewMode="grid"
               currentEmail={currentEmail}
@@ -145,7 +148,7 @@ export function FinanceTracker() {
               onAddTransaction={handleAdd}
             />
           </div>
-          <div className="h-full w-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar">
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
               <BudgetAnalytics currentEmail={currentEmail} />
             </FeatureGate>
@@ -161,7 +164,7 @@ export function FinanceTracker() {
       />
 
       {/* FAB — mobile only, not on the read-only Analytics tab */}
-      {isMobile === true && activeTab !== "analytics" && (
+      {isMobile === true && activeTab !== "analytics" && !hasEmptyState && (
         <Button
           onClick={handleAdd}
           disabled={isLoading}
@@ -171,7 +174,7 @@ export function FinanceTracker() {
           aria-label="Create goal"
         >
           {isLoading ? (
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
           ) : (
             <Plus aria-hidden="true" className="size-6" />
           )}

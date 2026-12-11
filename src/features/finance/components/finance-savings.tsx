@@ -270,7 +270,7 @@ export function SavingsSection({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]!"
+                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
                           data-cy="savings-edit-button"
                           onClick={() => {
                             navigate(`/finance/savings/edit/${goal.id}`);

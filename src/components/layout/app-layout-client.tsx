@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
+import { useAndroidBack } from "@/hooks/useAndroidBack";
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
 import { TopNavbar } from "@/features/dashboard/components/top-navbar";
 import { BottomNav } from "@/features/navigation/components/bottom-nav";
@@ -37,15 +38,12 @@ function useStalePointerEventsLockGuard() {
 
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const currentEmail = useCurrentEmail();
-  const pathname = usePathname();
-  // Add/edit dialogs are intercepted routes (/x/add, /x/edit/:id) rendered over
-  // the section page. Shimmer that page so it reads as "paused behind the modal".
-  const isModalRoute = /\/(add|edit)(\/|$)/.test(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   useStalePointerEventsLockGuard();
   useDesktopUpdates();
+  useAndroidBack();
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -99,17 +97,10 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               onSearchQueryChange={setSearchQuery}
               onSearchClose={closeSearch}
             />
-            <div className="relative flex-1 overflow-hidden pb-0 md:pb-0">
-              <div className="h-full w-full">
+            <div className="flex-1 overflow-hidden pb-0 md:pb-0">
+              <div className="size-full">
                 <PageTransition>{children}</PageTransition>
               </div>
-              {isModalRoute && (
-                <div
-                  aria-hidden="true"
-                  data-cy="modal-bg-shimmer"
-                  className="pointer-events-none absolute inset-0 z-10 animate-shimmer"
-                />
-              )}
             </div>
           </SidebarInset>
           <BottomNav />

@@ -168,7 +168,7 @@ export function AppearanceSection({
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => toggleContext(item.key)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left transition-colors ease-ios hover:bg-foreground/[0.04] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left transition-colors ease-ios hover:bg-foreground/4 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <span
                     className="size-2.5 shrink-0 rounded-full ring-1 ring-foreground/10"
@@ -206,7 +206,7 @@ export function AppearanceSection({
                             role="radio"
                             aria-checked={isActive}
                             onClick={() => item.onChange(preset.value)}
-                            className={cn(swatchBase, isActive ? "scale-110" : "hover:scale-[1.2]")}
+                            className={cn(swatchBase, isActive ? "scale-110" : "hover:scale-120")}
                             style={{ backgroundColor: preset.ring }}
                           >
                             {isActive && (
@@ -242,7 +242,7 @@ export function AppearanceSection({
                 aria-checked={isActive}
                 data-cy={`background-tint-${tint.value}`}
                 onClick={() => onBackgroundTintChange(tint.value)}
-                className={cn(swatchBase, "ring-1 ring-foreground/10", isActive ? "scale-110" : "hover:scale-[1.2]")}
+                className={cn(swatchBase, "ring-1 ring-foreground/10", isActive ? "scale-110" : "hover:scale-120")}
                 style={{ backgroundColor: tint.swatch }}
               >
                 {isActive && (
@@ -258,7 +258,7 @@ export function AppearanceSection({
       <div>
         <p className="text-sm font-medium">Display density</p>
         <div
-          className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-foreground/[0.06] p-1"
+          className="mt-3 grid grid-cols-4 gap-1 rounded-xl bg-foreground/6 p-1"
           role="radiogroup"
           aria-label="Display density"
         >
@@ -331,7 +331,7 @@ export function AppearanceSection({
               return (
                 <div
                   key={item.href}
-                  className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-foreground/[0.04]"
+                  className="flex min-h-10 items-center gap-3 rounded-lg px-2 hover:bg-foreground/4"
                 >
                   <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <span className="flex-1 text-sm">{item.label}</span>
@@ -346,7 +346,7 @@ export function AppearanceSection({
                         type="button"
                         onClick={() => moveNavItem(index, -1)}
                         disabled={index <= 1}
-                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
+                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
                         aria-label={`Move ${item.label} up`}
                       >
                         <ChevronUp className="size-4" aria-hidden="true" />
@@ -355,7 +355,7 @@ export function AppearanceSection({
                         type="button"
                         onClick={() => moveNavItem(index, 1)}
                         disabled={index === navOrderedItems.length - 1}
-                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
+                        className="flex size-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-25"
                         aria-label={`Move ${item.label} down`}
                       >
                         <ChevronDown className="size-4" aria-hidden="true" />

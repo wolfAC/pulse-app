@@ -85,7 +85,7 @@ export function AppSidebar(_props: AppSidebarProps) {
                   />
                   <span
                     data-cy="sidebar-wordmark"
-                    className="-ml-[3px] -translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+                    className="-ml-0.75 -translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
                     ulse
                   </span>

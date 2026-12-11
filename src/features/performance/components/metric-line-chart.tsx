@@ -87,7 +87,7 @@ export function MetricLineChart({ items, onChange }: MetricLineChartProps) {
   const areaPath = `M ${xPercent(0)},100 L ${points.join(" L ")} L ${xPercent(n - 1)},100 Z`;
 
   return (
-    <div className="rounded-xl bg-foreground/[0.04] py-4 pr-3 pl-2">
+    <div className="rounded-xl bg-foreground/4 py-4 pr-3 pl-2">
       <div className="flex gap-2">
         {/* Y axis */}
         <div
