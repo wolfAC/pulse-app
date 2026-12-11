@@ -31,6 +31,14 @@ align-items:center;justify-content:center;height:100vh;margin:0}main{text-align:
 </head><body><main><h1>You're all set</h1><p>You can close this tab and return to Pulse.</p>\
 </main></body></html>";
 
+/// On Android the browser tab stays open after consent; this page jumps back into
+/// the app through the `pulse://` deep link registered for mobile.
+#[cfg(target_os = "android")]
+const RETURN_SNIPPET: &str = "<meta http-equiv=\"refresh\" content=\"0;url=pulse://oauth-done\">\
+<p><a href=\"pulse://oauth-done\">Return to Pulse</a></p>";
+#[cfg(not(target_os = "android"))]
+const RETURN_SNIPPET: &str = "";
+
 #[derive(Default)]
 pub struct OAuthServer {
     stop: Mutex<Option<Arc<AtomicBool>>>,
@@ -95,7 +103,7 @@ pub fn start_oauth_server<R: Runtime>(
                     let request = String::from_utf8_lossy(&buf[..n]);
                     match callback_path(&request) {
                         Some(path) => {
-                            respond(&mut stream, "200 OK", DONE_PAGE);
+                            respond(&mut stream, "200 OK", &DONE_PAGE.replace("</head>", &format!("{RETURN_SNIPPET}</head>")));
                             let _ = app.emit(CALLBACK_EVENT, path);
                             break;
                         }

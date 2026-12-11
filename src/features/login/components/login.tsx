@@ -22,6 +22,11 @@ import {
 } from "@/components/ui/input-otp";
 import { useAuth } from "@/providers/AuthProvider";
 import { auth, signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import {
+  hasNativeGoogleSignIn,
+  NativeSignInUnavailableError,
+  signInWithGoogleNative,
+} from "@/lib/firebase/auth-android";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
 import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
@@ -71,8 +76,10 @@ function getGoogleSignInErrorMessage(error: unknown): string | null {
       return "An account already exists with this email using a different sign-in method.";
     case "auth/user-disabled":
       return "This account has been disabled. Contact support for help.";
-    default:
-      return "Google sign-in failed.";
+    default: {
+      const detail = (error as { message?: string }).message;
+      return detail ? `Google sign-in failed: ${detail}` : "Google sign-in failed.";
+    }
   }
 }
 
@@ -93,6 +100,7 @@ export function Login() {
   }>({});
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [viaBrowser, setViaBrowser] = useState(false);
 
   useEffect(() => {
     if (registeredEmails.length > 0 && !email) {
@@ -102,9 +110,13 @@ export function Login() {
 
   // TWA/Android sign-in uses a full-page redirect (signInWithGoogleRedirect);
   // the outcome only surfaces here, after the page reloads.
+  // Skipped in the Tauri/desktop shell, which signs in via the loopback flow
+  // and where getRedirectResult rejects with auth/argument-error.
   useEffect(() => {
+    if (window.desktop) return;
     getRedirectResult(auth).catch((error: unknown) => {
       console.error("Google redirect sign-in error:", error);
+      if (auth.currentUser) return;
       const message = getGoogleSignInErrorMessage(error);
       if (message) setGoogleError(message);
     });
@@ -119,10 +131,26 @@ export function Login() {
   const handleGoogleLogin = async () => {
     setGoogleError(null);
     setGoogleLoading(true);
+    setViaBrowser(false);
     try {
       if (isDesktop) {
-        // Electron: PKCE flow via system browser
-        await signInWithGoogleElectron();
+        // Android: native account sheet first; browser (loopback + deep-link
+        // return) only when it isn't available or isn't configured.
+        let done = false;
+        if (hasNativeGoogleSignIn()) {
+          try {
+            await signInWithGoogleNative();
+            done = true;
+          } catch (e) {
+            if (!(e instanceof NativeSignInUnavailableError)) throw e;
+            console.warn("Native Google sign-in unavailable, using browser:", e.message);
+          }
+        }
+        // Desktop / fallback: PKCE flow via system browser
+        if (!done) {
+          setViaBrowser(true);
+          await signInWithGoogleElectron();
+        }
       } else if (isTWA) {
         // Android TWA: Chrome Custom Tabs blocks popups; use full-page redirect
         await signInWithGoogleRedirect();
@@ -133,6 +161,9 @@ export function Login() {
       }
     } catch (error: unknown) {
       console.error("Google sign-in error:", error);
+      // Firebase may already have signed the user in (the auth listener will
+      // redirect); a late rejection from the bridge must not show "failed".
+      if (auth.currentUser) return;
       const message = getGoogleSignInErrorMessage(error);
       if (message) setGoogleError(message);
       setGoogleLoading(false);
@@ -207,7 +238,7 @@ export function Login() {
         {/* Scrollable content region */}
         <div className="flex-1 flex flex-col justify-start min-h-0 overflow-y-auto overflow-x-hidden">
           <div className="flex flex-col space-y-2 px-5 sm:px-6 pt-2 sm:pt-7 lg:pt-4 pb-2 text-left">
-            <CardTitle className={cn("text-[1.625rem] font-bold leading-tight tracking-[-0.025em] max-lg:text-[2rem] max-lg:font-extrabold max-lg:w-fit", MOBILE_TITLE_ACCENT)}>
+            <CardTitle className={cn("text-[1.625rem] font-bold leading-tight tracking-tight max-lg:text-[2rem] max-lg:font-extrabold max-lg:w-fit", MOBILE_TITLE_ACCENT)}>
               Welcome back
             </CardTitle>
             <CardDescription className="text-[0.9375rem] max-lg:mt-2">
@@ -231,7 +262,7 @@ export function Login() {
                       setPin("");
                       setErrors({});
                     }}
-                    className="w-full h-12 rounded-xl border border-input bg-card px-4 pr-10 text-base appearance-none transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="w-full h-12 rounded-xl border border-input bg-card px-4 pr-10 text-base appearance-none transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                     data-cy="login-email-select"
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? "login-email-error" : undefined}
@@ -245,7 +276,7 @@ export function Login() {
                       );
                     })}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 size-5 text-muted-foreground" aria-hidden="true" />
                 </div>
               ) : registeredEmails.length === 1 ? (
                 <Input
@@ -355,7 +386,7 @@ export function Login() {
             >
               {isLoading ? (
                 <span className="flex items-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
                   {AUTH_MESSAGES.unlocking}
                 </span>
               ) : (
@@ -389,14 +420,16 @@ export function Login() {
             data-cy="google-signin-button"
           >
             {googleLoading ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
             ) : googleError ? (
               <AlertCircle className="size-4" aria-hidden="true" />
             ) : (
               <GoogleIcon />
             )}
             {googleLoading && isDesktop
-              ? "Waiting for browser..."
+              ? viaBrowser
+                ? "Waiting for browser..."
+                : "Signing in..."
               : googleLoading && isTWA
               ? "Redirecting..."
               : googleLoading

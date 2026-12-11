@@ -41,7 +41,10 @@
     "deep-link": {
       "desktop": {
         "schemes": ["pulse"]
-      }
+      },
+      "mobile": [
+        { "scheme": ["pulse"], "host": "oauth-done", "appLink": false }
+      ]
     }
   },
   "bundle": {

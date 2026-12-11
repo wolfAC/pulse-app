@@ -9,6 +9,16 @@ import android.view.ViewTreeObserver
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.lifecycle.lifecycleScope
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
   @Volatile private var pageReady = false
@@ -18,6 +28,49 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun splashReady() {
       pageReady = true
+    }
+
+    // Native Google account sheet (Credential Manager). The result is posted back
+    // to window.__pulseGoogleSignIn(callbackId, {idToken} | {error, cancelled}).
+    @JavascriptInterface
+    fun googleSignIn(webClientId: String, callbackId: String) {
+      runOnUiThread { startGoogleSignIn(webClientId, callbackId) }
+    }
+  }
+
+  private var webViewRef: WebView? = null
+
+  private fun startGoogleSignIn(webClientId: String, callbackId: String) {
+    val option = GetGoogleIdOption.Builder()
+      .setFilterByAuthorizedAccounts(false)
+      .setServerClientId(webClientId)
+      .build()
+    val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+    lifecycleScope.launch {
+      val result = JSONObject()
+      try {
+        val response = CredentialManager.create(this@MainActivity)
+          .getCredential(this@MainActivity, request)
+        val credential = response.credential
+        if (credential is CustomCredential &&
+          credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+          result.put("idToken", GoogleIdTokenCredential.createFrom(credential.data).idToken)
+        } else {
+          result.put("error", "Unexpected credential type")
+        }
+      } catch (e: GetCredentialCancellationException) {
+        result.put("error", "cancelled").put("cancelled", true)
+      } catch (e: GetCredentialException) {
+        result.put("error", e.message ?: e.type)
+      } catch (e: Exception) {
+        result.put("error", e.message ?: "Google sign-in failed")
+      }
+      webViewRef?.evaluateJavascript(
+        "window.__pulseGoogleSignIn && window.__pulseGoogleSignIn(" +
+          JSONObject.quote(callbackId) + "," + result.toString() + ")",
+        null,
+      )
     }
   }
 
@@ -31,6 +84,7 @@ class MainActivity : TauriActivity() {
   // the hand-off from the OS splash to the in-app splash has no flash.
   override fun onWebViewCreate(webView: WebView) {
     webView.setBackgroundColor(Color.parseColor("#0B1736"))
+    webViewRef = webView
     webView.addJavascriptInterface(PulseNativeBridge(), "PulseNative")
   }
 
