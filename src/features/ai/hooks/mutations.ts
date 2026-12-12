@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { keys } from "@/lib/query/keys";
+import { aiInsightsRepo, type NarrativeModule } from "@/repositories/aiInsightsRepo";
 import { type AIMemoryInput, aiMemoryRepo } from "@/repositories/aiMemoryRepo";
 
 // Mutation hooks: call the repo, then invalidate. No toasts here; the screen owns feedback.
@@ -41,6 +42,15 @@ export function useClearAIMemory() {
   const invalidate = useInvalidateAI();
   return useMutation({
     mutationFn: (userEmail: string) => aiMemoryRepo.clearAll(userEmail),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSaveAINarrative() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (input: { userEmail: string; module: NarrativeModule; content: string }) =>
+      aiInsightsRepo.saveNarrative(input),
     onSuccess: invalidate,
   });
 }

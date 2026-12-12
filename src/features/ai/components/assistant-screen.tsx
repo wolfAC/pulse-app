@@ -16,12 +16,13 @@ import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
-import { useUpsertAIMemory } from "../hooks/mutations";
-import { useAIMemory } from "../hooks/queries";
+import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
+import { useAIMemory, useAINarratives } from "../hooks/queries";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useDeviceBenchmark } from "../hooks/use-device-benchmark";
 import { useLLM } from "../hooks/use-llm";
 import { useModelRecovery } from "../hooks/use-model-recovery";
+import { useNarrativeGenerator } from "../hooks/use-narrative-generator";
 import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
 import type { TransactionDraft } from "../utils/transaction-draft";
@@ -120,6 +121,17 @@ export function AssistantScreen() {
     categoryRules,
     context: activeContext === "work" ? "work" : "personal",
     onSaveDraft: saveDraft,
+  });
+
+  const { narratives } = useAINarratives(email ?? undefined);
+  const saveNarrative = useSaveAINarrative();
+  useNarrativeGenerator({
+    llm,
+    analytics,
+    email: email ?? undefined,
+    narratives,
+    blocked: chat.isBusy || !!chat.pending,
+    save: (input) => saveNarrative.mutateAsync(input),
   });
 
   const [override, setOverride] = useState<string | null>(null);

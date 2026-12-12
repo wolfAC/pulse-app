@@ -1,5 +1,6 @@
 "use client";
 
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,6 +76,9 @@ export function ProductivityScoreCard({
             <p className="text-xs font-medium text-muted-foreground">Weakest</p>
             <p className="text-xs font-semibold mt-0.5 text-muted-foreground truncate">{stats.weakestMetric}</p>
           </div>
+        </div>
+        <div className="mt-3">
+          <AskAiLink domain="performance" question="Why did my score change?" />
         </div>
       </CardContent>
     </Card>

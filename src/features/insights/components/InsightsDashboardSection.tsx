@@ -6,10 +6,12 @@ import { PREMIUM_FEATURES } from "@/lib/premium";
 import { InsightsCard } from "./InsightsCard";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useAINarratives } from "@/features/ai/hooks/queries";
 
 export function InsightsDashboardSection() {
   const currentEmail = useCurrentEmail();
   const { result, isLoading } = useAnalytics(currentEmail);
+  const { narratives } = useAINarratives(currentEmail);
 
   return (
     <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
@@ -18,11 +20,13 @@ export function InsightsDashboardSection() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <InsightsCard
             module="finance"
+            narrative={narratives.finance?.content}
             insights={result?.finance?.insights ?? []}
             isLoading={isLoading}
           />
           <InsightsCard
             module="health"
+            narrative={narratives.health?.content}
             insights={result?.health?.insights ?? []}
             isLoading={isLoading}
           />
@@ -38,6 +42,7 @@ export function InsightsDashboardSection() {
           />
           <InsightsCard
             module="performance"
+            narrative={narratives.performance?.content}
             insights={result?.performance?.insights ?? []}
             isLoading={isLoading}
           />

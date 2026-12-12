@@ -28,6 +28,7 @@ const TABLE_KEYS: Record<string, readonly (readonly string[])[]> = {
   categories: [keys.finance.all],
   recurringTransactions: [keys.finance.all],
   aiMemory: [keys.ai.all],
+  aiInsightsCache: [keys.ai.all],
   notifications: [keys.notifications.all],
   analyticsCache: [keys.analytics.all],
   users: [keys.users.all],

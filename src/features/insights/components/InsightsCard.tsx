@@ -4,12 +4,22 @@ import React from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, Heart, Zap, Target, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 
 interface InsightsCardProps {
   module: "finance" | "health" | "habits" | "goals" | "performance";
   insights: string[];
   isLoading: boolean;
+  /** AI-written summary from the on-device assistant. Absent until the assistant has written one today. */
+  narrative?: string | null;
 }
+
+/** Starter question for the "Ask AI" link, for the modules the assistant covers. */
+const ASK_AI: Partial<Record<InsightsCardProps["module"], { domain: "finance" | "health" | "performance"; question: string }>> = {
+  finance: { domain: "finance", question: "What stands out in my finances this month?" },
+  health: { domain: "health", question: "What stands out in my health logs?" },
+  performance: { domain: "performance", question: "What stands out in my performance?" },
+};
 
 const MODULE_CONFIG = {
   finance: {
@@ -50,9 +60,10 @@ const WARNING_KEYWORDS = [
   "down",
 ];
 
-export function InsightsCard({ module, insights, isLoading }: InsightsCardProps) {
+export function InsightsCard({ module, insights, isLoading, narrative }: InsightsCardProps) {
   const config = MODULE_CONFIG[module];
   const Icon = config.icon;
+  const ask = ASK_AI[module];
 
   if (isLoading) {
     return (
@@ -69,7 +80,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
     );
   }
 
-  if (!insights || insights.length === 0) {
+  if ((!insights || insights.length === 0) && !narrative) {
     return (
       <Card data-cy={`insights-card-${module}`} data-cy-state="empty" className="relative overflow-hidden">
         <div className="flex h-full items-center justify-center p-6 text-center">
@@ -90,8 +101,14 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
         </div>
       </CardHeader>
       <CardContent className="relative space-y-3">
+        {narrative && (
+          <div className="space-y-1" data-cy="insight-narrative">
+            <p className="text-sm leading-snug">{narrative}</p>
+            <p className="text-xs text-muted-foreground">Written by the on-device assistant.</p>
+          </div>
+        )}
         <div className="flex flex-col gap-3">
-          {insights.slice(0, 3).map((insight, idx) => {
+          {(insights ?? []).slice(0, narrative ? 2 : 3).map((insight, idx) => {
             // Defensive: tolerate a stale/malformed cache entry that isn't a
             // plain string so one bad insight can't crash the dashboard.
             const text = String(insight ?? "");
@@ -113,6 +130,7 @@ export function InsightsCard({ module, insights, isLoading }: InsightsCardProps)
             );
           })}
         </div>
+        {ask && <AskAiLink domain={ask.domain} question={ask.question} />}
       </CardContent>
     </Card>
   );

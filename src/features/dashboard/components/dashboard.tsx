@@ -1,3 +1,4 @@
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GoalsProgress } from "@/features/dashboard/components/goals-progress";
@@ -40,6 +41,14 @@ export function Dashboard() {
       <PageHeader
         title="Dashboard"
         description="Track your productivity, health, and goals all in one place."
+        action={
+          <AskAiLink
+            domain="finance"
+            question="What stands out in my finances this month?"
+            label="Assistant"
+            className="mt-2 text-sm"
+          />
+        }
       />
 
       {/* Scrollable content */}

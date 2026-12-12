@@ -1,4 +1,5 @@
 "use client";
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -83,6 +84,9 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
               {formatCompact(Math.max(0, stats.currentMonth.totalIncome - stats.currentMonth.totalExpense))}
             </p>
           </div>
+        </div>
+        <div className="mt-3">
+          <AskAiLink domain="finance" question="Why is my savings rate changing?" />
         </div>
       </CardContent>
     </Card>

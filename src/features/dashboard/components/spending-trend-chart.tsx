@@ -1,4 +1,5 @@
 "use client";
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -169,6 +170,9 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
             <div className="size-3 rounded-full bg-chart-5" />
             <span className="text-muted-foreground">Expenses</span>
           </div>
+        </div>
+        <div className="mt-3">
+          <AskAiLink domain="finance" question="Why is my spending changing?" />
         </div>
       </CardContent>
     </Card>

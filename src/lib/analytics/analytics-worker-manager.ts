@@ -194,7 +194,12 @@ class AnalyticsWorkerManager {
           }
         }
 
-        await typedDb.aiInsightsCache.where("userEmail").equals(userEmail).delete();
+        // Keep the AI-written summaries (insightType "ai_narrative"); only rule-based rows are replaced.
+        await typedDb.aiInsightsCache
+          .where("userEmail")
+          .equals(userEmail)
+          .filter((i) => i.insightType !== "ai_narrative")
+          .delete();
         await typedDb.aiInsightsCache.bulkPut(insights);
       }
 

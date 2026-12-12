@@ -141,6 +141,8 @@ export function answerShortcut(
   options: ShortcutOptions = {},
 ): string | null {
   if (!analytics) return null;
+  // "Why ...?" asks for an explanation, not one number; a shortcut would answer a different question.
+  if (/^\s*why\b/i.test(question)) return null;
   for (const rule of RULES[domain]) {
     if (rule.test.test(question)) {
       const answer = rule.answer(analytics, options);

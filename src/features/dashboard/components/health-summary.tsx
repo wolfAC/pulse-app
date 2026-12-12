@@ -1,4 +1,5 @@
 "use client";
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useHealthStats } from "@/features/health/hooks/useHealthStats";
@@ -84,6 +85,9 @@ export function HealthSummary({ currentEmail }: HealthSummaryProps) {
             <Progress value={metric.progress} className="h-1.5" />
           </div>
         ))}
+        <div className="mt-3">
+          <AskAiLink domain="health" question="How is my sleep trending?" />
+        </div>
       </CardContent>
     </Card>
   );
