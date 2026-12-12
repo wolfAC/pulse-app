@@ -1,0 +1,60 @@
+# AI Assistant Feature
+
+## Overview
+
+An on-device assistant for **Finance, Health and Performance** questions, connected to the dashboard. Everything runs locally; there is no cloud tier. It sits behind `PREMIUM_FEATURES.ADVANCED_ANALYTICS`.
+
+Design rule: **code does the maths, the model does the wording, the router decides whether the model answers at all.**
+
+## Where things live
+
+`src/features/ai/` (page: `app/(app)/assistant/page.tsx`, one page with a topic switcher; deep links use `?domain=&q=`).
+
+| Area | Files |
+|------|-------|
+| Engines | `engines/index.ts` (`createEngine`, test seam), `webllm-engine.ts` (WebGPU, in `workers/llm.worker.ts`), `native-engine.ts` (llama.cpp via Tauri) |
+| Hook | `hooks/use-llm.ts` (support check, load with progress, streamed chat, abort, unload on unmount) |
+| Pipeline | `utils/intent-router.ts` → `answer-planner.ts` → `shortcuts.ts` → model; `utils/number-verifier.ts`; `utils/prompts.ts` |
+| Facts | `utils/ai-context.ts` (token-budgeted slices of `AnalyticsResult`, cross-topic builder) |
+| Add by chat | `utils/transaction-draft.ts`, `components/transaction-draft-card.tsx` |
+| Device | `utils/device-capabilities.ts`, `utils/model-recommender.ts`, `hooks/use-device-benchmark.ts`, `use-model-recovery.ts`, `components/model-picker.tsx` |
+| Memory | `src/repositories/aiMemoryRepo.ts`, `hooks/queries.ts` + `mutations.ts` (Dexie `aiMemory`, synced by Drive sync) |
+| Dashboard | `src/repositories/aiInsightsRepo.ts`, `hooks/use-narrative-generator.ts`, `components/ask-ai-link.tsx` |
+
+## Two engines, one interface (`LLMEngine`)
+
+- **Web:** WebLLM (`@mlc-ai/web-llm`), needs WebGPU. Model ids are WebLLM ids (`LLM_MODELS[].id` / `f32Id`).
+- **Tauri:** native llama.cpp (`src-tauri/src/llm.rs`, commands `llm_device_info/load/chat/abort/unload/delete_models`). Uses `LLM_MODELS[].gguf` (URL, size, SHA-256). `detectEngineSupport` picks native when `llm_device_info` answers, else WebLLM. iOS has a stub and falls back.
+- Tests inject a fake through `window.__PULSE_AI_TEST_ENGINE__` (`hasTestEngine()`).
+- GPU offload in the native engine is **off** (Metal measured ~4 tokens/s vs ~59 on CPU on the dev Mac); `PULSE_LLM_GPU_LAYERS` turns it on.
+
+## Answer pipeline (guardrails)
+
+1. **Intent router**: advice, medical, live-price and off-topic questions get a canned refusal; the model is never asked.
+2. **Add transaction** (finance only): plain code extracts amount, type, date, merchant. Category order: remembered merchant rule, keywords, model suggestion (only if a model is already loaded and the answer exactly matches an allowed category), then the user picks. Nothing is written until the user confirms; `confirm` stays disabled without a category. The screen saves through `useAddTransaction` and owns the toasts.
+3. **No data**: says so instead of asking the model.
+4. **Shortcuts**: common questions answered from the numbers without a model. Questions starting with "why" always go to the model.
+5. **Model**: facts in the prompt, then `verifyNumbers`; one retry; if still unverifiable, a plain-facts fallback is shown.
+- Cross-topic questions combine labelled facts and the prompt says "co-movement, never causation".
+- Health: describe the user's logs only, never what a reading means.
+
+## Memory
+
+`aiMemory` (Dexie v9) holds preferences and `category_rule` entries (merchant to category). It syncs through Drive sync (last write wins on `updatedAt`) and is editable under Settings. Device prefs (chosen model, consent) are idb-keval and not synced.
+
+## Dashboard connection
+
+- Insights cards show an AI summary above the rule-based bullets when one exists, otherwise they look as before.
+- Summaries are stored in `aiInsightsCache` with `insightType: "ai_narrative"` and are written **only by the assistant page** when a model is already loaded (one topic at a time, once per topic per local day, never while a question is pending). The dashboard never loads a model. The analytics worker keeps those rows when it refreshes insights.
+- `AskAiLink` (premium users only) deep links from the Savings, Productivity, Health and Spending cards, and a header link.
+
+## Testing
+
+Cypress specs in `cypress/e2e/assistant-*.cy.ts`; `assistant-native` stubs the Tauri bridge. Helpers: `cypress/support/assistant.ts` (`visitAssistant`, fake engine, `seedModuleAnalytics`). Premium in tests: `localStorage["pulse:e2e-premium"]="1"` (non-production only). Files imported by specs must use relative imports (the Cypress bundler does not resolve `@/`). Seed data through `typedDb` so the Dexie bridge fires. Real-model check: `cargo test --release llm::tests::real_model -- --ignored --nocapture` in `src-tauri`.
+
+## Known limits
+
+- No real device has been benchmarked: `RECOMMEND` thresholds and `speedFactor` are provisional.
+- Merchant detection is simple ("at/from/to <name>", up to 3 words); cross-topic detection is keyword based; categories are the fixed finance constants; drafts are not linked to a wallet.
+- Summaries can be stale until the next day; they only appear after the assistant was used with a model that day.
+- Platform status and unverified targets: `docs/tauri-migration.md`.

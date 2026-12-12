@@ -34,6 +34,7 @@ Priorities:
 - **Premium**: Feature gating, subscription management, and Razorpay integration.
 - **Drive Sync**: Google Drive backup and restore system for multi-device data synchronization.
 - **Dashboard**: Central hub aggregating data and activity charts.
+- **AI Assistant**: On-device assistant for finance, health and performance questions (WebLLM on web, llama.cpp in Tauri), with add-transaction-by-chat and dashboard summaries. See `.claude/contexts/feature/ai.md`.
 - **Search**: Global cross-module search.
 - **Auth/Settings/Support**: Core app infrastructure and user management.
 
