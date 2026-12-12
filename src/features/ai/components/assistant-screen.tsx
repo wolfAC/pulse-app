@@ -1,5 +1,6 @@
 "use client";
 
+import { Camera } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { toast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
@@ -27,6 +29,7 @@ import { useNarrativeGenerator } from "../hooks/use-narrative-generator";
 import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
 import type { TransactionDraft } from "../utils/transaction-draft";
+import { BillScanner } from "./bill-scanner";
 import { ChatThread } from "./chat-thread";
 import { ModelStatusCard } from "./model-status-card";
 
@@ -66,6 +69,9 @@ export function AssistantScreen() {
     onLoadError: recovery.onLoadError,
   });
   const modelId = usePrefs((p) => p.aiModelId).data ?? null;
+  const scanTipsSeen = usePrefs((p) => p.aiScanTipsSeen).data ?? false;
+  const updatePrefs = useUpdatePrefs();
+  const [scanOpen, setScanOpen] = useState(false);
   const activeContext = usePrefs((p) => p.activeContext).data;
   const addTransaction = useAddTransaction();
   const upsertMemory = useUpsertAIMemory();
@@ -262,6 +268,18 @@ export function AssistantScreen() {
                 }
               }}
             />
+            {domain === "finance" && (
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Scan a bill"
+                data-cy="assistant-scan"
+                disabled={chat.isBusy}
+                onClick={() => setScanOpen(true)}
+              >
+                <Camera className="size-5" aria-hidden="true" />
+              </Button>
+            )}
             {llm.status === "generating" ? (
               <Button variant="outline" data-cy="assistant-stop" onClick={llm.abort}>
                 Stop
@@ -309,6 +327,17 @@ export function AssistantScreen() {
           </div>
         </div>
       )}
+      <BillScanner
+        open={scanOpen}
+        tipsSeen={scanTipsSeen}
+        onTipsSeen={() => updatePrefs.mutate({ aiScanTipsSeen: true })}
+        onCancel={() => setScanOpen(false)}
+        onCapture={() => {
+          setScanOpen(false);
+          // Reading the photo arrives in the next step of the bill-scanner work.
+          toast({ title: "Photo captured", description: "Reading the bill is not ready yet." });
+        }}
+      />
     </div>
   );
 }

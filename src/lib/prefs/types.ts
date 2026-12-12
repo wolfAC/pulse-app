@@ -30,6 +30,8 @@ export interface Prefs {
   aiBenchmark: BenchmarkResult | null;
   /** On-device assistant: the model the person chose in Settings (null until they choose). */
   aiModelId: string | null;
+  /** On-device assistant: the bill-scanning tips have been shown once. */
+  aiScanTipsSeen: boolean;
   /** On-device assistant: model ids that failed to load on this device. */
   aiFailedModels: string[];
   /** On-device assistant: model being loaded right now; still set after a crash. */
@@ -86,6 +88,7 @@ export const DEFAULT_PREFS: Prefs = {
   premiumPopupDismissedAt: null,
   aiBenchmark: null,
   aiModelId: null,
+  aiScanTipsSeen: false,
   aiFailedModels: [],
   aiLoadingModelId: null,
 };

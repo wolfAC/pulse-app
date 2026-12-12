@@ -9,7 +9,21 @@ interface ImageCaptureLike {
 }
 type ImageCaptureCtor = new (track: MediaStreamTrack) => ImageCaptureLike;
 
-const errorName = (e: unknown): string => (e instanceof DOMException || e instanceof Error ? e.name : "");
+// Read the name by duck typing: an error from another window or realm fails `instanceof`.
+const errorName = (e: unknown): string =>
+  typeof e === "object" && e !== null && typeof (e as { name?: unknown }).name === "string" ? (e as { name: string }).name : "";
+
+/** Resolves once the video has a decoded frame (so a photo taken right away is not empty), or after a short wait. */
+function whenFrameReady(video: HTMLVideoElement, timeoutMs = 4000): Promise<void> {
+  return new Promise((resolve) => {
+    const startedAt = Date.now();
+    const check = () => {
+      if ((video.videoWidth > 0 && video.readyState >= 2) || Date.now() - startedAt > timeoutMs) resolve();
+      else window.setTimeout(check, 50);
+    };
+    check();
+  });
+}
 
 /**
  * The rear camera for scanning a bill. `attach` is a ref callback for the `<video>` element; the
@@ -19,6 +33,8 @@ const errorName = (e: unknown): string => (e instanceof DOMException || e instan
 export function useCamera() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  /** Bumped by every start and stop, so a stream that arrives after a newer call is released at once. */
+  const attemptRef = useRef(0);
   const [status, setStatus] = useState<CameraStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +47,7 @@ export function useCamera() {
   }, []);
 
   const stop = useCallback(() => {
+    attemptRef.current++; // cancels a start that is still waiting for the camera
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -46,18 +63,28 @@ export function useCamera() {
     }
     setError(null);
     setStatus("starting");
+    const attempt = ++attemptRef.current;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: false,
       });
+      if (attempt !== attemptRef.current) {
+        // Closed (or restarted) while the camera was opening: release this one so its light goes off.
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play().catch(() => undefined);
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        void video.play().catch(() => undefined);
+        await whenFrameReady(video);
+        if (attempt !== attemptRef.current) return;
       }
       setStatus("ready");
     } catch (e) {
+      if (attempt !== attemptRef.current) return;
       const name = errorName(e);
       if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
         setError("Camera access was not allowed.");
