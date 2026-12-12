@@ -23,6 +23,17 @@ tauri-plugin-deep-link = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+# Native on-device model (src/llm.rs). iOS gets a stub (src/llm_unavailable.rs) until it can be built.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream"] }
+futures-util = "0.3"
+sha2 = "0.11"
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+llama-cpp-2 = "0.1.161"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+llama-cpp-2 = { version = "0.1.161", features = ["metal"] }
+
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-updater = "2"

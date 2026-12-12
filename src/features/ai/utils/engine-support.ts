@@ -1,3 +1,5 @@
+import { setPreferredEngine } from "../engines";
+import { nativeDeviceInfo } from "../engines/native-engine";
 import type { EngineSupport } from "../types";
 
 interface GpuLike {
@@ -19,11 +21,11 @@ export function detectPlatform(): Platform {
 export function noWebGpuReason(platform: Platform): string {
   switch (platform) {
     case "android":
-      return "This phone's built-in web view does not support WebGPU, which the on-device assistant needs. A native engine for Android is planned.";
+      return "This Android phone's web view does not support WebGPU, which the on-device assistant needs. The built-in engine could not start either.";
     case "ios":
-      return "This version of iOS does not expose WebGPU to the app, which the on-device assistant needs. A native engine for iOS is planned.";
+      return "This version of iOS does not expose WebGPU to the app, which the on-device assistant needs. The built-in engine is not available on iOS yet.";
     case "desktop":
-      return "This system's built-in web view does not support WebGPU, which the on-device assistant needs. Update your OS or use Pulse in a recent Chrome or Edge. A native engine is planned.";
+      return "This system's web view does not support WebGPU, which the on-device assistant needs. The built-in engine could not start either. Update your OS or use Pulse in a recent Chrome or Edge.";
     default:
       return "This device or browser does not support WebGPU, which the on-device assistant needs.";
   }
@@ -34,6 +36,15 @@ export async function detectEngineSupport(): Promise<EngineSupport> {
   if (typeof window === "undefined") {
     return { supported: false, reason: "The assistant runs in the browser only." };
   }
+  // Inside the Tauri app the native engine needs neither WebGPU nor a worker.
+  if (detectPlatform() !== "web") {
+    const native = await nativeDeviceInfo();
+    if (native) {
+      setPreferredEngine("native");
+      return { supported: true, engine: "native" };
+    }
+  }
+  setPreferredEngine("webllm");
   if (typeof Worker === "undefined") {
     return { supported: false, reason: "This browser does not support web workers." };
   }

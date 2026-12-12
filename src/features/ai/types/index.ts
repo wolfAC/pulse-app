@@ -24,7 +24,7 @@ export interface LLMChatOptions {
   onStats?: (stats: LLMStats) => void;
 }
 
-/** Which runtime executes the model. Only "webllm" exists today; "native" is the Tauri Rust engine (later phase). */
+/** Which runtime executes the model: WebLLM in a web worker, or llama.cpp inside the Tauri app. */
 export type LLMEngineKind = "webllm" | "native";
 
 export interface LLMEngine {
@@ -45,6 +45,15 @@ export type EngineSupport =
 
 export type LLMStatus = "idle" | "unsupported" | "loading" | "ready" | "generating" | "error";
 
+/** Where the native (llama.cpp) engine downloads this model from. */
+export interface GGUFSource {
+  url: string;
+  fileName: string;
+  /** SHA-256 of the file, checked after download. */
+  sha256: string;
+  sizeBytes: number;
+}
+
 export interface LLMModelOption {
   /** Model id for GPUs with the `shader-f16` feature (smaller and faster). */
   id: string;
@@ -62,6 +71,8 @@ export interface LLMModelOption {
   /** GPU memory needed by the f32 build. */
   vramF32MB: number;
   note: string;
+  /** Same model as a GGUF file for the native engine (Tauri apps). */
+  gguf: GGUFSource;
 }
 
 /** Domains the assistant can answer about. Each maps to a slice of `AnalyticsResult`. */

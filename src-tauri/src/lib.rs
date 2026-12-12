@@ -1,3 +1,8 @@
+#[cfg(not(target_os = "ios"))]
+mod llm;
+#[cfg(target_os = "ios")]
+#[path = "llm_unavailable.rs"]
+mod llm;
 mod oauth;
 
 use tauri::Manager;
@@ -31,10 +36,17 @@ pub fn run() {
             Ok(())
         })
         .manage(oauth::OAuthServer::default())
+        .manage(llm::LlmState::default())
         .invoke_handler(tauri::generate_handler![
             oauth::start_oauth_server,
             oauth::stop_oauth_server,
             oauth::google_token_request,
+            llm::llm_device_info,
+            llm::llm_load,
+            llm::llm_chat,
+            llm::llm_abort,
+            llm::llm_unload,
+            llm::llm_delete_models,
         ])
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())

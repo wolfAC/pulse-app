@@ -271,8 +271,32 @@ Expect these to need work once it runs (same checks that passed on Android):
 
 ## On-device assistant (WebLLM) on Tauri
 
-The `/assistant` page runs a model in a Web Worker with WebLLM, so it needs WebGPU in the app's web view.
-A native Rust engine for all Tauri targets is planned (see `audit/local-finance-ai-plan.md`).
+The `/assistant` page has two engines behind one interface (`LLMEngine`): WebLLM in a Web Worker on the
+web (needs WebGPU), and a **native llama.cpp engine inside the Tauri app** (`src-tauri/src/llm.rs`,
+`src/features/ai/engines/native-engine.ts`). The app picks native when `llm_device_info` answers, and
+falls back to WebLLM otherwise.
+
+### Native engine (Phase 10)
+- **Binding:** `llama-cpp-2` (llama.cpp). Chosen after a spike: it builds with the Mac toolchain in about
+  2 minutes and with the Android NDK (arm64) in about 5. Candle and mistral.rs were not tried.
+- **Commands:** `llm_device_info`, `llm_load` (download with resume, SHA-256 check, load), `llm_chat`
+  (streams tokens over a `Channel`, reports speed), `llm_abort`, `llm_unload`, `llm_delete_models`.
+  They are app commands, so no capability entry is needed; downloads use `reqwest` in Rust, not
+  `plugin-http`, so the CSP and the HTTP allow-list do not apply to them.
+- **Models:** the same three Qwen2.5 sizes as GGUF `Q4_K_M` files, with size and SHA-256 in
+  `LLM_MODELS[].gguf`. They are stored in `<app local data>/models/`, once verified a `.ok` marker skips
+  re-hashing, and the files are kept between launches.
+- **GPU is off by default.** On the Mac used for development, Metal gave about 4 tokens/s and the CPU
+  about 59 tokens/s for Qwen2.5 0.5B (same prompt, release build). Cause not found. `PULSE_LLM_GPU_LAYERS=999`
+  turns offload on for investigation (macOS builds only, the `metal` feature is compiled in there).
+- **Verified:** a real download, hash check, load and reply on macOS (arm64, CPU) via
+  `cargo test --release llm::tests::real_model -- --ignored --nocapture` (answer correct, abort works);
+  the app crate compiles for macOS and for `aarch64-linux-android`; the TypeScript engine against a
+  stubbed bridge (`assistant-native.cy.ts`).
+- **Not verified:** running on Android (compile only), Windows, Linux (no build attempted; CI now installs
+  `cmake` and `libclang-dev` for Linux), any real phone. iOS: no native engine, the commands are a stub
+  (`src-tauri/src/llm_unavailable.rs`) that reports "not available"; the stub was compiled on the Mac only.
+- **Cost:** the llama.cpp C++ build adds minutes to every platform build, and the app binary grows.
 
 ### Done
 - CSP `connect-src` allows the model hosts: `huggingface.co`, `*.huggingface.co`, `*.hf.co` (weight
@@ -290,9 +314,9 @@ A native Rust engine for all Tauri targets is planned (see `audit/local-finance-
   set. The step is now skipped without a token; builds with a token behave as before.
 
 ### Not verified (needs a device or OS)
-- WebGPU availability in each web view: WKWebView on macOS and iOS, WebView2 on Windows, WebKitGTK on
-  Linux (usually none), Android System WebView. Expect "unsupported" on several until the native engine.
-- A real model download and a real reply on any Tauri target. Everything so far ran against a fake engine.
+- WebGPU availability in each web view (only matters when the native engine cannot start): WKWebView on
+  iOS, WebView2 on Windows, WebKitGTK on Linux, Android System WebView.
+- A real model download and a real reply on any Tauri target except macOS (see the native engine above).
 - Whether very large downloads survive the Android WebView being backgrounded.
 - iOS stays blocked on a full Xcode install.
 

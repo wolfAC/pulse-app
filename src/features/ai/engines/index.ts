@@ -1,5 +1,6 @@
 import { TEST_ENGINE_KEY } from "../constants";
-import type { LLMEngine } from "../types";
+import type { LLMEngine, LLMEngineKind } from "../types";
+import { NativeEngine } from "./native-engine";
 import { WebLLMEngine } from "./webllm-engine";
 
 function testEngineFactory(): (() => LLMEngine) | null {
@@ -13,8 +14,19 @@ export function hasTestEngine(): boolean {
   return testEngineFactory() !== null;
 }
 
-/** Creates the engine for this runtime. E2E tests may inject a fake through `window[TEST_ENGINE_KEY]`. */
+let preferredKind: LLMEngineKind = "webllm";
+
+/** Set by the support check: use the native engine when the Tauri app can run it. */
+export function setPreferredEngine(kind: LLMEngineKind): void {
+  preferredKind = kind;
+}
+
+/**
+ * Creates the engine for this runtime: native inside the Tauri app when it is available, WebLLM
+ * otherwise. E2E tests may inject a fake through `window[TEST_ENGINE_KEY]`.
+ */
 export function createEngine(): LLMEngine {
   const factory = testEngineFactory();
-  return factory ? factory() : new WebLLMEngine();
+  if (factory) return factory();
+  return preferredKind === "native" ? new NativeEngine() : new WebLLMEngine();
 }
