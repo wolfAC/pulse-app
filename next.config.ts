@@ -41,7 +41,10 @@ export default isTauri ? nextConfig : withSentryConfig(withSerwist(nextConfig), 
   // Upload source maps for the whole client bundle, then strip them from the
   // deployed assets so they aren't publicly served.
   widenClientFileUpload: true,
+  // Without an auth token there is nothing to upload to, and the plugin crashes
+  // the build ("reading 'length'"), so skip the whole step in that case.
   sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
     deleteSourcemapsAfterUpload: true,
   },
 });

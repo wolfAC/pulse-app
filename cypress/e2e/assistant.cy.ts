@@ -97,7 +97,9 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-load"]').click();
       assistantReplies().last().should("contain.text", "18,000");
       assistantReplies().last().should("have.attr", "data-cy-source", "model");
-      cy.window().its("__chatCalls").should("eq", 2);
+      // Two calls for the question (first answer rejected, retry accepted). The dashboard summary
+      // writer may add a later call once the model is ready, so this is a lower bound.
+      cy.window().its("__chatCalls").should("be.gte", 2);
     });
 
     it("shows the data itself when the retry is not verifiable either", () => {

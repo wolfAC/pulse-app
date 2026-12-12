@@ -67,7 +67,9 @@ export function installFakeEngine(win: Window, options: FakeEngineOptions = {}) 
       abort() {
         aborted = true;
       },
-      async unload() {},
+      async unload() {
+        w.__unloadCalls = ((w.__unloadCalls as number | undefined) ?? 0) + 1;
+      },
     };
   };
 }

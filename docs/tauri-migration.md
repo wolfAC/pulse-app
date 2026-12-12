@@ -269,6 +269,33 @@ Expect these to need work once it runs (same checks that passed on Android):
   script and `isTWA`) is deliberately **not** done: do it after the staged rollout (internal build ->
   GitHub pre-release -> default download) confirms parity.
 
+## On-device assistant (WebLLM) on Tauri
+
+The `/assistant` page runs a model in a Web Worker with WebLLM, so it needs WebGPU in the app's web view.
+A native Rust engine for all Tauri targets is planned (see `audit/local-finance-ai-plan.md`).
+
+### Done
+- CSP `connect-src` allows the model hosts: `huggingface.co`, `*.huggingface.co`, `*.hf.co` (weight
+  files redirect there) and `raw.githubusercontent.com` (the compiled model libraries). `worker-src`
+  already had `'self' blob:` and `script-src` has `'wasm-unsafe-eval'`.
+- The Tauri build has no service worker, so nothing can precache weights there. On the web build the
+  service worker (`app/sw.ts`) now sends the same hosts through `NetworkOnly`, ahead of the default
+  `cross-origin` rule, so weights are stored once, by WebLLM, and not copied into a second cache.
+- The model is unloaded and generation aborted when the person leaves `/assistant`
+  (`use-llm.ts` cleanup; covered by `assistant-platform.cy.ts`).
+- Without WebGPU the page says so in platform terms (desktop web view, Android, iOS, browser) and the
+  simple questions that need no model still work.
+- `/assistant` (uses `useSearchParams`) is part of the static export (`pnpm build:tauri` passes).
+- `pnpm build` crashed before this phase inside Sentry's source-map step when `SENTRY_AUTH_TOKEN` is not
+  set. The step is now skipped without a token; builds with a token behave as before.
+
+### Not verified (needs a device or OS)
+- WebGPU availability in each web view: WKWebView on macOS and iOS, WebView2 on Windows, WebKitGTK on
+  Linux (usually none), Android System WebView. Expect "unsupported" on several until the native engine.
+- A real model download and a real reply on any Tauri target. Everything so far ran against a fake engine.
+- Whether very large downloads survive the Android WebView being backgrounded.
+- iOS stays blocked on a full Xcode install.
+
 ## Releasing via GitHub (with auto-update)
 
 The repo is public, so installed apps can read releases without logging in.
