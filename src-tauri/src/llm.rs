@@ -125,9 +125,10 @@ pub enum ChatEvent {
     Stats { prompt_tokens_per_sec: f32, generation_tokens_per_sec: f32 },
 }
 
-/// Layers to offload to the GPU. Off by default: on the Mac this was developed on, Metal generated
-/// about 4 tokens/s against about 59 tokens/s on the CPU for the same 0.5B model, so the CPU is the
-/// tested path. `PULSE_LLM_GPU_LAYERS=999` turns offload on (macOS builds only) to investigate.
+/// Layers to offload to the GPU. Off by default. On the Intel Mac this was developed on (discrete
+/// Radeon Pro 560X: no unified memory, no simdgroup matmul) Metal generated about 4 tokens/s against
+/// about 59 tokens/s on the CPU for the same 0.5B model. Apple Silicon has not been measured yet, so
+/// `PULSE_LLM_GPU_LAYERS=999` turns offload on (macOS builds only) for that test.
 fn gpu_layers() -> u32 {
     std::env::var("PULSE_LLM_GPU_LAYERS").ok().and_then(|v| v.parse().ok()).unwrap_or(0)
 }

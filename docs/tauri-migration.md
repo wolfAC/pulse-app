@@ -286,10 +286,15 @@ falls back to WebLLM otherwise.
 - **Models:** the same three Qwen2.5 sizes as GGUF `Q4_K_M` files, with size and SHA-256 in
   `LLM_MODELS[].gguf`. They are stored in `<app local data>/models/`, once verified a `.ok` marker skips
   re-hashing, and the files are kept between launches.
-- **GPU is off by default.** On the Mac used for development, Metal gave about 4 tokens/s and the CPU
-  about 59 tokens/s for Qwen2.5 0.5B (same prompt, release build). Cause not found. `PULSE_LLM_GPU_LAYERS=999`
-  turns offload on for investigation (macOS builds only, the `metal` feature is compiled in there).
-- **Verified:** a real download, hash check, load and reply on macOS (arm64, CPU) via
+- **GPU is off by default.** The Mac used for development is a 2018 **Intel** MacBook Pro (i7-8850H) with a
+  discrete Radeon Pro 560X. There Metal gave about 4 tokens/s and the CPU about 59 tokens/s for Qwen2.5 0.5B
+  (same prompt, release build). llama.cpp's own log for that GPU shows why this is expected: no unified memory
+  (weights and results cross PCIe), no simdgroup matrix multiply, no simdgroup reduction, no bfloat, so it
+  falls back to slow generic kernels. This says nothing about Apple Silicon (unified memory, all of those
+  features), which has **not been tested**. `PULSE_LLM_GPU_LAYERS=999` turns offload on (macOS builds only,
+  the `metal` feature is compiled in there); measure on an M-series Mac, then decide whether to default it on
+  for `aarch64-apple-darwin`.
+- **Verified:** a real download, hash check, load and reply on an Intel Mac (x86_64, CPU) via
   `cargo test --release llm::tests::real_model -- --ignored --nocapture` (answer correct, abort works);
   the app crate compiles for macOS and for `aarch64-linux-android`; the TypeScript engine against a
   stubbed bridge (`assistant-native.cy.ts`).

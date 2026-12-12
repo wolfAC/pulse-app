@@ -26,7 +26,7 @@ Design rule: **code does the maths, the model does the wording, the router decid
 - **Web:** WebLLM (`@mlc-ai/web-llm`), needs WebGPU. Model ids are WebLLM ids (`LLM_MODELS[].id` / `f32Id`).
 - **Tauri:** native llama.cpp (`src-tauri/src/llm.rs`, commands `llm_device_info/load/chat/abort/unload/delete_models`). Uses `LLM_MODELS[].gguf` (URL, size, SHA-256). `detectEngineSupport` picks native when `llm_device_info` answers, else WebLLM. iOS has a stub and falls back.
 - Tests inject a fake through `window.__PULSE_AI_TEST_ENGINE__` (`hasTestEngine()`).
-- GPU offload in the native engine is **off** (Metal measured ~4 tokens/s vs ~59 on CPU on the dev Mac); `PULSE_LLM_GPU_LAYERS` turns it on.
+- GPU offload in the native engine is **off**. On the Intel dev Mac (discrete Radeon Pro 560X, no unified memory or simdgroup matmul) Metal gave ~4 tokens/s vs ~59 on CPU; Apple Silicon is untested. `PULSE_LLM_GPU_LAYERS=999` turns it on.
 
 ## Answer pipeline (guardrails)
 
