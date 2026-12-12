@@ -66,4 +66,19 @@ describe("Assistant page: access, navigation and deep links", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     cy.get('[data-cy="chat-message"]').should("have.length", 0);
   });
+
+  it("keeps the message box and footer above the bottom bar on a phone", () => {
+    cy.viewport(390, 844);
+    visitAssistant();
+    cy.get('[data-cy="bottom-nav"]', { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="assistant-send"]').should("be.visible");
+    cy.get('[data-cy="bottom-nav"]').then(($nav) => {
+      const navTop = $nav[0].getBoundingClientRect().top;
+      for (const sel of ['[data-cy="assistant-input"]', '[data-cy="assistant-send"]', '[data-cy="assistant-disclaimer"]']) {
+        cy.get(sel).then(($el) => {
+          expect($el[0].getBoundingClientRect().bottom, `${sel} bottom vs bottom bar top`).to.be.at.most(navTop);
+        });
+      }
+    });
+  });
 });

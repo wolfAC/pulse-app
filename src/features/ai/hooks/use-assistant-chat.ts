@@ -22,7 +22,16 @@ import {
 import type { UseLLMResult } from "./use-llm";
 
 /** Where an answer came from; the UI shows this under each reply. */
-export type AnswerSource = "model" | "shortcut" | "guardrail" | "no_data" | "fallback" | "unavailable" | "draft";
+export type AnswerSource =
+  | "model"
+  | "shortcut"
+  | "help"
+  | "guardrail"
+  | "no_data"
+  | "no_model"
+  | "fallback"
+  | "unavailable"
+  | "draft";
 
 export type DraftStatus = "open" | "saving" | "saved" | "cancelled";
 
@@ -48,6 +57,8 @@ interface Pending {
 
 interface Options {
   llm: UseLLMResult;
+  /** True once the person has chosen a model in Settings. Without one, open questions cannot be answered. */
+  modelSelected: boolean;
   analytics: AnalyticsInput | null | undefined;
   currency?: string;
   /** Saved category rules (merchant to category) from assistant memory. */
@@ -66,7 +77,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, analytics, currency, categoryRules, context = "personal", onSaveDraft }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", onSaveDraft }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -249,14 +260,23 @@ export function useAssistantChat({ llm, analytics, currency, categoryRules, cont
         });
         return;
       }
+      if (status !== "ready" && !modelSelected) {
+        append(domain, {
+          id: generateId(),
+          role: "assistant",
+          content: "No model is selected yet. Choose one in Settings, then ask again.",
+          source: "no_model",
+        });
+        return;
+      }
       if (status !== "ready") {
-        // The question waits until the user has set up the model; see resumePending.
+        // The question waits while the chosen model loads (the screen starts the load); see resumePending.
         setPending({ domain, question, facts: plan.facts, history });
         return;
       }
       await runModel(domain, question, plan.facts, history);
     },
-    [analytics, append, currency, runModel, draftTransaction],
+    [analytics, append, currency, runModel, draftTransaction, modelSelected],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */

@@ -17,7 +17,8 @@ Design rule: **code does the maths, the model does the wording, the router decid
 | Pipeline | `utils/intent-router.ts` → `answer-planner.ts` → `shortcuts.ts` → model; `utils/number-verifier.ts`; `utils/prompts.ts` |
 | Facts | `utils/ai-context.ts` (token-budgeted slices of `AnalyticsResult`, cross-topic builder) |
 | Add by chat | `utils/transaction-draft.ts`, `components/transaction-draft-card.tsx` |
-| Device | `utils/device-capabilities.ts`, `utils/model-recommender.ts`, `hooks/use-device-benchmark.ts`, `use-model-recovery.ts`, `components/model-picker.tsx` |
+| Model choice | Settings > "Assistant model": `components/assistant-model-section.tsx` (container), `model-setup-card.tsx`, `model-picker.tsx`, `utils/device-capabilities.ts`, `utils/model-recommender.ts`, `hooks/use-device-benchmark.ts`, `use-model-recovery.ts`. The choice is the device pref `aiModelId`. |
+| Page status | `components/model-status-card.tsx` (loading, error with retry, unsupported) |
 | Memory | `src/repositories/aiMemoryRepo.ts`, `hooks/queries.ts` + `mutations.ts` (Dexie `aiMemory`, synced by Drive sync) |
 | Dashboard | `src/repositories/aiInsightsRepo.ts`, `hooks/use-narrative-generator.ts`, `components/ask-ai-link.tsx` |
 
@@ -30,11 +31,14 @@ Design rule: **code does the maths, the model does the wording, the router decid
 
 ## Answer pipeline (guardrails)
 
+0. **Small talk** (`utils/smalltalk.ts`): greetings, thanks and "what can you do?" are answered in code, before data or model are considered (source `help`).
 1. **Intent router**: advice, medical, live-price and off-topic questions get a canned refusal; the model is never asked.
 2. **Add transaction** (finance only): plain code extracts amount, type, date, merchant. Category order: remembered merchant rule, keywords, model suggestion (only if a model is already loaded and the answer exactly matches an allowed category), then the user picks. Nothing is written until the user confirms; `confirm` stays disabled without a category. The screen saves through `useAddTransaction` and owns the toasts.
 3. **No data**: says so instead of asking the model.
 4. **Shortcuts**: common questions answered from the numbers without a model. Questions starting with "why" always go to the model.
-5. **Model**: facts in the prompt, then `verifyNumbers`; one retry; if still unverifiable, a plain-facts fallback is shown.
+5. **Model**: if no model is chosen in Settings the reply is "No model is selected yet" with a link to Settings (source `no_model`); if one is chosen the assistant page loads it on demand. Facts go in the prompt, then `verifyNumbers`; one retry; if still unverifiable, a plain-facts fallback is shown.
+- Money facts start with `Currency: INR (₹)…` (from the Settings currency, `withCurrency`) and the prompt tells the model to write amounts with it. Finance facts include six months of totals (`monthly`); shortcuts pick the month the question names (this month, last month, a named month) and send other spans to the model.
+- Dashboard summaries run through `llm.chatInBackground`: they never change the UI status, and a person's question stops them first.
 - Cross-topic questions combine labelled facts and the prompt says "co-movement, never causation".
 - Health: describe the user's logs only, never what a reading means.
 

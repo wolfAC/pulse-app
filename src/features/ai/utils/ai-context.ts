@@ -1,4 +1,4 @@
-import type { AnalyticsResult } from "@/lib/analytics/types";
+import type { AnalyticsResult, MonthlyFinance } from "@/lib/analytics/types";
 
 import type { AIDomain } from "../types";
 
@@ -31,13 +31,42 @@ export const estimateTokens = (text: string): number => Math.ceil(text.length / 
 
 const num = (n: number): string => String(Math.round(n * 100) / 100);
 
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** "2026-11" becomes "November 2026". */
+export function monthLabel(month: string): string {
+  const [year, m] = month.split("-");
+  const name = MONTH_NAMES[Number(m) - 1];
+  return name ? `${name} ${year}` : month;
+}
+
+const hasActivity = (m: Pick<MonthlyFinance, "income" | "expense">): boolean => m.income !== 0 || m.expense !== 0;
+
+/**
+ * The months the finance analytics know about. The worker puts the current month last, so the one
+ * before it is "last month". Older caches have no history, so everything here may be empty.
+ */
+export function financeMonths(finance: AnalyticsInput["finance"] | undefined): {
+  current: MonthlyFinance | null;
+  previous: MonthlyFinance | null;
+  all: MonthlyFinance[];
+} {
+  const all = finance?.monthly ?? [];
+  return { current: all[all.length - 1] ?? null, previous: all[all.length - 2] ?? null, all };
+}
+
 function financeLines(a: NonNullable<AnalyticsInput["finance"]>): string[] {
   const m = a.currentMonth;
   const t = a.trend;
   const lines: string[] = [];
-  if (m) {
+  const { current, previous, all } = financeMonths(a);
+  const currentActive = !!m && (m.totalIncome !== 0 || m.totalExpense !== 0 || m.budgetUtilization !== 0);
+  if (m && currentActive) {
     lines.push(
-      "Period: current month",
+      current ? `Period: current month (${monthLabel(current.month)})` : "Period: current month",
       `Income: ${num(m.totalIncome)}`,
       `Expenses: ${num(m.totalExpense)}`,
       `Savings rate: ${num(m.savingsRate)}%`,
@@ -49,13 +78,23 @@ function financeLines(a: NonNullable<AnalyticsInput["finance"]>): string[] {
     if (m.overspentCategories?.length) lines.push(`Over budget: ${m.overspentCategories.join(", ")}`);
     if (m.recurringSubscriptions?.length) lines.push(`Recurring: ${m.recurringSubscriptions.join(", ")}`);
     if (m.hiddenFees?.length) lines.push(`Possible fees: ${m.hiddenFees.join(", ")}`);
+  } else if (current) {
+    lines.push(`Current month (${monthLabel(current.month)}): no transactions yet`);
   }
-  if (t) {
+  if (t && currentActive) {
     lines.push(
       "Change vs last month:",
       `Income change: ${num(t.incomeDelta)}`,
       `Spending change: ${num(t.spendingDelta)}`,
       `Savings rate change: ${num(t.savingsRateDelta)} points`,
+    );
+  }
+  // Earlier months, newest first, so "last month" and named months can be answered from facts.
+  for (const month of [...all].reverse().slice(1).filter(hasActivity)) {
+    const label = previous && month.month === previous.month ? `Last month (${monthLabel(month.month)})` : monthLabel(month.month);
+    const top = month.topSpendingCategory ? `, top category ${month.topSpendingCategory} (${num(month.topSpendingAmount)})` : "";
+    lines.push(
+      `${label}: income ${num(month.income)}, expenses ${num(month.expense)}, savings rate ${num(month.savingsRate)}%${top}`,
     );
   }
   return lines;
@@ -126,7 +165,10 @@ function performanceLines(a: NonNullable<AnalyticsInput["performance"]>, notes?:
 function isEmptySlice(domain: AIDomain, analytics: AnalyticsInput): boolean {
   if (domain === "finance") {
     const m = analytics.finance?.currentMonth;
-    return !m || (m.totalIncome === 0 && m.totalExpense === 0 && m.budgetUtilization === 0);
+    if (!m) return true;
+    const currentEmpty = m.totalIncome === 0 && m.totalExpense === 0 && m.budgetUtilization === 0;
+    // An empty current month is not "no data" when earlier months have transactions.
+    return currentEmpty && !(analytics.finance?.monthly ?? []).some(hasActivity);
   }
   if (domain === "health") {
     const a = analytics.health;
@@ -136,6 +178,29 @@ function isEmptySlice(domain: AIDomain, analytics: AnalyticsInput): boolean {
   }
   const p = analytics.performance;
   return !p || (p.latestScore === 0 && p.averageScore30Days === 0);
+}
+
+/** "INR (₹)": the code, plus the symbol when the runtime knows one. */
+export function describeCurrency(currency: string): string {
+  try {
+    const symbol = new Intl.NumberFormat("en", { style: "currency", currency, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value;
+    return symbol && symbol !== currency ? `${currency} (${symbol})` : currency;
+  } catch {
+    return currency;
+  }
+}
+
+/**
+ * Tells the model which currency the money figures are in. Without it the model sees bare
+ * numbers and cannot know what the user chose in Settings. Only added when there are facts and
+ * money is involved (finance, or facts that mix topics).
+ */
+export function withCurrency(context: DomainContext, domain: AIDomain, currency?: string): DomainContext {
+  if (!currency || !context.hasData || (domain !== "finance" && !context.crossDomain)) return context;
+  const text = `Currency: ${describeCurrency(currency)}. Money amounts below are in this currency.\n${context.text}`;
+  return { ...context, text, tokenEstimate: estimateTokens(text) };
 }
 
 /**

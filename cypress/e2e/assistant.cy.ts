@@ -2,9 +2,11 @@ import { clearIDB, createAndLoginUser } from "../support/constants";
 import {
   assistantReplies,
   clearAnalytics,
+  financeAnalyticsEmptyCurrentMonth,
   patchPrefs,
   seedFinanceAnalytics,
   visitAssistant,
+  visitModelSettings,
   waitForAnalytics,
 } from "../support/assistant";
 
@@ -66,23 +68,104 @@ describe("Assistant: chat and on-device model", () => {
       assistantReplies().last().should("contain.text", "don't have any finance numbers");
     });
 
-    it("asks for the model on an open question, then answers it after setup", () => {
+    it("answers about last month when this month has no transactions yet", () => {
+      clearAnalytics(testUser.email);
+      visitAssistant("");
+      cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
+      waitForAnalytics(testUser.email);
+      seedFinanceAnalytics(testUser.email, financeAnalyticsEmptyCurrentMonth);
+      cy.wait(800);
+      cy.get('[data-cy="assistant-input"]').type("how much i spent in previous month{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "shortcut");
+      assistantReplies().last().should("contain.text", "66,000").and("contain.text", "November 2026");
+      assistantReplies().last().should("not.contain.text", "don't have any finance numbers");
+      cy.get('[data-cy="assistant-input"]').type("how much did I spend this month?{enter}");
+      assistantReplies().last().should("contain.text", "no transactions this month yet");
+    });
+
+    it("loads the model chosen in Settings for an open question, then answers it", () => {
       openWithData("", { engine: { replies: ["Food is your biggest category."] } });
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
-      cy.get('[data-cy="assistant-load-card"]').should("contain.text", "Why is my spending changing?");
-      cy.get('[data-cy="assistant-load"]').click();
       assistantReplies().last().should("contain.text", "Food is your biggest category.");
       assistantReplies().last().should("have.attr", "data-cy-source", "model");
       cy.get('[data-cy="chat-source"]').should("contain.text", "on-device model");
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
-      // Once loaded the card is gone and later questions go straight to the model.
+      // There is no setup step on this page any more.
       cy.get('[data-cy="assistant-load-card"]').should("not.exist");
+    });
+
+    it("sends the currency chosen in Settings to the model", () => {
+      patchPrefs({ currency: "USD" });
+      openWithData("", { engine: { replies: ["Food is your biggest category."] } });
+      cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "model");
+      cy.window().then((win) => {
+        const messages = (win as unknown as { __lastMessages: { role: string; content: string }[] }).__lastMessages;
+        expect(messages[0].content).to.contain("Currency: USD ($)");
+      });
+    });
+
+    it("says no model is selected, and links to Settings, when an open question needs one", () => {
+      openWithData("", { model: null, engine: { replies: ["should not be used"] } });
+      cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "no_model");
+      assistantReplies().last().should("contain.text", "No model is selected");
+      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings#assistant-model");
+      cy.get('[data-cy="assistant-open-settings"]').should("exist");
+      cy.window().should((win) => expect((win as unknown as Record<string, unknown>).__loadedModel).to.equal(undefined));
+      // Questions that need no model still work.
+      cy.get('[data-cy="assistant-input"]').type("What is my savings rate?{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "shortcut");
+    });
+
+    it("answers a greeting in code, with no data and no model chosen", () => {
+      visitAssistant("", { model: null });
+      cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).type("hello{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "help");
+      assistantReplies().last().should("contain.text", "I can answer questions about your finance");
+      assistantReplies().last().should("not.contain.text", "transactions");
+      cy.get('[data-cy="assistant-input"]').type("what can you do?{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "help");
+      cy.get('[data-cy="assistant-input"]').type("thanks{enter}");
+      assistantReplies().last().should("contain.text", "You're welcome");
+      cy.get('[data-cy="open-model-settings"]').should("not.exist");
+    });
+
+    it("shows the load error with a retry and a Settings link when the chosen model cannot load", () => {
+      openWithData("", { engine: { loadError: "Out of memory: GPU device lost" } });
+      cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
+      cy.get('[data-cy="assistant-error"]', { timeout: 10000 }).should("contain.text", "Out of memory");
+      cy.get('[data-cy="assistant-retry"]').should("exist");
+      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings#assistant-model");
+      cy.get('[data-cy="assistant-cancel-waiting"]').click();
+      cy.get('[data-cy="assistant-cancel-waiting"]').should("not.exist");
+    });
+
+    it("still answers a question asked while a dashboard summary is being written", () => {
+      openWithData("", {
+        engine: {
+          replies: [
+            "First answer here.",
+            "summary one two three four five six seven eight nine ten eleven twelve",
+            "Second answer here.",
+          ],
+          tokenDelayMs: 300,
+        },
+      });
+      cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
+      assistantReplies().last().should("contain.text", "First answer here.");
+      // The background summary has started (call 2), but the page must not look busy.
+      cy.window().its("__chatCalls", { timeout: 10000 }).should("eq", 2);
+      cy.get('[data-cy="assistant-send"]').should("exist");
+      cy.get('[data-cy="assistant-stop"]').should("not.exist");
+      cy.get('[data-cy="assistant-input"]').type("Why is my spending changing again?{enter}");
+      assistantReplies().last().should("contain.text", "Second answer here.");
+      assistantReplies().last().should("have.attr", "data-cy-source", "model");
     });
 
     it("stops generation when Stop is pressed", () => {
       openWithData("", { engine: { replies: ["one two three four five six seven eight"], tokenDelayMs: 500 } });
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
-      cy.get('[data-cy="assistant-load"]').click();
       cy.get('[data-cy="assistant-stop"]', { timeout: 10000 }).click();
       assistantReplies().last().should("contain.text", "Stopped.");
       assistantReplies().last().should("not.contain.text", "eight");
@@ -94,7 +177,6 @@ describe("Assistant: chat and on-device model", () => {
         engine: { replies: ["You spent 99,999 in total.", "Food is your biggest category at 18,000."] },
       });
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
-      cy.get('[data-cy="assistant-load"]').click();
       assistantReplies().last().should("contain.text", "18,000");
       assistantReplies().last().should("have.attr", "data-cy-source", "model");
       // Two calls for the question (first answer rejected, retry accepted). The dashboard summary
@@ -105,7 +187,6 @@ describe("Assistant: chat and on-device model", () => {
     it("shows the data itself when the retry is not verifiable either", () => {
       openWithData("", { engine: { replies: ["You spent 99,999 in total."] } });
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
-      cy.get('[data-cy="assistant-load"]').click();
       assistantReplies().last().should("have.attr", "data-cy-source", "fallback");
       assistantReplies().last().should("contain.text", "Expenses: 62000").and("not.contain.text", "99,999");
       cy.get('[data-cy="chat-source"]').should("contain.text", "couldn't be checked");
@@ -122,20 +203,28 @@ describe("Assistant: chat and on-device model", () => {
     });
   });
 
-  describe("device-based model suggestion", () => {
-    function openSetup(options: Parameters<typeof visitAssistant>[1] = {}) {
-      visitAssistant("", options);
-      cy.get('[data-cy="assistant-open-setup"]', { timeout: 15000 }).click();
+  describe("device-based model suggestion (Settings)", () => {
+    function openSetup(options: Parameters<typeof visitModelSettings>[0] = {}) {
+      visitModelSettings(options);
+      // Options appear once the device signals are read; the check button needs them.
+      cy.get('[data-cy="model-option"]', { timeout: 15000 }).should("have.length", 3);
     }
 
-    it("recommends a model before any check and loads the recommended one", () => {
+    it("recommends a model, saves the choice, and downloads it", () => {
       openSetup();
+      cy.get('[data-cy="assistant-no-model-hint"]').should("exist");
+      cy.get('[data-cy="assistant-load"]').should("be.disabled");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 10000 })
         .should("have.attr", "data-cy-label", "recommended")
-        .and("be.checked");
+        .and("not.be.checked")
+        .check();
+      cy.contains("Model selected", { timeout: 10000 }).should("exist");
       cy.get('[data-cy="assistant-load"]').click();
+      cy.contains("Model downloaded", { timeout: 10000 }).should("exist");
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
-      cy.get('[data-cy="assistant-load-card"]').should("not.exist");
+      // The choice survives a reload.
+      visitModelSettings({ model: FIFTEEN_B });
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 15000 }).should("be.checked");
     });
 
     it("measures the device and shows time estimates and updated labels", () => {
@@ -150,8 +239,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="check-device"]').should("contain.text", "Check again");
 
       // The speed check is saved, so it survives a reload.
-      visitAssistant();
-      cy.get('[data-cy="assistant-open-setup"]', { timeout: 15000 }).click();
+      openSetup();
       cy.get('[data-cy="model-estimate"]', { timeout: 10000 }).should("have.length", 3);
     });
 
@@ -174,21 +262,28 @@ describe("Assistant: chat and on-device model", () => {
         "unavailable",
       );
       cy.get(`[data-cy="model-option"][data-cy-model="${THREE_B}"]`).should("have.attr", "data-cy-label", "unavailable");
-      cy.get(`[data-cy="model-option"][data-cy-model="${HALF_B}"]`)
-        .should("have.attr", "data-cy-label", "recommended")
-        .and("be.checked");
+      cy.get(`[data-cy="model-option"][data-cy-model="${HALF_B}"]`).should("have.attr", "data-cy-label", "recommended");
     });
 
-    it("records a load failure that points at the device, but not a network error", () => {
-      openSetup({ engine: { loadError: "Network request failed" } });
-      cy.get('[data-cy="assistant-load"]', { timeout: 10000 }).click();
+    it("reports a network failure without blaming the device", () => {
+      openSetup({ engine: { loadError: "Network request failed" }, model: FIFTEEN_B });
+      cy.get('[data-cy="assistant-load"]').click();
       cy.get('[data-cy="assistant-error"]').should("contain.text", "Network");
+      cy.contains("Download failed").should("exist");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("have.attr", "data-cy-label", "recommended");
+    });
 
-      openSetup({ engine: { loadError: "Out of memory: GPU device lost" } });
-      cy.get('[data-cy="assistant-load"]', { timeout: 10000 }).click();
+    it("records a load failure that points at the device", () => {
+      openSetup({ engine: { loadError: "Out of memory: GPU device lost" }, model: FIFTEEN_B });
+      cy.get('[data-cy="assistant-load"]').click();
       cy.get('[data-cy="assistant-error"]').should("contain.text", "Out of memory");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("have.attr", "data-cy-label", "unavailable");
+    });
+
+    it("explains an unsupported device and hides the download", () => {
+      visitModelSettings({ engine: false, noGpu: true });
+      cy.get('[data-cy="assistant-unsupported"]', { timeout: 15000 }).should("contain.text", "WebGPU");
+      cy.get('[data-cy="assistant-load"]').should("not.exist");
     });
   });
 });

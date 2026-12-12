@@ -1,14 +1,24 @@
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain, AIIntent } from "../types";
-import { buildCrossDomainContext, buildDomainContext, crossDomainsOf, type AnalyticsInput, type DomainContext } from "./ai-context";
+import {
+  buildCrossDomainContext,
+  buildDomainContext,
+  crossDomainsOf,
+  withCurrency,
+  type AnalyticsInput,
+  type DomainContext,
+} from "./ai-context";
 import { classifyIntent } from "./intent-router";
 import { answerShortcut } from "./shortcuts";
+import { classifySmalltalk, smalltalkReply } from "./smalltalk";
 import { isAddTransactionRequest } from "./transaction-draft";
 
 /** How a question will be answered, decided before any model is involved. */
 export type AnswerPlan =
   | { kind: "guardrail"; intent: Exclude<AIIntent, "own_data">; text: string }
   | { kind: "shortcut"; text: string }
+  /** A greeting or "what can you do?", answered in code before anything else. */
+  | { kind: "help"; text: string }
   | { kind: "no_data"; text: string }
   /** The user wants to log a transaction; the chat turns it into a draft they must confirm. */
   | { kind: "add_transaction" }
@@ -32,6 +42,10 @@ const NO_DATA: Record<AIDomain, string> = {
  * there is no data, answer common questions straight from the data, and only then use the model.
  */
 export function planAnswer({ domain, question, analytics, currency }: PlanInput): AnswerPlan {
+  // Greetings need no data and no model, so they must not be mistaken for an empty-data question.
+  const smalltalk = classifySmalltalk(question);
+  if (smalltalk) return { kind: "help", text: smalltalkReply(smalltalk, domain) };
+
   const intent = classifyIntent(question, domain);
   if (intent.reply && intent.intent !== "own_data") {
     return { kind: "guardrail", intent: intent.intent, text: intent.reply };
@@ -43,14 +57,14 @@ export function planAnswer({ domain, question, analytics, currency }: PlanInput)
   // shortcuts answer one number from one topic and would hide the comparison being asked for.
   const others = crossDomainsOf(domain, question);
   const combined = others.length ? buildCrossDomainContext(domain, others, analytics) : null;
-  if (combined?.crossDomain) return { kind: "model", facts: combined };
+  if (combined?.crossDomain) return { kind: "model", facts: withCurrency(combined, domain, currency) };
 
   const facts = buildDomainContext(domain, analytics);
   if (!facts.hasData) return { kind: "no_data", text: NO_DATA[domain] };
 
   const shortcut = answerShortcut(domain, question, analytics, { currency });
   if (shortcut) return { kind: "shortcut", text: shortcut };
-  return { kind: "model", facts };
+  return { kind: "model", facts: withCurrency(facts, domain, currency) };
 }
 
 /** Used when the model's numbers cannot be checked against the data: show the data itself. */

@@ -29,6 +29,16 @@ export interface UseLLMResult {
     onDelta: (delta: string) => void,
     options?: LLMChatOptions,
   ) => Promise<string>;
+  /**
+   * Like `chat`, for work the person did not ask for (dashboard summaries). It leaves `status`
+   * alone so the page stays usable, and a foreground `chat` stops it first. Resolves with the text,
+   * or null when it was cut short or failed.
+   */
+  chatInBackground: (
+    messages: LLMMessage[],
+    onDelta: (delta: string) => void,
+    options?: LLMChatOptions,
+  ) => Promise<string | null>;
   abort: () => void;
   /** True if the last (or current) generation was stopped by the user. */
   wasAborted: () => boolean;
@@ -52,6 +62,7 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
   optionsRef.current = options;
   const engineRef = useRef<LLMEngine | null>(null);
   const abortedRef = useRef(false);
+  const backgroundRef = useRef<{ promise: Promise<unknown>; job: { cut: boolean } } | null>(null);
   const [status, setStatus] = useState<LLMStatus>("idle");
   const [unsupportedReason, setUnsupportedReason] = useState<string | null>(null);
   const [progress, setProgress] = useState<LLMLoadProgress | null>(null);
@@ -112,6 +123,13 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
 
   const chat = useCallback(
     async (messages: LLMMessage[], onDelta: (delta: string) => void, options?: LLMChatOptions) => {
+      // A person's question outranks background work: stop it and wait for the engine to be free.
+      const background = backgroundRef.current;
+      if (background) {
+        background.job.cut = true;
+        engineRef.current?.abort();
+        await background.promise;
+      }
       abortedRef.current = false;
       setError(null);
       setStatus("generating");
@@ -134,6 +152,31 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
     [getEngine],
   );
 
+  const chatInBackground = useCallback(
+    async (messages: LLMMessage[], onDelta: (delta: string) => void, options?: LLMChatOptions) => {
+      if (backgroundRef.current) return null;
+      const job = { cut: false };
+      let text = "";
+      let failed = false;
+      const promise = (async () => {
+        try {
+          for await (const delta of getEngine().chat(messages, options)) {
+            if (job.cut) break;
+            text += delta;
+            onDelta(delta);
+          }
+        } catch {
+          failed = true;
+        }
+      })();
+      backgroundRef.current = { promise, job };
+      await promise;
+      if (backgroundRef.current?.job === job) backgroundRef.current = null;
+      return job.cut || failed ? null : text;
+    },
+    [getEngine],
+  );
+
   const abort = useCallback(() => {
     abortedRef.current = true;
     engineRef.current?.abort();
@@ -149,5 +192,17 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
 
   const wasAborted = useCallback(() => abortedRef.current, []);
 
-  return { status, unsupportedReason, progress, error, loadedModelId, load, chat, abort, wasAborted, unload };
+  return {
+    status,
+    unsupportedReason,
+    progress,
+    error,
+    loadedModelId,
+    load,
+    chat,
+    chatInBackground,
+    abort,
+    wasAborted,
+    unload,
+  };
 }

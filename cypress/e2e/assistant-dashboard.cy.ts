@@ -62,7 +62,6 @@ describe("Assistant: dashboard connection (in the app)", () => {
     seedFinanceAnalytics(testUser.email);
     cy.wait(800);
     cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
-    cy.get('[data-cy="assistant-load"]', { timeout: 15000 }).click();
     assistantReplies().last().should("have.attr", "data-cy-source", "model");
   }
 

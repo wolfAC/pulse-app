@@ -232,9 +232,7 @@ describe("Assistant: health and performance in the app", () => {
   it("answers a question that spans topics with the model, using both topics' facts", () => {
     openWithData("?domain=health", ["Your sleep averaged 6.4 hours and expenses were 62000."]);
     cy.get('[data-cy="assistant-input"]').type("Does my sleep move with my spending?{enter}");
-    // The model has to be set up first; the question waits for it.
-    cy.get('[data-cy="assistant-load-card"]', { timeout: 15000 }).should("exist");
-    cy.get('[data-cy="assistant-load"]').click();
+    // The model chosen in Settings loads on demand; the question waits for it.
     assistantReplies().last().should("contain.text", "6.4 hours");
     assistantReplies().last().should("have.attr", "data-cy-source", "model");
   });

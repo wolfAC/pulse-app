@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { typedDb } from "@/db/dexie";
 import { orderNavItems } from "@/features/navigation/constants";
 import { usePremium } from "@/features/premium/hooks/usePremium";
+import { PREMIUM_FEATURES } from "@/lib/premium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 import { auth } from "@/lib/firebase/firebase";
@@ -33,6 +34,7 @@ import { ProfileSection } from "./sections/profile-section";
 import { SecuritySection } from "./sections/security-section";
 import { AppInfoSection } from "./sections/app-info-section";
 import { AssistantMemorySection } from "./sections/assistant-memory-section";
+import { AssistantModelSection } from "@/features/ai/components/assistant-model-section";
 import { useAIMemory } from "@/features/ai/hooks/queries";
 import {
   useClearAIMemory,
@@ -67,7 +69,8 @@ export function SettingsPage() {
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
   const { isMobile } = useMobileContext();
-  const { premiumStatus } = usePremium();
+  const { premiumStatus, hasFeature } = usePremium();
+  const hasAssistant = hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS);
   const openPremiumModal = useOpenPremiumModal();
 
   const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
@@ -559,6 +562,8 @@ export function SettingsPage() {
             onImport={handleImport}
             fileInputRef={fileInputRef}
           />
+
+          {hasAssistant && <AssistantModelSection id="assistant-model" />}
 
           {memoryEntries.length > 0 && (
             <AssistantMemorySection

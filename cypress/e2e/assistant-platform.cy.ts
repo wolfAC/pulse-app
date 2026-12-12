@@ -1,5 +1,5 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
-import { visitAssistant } from "../support/assistant";
+import { clearAnalytics, seedFinanceAnalytics, visitAssistant, waitForAnalytics } from "../support/assistant";
 import { noWebGpuReason } from "../../src/features/ai/utils/engine-support";
 
 describe("Assistant: unsupported-device messages per platform", () => {
@@ -29,10 +29,13 @@ describe("Assistant: model lifecycle", () => {
   });
 
   it("unloads the model when the person leaves the assistant", () => {
+    clearAnalytics(testUser.email);
     visitAssistant();
-    cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).should("exist");
-    cy.get('[data-cy="assistant-open-setup"]').click();
-    cy.get('[data-cy="assistant-load"]').click();
+    cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
+    waitForAnalytics(testUser.email);
+    seedFinanceAnalytics(testUser.email);
+    cy.wait(800);
+    cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
     cy.window().its("__loadedModel").should("be.a", "string");
     cy.window().then((win) => {
       expect((win as unknown as Record<string, unknown>).__unloadCalls).to.equal(undefined);

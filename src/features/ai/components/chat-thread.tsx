@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 
 import type { AIDomain } from "../types";
@@ -30,7 +32,10 @@ function sourceLine(source: AnswerSource | undefined, domainLabel: string, updat
     case "fallback":
       return "The model's answer couldn't be checked against your data, so these are your figures instead.";
     case "guardrail":
+    case "help":
       return "Not answered by the AI model.";
+    case "no_model":
+      return null;
     case "draft":
       return "Nothing is saved until you confirm.";
     default:
@@ -63,6 +68,15 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                 {message.content || (message.streaming ? "…" : "")}
               </p>
               {message.stopped && <p className="text-xs opacity-70">Stopped.</p>}
+              {message.source === "no_model" && (
+                <Link
+                  href="/settings#assistant-model"
+                  className="inline-block text-xs font-medium underline underline-offset-2"
+                  data-cy="open-model-settings"
+                >
+                  Open assistant model settings
+                </Link>
+              )}
               {message.draft && (
                 <TransactionDraftCard
                   id={message.id}

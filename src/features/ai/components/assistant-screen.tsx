@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -9,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddTransaction } from "@/features/finance/hooks/mutations";
 import { usePerformance } from "@/features/performance/hooks/queries";
+import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -19,16 +21,14 @@ import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
 import { useAIMemory, useAINarratives } from "../hooks/queries";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
-import { useDeviceBenchmark } from "../hooks/use-device-benchmark";
 import { useLLM } from "../hooks/use-llm";
 import { useModelRecovery } from "../hooks/use-model-recovery";
 import { useNarrativeGenerator } from "../hooks/use-narrative-generator";
 import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
 import type { TransactionDraft } from "../utils/transaction-draft";
-import { pickRecommended, recommendModels } from "../utils/model-recommender";
 import { ChatThread } from "./chat-thread";
-import { ModelSetupCard } from "./model-setup-card";
+import { ModelStatusCard } from "./model-status-card";
 
 const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
 
@@ -39,6 +39,7 @@ const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
  */
 export function AssistantScreen() {
   const router = useRouter();
+  const { isMobile } = useMobileContext();
   const searchParams = useSearchParams();
   const domain = parseDomain(searchParams.get("domain"));
   const config = DOMAIN_CONFIG[domain];
@@ -64,7 +65,7 @@ export function AssistantScreen() {
     onLoadSuccess: recovery.onLoadSuccess,
     onLoadError: recovery.onLoadError,
   });
-  const device = useDeviceBenchmark();
+  const modelId = usePrefs((p) => p.aiModelId).data ?? null;
   const activeContext = usePrefs((p) => p.activeContext).data;
   const addTransaction = useAddTransaction();
   const upsertMemory = useUpsertAIMemory();
@@ -116,6 +117,7 @@ export function AssistantScreen() {
 
   const chat = useAssistantChat({
     llm,
+    modelSelected: !!modelId,
     analytics,
     currency,
     categoryRules,
@@ -131,27 +133,24 @@ export function AssistantScreen() {
     email: email ?? undefined,
     narratives,
     blocked: chat.isBusy || !!chat.pending,
+    currency,
     save: (input) => saveNarrative.mutateAsync(input),
   });
 
-  const [override, setOverride] = useState<string | null>(null);
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [explainOpen, setExplainOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
-  const recommendations = useMemo(
-    () =>
-      device.signals
-        ? recommendModels(device.signals, device.benchmark, LLM_MODELS, { failedModelIds: recovery.failedModelIds })
-        : [],
-    [device.signals, device.benchmark, recovery.failedModelIds],
-  );
-  const selectedId = override ?? pickRecommended(recommendations)?.modelId ?? null;
-  const canLoad = recommendations.some((r) => r.modelId === selectedId && r.label !== "unavailable");
-
+  const modelLabel = LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.label ?? "the model";
   const messages = chat.messages(domain);
   const modelReady = llm.status === "ready" || llm.status === "generating";
-  const showSetup = !modelReady && (chat.pending !== null || setupOpen) && llm.status !== "unsupported";
-  const showUnsupported = llm.status === "unsupported" && setupOpen;
+  const showUnsupported = llm.status === "unsupported" && explainOpen;
+
+  // A question that needs the model waits while the model chosen in Settings loads.
+  const { status: llmStatus, load: loadModel } = llm;
+  const waiting = chat.pending !== null;
+  useEffect(() => {
+    if (waiting && modelId && llmStatus === "idle") void loadModel(modelId);
+  }, [waiting, modelId, llmStatus, loadModel]);
 
   const setDomain = (next: AIDomain) => router.replace(`/assistant?domain=${next}`);
 
@@ -172,7 +171,11 @@ export function AssistantScreen() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-hidden px-4 pt-4 lg:px-6 lg:pt-6" data-cy="assistant-page">
+    <div
+      // On phones the floating bottom bar sits over the page, so reserve room for it (like other screens).
+      className={`flex h-full flex-col overflow-hidden px-4 pt-4 lg:px-6 lg:pt-6 ${isMobile ? "pb-dock" : ""}`}
+      data-cy="assistant-page"
+    >
       <PageHeader title="Assistant" description="Ask about your data. It runs on your device; nothing leaves it." />
 
       <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
@@ -224,24 +227,18 @@ export function AssistantScreen() {
               />
             )}
 
-            {(showSetup || showUnsupported) && (
-              <ModelSetupCard
-                unsupportedReason={llm.status === "unsupported" ? llm.unsupportedReason : null}
-                recommendations={recommendations}
-                selectedId={selectedId}
-                onSelect={setOverride}
-                hasBenchmark={!!device.benchmark}
-                isChecking={device.status === "running"}
-                onCheckDevice={() => void device.run(LLM_MODELS)}
-                checkError={device.error}
-                isLoading={llm.status === "loading"}
-                progress={llm.progress}
-                canLoad={canLoad}
-                onLoad={() => selectedId && void llm.load(selectedId)}
-                loadError={llm.error}
+            {llm.status === "loading" && <ModelStatusCard kind="loading" modelLabel={modelLabel} progress={llm.progress} />}
+            {llm.status === "error" && llm.error && (
+              <ModelStatusCard
+                kind="error"
+                message={llm.error}
+                onRetry={modelId ? () => void llm.load(modelId) : undefined}
                 waitingQuestion={chat.pending?.question}
                 onCancelWaiting={chat.cancelPending}
               />
+            )}
+            {showUnsupported && llm.unsupportedReason && (
+              <ModelStatusCard kind="unsupported" reason={llm.unsupportedReason} />
             )}
           </>
         )}
@@ -279,22 +276,21 @@ export function AssistantScreen() {
             <span data-cy="assistant-disclaimer">
               Answers come from your own data and can be wrong. This is not financial, tax or medical advice.
             </span>
-            {!modelReady && llm.status !== "unsupported" && !showSetup && (
-              <button
-                type="button"
+            {!modelReady && llm.status !== "unsupported" && !modelId && (
+              <Link
+                href="/settings#assistant-model"
                 className="underline underline-offset-2"
-                data-cy="assistant-open-setup"
-                onClick={() => setSetupOpen(true)}
+                data-cy="assistant-open-settings"
               >
-                Set up the on-device model
-              </button>
+                Choose a model in Settings
+              </Link>
             )}
             {llm.status === "unsupported" && !showUnsupported && (
               <button
                 type="button"
                 className="underline underline-offset-2"
                 data-cy="assistant-open-setup"
-                onClick={() => setSetupOpen(true)}
+                onClick={() => setExplainOpen(true)}
               >
                 Why can&apos;t I use the model?
               </button>

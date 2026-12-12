@@ -1,5 +1,7 @@
 import type { AIDomain } from "../types";
-import type { AnalyticsInput } from "./ai-context";
+import type { MonthlyFinance } from "@/lib/analytics/types";
+
+import { financeMonths, monthLabel, type AnalyticsInput } from "./ai-context";
 
 export interface ShortcutOptions {
   /** ISO currency code (for example "INR") used to format money. Plain numbers when omitted. */
@@ -18,43 +20,140 @@ function money(value: number, currency?: string): string {
 
 type Rule = {
   test: RegExp;
-  answer: (a: AnalyticsInput, o: ShortcutOptions) => string | null;
+  answer: (a: AnalyticsInput, o: ShortcutOptions, question: string) => string | null;
 };
+
+const MONTH_WORDS: Record<string, number> = {
+  january: 1, jan: 1, february: 2, feb: 2, march: 3, mar: 3, april: 4, apr: 4, may: 5, june: 6, jun: 6,
+  july: 7, jul: 7, august: 8, aug: 8, september: 9, sep: 9, sept: 9, october: 10, oct: 10,
+  november: 11, nov: 11, december: 12, dec: 12,
+};
+
+/** Wording that asks about a span the monthly totals cannot answer (days, weeks, years, all time). */
+const OTHER_SPAN =
+  /\b(today|yesterday|this week|last week|past week|this year|last year|year to date|ytd|daily|weekly|per (day|week)|quarter|all time|overall|in total|altogether|ever|last \d+|past \d+|(last|past) (few|couple)|since\b)/i;
+
+type Period =
+  | { kind: "current" }
+  | { kind: "month"; month: MonthlyFinance | null; label: string }
+  | { kind: "other" };
+
+/** Which month a finance question is about. Defaults to the current month when none is named. */
+function detectPeriod(question: string, a: AnalyticsInput): Period {
+  const q = question.toLowerCase();
+  if (OTHER_SPAN.test(q)) return { kind: "other" };
+  const { previous, all } = financeMonths(a.finance);
+  if (/\b(last|previous|prior) month\b/.test(q)) {
+    return previous ? { kind: "month", month: previous, label: monthLabel(previous.month) } : { kind: "other" };
+  }
+  const named = q.match(/\b(?:in|for|during|of)\s+(january|jan|february|feb|march|mar|april|apr|may|june|jun|july|jul|august|aug|september|sept|sep|october|oct|november|nov|december|dec)\b(?:\s*,?\s*(\d{4}))?/);
+  if (named) {
+    const number = MONTH_WORDS[named[1]];
+    const year = named[2];
+    const found = [...all].reverse().find((m) => Number(m.month.slice(5)) === number && (!year || m.month.startsWith(year)));
+    const label = found ? monthLabel(found.month) : `${named[1][0].toUpperCase()}${named[1].slice(1)}${year ? ` ${year}` : ""}`;
+    return { kind: "month", month: found ?? null, label };
+  }
+  return { kind: "current" };
+}
+
+const hasActivity = (m: { income: number; expense: number } | null | undefined): boolean =>
+  !!m && (m.income !== 0 || m.expense !== 0);
+
+/**
+ * Answers a finance question for the month it asks about. `current` handles this month from the
+ * live figures; `month` handles an earlier month from the history. Returns null to hand the
+ * question to the model (a span the totals cannot answer).
+ */
+function forPeriod(
+  a: AnalyticsInput,
+  question: string,
+  handlers: {
+    current: () => string | null;
+    month: (m: MonthlyFinance, label: string) => string | null;
+    /** Said when this month has nothing yet; may point at last month. */
+    currentEmpty: (previous: MonthlyFinance | null) => string;
+  },
+): string | null {
+  if (!a.finance?.currentMonth) return null;
+  const period = detectPeriod(question, a);
+  if (period.kind === "other") return null;
+  if (period.kind === "month") {
+    if (!period.month) {
+      return `I only keep month-by-month totals for the last six months, and ${period.label} isn't one of them.`;
+    }
+    if (!hasActivity(period.month)) return `I don't have any transactions for ${period.label}.`;
+    return handlers.month(period.month, period.label);
+  }
+  const m = a.finance.currentMonth;
+  const currentActive = m.totalIncome !== 0 || m.totalExpense !== 0 || m.budgetUtilization !== 0;
+  if (!currentActive) return handlers.currentEmpty(financeMonths(a.finance).previous);
+  return handlers.current();
+}
 
 const FINANCE_RULES: Rule[] = [
   {
-    test: /\b(how much|what).*\b(spen[dt]|expense|spending)\b.*\b(this month|so far|current)?/i,
-    answer: (a, o) =>
-      a.finance?.currentMonth
-        ? `You've spent ${money(a.finance.currentMonth.totalExpense, o.currency)} this month.`
-        : null,
+    test: /\b(top|biggest|highest|most).*\b(categor|spend)/i,
+    answer: (a, o, q) =>
+      forPeriod(a, q, {
+        current: () => {
+          const m = a.finance!.currentMonth;
+          return m.topSpendingCategory
+            ? `Your top spending category this month is ${m.topSpendingCategory} at ${money(m.topSpendingAmount, o.currency)}.`
+            : null;
+        },
+        month: (m, label) =>
+          m.topSpendingCategory
+            ? `Your top spending category in ${label} was ${m.topSpendingCategory} at ${money(m.topSpendingAmount, o.currency)}.`
+            : null,
+        currentEmpty: (prev) =>
+          prev?.topSpendingCategory
+            ? `You have no transactions this month yet. Last month (${monthLabel(prev.month)}) your top category was ${prev.topSpendingCategory} at ${money(prev.topSpendingAmount, o.currency)}.`
+            : "You have no transactions this month yet.",
+      }),
+  },
+  {
+    test: /\b(how much|what)\b(?!.*\bcategor).*\b(spen[dt]|expense|spending)\b/i,
+    answer: (a, o, q) =>
+      forPeriod(a, q, {
+        current: () => `You've spent ${money(a.finance!.currentMonth.totalExpense, o.currency)} this month.`,
+        month: (m, label) => `In ${label} you spent ${money(m.expense, o.currency)}.`,
+        currentEmpty: (prev) =>
+          hasActivity(prev)
+            ? `You have no transactions this month yet. Last month (${monthLabel(prev!.month)}) you spent ${money(prev!.expense, o.currency)}.`
+            : "You have no transactions this month yet.",
+      }),
   },
   {
     test: /\b(how much|what).*\b(income|earn|earned|salary)\b/i,
-    answer: (a, o) =>
-      a.finance?.currentMonth
-        ? `Your income this month is ${money(a.finance.currentMonth.totalIncome, o.currency)}.`
-        : null,
+    answer: (a, o, q) =>
+      forPeriod(a, q, {
+        current: () => `Your income this month is ${money(a.finance!.currentMonth.totalIncome, o.currency)}.`,
+        month: (m, label) => `Your income in ${label} was ${money(m.income, o.currency)}.`,
+        currentEmpty: (prev) =>
+          hasActivity(prev)
+            ? `You have no transactions this month yet. Last month (${monthLabel(prev!.month)}) your income was ${money(prev!.income, o.currency)}.`
+            : "You have no transactions this month yet.",
+      }),
   },
   {
     test: /\bsavings? rate\b/i,
-    answer: (a) =>
-      a.finance?.currentMonth ? `Your savings rate this month is ${a.finance.currentMonth.savingsRate}%.` : null,
-  },
-  {
-    test: /\b(top|biggest|highest|most).*\b(categor|spend)/i,
-    answer: (a, o) => {
-      const m = a.finance?.currentMonth;
-      return m?.topSpendingCategory
-        ? `Your top spending category this month is ${m.topSpendingCategory} at ${money(m.topSpendingAmount, o.currency)}.`
-        : null;
-    },
+    answer: (a, _o, q) =>
+      forPeriod(a, q, {
+        current: () => `Your savings rate this month is ${a.finance!.currentMonth.savingsRate}%.`,
+        month: (m, label) => `Your savings rate in ${label} was ${m.savingsRate}%.`,
+        currentEmpty: (prev) =>
+          hasActivity(prev)
+            ? `You have no transactions this month yet. Last month (${monthLabel(prev!.month)}) your savings rate was ${prev!.savingsRate}%.`
+            : "You have no transactions this month yet.",
+      }),
   },
   {
     test: /\b(over ?budget|overspen[dt]|exceed(ed)?.*budget|budgets? .*over)\b/i,
-    answer: (a) => {
-      const over = a.finance?.currentMonth?.overspentCategories;
-      if (!a.finance?.currentMonth) return null;
+    answer: (a, _o, q) => {
+      // Budgets are tracked for the current month only.
+      if (!a.finance?.currentMonth || detectPeriod(q, a).kind !== "current") return null;
+      const over = a.finance.currentMonth.overspentCategories;
       return over?.length
         ? `You're over budget in: ${over.join(", ")}.`
         : "None of your budgets are over this month.";
@@ -145,7 +244,7 @@ export function answerShortcut(
   if (/^\s*why\b/i.test(question)) return null;
   for (const rule of RULES[domain]) {
     if (rule.test.test(question)) {
-      const answer = rule.answer(analytics, options);
+      const answer = rule.answer(analytics, options, question);
       if (answer) return answer;
     }
   }

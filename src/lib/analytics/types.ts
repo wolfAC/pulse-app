@@ -1,3 +1,14 @@
+/** One calendar month of finance totals. */
+export interface MonthlyFinance {
+  /** "YYYY-MM" */
+  month: string;
+  income: number;
+  expense: number;
+  savingsRate: number;
+  topSpendingCategory: string;
+  topSpendingAmount: number;
+}
+
 export interface FinanceAnalytics {
   currentMonth: {
     totalIncome: number;
@@ -15,6 +26,8 @@ export interface FinanceAnalytics {
     spendingDelta: number;
     incomeDelta: number;
   };
+  /** The last six months, oldest first; the last entry is the current month. Absent in older caches. */
+  monthly?: MonthlyFinance[];
   insights: string[];
 }
 

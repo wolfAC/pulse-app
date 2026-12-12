@@ -161,6 +161,30 @@ function computeFinance(payload: {
     insights.push(`Savings rate up ${savingsRate - prevSavingsRate}% vs last month`);
   }
 
+  // The last six months (oldest first, current month last), so questions about earlier months
+  // can be answered without the model doing any arithmetic.
+  const monthly = Array.from({ length: 6 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+    const month = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    const txs = monthTx(month);
+    const inc = income(txs);
+    const exp = expense(txs);
+    const byCategory: Record<string, number> = {};
+    txs.filter((t) => t.type === "expense").forEach((t) => {
+      const name = categories.find((c) => c.id === t.categoryId)?.name || "Other";
+      byCategory[name] = (byCategory[name] || 0) + t.amount;
+    });
+    const top = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+    return {
+      month,
+      income: inc,
+      expense: exp,
+      savingsRate: inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0,
+      topSpendingCategory: top[0],
+      topSpendingAmount: top[1],
+    };
+  });
+
   return {
     currentMonth: {
       totalIncome: currIncome,
@@ -178,6 +202,7 @@ function computeFinance(payload: {
       spendingDelta: currExpense - prevExpense,
       incomeDelta: currIncome - prevIncome,
     },
+    monthly,
     insights: insights.slice(0, 3),
   };
 }

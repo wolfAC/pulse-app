@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import type { NarrativeModule } from "@/repositories/aiInsightsRepo";
 
 import type { AIDomain } from "../types";
-import { buildDomainContext, type AnalyticsInput } from "../utils/ai-context";
+import { buildDomainContext, withCurrency, type AnalyticsInput } from "../utils/ai-context";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
 import { toLocalDate } from "../utils/transaction-draft";
@@ -27,6 +27,8 @@ interface Options {
   /** True while the user's own question is waiting or being answered; summaries never get in its way. */
   blocked: boolean;
   save: (input: { userEmail: string; module: NarrativeModule; content: string }) => Promise<unknown>;
+  /** The currency chosen in Settings, so money in a summary is written in it. */
+  currency?: string;
 }
 
 /**
@@ -35,7 +37,7 @@ interface Options {
  * topic per day. A summary whose numbers cannot be found in the facts is thrown away, so the
  * dashboard keeps its rule-based insights.
  */
-export function useNarrativeGenerator({ llm, analytics, email, narratives, blocked, save }: Options) {
+export function useNarrativeGenerator({ llm, analytics, email, narratives, blocked, save, currency }: Options) {
   const llmRef = useRef(llm);
   llmRef.current = llm;
   const saveRef = useRef(save);
@@ -57,15 +59,16 @@ export function useNarrativeGenerator({ llm, analytics, email, narratives, block
 
     running.current = true;
     tried.current.add(`${today}|${email}|${next}`);
-    const facts = buildDomainContext(next as AIDomain, analytics);
+    const facts = withCurrency(buildDomainContext(next as AIDomain, analytics), next as AIDomain, currency);
     void (async () => {
       try {
-        const text = await llmRef.current.chat(
+        // In the background: it must not look like the person's own reply, and it steps aside for one.
+        const text = await llmRef.current.chatInBackground(
           buildMessages(next as AIDomain, NARRATIVE_QUESTION, facts.text),
           () => {},
           { temperature: 0.3, maxTokens: 120 },
         );
-        if (llmRef.current.wasAborted() || !text.trim()) return;
+        if (text === null || !text.trim()) return;
         if (!verifyNumbers(text, facts.text, NARRATIVE_QUESTION).ok) return;
         await saveRef.current({ userEmail: email, module: next, content: text.trim() });
       } catch {
@@ -74,5 +77,5 @@ export function useNarrativeGenerator({ llm, analytics, email, narratives, block
         running.current = false;
       }
     })();
-  }, [analytics, blocked, email, llm.status, narratives]);
+  }, [analytics, blocked, currency, email, llm.status, narratives]);
 }

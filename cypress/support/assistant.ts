@@ -19,7 +19,38 @@ export const financeAnalytics = {
     hiddenFees: [],
   },
   trend: { savingsRateDelta: 3, spendingDelta: -4000, incomeDelta: 0 },
+  // Six months, oldest first; the last entry is the current month and mirrors `currentMonth`.
+  monthly: [
+    { month: "2026-07", income: 80000, expense: 50000, savingsRate: 38, topSpendingCategory: "Rent", topSpendingAmount: 20000 },
+    { month: "2026-08", income: 80000, expense: 0, savingsRate: 100, topSpendingCategory: "", topSpendingAmount: 0 },
+    { month: "2026-09", income: 82000, expense: 58000, savingsRate: 29, topSpendingCategory: "Food", topSpendingAmount: 16000 },
+    { month: "2026-10", income: 0, expense: 0, savingsRate: 0, topSpendingCategory: "", topSpendingAmount: 0 },
+    { month: "2026-11", income: 85000, expense: 66000, savingsRate: 22, topSpendingCategory: "Food", topSpendingAmount: 19000 },
+    { month: "2026-12", income: 85000, expense: 62000, savingsRate: 27, topSpendingCategory: "Food", topSpendingAmount: 18000 },
+  ],
   insights: ["Spending is 96% of budget."],
+};
+
+/** The user's real situation: nothing yet this month, but earlier months have transactions. */
+export const financeAnalyticsEmptyCurrentMonth = {
+  ...financeAnalytics,
+  currentMonth: {
+    totalIncome: 0,
+    totalExpense: 0,
+    savingsRate: 0,
+    topSpendingCategory: "None",
+    topSpendingAmount: 0,
+    budgetUtilization: 0,
+    overspentCategories: [],
+    recurringSubscriptions: [],
+    hiddenFees: [],
+  },
+  trend: { savingsRateDelta: -22, spendingDelta: -66000, incomeDelta: -85000 },
+  monthly: [
+    ...financeAnalytics.monthly.slice(0, 5),
+    { month: "2026-12", income: 0, expense: 0, savingsRate: 0, topSpendingCategory: "", topSpendingAmount: 0 },
+  ],
+  insights: [],
 };
 
 export interface FakeEngineOptions {
@@ -49,10 +80,11 @@ export function installFakeEngine(win: Window, options: FakeEngineOptions = {}) 
         w.__loadedModel = id;
       },
       async *chat(
-        _messages: unknown,
+        messages: unknown,
         chatOptions?: { onStats?: (s: { promptTokensPerSec: number; generationTokensPerSec: number }) => void },
       ) {
         aborted = false;
+        w.__lastMessages = messages;
         const calls = ((w.__chatCalls as number | undefined) ?? 0) + 1;
         w.__chatCalls = calls;
         const replies = options.replies ?? ["Hello there"];
@@ -74,19 +106,39 @@ export function installFakeEngine(win: Window, options: FakeEngineOptions = {}) 
   };
 }
 
-/** Visits the assistant as a premium user. */
-export function visitAssistant(
-  query = "",
-  options: { engine?: FakeEngineOptions | false; premium?: boolean; noGpu?: boolean } = {},
-) {
-  const { engine = {}, premium = true, noGpu = false } = options;
-  cy.visit(`/assistant${query}`, {
+/** Model the helpers choose by default, so tests start from "a model is chosen in Settings". */
+export const DEFAULT_TEST_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
+
+interface VisitOptions {
+  engine?: FakeEngineOptions | false;
+  premium?: boolean;
+  noGpu?: boolean;
+  /** The model chosen in Settings; null means none has been chosen. */
+  model?: string | null;
+}
+
+/** Visits a page as a premium user with the fake engine and the chosen model saved in device prefs. */
+function visitWithAssistant(path: string, options: VisitOptions) {
+  const { engine = {}, premium = true, noGpu = false, model = DEFAULT_TEST_MODEL } = options;
+  // Saved before the visit; the app is already loaded here (every spec logs in first).
+  patchPrefs({ aiModelId: model });
+  cy.visit(path, {
     onBeforeLoad(win) {
       if (premium) win.localStorage.setItem(E2E_PREMIUM_KEY, "1");
       if (engine !== false) installFakeEngine(win, engine);
       if (noGpu) Object.defineProperty(win.navigator, "gpu", { value: undefined, configurable: true });
     },
   });
+}
+
+/** Visits the assistant as a premium user. */
+export function visitAssistant(query = "", options: VisitOptions = {}) {
+  visitWithAssistant(`/assistant${query}`, options);
+}
+
+/** Visits Settings at the assistant model section. No model is chosen unless the test says so. */
+export function visitModelSettings(options: VisitOptions = {}) {
+  visitWithAssistant("/settings#assistant-model", { model: null, ...options });
 }
 
 /** Drops the cached analytics so the next page load's own run is the one waitForAnalytics sees. */

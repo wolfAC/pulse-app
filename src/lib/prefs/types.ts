@@ -28,6 +28,8 @@ export interface Prefs {
   premiumPopupDismissedAt: number | null;
   /** On-device assistant: latest speed check on this device. */
   aiBenchmark: BenchmarkResult | null;
+  /** On-device assistant: the model the person chose in Settings (null until they choose). */
+  aiModelId: string | null;
   /** On-device assistant: model ids that failed to load on this device. */
   aiFailedModels: string[];
   /** On-device assistant: model being loaded right now; still set after a crash. */
@@ -83,6 +85,7 @@ export const DEFAULT_PREFS: Prefs = {
   deviceId: null,
   premiumPopupDismissedAt: null,
   aiBenchmark: null,
+  aiModelId: null,
   aiFailedModels: [],
   aiLoadingModelId: null,
 };
