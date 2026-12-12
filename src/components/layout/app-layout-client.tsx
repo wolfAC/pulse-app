@@ -6,6 +6,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
+import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
 import { TopNavbar } from "@/features/dashboard/components/top-navbar";
 import { BottomNav } from "@/features/navigation/components/bottom-nav";
@@ -44,6 +45,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   useStalePointerEventsLockGuard();
   useDesktopUpdates();
   useAndroidBack();
+  useKeyboardOpen();
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);

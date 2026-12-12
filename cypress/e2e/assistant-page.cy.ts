@@ -81,4 +81,29 @@ describe("Assistant page: access, navigation and deep links", () => {
       }
     });
   });
+
+  it("hides the bottom bar and keeps the input on screen while the keyboard is open", () => {
+    cy.viewport(390, 844);
+    visitAssistant();
+    cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).click();
+    cy.get('[data-cy="bottom-nav"]').should("be.visible");
+    cy.get("html").should("not.have.attr", "data-keyboard");
+
+    // A phone keyboard shrinks the visible height; simulate it by shrinking the viewport.
+    cy.viewport(390, 480);
+    cy.get("html").should("have.attr", "data-keyboard", "open");
+    cy.get('[data-cy="bottom-nav"]').should("not.be.visible");
+    cy.get('[data-cy="assistant-input"]').then(($el) => {
+      expect($el[0].getBoundingClientRect().bottom, "input stays inside the shrunken screen").to.be.at.most(480);
+    });
+    cy.get('[data-cy="assistant-disclaimer"]').then(($el) => {
+      expect($el[0].getBoundingClientRect().bottom).to.be.at.most(480);
+    });
+
+    // Closing the keyboard brings everything back.
+    cy.get('[data-cy="assistant-input"]').blur();
+    cy.viewport(390, 844);
+    cy.get("html").should("not.have.attr", "data-keyboard");
+    cy.get('[data-cy="bottom-nav"]').should("be.visible");
+  });
 });

@@ -9,6 +9,9 @@ import android.view.ViewTreeObserver
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -77,7 +80,27 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    resizeForKeyboard()
     holdSplashUntilPageLoaded()
+  }
+
+  // Edge-to-edge windows are not resized for the on-screen keyboard: it just covers the bottom of
+  // the WebView, which then pans the page past the screen. Shrink the content by the keyboard's
+  // height instead, so the page's viewport (and its dvh units) get smaller and nothing scrolls away.
+  private fun resizeForKeyboard() {
+    val content = findViewById<View>(android.R.id.content)
+    ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+      val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+      view.setPadding(0, 0, 0, keyboard)
+      if (keyboard == 0) return@setOnApplyWindowInsetsListener insets
+      // The keyboard now sits below the content, so the page must not also reserve room for the
+      // keyboard or the navigation bar underneath it.
+      val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+      WindowInsetsCompat.Builder(insets)
+        .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(nav.left, nav.top, nav.right, 0))
+        .build()
+    }
   }
 
   // The WebView is white/transparent until the page paints; match the splash so
