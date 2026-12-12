@@ -178,6 +178,37 @@ export function parseTransactionDraft(question: string, options: DraftOptions = 
   };
 }
 
+/** Values read from somewhere other than a sentence (for example a scanned bill). */
+export interface DraftFields {
+  type?: DraftType;
+  amount: number;
+  /** YYYY-MM-DD; today when missing. */
+  date?: string;
+  counterParty?: string;
+  note?: string;
+  /** Text the category keywords are matched against (defaults to the counterparty). */
+  hint?: string;
+}
+
+/**
+ * Builds a draft from values that are already extracted. The category comes from the same sources
+ * as a typed draft: a remembered merchant first, then keywords, otherwise the user picks.
+ */
+export function draftFromFields(fields: DraftFields, options: DraftOptions = {}): TransactionDraft {
+  const { now = new Date(), rules = {}, context = "personal" } = options;
+  const type = fields.type ?? "expense";
+  const allowed = categoryOptions(type, context);
+  return {
+    type,
+    amount: fields.amount,
+    counterParty: fields.counterParty,
+    note: fields.note,
+    date: fields.date ?? toLocalDate(now),
+    context,
+    ...guessCategory(fields.hint ?? fields.counterParty ?? "", type, fields.counterParty, rules, allowed),
+  };
+}
+
 /* ------------------------------ model ------------------------------- */
 
 /** Messages that ask the model to pick one category from the list and nothing else. */

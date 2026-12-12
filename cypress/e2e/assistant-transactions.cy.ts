@@ -161,6 +161,10 @@ describe("Assistant: add a transaction by chat (in the app)", () => {
     cy.get('[data-cy="draft-confirm"]').should("be.disabled");
     cy.get('[data-cy="draft-category"]').click();
     cy.contains('[role="option"]', "Shopping").click();
+    // Let the category choice settle (and the dropdown close) before touching the amount.
+    cy.get('[data-cy="draft-category"]').should("contain.text", "Shopping");
+    cy.get('[role="listbox"]').should("not.exist");
+    cy.get('[data-cy="draft-confirm"]').should("not.be.disabled");
     cy.get('[data-cy="draft-amount"]').clear().should("have.value", "").type("350");
     cy.get('[data-cy="draft-confirm"]').should("not.be.disabled").click();
     cy.contains("Transaction added").should("exist");
