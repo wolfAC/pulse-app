@@ -124,6 +124,22 @@ export function seedFinanceAnalytics(email: string, data: unknown = financeAnaly
   });
 }
 
+/** Same as seedFinanceAnalytics for another module (`hel` health, `per` performance). */
+export function seedModuleAnalytics(email: string, prefix: "hel" | "per", data: unknown) {
+  cy.wrap(null).then(async () => {
+    const now = Date.now();
+    await typedDb.analyticsCache.put({
+      id: `${prefix}_${email}`,
+      period: "monthly",
+      data,
+      userEmail: email,
+      windowStart: now - 30 * 24 * 60 * 60 * 1000,
+      windowEnd: now,
+      createdAt: now,
+    });
+  });
+}
+
 /** Writes into the device prefs store (idb-keyval "pulse-prefs"), like the app does. */
 export function patchPrefs(patch: Record<string, unknown>) {
   cy.window().then((win) => {

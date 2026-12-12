@@ -102,15 +102,25 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
   },
   health: {
     label: "Health",
-    enabled: false,
-    description: "Sleep, steps, workouts and medicines",
-    prompts: ["What is my average sleep?", "How many workouts did I do this week?"],
+    enabled: true,
+    description: "Sleep, steps, workouts and water",
+    prompts: [
+      "What is my average sleep?",
+      "How many workouts did I do this week?",
+      "How is my sleep trending?",
+      "Does my sleep move with my spending?",
+    ],
   },
   performance: {
     label: "Performance",
-    enabled: false,
+    enabled: true,
     description: "Review scores and trends",
-    prompts: ["What is my latest score?", "What is my weakest metric?"],
+    prompts: [
+      "What is my latest score?",
+      "What is my weakest metric?",
+      "What were my blockers?",
+      "Why did my score change?",
+    ],
   },
 };
 

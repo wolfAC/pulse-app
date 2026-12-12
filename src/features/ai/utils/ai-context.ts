@@ -2,8 +2,17 @@ import type { AnalyticsResult } from "@/lib/analytics/types";
 
 import type { AIDomain } from "../types";
 
+/** Free-text notes from the user's latest performance review (not part of the analytics worker output). */
+export interface ReviewNotes {
+  highlights: string[];
+  blockers: string[];
+  improvements: string[];
+}
+
 /** The analytics slices the assistant reads. Any slice may be missing until analytics have been computed. */
-export type AnalyticsInput = Partial<Pick<AnalyticsResult, "finance" | "health" | "performance">>;
+export type AnalyticsInput = Partial<Pick<AnalyticsResult, "finance" | "health" | "performance">> & {
+  reviewNotes?: ReviewNotes | null;
+};
 
 export interface DomainContext {
   /** Compact, labelled facts for the prompt. Empty when no data exists yet. */
@@ -11,6 +20,8 @@ export interface DomainContext {
   /** Rough token estimate (about 4 characters per token). */
   tokenEstimate: number;
   hasData: boolean;
+  /** True when facts from other topics were added because the question mentions them. */
+  crossDomain?: boolean;
 }
 
 /** Default budget for the facts block; keeps prompts fast on weak phones. */
@@ -77,14 +88,35 @@ function healthLines(a: NonNullable<AnalyticsInput["health"]>): string[] {
   return lines;
 }
 
-function performanceLines(a: NonNullable<AnalyticsInput["performance"]>): string[] {
-  return [
+const NOTE_MAX_ITEMS = 3;
+const NOTE_MAX_CHARS = 80;
+
+const noteList = (label: string, items: string[] | undefined): string | null => {
+  const kept = (items ?? [])
+    .map((i) => i.trim().slice(0, NOTE_MAX_CHARS))
+    .filter(Boolean)
+    .slice(0, NOTE_MAX_ITEMS);
+  return kept.length ? `${label}: ${kept.join("; ")}` : null;
+};
+
+function performanceLines(a: NonNullable<AnalyticsInput["performance"]>, notes?: ReviewNotes | null): string[] {
+  const lines = [
     `Latest score: ${num(a.latestScore)}`,
     `Average score (30 days): ${num(a.averageScore30Days)}`,
     `Change vs previous review: ${num(a.trend)}%`,
     `Strongest metric: ${a.strongestMetric}`,
     `Weakest metric: ${a.weakestMetric}`,
   ];
+  if (notes) {
+    for (const line of [
+      noteList("Latest review highlights", notes.highlights),
+      noteList("Latest review blockers", notes.blockers),
+      noteList("Latest review improvements", notes.improvements),
+    ]) {
+      if (line) lines.push(line);
+    }
+  }
+  return lines;
 }
 
 /**
@@ -125,7 +157,7 @@ export function buildDomainContext(
       ? financeLines(analytics.finance!)
       : domain === "health"
         ? healthLines(analytics.health!)
-        : performanceLines(analytics.performance!);
+        : performanceLines(analytics.performance!, analytics.reviewNotes);
 
   const kept: string[] = [];
   let used = 0;
@@ -153,4 +185,40 @@ export function buildDomainContext(
 
   const text = [...kept, ...insightLines].join("\n");
   return { text, tokenEstimate: estimateTokens(text), hasData: kept.length > 0 };
+}
+
+const DOMAIN_TITLE: Record<AIDomain, string> = { finance: "Finance", health: "Health", performance: "Performance" };
+
+/** Words that show a question also touches another topic. */
+const DOMAIN_KEYWORDS: Record<AIDomain, RegExp> = {
+  finance: /\b(spend|spent|spending|money|expenses?|budgets?|income|savings?|salary)\b/i,
+  health: /\b(sleep|slept|steps|workouts?|calories|water|health|exercise|exercising)\b/i,
+  performance: /\b(performance|score|reviews?|productivity|productive)\b/i,
+};
+
+/** Other topics a question mentions, in addition to the one the user is on. */
+export function crossDomainsOf(domain: AIDomain, question: string): AIDomain[] {
+  return (Object.keys(DOMAIN_KEYWORDS) as AIDomain[]).filter(
+    (d) => d !== domain && DOMAIN_KEYWORDS[d].test(question),
+  );
+}
+
+/** Per-topic budget when a question spans topics, so the prompt stays small. */
+const CROSS_DOMAIN_BUDGET = 220;
+
+/**
+ * Facts for a question that spans topics ("does my sleep change how much I spend?"). Each topic
+ * keeps its own labelled, budgeted block. The prompt tells the model to describe co-movement only.
+ */
+export function buildCrossDomainContext(
+  domain: AIDomain,
+  others: AIDomain[],
+  analytics: AnalyticsInput | null | undefined,
+): DomainContext {
+  const all = [domain, ...others];
+  const blocks = all
+    .map((d) => ({ d, ctx: buildDomainContext(d, analytics, CROSS_DOMAIN_BUDGET) }))
+    .filter((b) => b.ctx.hasData);
+  const text = blocks.map((b) => `[${DOMAIN_TITLE[b.d]}]\n${b.ctx.text}`).join("\n\n");
+  return { text, tokenEstimate: estimateTokens(text), hasData: blocks.length > 0, crossDomain: blocks.length > 1 };
 }

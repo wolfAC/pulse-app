@@ -15,8 +15,24 @@ const BASE_RULES = [
   "Keep answers short (at most 4 sentences). No markdown headings.",
 ];
 
-export function buildSystemPrompt(domain: AIDomain): string {
-  return [`Topic: ${DOMAIN_LABEL[domain]}.`, ...BASE_RULES].join("\n");
+const DOMAIN_RULES: Record<AIDomain, string[]> = {
+  finance: [],
+  health: [
+    "Only describe what the user has logged. Never say what a reading or habit means for their body, and never name a condition.",
+  ],
+  performance: ["Scores and review notes are the user's own ratings and words; quote them, do not judge them."],
+};
+
+const CROSS_DOMAIN_RULE =
+  "The FACTS cover more than one topic. You may say that two things moved together, but never that one caused the other.";
+
+export function buildSystemPrompt(domain: AIDomain, crossDomain = false): string {
+  return [
+    `Topic: ${DOMAIN_LABEL[domain]}.`,
+    ...BASE_RULES,
+    ...DOMAIN_RULES[domain],
+    ...(crossDomain ? [CROSS_DOMAIN_RULE] : []),
+  ].join("\n");
 }
 
 const NO_DATA_NOTE = "No data is available yet for this topic.";
@@ -28,10 +44,11 @@ export function buildMessages(
   factsText: string,
   history: LLMMessage[] = [],
   maxHistoryTurns = 4,
+  crossDomain = false,
 ): LLMMessage[] {
   const recent = history.filter((m) => m.role !== "system").slice(-maxHistoryTurns * 2);
   return [
-    { role: "system", content: `${buildSystemPrompt(domain)}\n\nFACTS:\n${factsText || NO_DATA_NOTE}` },
+    { role: "system", content: `${buildSystemPrompt(domain, crossDomain)}\n\nFACTS:\n${factsText || NO_DATA_NOTE}` },
     ...recent,
     { role: "user", content: question },
   ];

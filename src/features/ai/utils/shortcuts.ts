@@ -77,9 +77,39 @@ const HEALTH_RULES: Rule[] = [
     answer: (a) =>
       a.health?.workouts ? `You logged ${a.health.workouts.countLast7Days} workouts in the last 7 days.` : null,
   },
+  {
+    test: /\b(average|avg)\b.*\bwater\b|\bhow much water\b/i,
+    answer: (a) => (a.health?.averages ? `Your average water intake is ${a.health.averages.water}.` : null),
+  },
+  {
+    test: /\b(average|avg)\b.*\bcalories\b/i,
+    answer: (a) =>
+      a.health?.averages ? `Your average calories are ${Math.round(a.health.averages.calories).toLocaleString("en-IN")}.` : null,
+  },
+  {
+    test: /\bmost (frequent|common)\b.*\bworkout|\bfavou?rite workout\b/i,
+    answer: (a) =>
+      a.health?.workouts?.mostFrequentType ? `Your most frequent workout is ${a.health.workouts.mostFrequentType}.` : null,
+  },
 ];
 
 const PERFORMANCE_RULES: Rule[] = [
+  {
+    test: /\bblockers?\b/i,
+    answer: (a) => {
+      if (!a.performance || !a.reviewNotes) return null;
+      const items = a.reviewNotes.blockers.filter(Boolean).slice(0, 3);
+      return items.length ? `Blockers in your latest review: ${items.join("; ")}.` : null;
+    },
+  },
+  {
+    test: /\bhighlights?\b/i,
+    answer: (a) => {
+      if (!a.performance || !a.reviewNotes) return null;
+      const items = a.reviewNotes.highlights.filter(Boolean).slice(0, 3);
+      return items.length ? `Highlights in your latest review: ${items.join("; ")}.` : null;
+    },
+  },
   {
     test: /\b(latest|current|my)\b.*\bscore\b|\bwhat('s| is) my score\b/i,
     answer: (a) => (a.performance ? `Your latest performance score is ${a.performance.latestScore}.` : null),

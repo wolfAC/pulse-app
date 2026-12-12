@@ -1,6 +1,6 @@
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain, AIIntent } from "../types";
-import { buildDomainContext, type AnalyticsInput, type DomainContext } from "./ai-context";
+import { buildCrossDomainContext, buildDomainContext, crossDomainsOf, type AnalyticsInput, type DomainContext } from "./ai-context";
 import { classifyIntent } from "./intent-router";
 import { answerShortcut } from "./shortcuts";
 
@@ -33,6 +33,12 @@ export function planAnswer({ domain, question, analytics, currency }: PlanInput)
   if (intent.reply && intent.intent !== "own_data") {
     return { kind: "guardrail", intent: intent.intent, text: intent.reply };
   }
+
+  // A question that mentions another topic gets facts from both, and always goes to the model:
+  // shortcuts answer one number from one topic and would hide the comparison being asked for.
+  const others = crossDomainsOf(domain, question);
+  const combined = others.length ? buildCrossDomainContext(domain, others, analytics) : null;
+  if (combined?.crossDomain) return { kind: "model", facts: combined };
 
   const facts = buildDomainContext(domain, analytics);
   if (!facts.hasData) return { kind: "no_data", text: NO_DATA[domain] };

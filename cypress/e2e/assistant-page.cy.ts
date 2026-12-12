@@ -37,12 +37,15 @@ describe("Assistant page: access, navigation and deep links", () => {
     cy.get('a[href="/assistant"]').should("exist");
   });
 
-  it("switches topics through the URL and shows 'coming next' for unfinished ones", () => {
+  it("switches between the three topics through the URL", () => {
     visitAssistant();
     cy.get('[data-cy="assistant-tab-health"]', { timeout: 15000 }).click();
     cy.location("search").should("contain", "domain=health");
-    cy.get('[data-cy="assistant-coming-next"]').should("contain.text", "Health questions are coming next");
-    cy.get('[data-cy="assistant-input"]').should("not.exist");
+    cy.get('[data-cy="assistant-input"]').should("exist");
+    cy.contains('[data-cy="assistant-suggestion"]', "What is my average sleep?").should("exist");
+    cy.get('[data-cy="assistant-tab-performance"]').click();
+    cy.location("search").should("contain", "domain=performance");
+    cy.contains('[data-cy="assistant-suggestion"]', "What were my blockers?").should("exist");
     cy.get('[data-cy="assistant-tab-finance"]').click();
     cy.location("search").should("contain", "domain=finance");
     cy.get('[data-cy="assistant-input"]').should("exist");

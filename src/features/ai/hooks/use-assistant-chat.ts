@@ -75,7 +75,7 @@ export function useAssistantChat({ llm, analytics, currency }: Options) {
 
       try {
         const generate = async (extraNote?: string) => {
-          const messages = buildMessages(domain, question, facts.text, history);
+          const messages = buildMessages(domain, question, facts.text, history, undefined, facts.crossDomain);
           if (extraNote) messages.splice(messages.length - 1, 0, { role: "system", content: extraNote });
           let text = "";
           patch(domain, replyId, { content: "" });

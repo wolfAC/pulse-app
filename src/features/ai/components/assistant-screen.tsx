@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { usePerformance } from "@/features/performance/hooks/queries";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAnalytics } from "@/hooks/useAnalytics";
+import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
@@ -17,6 +19,7 @@ import { useDeviceBenchmark } from "../hooks/use-device-benchmark";
 import { useLLM } from "../hooks/use-llm";
 import { useModelRecovery } from "../hooks/use-model-recovery";
 import type { AIDomain } from "../types";
+import type { AnalyticsInput } from "../utils/ai-context";
 import { pickRecommended, recommendModels } from "../utils/model-recommender";
 import { ChatThread } from "./chat-thread";
 import { ModelSetupCard } from "./model-setup-card";
@@ -35,7 +38,18 @@ export function AssistantScreen() {
   const config = DOMAIN_CONFIG[domain];
 
   const email = useCurrentEmail();
-  const { result: analytics } = useAnalytics(email ?? undefined);
+  const { result: baseAnalytics } = useAnalytics(email ?? undefined);
+  const { reviews } = usePerformance({ userEmail: email ?? undefined });
+  const analytics = useMemo<(AnalyticsResult & Pick<AnalyticsInput, "reviewNotes">) | null | undefined>(() => {
+    if (!baseAnalytics) return baseAnalytics;
+    const latest = [...reviews].sort((a, b) => b.createdAt - a.createdAt)[0];
+    return {
+      ...baseAnalytics,
+      reviewNotes: latest
+        ? { highlights: latest.highlights, blockers: latest.blockers, improvements: latest.improvements }
+        : null,
+    };
+  }, [baseAnalytics, reviews]);
   const currency = usePrefs((p) => p.currency).data;
 
   const recovery = useModelRecovery();
