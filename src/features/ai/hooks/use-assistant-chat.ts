@@ -10,10 +10,21 @@ import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
+import {
+  buildCategoryMessages,
+  categoryOptions,
+  describeDraft,
+  parseCategoryReply,
+  parseTransactionDraft,
+  type TransactionDraft,
+  validateDraft,
+} from "../utils/transaction-draft";
 import type { UseLLMResult } from "./use-llm";
 
 /** Where an answer came from; the UI shows this under each reply. */
-export type AnswerSource = "model" | "shortcut" | "guardrail" | "no_data" | "fallback" | "unavailable";
+export type AnswerSource = "model" | "shortcut" | "guardrail" | "no_data" | "fallback" | "unavailable" | "draft";
+
+export type DraftStatus = "open" | "saving" | "saved" | "cancelled";
 
 export interface ChatMessage {
   id: string;
@@ -23,6 +34,8 @@ export interface ChatMessage {
   /** True while the model is still writing this reply. */
   streaming?: boolean;
   stopped?: boolean;
+  /** A transaction waiting for the user to confirm; nothing is saved until they do. */
+  draft?: { value: TransactionDraft; status: DraftStatus; error?: string };
 }
 
 interface Pending {
@@ -37,6 +50,12 @@ interface Options {
   llm: UseLLMResult;
   analytics: AnalyticsInput | null | undefined;
   currency?: string;
+  /** Saved category rules (merchant to category) from assistant memory. */
+  categoryRules?: Record<string, string>;
+  /** Active work/personal context for the category list. */
+  context?: "work" | "personal";
+  /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
+  onSaveDraft?: (draft: TransactionDraft, meta: { categoryChanged: boolean }) => Promise<void>;
 }
 
 const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], health: [], performance: [] });
@@ -47,7 +66,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, analytics, currency }: Options) {
+export function useAssistantChat({ llm, analytics, currency, categoryRules, context = "personal", onSaveDraft }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -122,6 +141,86 @@ export function useAssistantChat({ llm, analytics, currency }: Options) {
       .filter((m) => !m.streaming && m.content.trim().length > 0)
       .map((m): LLMMessage => ({ role: m.role, content: m.content }));
 
+  const patchDraft = useCallback(
+    (domain: AIDomain, id: string, change: Partial<NonNullable<ChatMessage["draft"]>>) => {
+      setThreads((prev) => ({
+        ...prev,
+        [domain]: prev[domain].map((m) => (m.id === id && m.draft ? { ...m, draft: { ...m.draft, ...change } } : m)),
+      }));
+    },
+    [],
+  );
+
+  /** Turns "add expense 450 lunch" into a draft card. The model, if loaded, only suggests a category. */
+  const draftTransaction = useCallback(
+    async (domain: AIDomain, question: string) => {
+      const parsed = parseTransactionDraft(question, { rules: categoryRules, context });
+      if (!parsed.ok) {
+        append(domain, { id: generateId(), role: "assistant", content: parsed.reply, source: "draft" });
+        return;
+      }
+      const draft = parsed.draft;
+      if (!draft.category && llmRef.current.status === "ready") {
+        busyRef.current = true;
+        try {
+          const options = categoryOptions(draft.type, draft.context);
+          const reply = await llmRef.current.chat(buildCategoryMessages(question, draft.type, options), () => {}, {
+            temperature: 0,
+            maxTokens: 16,
+          });
+          const picked = parseCategoryReply(reply, options);
+          if (picked && !llmRef.current.wasAborted()) {
+            draft.category = picked;
+            draft.categorySource = "model";
+          }
+        } finally {
+          busyRef.current = false;
+        }
+      }
+      append(domain, {
+        id: generateId(),
+        role: "assistant",
+        content: draft.category
+          ? "Here's what I understood. Check it, then confirm to save."
+          : "I couldn't tell the category. Pick one, then confirm to save.",
+        source: "draft",
+        draft: { value: draft, status: "open" },
+      });
+    },
+    [append, categoryRules, context],
+  );
+
+  const changeDraft = useCallback(
+    (domain: AIDomain, id: string, value: TransactionDraft) => patchDraft(domain, id, { value, error: undefined }),
+    [patchDraft],
+  );
+
+  const cancelDraft = useCallback(
+    (domain: AIDomain, id: string) => patchDraft(domain, id, { status: "cancelled" }),
+    [patchDraft],
+  );
+
+  const confirmDraft = useCallback(
+    async (domain: AIDomain, id: string) => {
+      const message = threadsRef.current[domain].find((m) => m.id === id);
+      const draft = message?.draft;
+      if (!draft || draft.status !== "open" || !onSaveDraft) return;
+      const check = validateDraft(draft.value);
+      if (!check.ok) {
+        patchDraft(domain, id, { error: check.error });
+        return;
+      }
+      patchDraft(domain, id, { status: "saving", error: undefined });
+      try {
+        await onSaveDraft(draft.value, { categoryChanged: draft.value.categorySource === "user" });
+        patchDraft(domain, id, { status: "saved" });
+      } catch (e) {
+        patchDraft(domain, id, { status: "open", error: e instanceof Error ? e.message : "Could not save." });
+      }
+    },
+    [onSaveDraft, patchDraft],
+  );
+
   const ask = useCallback(
     async (domain: AIDomain, rawQuestion: string) => {
       const question = rawQuestion.trim();
@@ -131,6 +230,10 @@ export function useAssistantChat({ llm, analytics, currency }: Options) {
       append(domain, { id: generateId(), role: "user", content: question });
       const plan = planAnswer({ domain, question, analytics, currency });
 
+      if (plan.kind === "add_transaction") {
+        await draftTransaction(domain, question);
+        return;
+      }
       if (plan.kind !== "model") {
         append(domain, { id: generateId(), role: "assistant", content: plan.text, source: plan.kind });
         return;
@@ -153,7 +256,7 @@ export function useAssistantChat({ llm, analytics, currency }: Options) {
       }
       await runModel(domain, question, plan.facts, history);
     },
-    [analytics, append, currency, runModel],
+    [analytics, append, currency, runModel, draftTransaction],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */
@@ -175,6 +278,10 @@ export function useAssistantChat({ llm, analytics, currency }: Options) {
     ask,
     pending,
     cancelPending,
+    changeDraft,
+    cancelDraft,
+    confirmDraft,
+    describeDraft: (d: TransactionDraft) => describeDraft(d, currency),
     isBusy: llm.status === "generating",
   };
 }

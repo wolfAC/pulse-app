@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 
 import type { AIDomain } from "../types";
 import type { AnswerSource, ChatMessage } from "../hooks/use-assistant-chat";
+import type { TransactionDraft } from "../utils/transaction-draft";
+import { TransactionDraftCard } from "./transaction-draft-card";
 
 interface ChatThreadProps {
   messages: ChatMessage[];
@@ -11,6 +13,10 @@ interface ChatThreadProps {
   /** Epoch ms of the analytics the answers are based on. */
   dataUpdatedAt?: number;
   domain: AIDomain;
+  describeDraft?: (draft: TransactionDraft) => string;
+  onDraftChange?: (messageId: string, draft: TransactionDraft) => void;
+  onDraftConfirm?: (messageId: string) => void;
+  onDraftCancel?: (messageId: string) => void;
 }
 
 function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number): string | null {
@@ -25,13 +31,15 @@ function sourceLine(source: AnswerSource | undefined, domainLabel: string, updat
       return "The model's answer couldn't be checked against your data, so these are your figures instead.";
     case "guardrail":
       return "Not answered by the AI model.";
+    case "draft":
+      return "Nothing is saved until you confirm.";
     default:
       return null;
   }
 }
 
 /** Presentational list of messages with a source line under each assistant reply. */
-export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain }: ChatThreadProps) {
+export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel }: ChatThreadProps) {
   return (
     <ol className="space-y-3" data-cy="chat-thread" data-cy-domain={domain} aria-live="polite">
       {messages.map((message) => {
@@ -55,6 +63,18 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain }: Cha
                 {message.content || (message.streaming ? "…" : "")}
               </p>
               {message.stopped && <p className="text-xs opacity-70">Stopped.</p>}
+              {message.draft && (
+                <TransactionDraftCard
+                  id={message.id}
+                  draft={message.draft.value}
+                  status={message.draft.status}
+                  error={message.draft.error}
+                  summary={describeDraft ? describeDraft(message.draft.value) : ""}
+                  onChange={(d) => onDraftChange?.(message.id, d)}
+                  onConfirm={() => onDraftConfirm?.(message.id)}
+                  onCancel={() => onDraftCancel?.(message.id)}
+                />
+              )}
               {source && !message.streaming && (
                 <p className="text-xs text-muted-foreground" data-cy="chat-source">
                   {source}

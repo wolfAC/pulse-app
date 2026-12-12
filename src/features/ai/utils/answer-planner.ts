@@ -3,12 +3,15 @@ import type { AIDomain, AIIntent } from "../types";
 import { buildCrossDomainContext, buildDomainContext, crossDomainsOf, type AnalyticsInput, type DomainContext } from "./ai-context";
 import { classifyIntent } from "./intent-router";
 import { answerShortcut } from "./shortcuts";
+import { isAddTransactionRequest } from "./transaction-draft";
 
 /** How a question will be answered, decided before any model is involved. */
 export type AnswerPlan =
   | { kind: "guardrail"; intent: Exclude<AIIntent, "own_data">; text: string }
   | { kind: "shortcut"; text: string }
   | { kind: "no_data"; text: string }
+  /** The user wants to log a transaction; the chat turns it into a draft they must confirm. */
+  | { kind: "add_transaction" }
   | { kind: "model"; facts: DomainContext };
 
 export interface PlanInput {
@@ -33,6 +36,8 @@ export function planAnswer({ domain, question, analytics, currency }: PlanInput)
   if (intent.reply && intent.intent !== "own_data") {
     return { kind: "guardrail", intent: intent.intent, text: intent.reply };
   }
+
+  if (domain === "finance" && isAddTransactionRequest(question)) return { kind: "add_transaction" };
 
   // A question that mentions another topic gets facts from both, and always goes to the model:
   // shortcuts answer one number from one topic and would hide the comparison being asked for.

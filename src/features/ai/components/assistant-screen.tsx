@@ -7,19 +7,24 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { useAddTransaction } from "@/features/finance/hooks/mutations";
 import { usePerformance } from "@/features/performance/hooks/queries";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { toast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
+import { useUpsertAIMemory } from "../hooks/mutations";
+import { useAIMemory } from "../hooks/queries";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useDeviceBenchmark } from "../hooks/use-device-benchmark";
 import { useLLM } from "../hooks/use-llm";
 import { useModelRecovery } from "../hooks/use-model-recovery";
 import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
+import type { TransactionDraft } from "../utils/transaction-draft";
 import { pickRecommended, recommendModels } from "../utils/model-recommender";
 import { ChatThread } from "./chat-thread";
 import { ModelSetupCard } from "./model-setup-card";
@@ -59,7 +64,63 @@ export function AssistantScreen() {
     onLoadError: recovery.onLoadError,
   });
   const device = useDeviceBenchmark();
-  const chat = useAssistantChat({ llm, analytics, currency });
+  const activeContext = usePrefs((p) => p.activeContext).data;
+  const addTransaction = useAddTransaction();
+  const upsertMemory = useUpsertAIMemory();
+  const { entries: memory } = useAIMemory(email ?? undefined);
+  const categoryRules = useMemo(
+    () => Object.fromEntries(memory.filter((m) => m.kind === "category_rule").map((m) => [m.subject, m.content])),
+    [memory],
+  );
+
+  /** Writes a confirmed draft through the same mutation as the add form; this screen owns the toasts. */
+  const saveDraft = async (draft: TransactionDraft) => {
+    if (!email) throw new Error("Sign in to save transactions.");
+    try {
+      await addTransaction.mutateAsync({
+        userEmail: email,
+        type: draft.type,
+        amount: draft.amount,
+        category: draft.category,
+        note: draft.note || undefined,
+        counterParty: draft.counterParty || undefined,
+        source: "manual",
+        transactionDate: new Date(draft.date).toISOString(),
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to add transaction",
+        description: error instanceof Error ? error.message : "Something went wrong while saving the transaction.",
+      });
+      throw error;
+    }
+    toast({ title: "Transaction added", description: "Your transaction has been saved." });
+
+    // Remember a category the user chose themselves, so the same merchant is filled in next time.
+    if (draft.categorySource === "user" && draft.counterParty?.trim()) {
+      try {
+        await upsertMemory.mutateAsync({
+          userEmail: email,
+          kind: "category_rule",
+          subject: draft.counterParty,
+          content: draft.category,
+        });
+        toast({ title: "Rule saved", description: `${draft.counterParty} will be filed under ${draft.category}.` });
+      } catch {
+        toast({ variant: "destructive", title: "Couldn't save the category rule", description: "The transaction itself was saved." });
+      }
+    }
+  };
+
+  const chat = useAssistantChat({
+    llm,
+    analytics,
+    currency,
+    categoryRules,
+    context: activeContext === "work" ? "work" : "personal",
+    onSaveDraft: saveDraft,
+  });
 
   const [override, setOverride] = useState<string | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
@@ -144,6 +205,10 @@ export function AssistantScreen() {
                 domain={domain}
                 domainLabel={config.label}
                 dataUpdatedAt={analytics?.updatedAt || undefined}
+                describeDraft={chat.describeDraft}
+                onDraftChange={(id, d) => chat.changeDraft(domain, id, d)}
+                onDraftConfirm={(id) => void chat.confirmDraft(domain, id)}
+                onDraftCancel={(id) => chat.cancelDraft(domain, id)}
               />
             )}
 
