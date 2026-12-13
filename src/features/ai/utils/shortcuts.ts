@@ -10,7 +10,7 @@ export interface ShortcutOptions {
   defaultPeriod?: "this_month" | "last_month";
 }
 
-function money(value: number, currency?: string): string {
+export function money(value: number, currency?: string): string {
   const rounded = Math.round(value);
   if (!currency) return rounded.toLocaleString("en-IN");
   try {
