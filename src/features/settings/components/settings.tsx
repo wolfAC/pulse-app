@@ -36,9 +36,11 @@ import { AppInfoSection } from "./sections/app-info-section";
 import { AssistantMemorySection } from "./sections/assistant-memory-section";
 import { AssistantModelSection } from "@/features/ai/components/assistant-model-section";
 import { useAIMemory } from "@/features/ai/hooks/queries";
+import type { RuleInput } from "@/features/ai/utils/rules";
 import {
   useClearAIMemory,
   useDeleteAIMemory,
+  useImportAIRules,
   useUpdateAIMemory,
 } from "@/features/ai/hooks/mutations";
 import {
@@ -129,6 +131,56 @@ export function SettingsPage() {
   const updateMemory = useUpdateAIMemory();
   const deleteMemory = useDeleteAIMemory();
   const clearMemory = useClearAIMemory();
+  const importRules = useImportAIRules();
+
+  const handleExportRules = async (markdown: string) => {
+    try {
+      const fileName = "pulse-assistant-rules.md";
+      const desktop = window.desktop;
+      if (desktop?.saveFile && desktop.writeTextFile) {
+        const path = await desktop.saveFile({ defaultName: fileName });
+        if (!path) return;
+        await desktop.writeTextFile(path, markdown);
+      } else {
+        const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+        const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+      toast({ title: "Rules exported", description: "Your assistant rules were saved as a markdown file." });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Couldn't export rules",
+        description: error instanceof Error ? error.message : "Something went wrong.",
+      });
+    }
+  };
+
+  const handleImportRules = (rules: RuleInput[]) => {
+    if (!currentEmail) return;
+    importRules.mutate(
+      { userEmail: currentEmail, rules },
+      {
+        onSuccess: ({ saved, failed }) =>
+          failed.length
+            ? toast({
+                variant: "destructive",
+                title: `Imported ${saved}, skipped ${failed.length}`,
+                description: failed[0].reason,
+              })
+            : toast({ title: "Rules imported", description: `${saved} rule${saved === 1 ? "" : "s"} saved.` }),
+        onError: (error) =>
+          toast({
+            variant: "destructive",
+            title: "Couldn't import rules",
+            description: error instanceof Error ? error.message : "Something went wrong.",
+          }),
+      },
+    );
+  };
 
   const handleUpdateMemory = (id: string, content: string) => {
     updateMemory.mutate(
@@ -565,12 +617,14 @@ export function SettingsPage() {
 
           {hasAssistant && <AssistantModelSection id="assistant-model" />}
 
-          {memoryEntries.length > 0 && (
+          {(hasAssistant || memoryEntries.length > 0) && (
             <AssistantMemorySection
               entries={memoryEntries}
               onUpdate={handleUpdateMemory}
               onDelete={handleDeleteMemory}
               onClear={handleClearMemory}
+              onExport={handleExportRules}
+              onImport={handleImportRules}
               id="assistant-memory"
             />
           )}

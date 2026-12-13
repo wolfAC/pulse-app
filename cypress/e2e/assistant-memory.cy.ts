@@ -150,7 +150,7 @@ describe("Assistant memory: settings screen", () => {
   it("is hidden until the assistant has remembered something", () => {
     cy.visit("/settings");
     cy.contains("h2", "Profile").should("exist");
-    cy.contains("h2", "Assistant memory").should("not.exist");
+    cy.contains("h2", "Assistant rules").should("not.exist");
   });
 
   it("lists, edits, deletes and clears memory with feedback", () => {
@@ -160,7 +160,7 @@ describe("Assistant memory: settings screen", () => {
     });
     cy.visit("/settings");
 
-    cy.contains("h2", "Assistant memory").should("exist");
+    cy.contains("h2", "Assistant rules").should("exist");
     cy.get('[data-cy="memory-entry"]').should("have.length", 2);
 
     cy.get('[data-cy="memory-entry"][data-cy-kind="category_rule"]').within(() => {
@@ -179,6 +179,6 @@ describe("Assistant memory: settings screen", () => {
     cy.get('[data-cy="memory-clear"]').click();
     cy.get('[data-cy="memory-clear-confirm"]').click();
     cy.contains("Memory cleared").should("be.visible");
-    cy.contains("h2", "Assistant memory").should("not.exist");
+    cy.contains("h2", "Assistant rules").should("not.exist");
   });
 });

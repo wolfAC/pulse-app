@@ -148,7 +148,12 @@ export interface AIInsight {
   createdAt: number;
 }
 
-export type AIMemoryKind = "category_rule" | "preference" | "note";
+/**
+ * What a remembered entry means. `category_rule` (merchant -> category), `alias`, `default`, `style`
+ * and `fact` are the rules a person teaches the assistant; `preference` and `note` are older kinds
+ * that are still shown and synced.
+ */
+export type AIMemoryKind = "category_rule" | "alias" | "default" | "style" | "fact" | "preference" | "note";
 
 /** Something the on-device assistant remembers about the user. Synced like other user data. */
 export interface AIMemoryEntry extends SyncableEntity {
