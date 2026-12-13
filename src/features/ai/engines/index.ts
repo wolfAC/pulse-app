@@ -1,4 +1,4 @@
-import { TEST_ENGINE_KEY } from "../constants";
+import { LLM_MODELS, TEST_ENGINE_KEY } from "../constants";
 import type { LLMEngine, LLMEngineKind } from "../types";
 import { NativeEngine } from "./native-engine";
 import { WebLLMEngine } from "./webllm-engine";
@@ -29,4 +29,32 @@ export function createEngine(): LLMEngine {
   const factory = testEngineFactory();
   if (factory) return factory();
   return preferredKind === "native" ? new NativeEngine() : new WebLLMEngine();
+}
+
+/**
+ * Frees the space used by every downloaded model except `keepModelId`, so only the model in
+ * use stays on the device. Returns how many models were removed.
+ */
+export async function deleteOtherModels(keepModelId: string): Promise<number> {
+  if (hasTestEngine()) return 0;
+  const keep = LLM_MODELS.find((m) => m.id === keepModelId || m.f32Id === keepModelId);
+  const others = LLM_MODELS.filter((m) => m !== keep);
+  if (preferredKind === "native") {
+    const { deleteNativeModels } = await import("./native-engine");
+    await deleteNativeModels(keep?.gguf.fileName);
+    return others.length;
+  }
+  const { deleteModelAllInfoInCache } = await import("@mlc-ai/web-llm");
+  let removed = 0;
+  for (const model of others) {
+    for (const id of [model.id, model.f32Id]) {
+      try {
+        await deleteModelAllInfoInCache(id);
+        removed++;
+      } catch {
+        // Not downloaded, or the cache is unavailable: nothing to free.
+      }
+    }
+  }
+  return removed;
 }

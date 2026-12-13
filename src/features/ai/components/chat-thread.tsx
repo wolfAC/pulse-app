@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
@@ -41,6 +43,27 @@ function sourceLine(source: AnswerSource | undefined, domainLabel: string, updat
     default:
       return null;
   }
+}
+
+/** Counts up while the model is working, so a slow answer does not look frozen. */
+function LiveTimer({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(performance.now()), 100);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <p className="text-xs text-muted-foreground" data-cy="chat-running" role="timer" aria-label="Time running">
+      Running for {formatElapsed(Math.max(0, now - startedAt))}
+    </p>
+  );
+}
+
+/** "4.2 s" under a minute, "1 min 5 s" above. */
+function formatElapsed(ms: number): string {
+  const s = ms / 1000;
+  if (s < 60) return `${s.toFixed(1)} s`;
+  return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 }
 
 /** Presentational list of messages with a source line under each assistant reply. */
@@ -88,6 +111,12 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   onConfirm={() => onDraftConfirm?.(message.id)}
                   onCancel={() => onDraftCancel?.(message.id)}
                 />
+              )}
+              {message.streaming && message.startedAt !== undefined && <LiveTimer startedAt={message.startedAt} />}
+              {message.elapsedMs !== undefined && !message.streaming && (
+                <p className="text-xs text-muted-foreground" data-cy="chat-elapsed">
+                  Answered in {formatElapsed(message.elapsedMs)}
+                </p>
               )}
               {source && !message.streaming && (
                 <p className="text-xs text-muted-foreground" data-cy="chat-source">

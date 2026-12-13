@@ -14,6 +14,8 @@ import type {
 import { detectEngineSupport } from "../utils/engine-support";
 import { errorMessage } from "../utils/error-message";
 
+export type LoadResult = { ok: true } | { ok: false; message: string };
+
 export interface UseLLMResult {
   status: LLMStatus;
   /** Why the assistant cannot run here, when status is "unsupported". */
@@ -22,7 +24,8 @@ export interface UseLLMResult {
   progress: LLMLoadProgress | null;
   error: string | null;
   loadedModelId: string | null;
-  load: (modelId: string) => Promise<void>;
+  /** Resolves with the outcome; failures are also reported through `status` and `error`. */
+  load: (modelId: string) => Promise<LoadResult>;
   /** Streams a reply; `onDelta` receives each text chunk. Resolves with the full text. */
   chat: (
     messages: LLMMessage[],
@@ -109,11 +112,14 @@ export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
         setLoadedModelId(modelId);
         setStatus("ready");
         await optionsRef.current.onLoadSuccess?.(modelId);
+        return { ok: true } as const;
       } catch (e) {
         // Record the failure before reporting it, so a quick reload cannot lose it.
         await Promise.resolve(optionsRef.current.onLoadError?.(modelId, e)).catch(() => undefined);
-        setError(errorMessage(e, "The model could not be loaded."));
+        const message = errorMessage(e, "The model could not be loaded.");
+        setError(message);
         setStatus("error");
+        return { ok: false, message } as const;
       } finally {
         setProgress(null);
       }

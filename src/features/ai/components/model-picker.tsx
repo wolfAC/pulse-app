@@ -50,7 +50,7 @@ export function ModelPicker({
             <li key={rec.modelId}>
               <label
                 className={cn(
-                  "flex cursor-pointer gap-3 rounded-xl border p-3 text-sm",
+                  "flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm",
                   checked && "border-primary bg-primary/5",
                   unavailable && "cursor-not-allowed opacity-60",
                 )}
@@ -58,7 +58,7 @@ export function ModelPicker({
                 <input
                   type="radio"
                   name="assistant-model"
-                  className="mt-1"
+                  className="mt-0.5 size-4 shrink-0 accent-primary"
                   checked={checked}
                   disabled={disabled || unavailable}
                   data-cy="model-option"
@@ -66,12 +66,12 @@ export function ModelPicker({
                   data-cy-label={rec.label}
                   onChange={() => onSelect(rec.modelId)}
                 />
-                <span className="min-w-0 space-y-0.5">
+                <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{rec.model.label}</span>
                     <span
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-xs",
+                        "shrink-0 rounded-full px-2 py-0.5 text-xs",
                         rec.label === "recommended" && "bg-primary/15 text-primary",
                         rec.label === "works_slow" && "bg-amber-500/15 text-amber-600",
                         rec.label === "not_recommended" && "bg-destructive/15 text-destructive",
@@ -111,18 +111,18 @@ export function ModelPicker({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <Button
           type="button"
-          size="sm"
           variant="outline"
+          className="w-full sm:w-auto"
           disabled={isChecking || disabled}
           data-cy="check-device"
           onClick={onCheckDevice}
         >
           {isChecking ? "Checking…" : hasBenchmark ? "Check again" : "Check my device"}
         </Button>
-        <span className="text-xs text-muted-foreground">
+        <span className="min-w-0 text-xs text-muted-foreground">
           {hasBenchmark
             ? "Times are based on a speed check on this device."
             : "Downloads the smallest model (about 400 MB) and measures its speed to estimate answer times."}

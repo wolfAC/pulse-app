@@ -7,7 +7,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
 import { BENCHMARK_MAX_TOKENS, BENCHMARK_PROMPT } from "../constants";
 import { createEngine, hasTestEngine } from "../engines";
-import type { BenchmarkResult, DeviceSignals, LLMModelOption, LLMStats } from "../types";
+import type { BenchmarkResult, DeviceSignals, LLMLoadProgress, LLMModelOption, LLMStats } from "../types";
 import { collectDeviceSignals } from "../utils/device-capabilities";
 import { errorMessage } from "../utils/error-message";
 
@@ -23,6 +23,8 @@ export function useDeviceBenchmark() {
   const [signals, setSignals] = useState<DeviceSignals | null>(null);
   const [status, setStatus] = useState<BenchmarkStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  /** Progress of the check: the model download first, then the speed measurement. */
+  const [progress, setProgress] = useState<LLMLoadProgress | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,12 +44,14 @@ export function useDeviceBenchmark() {
       const modelId = signals.gpu.shaderF16 ? model.id : model.f32Id;
       setStatus("running");
       setError(null);
+      setProgress({ progress: 0, text: "Starting" });
       const engine = createEngine();
       try {
         const startedAt = performance.now();
-        await engine.load(modelId);
+        await engine.load(modelId, setProgress);
         const loadMs = Math.round(performance.now() - startedAt);
 
+        setProgress({ progress: 1, text: "Measuring speed…" });
         let stats: LLMStats | null = null;
         for await (const delta of engine.chat([{ role: "user", content: BENCHMARK_PROMPT }], {
           temperature: 0,
@@ -76,11 +80,12 @@ export function useDeviceBenchmark() {
         setError(errorMessage(e, "The speed check failed."));
         setStatus("error");
       } finally {
+        setProgress(null);
         await engine.unload().catch(() => undefined);
       }
     },
     [signals, updatePrefs],
   );
 
-  return { signals, benchmark: stored.data ?? null, status, error, run };
+  return { signals, benchmark: stored.data ?? null, status, error, progress, run };
 }

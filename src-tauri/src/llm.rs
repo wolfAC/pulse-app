@@ -441,13 +441,23 @@ pub fn llm_unload(state: State<'_, LlmState>) -> Result<(), String> {
     Ok(())
 }
 
-/// Deletes downloaded models (a person freeing space). Returns the bytes freed.
+/// Deletes downloaded models (a person freeing space), except the file named `keep_file` when
+/// given. Returns the bytes freed.
 #[tauri::command]
-pub fn llm_delete_models(app: AppHandle, state: State<'_, LlmState>) -> Result<u64, String> {
-    state.loaded.lock().map_err(|_| "state poisoned")?.take();
+pub fn llm_delete_models(
+    app: AppHandle,
+    state: State<'_, LlmState>,
+    keep_file: Option<String>,
+) -> Result<u64, String> {
     let dir = models_dir(&app)?;
     let mut freed = 0u64;
+    if keep_file.is_none() {
+        state.loaded.lock().map_err(|_| "state poisoned")?.take();
+    }
     for entry in fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
+        if keep_file.as_deref().is_some_and(|k| entry.file_name().to_string_lossy() == k) {
+            continue;
+        }
         freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
         let _ = fs::remove_file(entry.path());
     }

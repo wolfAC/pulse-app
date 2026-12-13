@@ -9,7 +9,7 @@ import { prefsRepo } from "@/repositories/prefsRepo";
 import { errorMessage } from "../utils/error-message";
 
 /** Errors that say nothing about what the device can run (flaky network, user cancel). */
-const NOT_THE_DEVICES_FAULT = /network|fetch|offline|timeout|abort|cancel/i;
+export const NOT_THE_DEVICES_FAULT = /network|fetch|offline|timeout|abort|cancel/i;
 
 const unique = (ids: string[]) => Array.from(new Set(ids));
 

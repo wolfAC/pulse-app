@@ -22,10 +22,10 @@ export async function nativeDeviceInfo(): Promise<NativeDeviceInfo | null> {
   }
 }
 
-/** Frees the space used by downloaded models. Returns the bytes freed. */
-export async function deleteNativeModels(): Promise<number> {
+/** Frees the space used by downloaded models, keeping `keepFile` if given. Returns the bytes freed. */
+export async function deleteNativeModels(keepFile?: string): Promise<number> {
   const { invoke } = await import("@tauri-apps/api/core");
-  return invoke<number>("llm_delete_models");
+  return invoke<number>("llm_delete_models", { keepFile: keepFile ?? null });
 }
 
 /** The catalog entry whose WebLLM id (either build) matches `modelId`. */

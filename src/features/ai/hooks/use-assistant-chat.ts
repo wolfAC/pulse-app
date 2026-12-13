@@ -43,6 +43,10 @@ export interface ChatMessage {
   /** True while the model is still writing this reply. */
   streaming?: boolean;
   stopped?: boolean;
+  /** How long the model took to answer, in milliseconds. */
+  elapsedMs?: number;
+  /** `performance.now()` when the model started on this reply; drives the live timer. */
+  startedAt?: number;
   /** A transaction waiting for the user to confirm; nothing is saved until they do. */
   draft?: { value: TransactionDraft; status: DraftStatus; error?: string };
 }
@@ -101,7 +105,9 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
     async (domain: AIDomain, question: string, facts: DomainContext, history: LLMMessage[]) => {
       busyRef.current = true;
       const replyId = generateId();
-      append(domain, { id: replyId, role: "assistant", content: "", source: "model", streaming: true });
+      const startedAt = performance.now();
+      const took = () => Math.round(performance.now() - startedAt);
+      append(domain, { id: replyId, role: "assistant", content: "", source: "model", streaming: true, startedAt });
 
       try {
         const generate = async (extraNote?: string) => {
@@ -122,7 +128,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
           return;
         }
         if (!text.trim()) {
-          patch(domain, replyId, { content: "Sorry, I couldn't come up with an answer.", source: "fallback", streaming: false });
+          patch(domain, replyId, { content: "Sorry, I couldn't come up with an answer.", source: "fallback", streaming: false, elapsedMs: took() });
           return;
         }
 
@@ -135,11 +141,11 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
           }
           check = verifyNumbers(text, facts.text, question);
           if (!check.ok || !text.trim()) {
-            patch(domain, replyId, { content: buildFactsFallback(domain, facts), source: "fallback", streaming: false });
+            patch(domain, replyId, { content: buildFactsFallback(domain, facts), source: "fallback", streaming: false, elapsedMs: took() });
             return;
           }
         }
-        patch(domain, replyId, { streaming: false });
+        patch(domain, replyId, { streaming: false, elapsedMs: took() });
       } finally {
         busyRef.current = false;
       }
