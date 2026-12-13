@@ -80,7 +80,10 @@ export function aliasCategory(
   if (!pattern) return null;
   for (const match of text.matchAll(pattern)) {
     const target = aliases[match[0].toLowerCase()]?.toLowerCase();
-    const category = allowed.find((c) => c.toLowerCase() === target);
+    if (!target) continue;
+    // "food" means the category "Food & Dining" when exactly one category starts with that word.
+    const starts = allowed.filter((c) => c.toLowerCase().split(/[^a-z0-9]+/)[0] === target);
+    const category = allowed.find((c) => c.toLowerCase() === target) ?? (starts.length === 1 ? starts[0] : undefined);
     if (category) return category;
   }
   return null;

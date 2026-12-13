@@ -8,7 +8,9 @@ import { cn } from "@/lib/utils";
 
 import type { AIDomain } from "../types";
 import type { AnswerSource, ChatMessage } from "../hooks/use-assistant-chat";
+import type { RuleProposal } from "../utils/rule-learning";
 import type { TransactionDraft } from "../utils/transaction-draft";
+import { RuleCard } from "./rule-card";
 import { TransactionDraftCard } from "./transaction-draft-card";
 
 interface ChatThreadProps {
@@ -21,6 +23,11 @@ interface ChatThreadProps {
   onDraftChange?: (messageId: string, draft: TransactionDraft) => void;
   onDraftConfirm?: (messageId: string) => void;
   onDraftCancel?: (messageId: string) => void;
+  describeRule?: (rule: RuleProposal) => string;
+  existingRule?: (rule: RuleProposal) => string | undefined;
+  onRuleChange?: (messageId: string, rule: RuleProposal) => void;
+  onRuleSave?: (messageId: string) => void;
+  onRuleDismiss?: (messageId: string) => void;
 }
 
 function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number): string | null {
@@ -39,6 +46,7 @@ function sourceLine(source: AnswerSource | undefined, domainLabel: string, updat
     case "no_model":
       return null;
     case "draft":
+    case "rule":
       return "Nothing is saved until you confirm.";
     default:
       return null;
@@ -67,7 +75,7 @@ function formatElapsed(ms: number): string {
 }
 
 /** Presentational list of messages with a source line under each assistant reply. */
-export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel }: ChatThreadProps) {
+export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel, describeRule, existingRule, onRuleChange, onRuleSave, onRuleDismiss }: ChatThreadProps) {
   return (
     <ol className="space-y-3" data-cy="chat-thread" data-cy-domain={domain} aria-live="polite">
       {messages.map((message) => {
@@ -110,6 +118,19 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   onChange={(d) => onDraftChange?.(message.id, d)}
                   onConfirm={() => onDraftConfirm?.(message.id)}
                   onCancel={() => onDraftCancel?.(message.id)}
+                />
+              )}
+              {message.rule && (
+                <RuleCard
+                  id={message.id}
+                  rule={message.rule.value}
+                  status={message.rule.status}
+                  error={message.rule.error}
+                  summary={describeRule ? describeRule(message.rule.value) : ""}
+                  existing={existingRule?.(message.rule.value)}
+                  onChange={(r) => onRuleChange?.(message.id, r)}
+                  onSave={() => onRuleSave?.(message.id)}
+                  onDismiss={() => onRuleDismiss?.(message.id)}
                 />
               )}
               {message.streaming && message.startedAt !== undefined && <LiveTimer startedAt={message.startedAt} />}

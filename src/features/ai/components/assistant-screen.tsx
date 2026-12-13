@@ -22,6 +22,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
 import { useAIMemory, useAINarratives } from "../hooks/queries";
+import { describeRule, type RuleProposal } from "../utils/rule-learning";
 import { buildRuleSet } from "../utils/rules-apply";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useLLM } from "../hooks/use-llm";
@@ -126,6 +127,27 @@ export function AssistantScreen() {
     }
   };
 
+  /** Stores a rule the user confirmed on a card; this screen owns the toasts. */
+  const saveRule = async (rule: RuleProposal) => {
+    if (!email) throw new Error("Sign in to save rules.");
+    try {
+      await upsertMemory.mutateAsync({ userEmail: email, kind: rule.kind, subject: rule.subject, content: rule.content });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Couldn't save the rule",
+        description: error instanceof Error ? error.message : "Something went wrong while saving the rule.",
+      });
+      throw error;
+    }
+    toast({ title: "Rule saved", description: describeRule(rule) });
+  };
+
+  const findRule = (kind: RuleProposal["kind"], subject: string) => {
+    const key = subject.trim().toLowerCase().replace(/\s+/g, " ");
+    return memory.find((m) => m.kind === kind && m.subject === key)?.content;
+  };
+
   const chat = useAssistantChat({
     llm,
     modelSelected: !!modelId,
@@ -135,6 +157,8 @@ export function AssistantScreen() {
     context: draftContext,
     rules,
     onSaveDraft: saveDraft,
+    onSaveRule: saveRule,
+    findRule,
   });
 
   const { narratives } = useAINarratives(email ?? undefined);
@@ -236,6 +260,11 @@ export function AssistantScreen() {
                 onDraftChange={(id, d) => chat.changeDraft(domain, id, d)}
                 onDraftConfirm={(id) => void chat.confirmDraft(domain, id)}
                 onDraftCancel={(id) => chat.cancelDraft(domain, id)}
+                describeRule={chat.describeRule}
+                existingRule={chat.existingRule}
+                onRuleChange={(id, r) => chat.changeRule(domain, id, r)}
+                onRuleSave={(id) => void chat.confirmRule(domain, id)}
+                onRuleDismiss={(id) => chat.dismissRule(domain, id)}
               />
             )}
 

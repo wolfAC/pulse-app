@@ -10,6 +10,15 @@ import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
+import {
+  buildRuleProposalMessages,
+  checkProposal,
+  describeRule,
+  parseRuleProposalReply,
+  proposeRuleFromText,
+  type RuleProposal,
+  TEACHING_HINT,
+} from "../utils/rule-learning";
 import { buildRulesBlock, EMPTY_RULES, type RuleSet } from "../utils/rules-apply";
 import {
   buildCategoryMessages,
@@ -32,9 +41,11 @@ export type AnswerSource =
   | "no_model"
   | "fallback"
   | "unavailable"
-  | "draft";
+  | "draft"
+  | "rule";
 
 export type DraftStatus = "open" | "saving" | "saved" | "cancelled";
+export type RuleStatus = "open" | "saving" | "saved" | "dismissed";
 
 export interface ChatMessage {
   id: string;
@@ -50,6 +61,8 @@ export interface ChatMessage {
   startedAt?: number;
   /** A transaction waiting for the user to confirm; nothing is saved until they do. */
   draft?: { value: TransactionDraft; status: DraftStatus; error?: string };
+  /** A rule the user taught in chat, waiting for them to save it; nothing is stored until they do. */
+  rule?: { value: RuleProposal; status: RuleStatus; error?: string };
 }
 
 interface Pending {
@@ -74,6 +87,10 @@ interface Options {
   rules?: RuleSet;
   /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
   onSaveDraft?: (draft: TransactionDraft, meta: { categoryChanged: boolean }) => Promise<void>;
+  /** Stores a rule the user confirmed. The screen owns the write and the toasts; throw to report failure. */
+  onSaveRule?: (rule: RuleProposal) => Promise<void>;
+  /** The saved value of a rule with this kind and name, so the card can say what it replaces. */
+  findRule?: (kind: RuleProposal["kind"], subject: string) => string | undefined;
 }
 
 const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], health: [], performance: [] });
@@ -84,7 +101,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, onSaveDraft }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, onSaveDraft, onSaveRule, findRule }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -241,6 +258,86 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
     [onSaveDraft, patchDraft],
   );
 
+  const patchRule = useCallback(
+    (domain: AIDomain, id: string, change: Partial<NonNullable<ChatMessage["rule"]>>) => {
+      setThreads((prev) => ({
+        ...prev,
+        [domain]: prev[domain].map((m) => (m.id === id && m.rule ? { ...m, rule: { ...m.rule, ...change } } : m)),
+      }));
+    },
+    [],
+  );
+
+  /**
+   * "Remember that…": simple forms are read in code; anything else is put to the model, if one is
+   * loaded. Either way the result is a card the user confirms, never a silent write.
+   */
+  const learnRule = useCallback(
+    async (domain: AIDomain, text: string) => {
+      const reply = (content: string, rule?: RuleProposal) =>
+        append(domain, {
+          id: generateId(),
+          role: "assistant",
+          content,
+          source: "rule",
+          rule: rule ? { value: rule, status: "open" } : undefined,
+        });
+
+      let proposal = proposeRuleFromText(text);
+      if (!proposal && llmRef.current.status === "ready") {
+        busyRef.current = true;
+        try {
+          const out = await llmRef.current.chat(buildRuleProposalMessages(text), () => {}, { temperature: 0, maxTokens: 120 });
+          if (llmRef.current.wasAborted()) return;
+          proposal = parseRuleProposalReply(out);
+        } finally {
+          busyRef.current = false;
+        }
+      }
+      if (!proposal) {
+        reply(TEACHING_HINT);
+        return;
+      }
+      const check = checkProposal(proposal);
+      if (!check.ok) {
+        reply(`I can't save that as a rule. ${check.reason}`);
+        return;
+      }
+      reply("Here's the rule I understood. Save it if it's right.", check.rule);
+    },
+    [append],
+  );
+
+  const changeRule = useCallback(
+    (domain: AIDomain, id: string, value: RuleProposal) => patchRule(domain, id, { value, error: undefined }),
+    [patchRule],
+  );
+
+  const dismissRule = useCallback(
+    (domain: AIDomain, id: string) => patchRule(domain, id, { status: "dismissed" }),
+    [patchRule],
+  );
+
+  const confirmRule = useCallback(
+    async (domain: AIDomain, id: string) => {
+      const rule = threadsRef.current[domain].find((m) => m.id === id)?.rule;
+      if (!rule || rule.status !== "open" || !onSaveRule) return;
+      const check = checkProposal(rule.value);
+      if (!check.ok) {
+        patchRule(domain, id, { error: check.reason });
+        return;
+      }
+      patchRule(domain, id, { status: "saving", error: undefined, value: check.rule });
+      try {
+        await onSaveRule(check.rule);
+        patchRule(domain, id, { status: "saved" });
+      } catch (e) {
+        patchRule(domain, id, { status: "open", error: e instanceof Error ? e.message : "Could not save." });
+      }
+    },
+    [onSaveRule, patchRule],
+  );
+
   const ask = useCallback(
     async (domain: AIDomain, rawQuestion: string) => {
       const question = rawQuestion.trim();
@@ -250,6 +347,10 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       append(domain, { id: generateId(), role: "user", content: question });
       const plan = planAnswer({ domain, question, analytics, currency, rules });
 
+      if (plan.kind === "teach_rule") {
+        await learnRule(domain, question);
+        return;
+      }
       if (plan.kind === "add_transaction") {
         await draftTransaction(domain, question);
         return;
@@ -285,7 +386,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       }
       await runModel(domain, plan.question, plan.facts, history);
     },
-    [analytics, append, currency, runModel, draftTransaction, modelSelected, rules],
+    [analytics, append, currency, runModel, draftTransaction, learnRule, modelSelected, rules],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */
@@ -311,6 +412,12 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
     cancelDraft,
     confirmDraft,
     describeDraft: (d: TransactionDraft) => describeDraft(d, currency),
+    changeRule,
+    dismissRule,
+    confirmRule,
+    describeRule,
+    /** What a rule would replace: its saved value when the name already has one that differs. */
+    existingRule: (r: RuleProposal) => findRule?.(r.kind, r.subject),
     isBusy: llm.status === "generating",
   };
 }

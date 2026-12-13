@@ -9,6 +9,7 @@ import {
   type DomainContext,
 } from "./ai-context";
 import { classifyIntent } from "./intent-router";
+import { looksLikeTeaching } from "./rule-learning";
 import { expandAliases, type RuleSet } from "./rules-apply";
 import { answerShortcut } from "./shortcuts";
 import { classifySmalltalk, smalltalkReply } from "./smalltalk";
@@ -23,6 +24,8 @@ export type AnswerPlan =
   | { kind: "no_data"; text: string }
   /** The user wants to log a transaction; the chat turns it into a draft they must confirm. */
   | { kind: "add_transaction" }
+  /** The user is teaching a rule ("treat groceries as Food"); the chat offers a card to save it. */
+  | { kind: "teach_rule" }
   /** `question` is the one to send to the model: the user's words with taught names expanded. */
   | { kind: "model"; facts: DomainContext; question: string };
 
@@ -65,6 +68,9 @@ export function planAnswer({ domain, question: typed, analytics, currency, rules
       return { kind: "guardrail", intent: expanded.intent, text: expanded.reply };
     }
   }
+
+  // Before "add a transaction": "note that my salary day is the 1st" has the words of both.
+  if (looksLikeTeaching(typed)) return { kind: "teach_rule" };
 
   if (domain === "finance" && isAddTransactionRequest(typed)) return { kind: "add_transaction" };
 
