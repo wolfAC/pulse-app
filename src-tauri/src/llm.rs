@@ -114,6 +114,9 @@ pub struct ChatMessage {
 pub struct ChatOptions {
     temperature: Option<f32>,
     max_tokens: Option<u32>,
+    /// A GBNF grammar the reply must follow (the calculator's JSON spec). When it cannot be used the
+    /// reply is generated without it, and the web app checks the result strictly either way.
+    grammar: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -381,10 +384,17 @@ fn generate(
     }
 
     let temperature = options.temperature.unwrap_or(0.2);
-    let mut sampler = if temperature <= 0.0 {
-        LlamaSampler::greedy()
-    } else {
-        LlamaSampler::chain_simple([LlamaSampler::temp(temperature), LlamaSampler::dist(1234)])
+    let pick = || {
+        if temperature <= 0.0 {
+            vec![LlamaSampler::greedy()]
+        } else {
+            vec![LlamaSampler::temp(temperature), LlamaSampler::dist(1234)]
+        }
+    };
+    // The grammar sampler narrows the allowed tokens first; greedy or temperature then picks among them.
+    let mut sampler = match options.grammar.as_deref().map(|g| LlamaSampler::grammar(model, g, "root")) {
+        Some(Ok(grammar)) => LlamaSampler::chain_simple([vec![grammar], pick()].concat()),
+        _ => LlamaSampler::chain_simple(pick()),
     };
 
     let prefill_started = Instant::now();
@@ -398,8 +408,9 @@ fn generate(
     let mut pending: Vec<u8> = Vec::new();
 
     while generated < max_new && !abort.load(Ordering::SeqCst) {
+        // `sample` also accepts the token into the sampler chain. Accepting it a second time is
+        // harmless for greedy sampling but corrupts a grammar sampler's state and aborts llama.cpp.
         let token = sampler.sample(&ctx, batch.n_tokens() - 1);
-        sampler.accept(token);
         if vocab.is_eog(token) {
             break;
         }
@@ -540,7 +551,7 @@ mod tests {
             ChatMessage { role: "system".into(), content: "Answer using only the facts given. Facts: Top spending category: Food, 18000. Income 85000.".into() },
             ChatMessage { role: "user".into(), content: "What is my top spending category?".into() },
         ];
-        let options = ChatOptions { temperature: Some(0.0), max_tokens: Some(48) };
+        let options = ChatOptions { temperature: Some(0.0), max_tokens: Some(48), grammar: None };
         let mut reply = String::new();
         let mut gen_speed = 0.0;
         generate(&model, &messages, &options, &abort, &mut |e| {
@@ -556,7 +567,7 @@ mod tests {
 
         // Speed over a longer reply, after the first run has warmed everything up.
         let long = vec![ChatMessage { role: "user".into(), content: "Write 5 short tips for saving money.".into() }];
-        let long_opts = ChatOptions { temperature: Some(0.0), max_tokens: Some(100) };
+        let long_opts = ChatOptions { temperature: Some(0.0), max_tokens: Some(100), grammar: None };
         let mut long_speed = 0.0;
         generate(&model, &long, &long_opts, &abort, &mut |e| {
             if let ChatEvent::Stats { generation_tokens_per_sec, .. } = e {
@@ -595,7 +606,8 @@ mod tests {
         let params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers());
         let model = LlamaModel::load_from_file(backend().unwrap(), Path::new(&model_path), &params).unwrap();
         let abort = AtomicBool::new(false);
-        let options = ChatOptions { temperature: Some(0.0), max_tokens: Some(max_tokens) };
+        let grammar = std::env::var("PULSE_EVAL_GRAMMAR").ok().and_then(|p| fs::read_to_string(p).ok());
+        let options = ChatOptions { temperature: Some(0.0), max_tokens: Some(max_tokens), grammar };
         let mut lines = Vec::new();
         for line in input.lines().filter(|l| !l.trim().is_empty()) {
             let value: serde_json::Value = serde_json::from_str(line).unwrap();

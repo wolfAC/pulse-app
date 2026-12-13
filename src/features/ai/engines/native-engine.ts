@@ -92,7 +92,7 @@ export class NativeEngine implements LLMEngine {
 
     const run = invoke("llm_chat", {
       messages,
-      options: { temperature: options.temperature ?? 0.2, maxTokens: options.maxTokens ?? 256 },
+      options: { temperature: options.temperature ?? 0.2, maxTokens: options.maxTokens ?? 256, grammar: options.grammar ?? null },
       onEvent: channel,
     }).then(
       () => {

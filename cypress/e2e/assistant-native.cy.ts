@@ -102,6 +102,17 @@ describe("Native engine (Tauri bridge stubbed)", () => {
     expect((chat.args.options as Record<string, unknown>).maxTokens).to.equal(32);
   });
 
+  it("passes a grammar to llama.cpp when asked, and none otherwise", async () => {
+    const calls = installBridge({ llm_load: () => undefined, llm_chat: () => undefined });
+    const engine = new NativeEngine();
+    await engine.load(model.id);
+    for await (const part of engine.chat([{ role: "user", content: "a" }], { grammar: 'root ::= "x"' })) void part;
+    for await (const part of engine.chat([{ role: "user", content: "b" }])) void part;
+    const chats = calls.filter((c) => c.cmd === "llm_chat").map((c) => c.args.options as Record<string, unknown>);
+    expect(chats[0].grammar).to.equal('root ::= "x"');
+    expect(chats[1].grammar).to.equal(null);
+  });
+
   it("surfaces a failure from the Rust side and refuses to chat before loading", async () => {
     installBridge({
       llm_load: () => undefined,

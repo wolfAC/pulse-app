@@ -47,6 +47,7 @@ export class WebLLMEngine implements LLMEngine {
       temperature: options.temperature ?? 0.2,
       max_tokens: options.maxTokens ?? 256,
       stream_options: { include_usage: true },
+      ...(options.jsonSchema ? { response_format: { type: "json_object" as const, schema: options.jsonSchema } } : {}),
     });
     for await (const chunk of stream) {
       const delta = chunk.choices[0]?.delta?.content;

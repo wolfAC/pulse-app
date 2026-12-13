@@ -20,6 +20,13 @@ export interface LLMStats {
 export interface LLMChatOptions {
   temperature?: number;
   maxTokens?: number;
+  /**
+   * Makes the reply follow a shape, so a small model cannot wander off. WebLLM reads `jsonSchema`
+   * (a JSON Schema as a string); llama.cpp reads `grammar` (GBNF text). An engine ignores the one it
+   * does not understand, and callers must still parse the reply strictly.
+   */
+  jsonSchema?: string;
+  grammar?: string;
   /** Called once when the reply finishes, if the engine can measure its speed. */
   onStats?: (stats: LLMStats) => void;
 }
