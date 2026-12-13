@@ -1,4 +1,5 @@
 import { toast } from "@/hooks/use-toast";
+import { prefsRepo } from "@/repositories/prefsRepo";
 import { driveService } from "../services/drive.service";
 import { performBackup } from "../services/backup.service";
 import { SYNCABLE_TABLES } from "../workers/syncable-tables";
@@ -67,6 +68,7 @@ async function runAutoBackup() {
   const { auth } = await import("@/lib/firebase/firebase");
   const uid = auth.currentUser?.uid;
   if (!uid) return;
+  if (!(await prefsRepo.getPrefs()).driveAutoSync) return;
   if (!(await isDriveConnected())) return;
 
   isBackupInFlight = true;

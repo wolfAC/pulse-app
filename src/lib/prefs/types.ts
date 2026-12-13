@@ -36,6 +36,8 @@ export interface Prefs {
   aiFailedModels: string[];
   /** On-device assistant: model being loaded right now; still set after a crash. */
   aiLoadingModelId: string | null;
+  /** Back up to Google Drive automatically after changes (when Drive is connected). */
+  driveAutoSync: boolean;
 }
 
 export const DEFAULT_PRIMARY_COLOR = "oklch(0.749 0.128 269.9)"; // #8EA9FF
@@ -91,4 +93,5 @@ export const DEFAULT_PREFS: Prefs = {
   aiScanTipsSeen: false,
   aiFailedModels: [],
   aiLoadingModelId: null,
+  driveAutoSync: true,
 };

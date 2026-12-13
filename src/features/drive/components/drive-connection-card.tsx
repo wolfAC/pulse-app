@@ -13,6 +13,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "@/hooks/use-toast";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { SettingsRow } from "@/features/settings/components/settings-ui";
 import { useDrive } from "../hooks/useDrive";
 import { useAuth } from "@/providers/AuthProvider";
@@ -43,6 +47,23 @@ export function DriveConnectionCard() {
     syncSummary,
   } = useDrive();
 
+  const autoSync = usePrefs((p) => p.driveAutoSync).data ?? true;
+  const updatePrefs = useUpdatePrefs();
+  const onAutoSyncChange = (next: boolean) =>
+    updatePrefs.mutate(
+      { driveAutoSync: next },
+      {
+        onSuccess: () =>
+          toast({
+            title: next ? "Auto sync on" : "Auto sync off",
+            description: next
+              ? "Changes are backed up to Google Drive automatically."
+              : "Changes are only backed up when you tap Sync Now.",
+          }),
+        onError: () => toast({ variant: "destructive", title: "Couldn't save the setting" }),
+      },
+    );
+
   if (!user?.id) return null;
 
   return (
@@ -69,6 +90,16 @@ export function DriveConnectionCard() {
             <div className="size-2 rounded-full bg-success" aria-hidden="true" />
             <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
+
+          <Separator />
+
+          <SettingsRow
+            label="Auto sync"
+            hint="Back up to Drive automatically a few seconds after you make changes"
+            controlId="drive-auto-sync"
+          >
+            <Switch id="drive-auto-sync" checked={autoSync} onCheckedChange={onAutoSyncChange} data-cy="drive-auto-sync" />
+          </SettingsRow>
 
           <Separator />
 
