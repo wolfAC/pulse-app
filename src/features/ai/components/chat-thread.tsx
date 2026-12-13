@@ -30,8 +30,12 @@ interface ChatThreadProps {
   onRuleDismiss?: (messageId: string) => void;
 }
 
-function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number): string | null {
+function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number, modelUsed = false): string | null {
   switch (source) {
+    case "calc":
+      return modelUsed
+        ? "Calculated by code from your transactions. The on-device model only chose what to calculate."
+        : "Calculated directly. No AI model was used.";
     case "model": {
       const when = updatedAt ? `, updated ${new Date(updatedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "";
       return `Written by the on-device model from your ${domainLabel.toLowerCase()} summary${when}.`;
@@ -80,7 +84,7 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
     <ol className="space-y-3" data-cy="chat-thread" data-cy-domain={domain} aria-live="polite">
       {messages.map((message) => {
         const isUser = message.role === "user";
-        const source = isUser ? null : sourceLine(message.source, domainLabel, dataUpdatedAt);
+        const source = isUser ? null : sourceLine(message.source, domainLabel, dataUpdatedAt, message.calc?.modelUsed);
         return (
           <li
             key={message.id}
@@ -99,6 +103,21 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                 {message.content || (message.streaming ? "…" : "")}
               </p>
               {message.stopped && <p className="text-xs opacity-70">Stopped.</p>}
+              {message.calc && !message.streaming && (
+                <div className="space-y-1 text-xs text-muted-foreground" data-cy="calc-detail">
+                  {message.calc.modelUsed && <p data-cy="calc-caption">Understood as: {message.calc.caption}</p>}
+                  {message.calc.steps.length > 0 && (
+                    <details data-cy="calc-steps">
+                      <summary className="cursor-pointer select-none">Show calculation</summary>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                        {message.calc.steps.map((step, i) => (
+                          <li key={i}>{step}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                </div>
+              )}
               {message.source === "no_model" && (
                 <Link
                   href="/settings#assistant-model"

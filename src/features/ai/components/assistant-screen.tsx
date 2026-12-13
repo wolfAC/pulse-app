@@ -21,7 +21,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
-import { useAIMemory, useAINarratives } from "../hooks/queries";
+import { useAIMemory, useAINarratives, useCalcRows } from "../hooks/queries";
 import { describeRule, type RuleProposal } from "../utils/rule-learning";
 import { buildRuleSet } from "../utils/rules-apply";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
@@ -148,8 +148,24 @@ export function AssistantScreen() {
     return memory.find((m) => m.kind === kind && m.subject === key)?.content;
   };
 
+  const { rows: calcRows } = useCalcRows(email ?? undefined);
+  // Categories the model may pick from: the user's own, most used first.
+  const calcCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const row of calcRows ?? []) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+  }, [calcRows]);
+  // Small models misread too many questions to be trusted with calculations (see the calc plan);
+  // they still get plain arithmetic, which needs no model.
+  const calcModelOk = (LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.paramsB ?? 0) >= 1;
+  const calc = useMemo(
+    () => (calcRows ? { rows: calcRows, categories: calcCategories, useModel: calcModelOk } : undefined),
+    [calcRows, calcCategories, calcModelOk],
+  );
+
   const chat = useAssistantChat({
     llm,
+    calc,
     modelSelected: !!modelId,
     analytics,
     currency,

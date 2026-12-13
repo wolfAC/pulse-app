@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { generateId } from "@/lib/utils";
 
+import { interpretQuestion } from "../calc/interpret";
+import { runCalc } from "../calc/execute";
+import type { CalcRow } from "../calc/spec";
+
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain, LLMMessage } from "../types";
 import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
@@ -42,7 +46,9 @@ export type AnswerSource =
   | "fallback"
   | "unavailable"
   | "draft"
-  | "rule";
+  | "rule"
+  /** Worked out by code from the user's transactions; see `ChatMessage.calc`. */
+  | "calc";
 
 export type DraftStatus = "open" | "saving" | "saved" | "cancelled";
 export type RuleStatus = "open" | "saving" | "saved" | "dismissed";
@@ -63,6 +69,18 @@ export interface ChatMessage {
   draft?: { value: TransactionDraft; status: DraftStatus; error?: string };
   /** A rule the user taught in chat, waiting for them to save it; nothing is stored until they do. */
   rule?: { value: RuleProposal; status: RuleStatus; error?: string };
+  /** How a calculated answer was reached, so a wrong reading of the question is visible. */
+  calc?: { caption: string; steps: string[]; modelUsed: boolean };
+}
+
+/** What the calculation engine needs. Leave out to answer everything the way it was before. */
+export interface CalcOptions {
+  /** The user's recent transactions, slimmed down for calculating. */
+  rows: readonly CalcRow[];
+  /** The user's category names, given to the model so it does not invent others. */
+  categories: readonly string[];
+  /** Let the model read questions into calculations. Off, only plain arithmetic is answered here. */
+  useModel: boolean;
 }
 
 interface Pending {
@@ -71,6 +89,8 @@ interface Pending {
   facts: DomainContext;
   /** Earlier turns, captured before the question was added to the thread. */
   history: LLMMessage[];
+  /** Try it as a calculation first once the model is ready. */
+  calc?: boolean;
 }
 
 interface Options {
@@ -85,6 +105,7 @@ interface Options {
   context?: "work" | "personal";
   /** What the user has taught the assistant (names, defaults, wording, facts). */
   rules?: RuleSet;
+  calc?: CalcOptions;
   /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
   onSaveDraft?: (draft: TransactionDraft, meta: { categoryChanged: boolean }) => Promise<void>;
   /** Stores a rule the user confirmed. The screen owns the write and the toasts; throw to report failure. */
@@ -101,7 +122,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, onSaveDraft, onSaveRule, findRule }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, calc, onSaveDraft, onSaveRule, findRule }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -171,6 +192,50 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       }
     },
     [append, patch, rules],
+  );
+
+  const remove = useCallback((domain: AIDomain, id: string) => {
+    setThreads((prev) => ({ ...prev, [domain]: prev[domain].filter((m) => m.id !== id) }));
+  }, []);
+
+  /**
+   * Asks the model what to calculate, runs it in code and writes the answer from a template.
+   * Returns false when it could not (bad spec, unknown name, no rows), so the caller can use the old path.
+   */
+  const runCalcFlow = useCallback(
+    async (domain: AIDomain, question: string, options: CalcOptions): Promise<boolean> => {
+      busyRef.current = true;
+      const replyId = generateId();
+      const startedAt = performance.now();
+      append(domain, { id: replyId, role: "assistant", content: "", source: "calc", streaming: true, startedAt });
+      try {
+        const today = new Date();
+        const read = await interpretQuestion(
+          (messages, chatOptions) => llmRef.current.chat(messages, () => {}, chatOptions),
+          question,
+          { today, categories: options.categories },
+        );
+        if (llmRef.current.wasAborted()) {
+          patch(domain, replyId, { streaming: false, stopped: true });
+          return true;
+        }
+        const result = read.ok ? runCalc(read.spec, options.rows, { today, currency }) : null;
+        if (!result?.ok) {
+          remove(domain, replyId);
+          return false;
+        }
+        patch(domain, replyId, {
+          content: result.text,
+          streaming: false,
+          elapsedMs: Math.round(performance.now() - startedAt),
+          calc: { caption: result.caption, steps: result.steps, modelUsed: true },
+        });
+        return true;
+      } finally {
+        busyRef.current = false;
+      }
+    },
+    [append, currency, patch, remove],
   );
 
   const historyFor = (domain: AIDomain): LLMMessage[] =>
@@ -345,7 +410,25 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
 
       const history = historyFor(domain);
       append(domain, { id: generateId(), role: "user", content: question });
-      const plan = planAnswer({ domain, question, analytics, currency, rules });
+      const planned = planAnswer({ domain, question, analytics, currency, rules, calc: !!calc });
+
+      if (planned.kind === "calc" && planned.arithmetic) {
+        const result = runCalc({ op: "calc", expr: planned.arithmetic }, [], { today: new Date(), currency });
+        append(domain, {
+          id: generateId(),
+          role: "assistant",
+          content: result.ok ? result.text : result.message,
+          source: "calc",
+          calc: result.ok ? { caption: result.caption, steps: result.steps, modelUsed: false } : undefined,
+        });
+        return;
+      }
+      if (planned.kind === "calc" && calc?.useModel && llmRef.current.status === "ready") {
+        if (await runCalcFlow(domain, planned.model?.question ?? question, calc)) return;
+      }
+      // No calculation (or it didn't work out): the question goes the way it always has.
+      const plan = planned.kind === "calc" ? planned.model : planned;
+      if (!plan) return;
 
       if (plan.kind === "teach_rule") {
         await learnRule(domain, question);
@@ -381,21 +464,22 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       }
       if (status !== "ready") {
         // The question waits while the chosen model loads (the screen starts the load); see resumePending.
-        setPending({ domain, question: plan.question, facts: plan.facts, history });
+        setPending({ domain, question: plan.question, facts: plan.facts, history, calc: planned.kind === "calc" && !!calc?.useModel });
         return;
       }
       await runModel(domain, plan.question, plan.facts, history);
     },
-    [analytics, append, currency, runModel, draftTransaction, learnRule, modelSelected, rules],
+    [analytics, append, calc, currency, runCalcFlow, runModel, draftTransaction, learnRule, modelSelected, rules],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */
   const resumePending = useCallback(async () => {
     if (!pending || busyRef.current) return;
-    const { domain, question, facts, history } = pending;
+    const { domain, question, facts, history, calc: tryCalc } = pending;
     setPending(null);
+    if (tryCalc && calc && (await runCalcFlow(domain, question, calc))) return;
     await runModel(domain, question, facts, history);
-  }, [pending, runModel]);
+  }, [calc, pending, runCalcFlow, runModel]);
 
   useEffect(() => {
     if (pending && llm.status === "ready") void resumePending();
