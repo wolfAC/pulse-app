@@ -20,6 +20,7 @@ Design rule: **code does the maths, the model does the wording, the router decid
 | Model choice | Settings > "Assistant model": `components/assistant-model-section.tsx` (container), `model-setup-card.tsx`, `model-picker.tsx`, `utils/device-capabilities.ts`, `utils/model-recommender.ts`, `hooks/use-device-benchmark.ts`, `use-model-recovery.ts`. The choice is the device pref `aiModelId`. |
 | Page status | `components/model-status-card.tsx` (loading, error with retry, unsupported) |
 | Memory | `src/repositories/aiMemoryRepo.ts`, `hooks/queries.ts` + `mutations.ts` (Dexie `aiMemory`, synced by Drive sync) |
+| Rules | `utils/rules.ts` (kinds, limits, `checkRule`), `rules-markdown.ts` (view, export, import), `rules-apply.ts` (`buildRuleSet`, `expandAliases`, `buildRulesBlock`), `rule-learning.ts` (learn from chat), `components/rule-card.tsx`, `assistant-memory-section.tsx` (Settings) |
 | Dashboard | `src/repositories/aiInsightsRepo.ts`, `hooks/use-narrative-generator.ts`, `components/ask-ai-link.tsx` |
 
 ## Two engines, one interface (`LLMEngine`)
@@ -46,6 +47,15 @@ Design rule: **code does the maths, the model does the wording, the router decid
 
 `aiMemory` (Dexie v9) holds preferences and `category_rule` entries (merchant to category). It syncs through Drive sync (last write wins on `updatedAt`) and is editable under Settings. Device prefs (chosen model, consent) are idb-keval and not synced.
 
+## Assistant rules (taught by the user)
+
+Stored as `aiMemory` rows with kinds `alias`, `default`, `style`, `fact` (plus the older `category_rule`, `preference`, `note`). Every write goes through `checkRule` (in `aiMemoryRepo.upsert`, import and `buildRuleSet`, so rows synced from another device are re-checked): one line, short, fixed vocabularies for defaults and style, nothing that looks like a card number, password or link, nothing aimed at the assistant, at most 40 rules.
+
+- **Applied in code:** aliases expand in the question sent to the model (the thread still shows the user's words) and pick draft categories (order: remembered merchant, taught name, keywords; a taught "food" matches "Food & Dining" when only one category starts with it). `default period=last_month` changes unnamed-period shortcut answers; `default context` applies only when the work/personal switch is on "all". Refusal guardrails check both the typed and the expanded text.
+- **Applied in the prompt:** `style` and `fact` rules form a USER RULES block (about 200 tokens) between the assistant's rules and FACTS. Numbers inside rules are not accepted by the number check.
+- **Learned from chat:** `looksLikeTeaching` (user-typed text only, never scan text, checked before "add a transaction") → `proposeRuleFromText` reads the simple phrasings in code → otherwise, if a model is loaded, `buildRuleProposalMessages` (JSON, six worked examples) and `parseRuleProposalReply` (a name that doesn't point at a category becomes a fact; a multi-word category in the name slot is swapped). The result is always a `RuleCard` (Save / Edit / Dismiss, "This replaces: …"); the screen writes and toasts. Nothing is stored before Save.
+- **Measured on Qwen2.5 0.5B Q4 (Mac CPU, temperature 0):** without examples 5/22 phrasings were read correctly (it called everything a "style"); with the examples and the code clean-up 21/22 on the phrasings used while tuning and 14/16 on 16 new ones. The misses are "not a rule" messages that become a card the user can dismiss. 1.5B and 3B were not measured. To repeat: write the prompts to JSONL, then `PULSE_EVAL_MODEL=<gguf> PULSE_EVAL_IN=<in> PULSE_EVAL_OUT=<out> cargo test llm::tests::run_prompt_file -- --ignored` in `src-tauri`, and score the replies with the same functions.
+
 ## Dashboard connection
 
 - Insights cards show an AI summary above the rule-based bullets when one exists, otherwise they look as before.
@@ -57,6 +67,8 @@ Design rule: **code does the maths, the model does the wording, the router decid
 Cypress specs in `cypress/e2e/assistant-*.cy.ts`; `assistant-native` stubs the Tauri bridge. Helpers: `cypress/support/assistant.ts` (`visitAssistant`, fake engine, `seedModuleAnalytics`). Premium in tests: `localStorage["pulse:e2e-premium"]="1"` (non-production only). Files imported by specs must use relative imports (the Cypress bundler does not resolve `@/`). Seed data through `typedDb` so the Dexie bridge fires. Real-model check: `cargo test --release llm::tests::real_model -- --ignored --nocapture` in `src-tauri`.
 
 ## Known limits
+
+- Rules: a number inside a fact is not trusted by the number check (a quoted figure triggers the retry and then the plain-facts fallback); dashboard summaries ignore style rules; no "learned from chat" marker (would need a field on the synced rows); only the 0.5B model has been measured for reading rules.
 
 - No real device has been benchmarked: `RECOMMEND` thresholds and `speedFactor` are provisional.
 - Merchant detection is simple ("at/from/to <name>", up to 3 words); cross-topic detection is keyword based; categories are the fixed finance constants; drafts are not linked to a wallet.

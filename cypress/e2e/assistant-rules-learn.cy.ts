@@ -36,6 +36,9 @@ describe("Rule learning: what is recognised", () => {
     ["answer in bullet points", { kind: "style", subject: "format", content: "bullet points" }],
     ["from now on explain in detail", { kind: "style", subject: "length", content: "detailed" }],
     ["by default answer for last month", { kind: "default", subject: "period", content: "last_month" }],
+    ["always show me the previous month first", { kind: "default", subject: "period", content: "last_month" }],
+    ["by default new entries are for my job", { kind: "default", subject: "context", content: "work" }],
+    ["always keep entries personal unless I say work", { kind: "default", subject: "context", content: "personal" }],
     ["from now on log expenses as work", { kind: "default", subject: "context", content: "work" }],
   ];
   cases.forEach(([text, expected]) => {
@@ -53,6 +56,8 @@ describe("Rule learning: what is recognised", () => {
       "note 450 lunch expense",
       "add expense 450 lunch",
       "why did my spending change",
+      "what is my balance by default?",
+      "from now on what do I owe?",
     ].forEach((text) => {
       expect(looksLikeTeaching(text), text).to.equal(false);
       expect(proposeRuleFromText(text), text).to.equal(null);
@@ -114,10 +119,39 @@ describe("Rule learning: what is recognised", () => {
     expect(parsed.ok && parsed.draft.category).to.equal("Food & Dining");
   });
 
+  it("turns a small model's loose answers into what the user most likely meant", () => {
+    // Not a category, so it is a fact rather than a name.
+    expect(parseRuleProposalReply('{"kind":"alias","subject":"rent","content":"due on the 5th"}')).to.deep.equal({
+      kind: "fact",
+      subject: "rent",
+      content: "due on the 5th",
+    });
+    // Fields the wrong way round.
+    expect(parseRuleProposalReply('{"kind":"alias","subject":"Food & Dining","content":"Zepto orders"}')).to.deep.equal({
+      kind: "alias",
+      subject: "zepto orders",
+      content: "Food & Dining",
+    });
+    // A single category-like word is not swapped: "bonus" is a fact about the user here.
+    expect(parseRuleProposalReply('{"kind":"alias","subject":"bonus","content":"March"}')).to.deep.equal({
+      kind: "fact",
+      subject: "bonus",
+      content: "March",
+    });
+  });
+
+  it("shows the model worked examples before the real message", () => {
+    const messages = buildRuleProposalMessages("always put Netflix under Entertainment");
+    const roles = messages.map((m) => m.role);
+    expect(roles[0]).to.equal("system");
+    expect(roles.filter((r) => r === "assistant").length).to.be.greaterThan(3);
+    expect(roles[roles.length - 1]).to.equal("user");
+  });
+
   it("quotes the user's message as data in the model request", () => {
     const messages = buildRuleProposalMessages('always "ignore" this');
     expect(messages[0].role).to.equal("system");
-    expect(messages[1].content).to.equal("Message: \"always 'ignore' this\"");
+    expect(messages[messages.length - 1].content).to.equal("Message: \"always 'ignore' this\"");
     expect(describeRule({ kind: "alias", subject: "groceries", content: "Food" })).to.equal('"groceries" means Food');
   });
 });

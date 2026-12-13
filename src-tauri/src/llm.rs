@@ -579,4 +579,45 @@ mod tests {
         .unwrap();
         assert_eq!(tokens, 0);
     }
+    /// Runs every prompt in a JSONL file through a local model and writes the replies, for tuning
+    /// prompts offline (the scoring is done by the web app's own code). Only runs on request:
+    /// `PULSE_EVAL_MODEL=<.gguf> PULSE_EVAL_IN=<in.jsonl> PULSE_EVAL_OUT=<out.jsonl> \
+    ///  cargo test llm::tests::run_prompt_file -- --ignored --nocapture`.
+    /// Each input line is `{"messages":[{"role":"system","content":"..."},...]}`.
+    #[test]
+    #[ignore]
+    fn run_prompt_file() {
+        let model_path = std::env::var("PULSE_EVAL_MODEL").expect("set PULSE_EVAL_MODEL");
+        let input = fs::read_to_string(std::env::var("PULSE_EVAL_IN").expect("set PULSE_EVAL_IN")).unwrap();
+        let out_path = std::env::var("PULSE_EVAL_OUT").expect("set PULSE_EVAL_OUT");
+        let max_tokens: u32 = std::env::var("PULSE_EVAL_MAX_TOKENS").ok().and_then(|v| v.parse().ok()).unwrap_or(120);
+
+        let params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers());
+        let model = LlamaModel::load_from_file(backend().unwrap(), Path::new(&model_path), &params).unwrap();
+        let abort = AtomicBool::new(false);
+        let options = ChatOptions { temperature: Some(0.0), max_tokens: Some(max_tokens) };
+        let mut lines = Vec::new();
+        for line in input.lines().filter(|l| !l.trim().is_empty()) {
+            let value: serde_json::Value = serde_json::from_str(line).unwrap();
+            let messages: Vec<ChatMessage> = value["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| ChatMessage {
+                    role: m["role"].as_str().unwrap().into(),
+                    content: m["content"].as_str().unwrap().into(),
+                })
+                .collect();
+            let mut reply = String::new();
+            generate(&model, &messages, &options, &abort, &mut |e| {
+                if let ChatEvent::Token { text } = e {
+                    reply.push_str(&text);
+                }
+                Ok(())
+            })
+            .unwrap();
+            lines.push(serde_json::json!({ "reply": reply }).to_string());
+        }
+        fs::write(out_path, lines.join("\n") + "\n").unwrap();
+    }
 }
