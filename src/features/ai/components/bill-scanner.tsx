@@ -2,6 +2,7 @@
 
 import { Camera, CircleHelp, Image as ImageIcon, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -42,8 +43,10 @@ type Step = "tips" | "camera" | "review";
  * (the wrapper only renders the inner screen while open), so state and the camera always reset.
  */
 export function BillScanner(props: BillScannerProps) {
-  if (!props.open) return null;
-  return <ScannerScreen {...props} />;
+  if (!props.open || typeof document === "undefined") return null;
+  // Portalled to <body>: inside the page, a parent stacking context would trap it
+  // beneath the bottom nav.
+  return createPortal(<ScannerScreen {...props} />, document.body);
 }
 
 function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScannerProps) {
@@ -120,7 +123,7 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
       aria-label="Scan a bill"
       data-cy="bill-scanner"
       data-cy-step={step}
-      className="fixed inset-0 z-[80] flex flex-col bg-black text-white outline-none"
+      className="fixed inset-0 z-100 flex flex-col bg-black text-white outline-none"
     >
       <header className="safe-top flex shrink-0 items-center justify-between gap-2 px-3 py-2">
         <Button variant="ghost" size="icon" aria-label="Close scanner" data-cy="scan-close" onClick={onCancel}>
