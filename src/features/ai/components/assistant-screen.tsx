@@ -22,6 +22,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
 import { useAIMemory, useAINarratives } from "../hooks/queries";
+import { buildRuleSet } from "../utils/rules-apply";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useLLM } from "../hooks/use-llm";
 import { useModelRecovery } from "../hooks/use-model-recovery";
@@ -76,6 +77,10 @@ export function AssistantScreen() {
   const addTransaction = useAddTransaction();
   const upsertMemory = useUpsertAIMemory();
   const { entries: memory } = useAIMemory(email ?? undefined);
+  const rules = useMemo(() => buildRuleSet(memory), [memory]);
+  // A work/personal switch the user turned on wins; "all" falls back to the context they taught.
+  const draftContext: "work" | "personal" =
+    activeContext === "work" || activeContext === "personal" ? activeContext : (rules.defaults.context ?? "personal");
   const categoryRules = useMemo(
     () => Object.fromEntries(memory.filter((m) => m.kind === "category_rule").map((m) => [m.subject, m.content])),
     [memory],
@@ -127,7 +132,8 @@ export function AssistantScreen() {
     analytics,
     currency,
     categoryRules,
-    context: activeContext === "work" ? "work" : "personal",
+    context: draftContext,
+    rules,
     onSaveDraft: saveDraft,
   });
 

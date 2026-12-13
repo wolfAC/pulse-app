@@ -6,6 +6,8 @@ import { financeMonths, monthLabel, type AnalyticsInput } from "./ai-context";
 export interface ShortcutOptions {
   /** ISO currency code (for example "INR") used to format money. Plain numbers when omitted. */
   currency?: string;
+  /** What "no month named" means for this user (a taught default). This month when omitted. */
+  defaultPeriod?: "this_month" | "last_month";
 }
 
 function money(value: number, currency?: string): string {
@@ -20,6 +22,8 @@ function money(value: number, currency?: string): string {
 
 type Rule = {
   test: RegExp;
+  /** True when the answer only exists for the current month, so a default period must not apply. */
+  currentOnly?: boolean;
   answer: (a: AnalyticsInput, o: ShortcutOptions, question: string) => string | null;
 };
 
@@ -150,6 +154,7 @@ const FINANCE_RULES: Rule[] = [
   },
   {
     test: /\b(over ?budget|overspen[dt]|exceed(ed)?.*budget|budgets? .*over)\b/i,
+    currentOnly: true,
     answer: (a, _o, q) => {
       // Budgets are tracked for the current month only.
       if (!a.finance?.currentMonth || detectPeriod(q, a).kind !== "current") return null;
@@ -242,9 +247,17 @@ export function answerShortcut(
   if (!analytics) return null;
   // "Why ...?" asks for an explanation, not one number; a shortcut would answer a different question.
   if (/^\s*why\b/i.test(question)) return null;
+  // A taught "last month" default: when the question names no span, ask it about last month.
+  const usesDefault =
+    domain === "finance" &&
+    options.defaultPeriod === "last_month" &&
+    !!financeMonths(analytics.finance).previous &&
+    !/\b(this|current) month\b|\bso far\b/i.test(question) &&
+    detectPeriod(question, analytics).kind === "current";
   for (const rule of RULES[domain]) {
     if (rule.test.test(question)) {
-      const answer = rule.answer(analytics, options, question);
+      const asked = usesDefault && !rule.currentOnly ? `${question} last month` : question;
+      const answer = rule.answer(analytics, options, asked);
       if (answer) return answer;
     }
   }

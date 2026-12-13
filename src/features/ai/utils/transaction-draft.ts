@@ -2,6 +2,7 @@ import { categories } from "../../finance/constants";
 import { transactionSchema } from "../../../lib/validation/schemas/finance.schema";
 
 import type { LLMMessage } from "../types";
+import { aliasCategory } from "./rules-apply";
 
 export type DraftType = "expense" | "income";
 export type DraftContext = "work" | "personal";
@@ -27,6 +28,8 @@ export interface DraftOptions {
   /** Saved "category_rule" memories: merchant (normalised) to category. */
   rules?: Record<string, string>;
   context?: DraftContext;
+  /** Taught names (word to meaning). A word that means one of the categories picks that category. */
+  aliases?: Record<string, string>;
 }
 
 export type DraftResult =
@@ -140,11 +143,15 @@ function guessCategory(
   counterParty: string | undefined,
   rules: Record<string, string>,
   allowed: string[],
+  aliases: Record<string, string> = {},
 ): Pick<TransactionDraft, "category" | "categorySource"> {
   if (counterParty) {
     const remembered = rules[normalise(counterParty)];
     if (remembered && allowed.includes(remembered)) return { category: remembered, categorySource: "memory" };
   }
+  // A name the user taught ("groceries" means Food & Dining) comes before the built-in keywords.
+  const taught = aliasCategory(`${text} ${counterParty ?? ""}`, aliases, allowed);
+  if (taught) return { category: taught, categorySource: "memory" };
   const table = type === "income" ? INCOME_KEYWORDS : EXPENSE_KEYWORDS;
   for (const [pattern, category] of table) {
     if (pattern.test(text) && allowed.includes(category)) return { category, categorySource: "keywords" };
@@ -152,12 +159,21 @@ function guessCategory(
   return { category: "", categorySource: "none" };
 }
 
+/** "for work", "work expense" or "personal" written in the sentence itself. */
+function sentenceContext(text: string): DraftContext | null {
+  if (/\bpersonal\b/i.test(text)) return "personal";
+  if (/\b(for|my)\s+work\b|\bwork\s+(expense|expenses|transaction|income|payment)\b/i.test(text)) return "work";
+  return null;
+}
+
 /**
  * Reads a transaction out of a sentence with plain code: the amount, date and type are never
  * left to the model, so a number the user did not write can never reach the database.
  */
 export function parseTransactionDraft(question: string, options: DraftOptions = {}): DraftResult {
-  const { now = new Date(), rules = {}, context = "personal" } = options;
+  const { now = new Date(), rules = {}, aliases = {} } = options;
+  // Saying "personal" or "for work" in the sentence beats the default and the active context.
+  const context = sentenceContext(question) ?? options.context ?? "personal";
   const amount = extractAmount(question);
   if (amount === null || amount <= 0) {
     return { ok: false, reason: "no_amount", reply: "How much was it? Tell me the amount, for example \"add expense 450 for lunch\"." };
@@ -173,7 +189,7 @@ export function parseTransactionDraft(question: string, options: DraftOptions = 
       counterParty,
       date: extractDate(question, now),
       context,
-      ...guessCategory(question, type, counterParty, rules, allowed),
+      ...guessCategory(question, type, counterParty, rules, allowed, aliases),
     },
   };
 }
@@ -195,7 +211,7 @@ export interface DraftFields {
  * as a typed draft: a remembered merchant first, then keywords, otherwise the user picks.
  */
 export function draftFromFields(fields: DraftFields, options: DraftOptions = {}): TransactionDraft {
-  const { now = new Date(), rules = {}, context = "personal" } = options;
+  const { now = new Date(), rules = {}, context = "personal", aliases = {} } = options;
   const type = fields.type ?? "expense";
   const allowed = categoryOptions(type, context);
   return {
@@ -205,7 +221,7 @@ export function draftFromFields(fields: DraftFields, options: DraftOptions = {})
     note: fields.note,
     date: fields.date ?? toLocalDate(now),
     context,
-    ...guessCategory(fields.hint ?? fields.counterParty ?? "", type, fields.counterParty, rules, allowed),
+    ...guessCategory(fields.hint ?? fields.counterParty ?? "", type, fields.counterParty, rules, allowed, aliases),
   };
 }
 

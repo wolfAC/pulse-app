@@ -10,6 +10,7 @@ import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
+import { buildRulesBlock, EMPTY_RULES, type RuleSet } from "../utils/rules-apply";
 import {
   buildCategoryMessages,
   categoryOptions,
@@ -69,6 +70,8 @@ interface Options {
   categoryRules?: Record<string, string>;
   /** Active work/personal context for the category list. */
   context?: "work" | "personal";
+  /** What the user has taught the assistant (names, defaults, wording, facts). */
+  rules?: RuleSet;
   /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
   onSaveDraft?: (draft: TransactionDraft, meta: { categoryChanged: boolean }) => Promise<void>;
 }
@@ -81,7 +84,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", onSaveDraft }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, onSaveDraft }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -111,7 +114,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
 
       try {
         const generate = async (extraNote?: string) => {
-          const messages = buildMessages(domain, question, facts.text, history, undefined, facts.crossDomain);
+          const messages = buildMessages(domain, question, facts.text, history, undefined, facts.crossDomain, buildRulesBlock(rules));
           if (extraNote) messages.splice(messages.length - 1, 0, { role: "system", content: extraNote });
           let text = "";
           patch(domain, replyId, { content: "" });
@@ -150,7 +153,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
         busyRef.current = false;
       }
     },
-    [append, patch],
+    [append, patch, rules],
   );
 
   const historyFor = (domain: AIDomain): LLMMessage[] =>
@@ -171,7 +174,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
   /** Turns "add expense 450 lunch" into a draft card. The model, if loaded, only suggests a category. */
   const draftTransaction = useCallback(
     async (domain: AIDomain, question: string) => {
-      const parsed = parseTransactionDraft(question, { rules: categoryRules, context });
+      const parsed = parseTransactionDraft(question, { rules: categoryRules, context, aliases: rules.aliases });
       if (!parsed.ok) {
         append(domain, { id: generateId(), role: "assistant", content: parsed.reply, source: "draft" });
         return;
@@ -204,7 +207,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
         draft: { value: draft, status: "open" },
       });
     },
-    [append, categoryRules, context],
+    [append, categoryRules, context, rules.aliases],
   );
 
   const changeDraft = useCallback(
@@ -245,7 +248,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
 
       const history = historyFor(domain);
       append(domain, { id: generateId(), role: "user", content: question });
-      const plan = planAnswer({ domain, question, analytics, currency });
+      const plan = planAnswer({ domain, question, analytics, currency, rules });
 
       if (plan.kind === "add_transaction") {
         await draftTransaction(domain, question);
@@ -277,12 +280,12 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       }
       if (status !== "ready") {
         // The question waits while the chosen model loads (the screen starts the load); see resumePending.
-        setPending({ domain, question, facts: plan.facts, history });
+        setPending({ domain, question: plan.question, facts: plan.facts, history });
         return;
       }
-      await runModel(domain, question, plan.facts, history);
+      await runModel(domain, plan.question, plan.facts, history);
     },
-    [analytics, append, currency, runModel, draftTransaction, modelSelected],
+    [analytics, append, currency, runModel, draftTransaction, modelSelected, rules],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */

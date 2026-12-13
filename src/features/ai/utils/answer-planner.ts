@@ -9,6 +9,7 @@ import {
   type DomainContext,
 } from "./ai-context";
 import { classifyIntent } from "./intent-router";
+import { expandAliases, type RuleSet } from "./rules-apply";
 import { answerShortcut } from "./shortcuts";
 import { classifySmalltalk, smalltalkReply } from "./smalltalk";
 import { isAddTransactionRequest } from "./transaction-draft";
@@ -22,13 +23,16 @@ export type AnswerPlan =
   | { kind: "no_data"; text: string }
   /** The user wants to log a transaction; the chat turns it into a draft they must confirm. */
   | { kind: "add_transaction" }
-  | { kind: "model"; facts: DomainContext };
+  /** `question` is the one to send to the model: the user's words with taught names expanded. */
+  | { kind: "model"; facts: DomainContext; question: string };
 
 export interface PlanInput {
   domain: AIDomain;
   question: string;
   analytics: AnalyticsInput | null | undefined;
   currency?: string;
+  /** What the user has taught the assistant. Optional so callers without memory keep working. */
+  rules?: RuleSet;
 }
 
 const NO_DATA: Record<AIDomain, string> = {
@@ -41,30 +45,41 @@ const NO_DATA: Record<AIDomain, string> = {
  * Order of preference, cheapest and safest first: refuse what must not be answered, say so when
  * there is no data, answer common questions straight from the data, and only then use the model.
  */
-export function planAnswer({ domain, question, analytics, currency }: PlanInput): AnswerPlan {
+export function planAnswer({ domain, question: typed, analytics, currency, rules }: PlanInput): AnswerPlan {
+  // Taught names are expanded for answering only. Greetings, refusals and "add a transaction" look at
+  // the user's own words, and the refusals look at the expanded words too, so a name cannot be used to
+  // smuggle a refused question past them.
+  const question = rules ? expandAliases(typed, rules.aliases).text : typed;
+
   // Greetings need no data and no model, so they must not be mistaken for an empty-data question.
-  const smalltalk = classifySmalltalk(question);
+  const smalltalk = classifySmalltalk(typed);
   if (smalltalk) return { kind: "help", text: smalltalkReply(smalltalk, domain) };
 
-  const intent = classifyIntent(question, domain);
+  const intent = classifyIntent(typed, domain);
   if (intent.reply && intent.intent !== "own_data") {
     return { kind: "guardrail", intent: intent.intent, text: intent.reply };
   }
+  if (question !== typed) {
+    const expanded = classifyIntent(question, domain);
+    if (expanded.reply && expanded.intent !== "own_data") {
+      return { kind: "guardrail", intent: expanded.intent, text: expanded.reply };
+    }
+  }
 
-  if (domain === "finance" && isAddTransactionRequest(question)) return { kind: "add_transaction" };
+  if (domain === "finance" && isAddTransactionRequest(typed)) return { kind: "add_transaction" };
 
   // A question that mentions another topic gets facts from both, and always goes to the model:
   // shortcuts answer one number from one topic and would hide the comparison being asked for.
   const others = crossDomainsOf(domain, question);
   const combined = others.length ? buildCrossDomainContext(domain, others, analytics) : null;
-  if (combined?.crossDomain) return { kind: "model", facts: withCurrency(combined, domain, currency) };
+  if (combined?.crossDomain) return { kind: "model", facts: withCurrency(combined, domain, currency), question };
 
   const facts = buildDomainContext(domain, analytics);
   if (!facts.hasData) return { kind: "no_data", text: NO_DATA[domain] };
 
-  const shortcut = answerShortcut(domain, question, analytics, { currency });
+  const shortcut = answerShortcut(domain, question, analytics, { currency, defaultPeriod: rules?.defaults.period });
   if (shortcut) return { kind: "shortcut", text: shortcut };
-  return { kind: "model", facts: withCurrency(facts, domain, currency) };
+  return { kind: "model", facts: withCurrency(facts, domain, currency), question };
 }
 
 /** Used when the model's numbers cannot be checked against the data: show the data itself. */

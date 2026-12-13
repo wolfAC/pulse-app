@@ -46,10 +46,12 @@ export function buildMessages(
   history: LLMMessage[] = [],
   maxHistoryTurns = 4,
   crossDomain = false,
+  /** The USER RULES block from `buildRulesBlock`; empty when the user has taught nothing. */
+  rulesBlock = "",
 ): LLMMessage[] {
   const recent = history.filter((m) => m.role !== "system").slice(-maxHistoryTurns * 2);
   return [
-    { role: "system", content: `${buildSystemPrompt(domain, crossDomain)}\n\nFACTS:\n${factsText || NO_DATA_NOTE}` },
+    { role: "system", content: `${buildSystemPrompt(domain, crossDomain)}${rulesBlock ? `\n\n${rulesBlock}` : ""}\n\nFACTS:\n${factsText || NO_DATA_NOTE}` },
     ...recent,
     { role: "user", content: question },
   ];
