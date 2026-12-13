@@ -109,11 +109,12 @@ if (flag("--force")) env.PULSE_FORCE_EXPORT = "1";
 if (platform === "android") {
   const format = arg("--format") ?? "apk";
   if (!["apk", "aab"].includes(format)) fail("--format must be apk or aab");
-  // aarch64 + armv7 covers real phones; omit x86 emulators to keep the app smaller.
-  // Debug builds are only for testing on a modern phone, so skip armv7 and halve
-  // the Rust compile.
+  // Release builds make one APK per CPU architecture (--split-per-abi) instead of
+  // a fat universal APK: arm64-v8a for modern phones, armeabi-v7a for old 32-bit
+  // ones. Debug builds are arm64 only to halve the Rust compile.
   const androidTargets = debug ? ["aarch64"] : ["aarch64", "armv7"];
   args.push("android", "build", `--${format}`, ...androidTargets.flatMap((t) => ["--target", t]));
+  if (!debug) args.push("--split-per-abi");
   if (debug) args.push("--debug");
   if (!debug && !existsSync(resolve(ROOT, "src-tauri/gen/android/keystore.properties"))) {
     console.warn(
