@@ -31,6 +31,16 @@ export const transactionsRepo = {
     return tx && !tx.deleted ? tx : undefined;
   },
 
+  /** A person's live transactions from `sinceDay` (YYYY-MM-DD) on, newest last. Used by the assistant's calculator. */
+  async getActiveSince(userEmail: string, sinceDay: string): Promise<Transaction[]> {
+    const rows = await typedDb.transactions
+      .where("userEmail")
+      .equals(userEmail)
+      .filter((t) => !t.deleted && (t.transactionDate ?? "") >= sinceDay)
+      .toArray();
+    return rows.sort((a, b) => a.transactionDate.localeCompare(b.transactionDate));
+  },
+
   /**
    * Fetch paginated transactions
    */

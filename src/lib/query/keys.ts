@@ -56,6 +56,8 @@ export const keys = {
     budgets: (email: string) => ["finance", "budgets", email] as const,
     budget: (id: string) => ["finance", "budget", id] as const,
     stats: (email: string) => ["finance", "stats", email] as const,
+    /** Slim transaction rows the assistant's calculator reads; under `finance` so any finance write refreshes them. */
+    calcRows: (email: string) => ["finance", "calc-rows", email] as const,
   },
   ai: {
     all: ["ai"] as const,

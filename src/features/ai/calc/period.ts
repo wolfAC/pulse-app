@@ -12,9 +12,14 @@ const key = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const SHORT = MONTHS.map((m) => m.slice(0, 3));
 
-/** Local day (YYYY-MM-DD) of an ISO timestamp or date string; null when it isn't a date. */
+/**
+ * The day a transaction belongs to. A date written at the front of the text wins ("2026-03-04T00:00:00Z"
+ * is the 4th, the same reading the analytics use for months), so a phone in another time zone does not
+ * move a transaction to the neighbouring day. Anything else is read as a moment in local time.
+ */
 export function dayOf(iso: string): string | null {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const written = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (written) return `${written[1]}-${written[2]}-${written[3]}`;
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? null : key(d);
 }
