@@ -7,6 +7,14 @@ import { type CalcSpec, parseCalcSpec } from "./spec";
  * what to calculate; it never sees the transactions and never writes a number into the answer.
  */
 
+/**
+ * The smallest model (billions of parameters) allowed to read questions into calculations. Measured on
+ * 60 questions (see `docs` in .claude/contexts/feature/ai.md): 0.5B 42% exact, 1.5B 62%, 3B 77%. None
+ * reached the 85% bar for being the default, so only the largest is let in; smaller ones still get
+ * plain arithmetic, which needs no model. Raise or lower this only with a new measurement.
+ */
+export const CALC_MIN_PARAMS_B = 3;
+
 export interface InterpretContext {
   today: Date;
   /** The user's own category names, so the model uses them rather than inventing others. */
@@ -98,6 +106,34 @@ export function parseInterpretReply(reply: string): Interpretation {
   return { ok: true, spec: parsed.spec };
 }
 
+/** True when the question could be naming this category: it shares a word, or the start of one ("transport"). */
+export function mentionsName(question: string, name: string): boolean {
+  const q = question.toLowerCase();
+  return name
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter((w) => w.length >= 4)
+    .some((w) => q.includes(w.slice(0, 6)));
+}
+
+/**
+ * Small models invent details: a category nobody mentioned, or a sum written in words. A spec that
+ * names something the question doesn't contain is not trusted, so the question takes the ordinary
+ * path instead of getting a confident wrong number. (A real synonym, "eating out", costs only that.)
+ */
+export function vetSpec(spec: CalcSpec, question: string): CalcSpec | null {
+  const q = question.toLowerCase();
+  if ("category" in spec && spec.category && !mentionsName(question, spec.category)) return null;
+  if ("merchant" in spec && spec.merchant && !q.includes(spec.merchant.toLowerCase())) return null;
+  if (spec.op === "calc") {
+    // Plain arithmetic is answered without the model; one it did write must use the question's own numbers.
+    const wanted = spec.expr.match(/\d+(?:\.\d+)?/g) ?? [];
+    const given = new Set((question.replace(/,/g, "").match(/\d+(?:\.\d+)?/g) ?? []).map(Number));
+    if (!wanted.length || !wanted.every((n) => given.has(Number(n)))) return null;
+  }
+  return spec;
+}
+
 /** Asks the model (through `chat`, which returns the whole reply) and reads what it says. */
 export async function interpretQuestion(
   chat: (messages: LLMMessage[], options: LLMChatOptions) => Promise<string>,
@@ -105,7 +141,9 @@ export async function interpretQuestion(
   ctx: InterpretContext,
 ): Promise<Interpretation> {
   try {
-    return parseInterpretReply(await chat(buildInterpretMessages(question, ctx), interpretOptions()));
+    const read = parseInterpretReply(await chat(buildInterpretMessages(question, ctx), interpretOptions()));
+    if (!read.ok || vetSpec(read.spec, question)) return read;
+    return { ok: false, reason: "invalid", message: "The reading named something the question didn't mention." };
   } catch (e) {
     return { ok: false, reason: "invalid", message: e instanceof Error ? e.message : "The model could not be reached." };
   }

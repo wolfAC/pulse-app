@@ -19,6 +19,7 @@ import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
+import { CALC_MIN_PARAMS_B } from "../calc/interpret";
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
 import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
 import { useAIMemory, useAINarratives, useCalcRows } from "../hooks/queries";
@@ -155,9 +156,9 @@ export function AssistantScreen() {
     for (const row of calcRows ?? []) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
   }, [calcRows]);
-  // Small models misread too many questions to be trusted with calculations (see the calc plan);
-  // they still get plain arithmetic, which needs no model.
-  const calcModelOk = (LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.paramsB ?? 0) >= 1;
+  // Smaller models misread too many questions to be trusted with calculations (measured, see
+  // CALC_MIN_PARAMS_B); they still get plain arithmetic, which needs no model.
+  const calcModelOk = (LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.paramsB ?? 0) >= CALC_MIN_PARAMS_B;
   const calc = useMemo(
     () => (calcRows ? { rows: calcRows, categories: calcCategories, useModel: calcModelOk } : undefined),
     [calcRows, calcCategories, calcModelOk],

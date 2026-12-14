@@ -56,6 +56,26 @@ Stored as `aiMemory` rows with kinds `alias`, `default`, `style`, `fact` (plus t
 - **Learned from chat:** `looksLikeTeaching` (user-typed text only, never scan text, checked before "add a transaction") → `proposeRuleFromText` reads the simple phrasings in code → otherwise, if a model is loaded, `buildRuleProposalMessages` (JSON, six worked examples) and `parseRuleProposalReply` (a name that doesn't point at a category becomes a fact; a multi-word category in the name slot is swapped). The result is always a `RuleCard` (Save / Edit / Dismiss, "This replaces: …"); the screen writes and toasts. Nothing is stored before Save.
 - **Measured on Qwen2.5 0.5B Q4 (Mac CPU, temperature 0):** without examples 5/22 phrasings were read correctly (it called everything a "style"); with the examples and the code clean-up 21/22 on the phrasings used while tuning and 14/16 on 16 new ones. The misses are "not a rule" messages that become a card the user can dismiss. 1.5B and 3B were not measured. To repeat: write the prompts to JSONL, then `PULSE_EVAL_MODEL=<gguf> PULSE_EVAL_IN=<in> PULSE_EVAL_OUT=<out> cargo test llm::tests::run_prompt_file -- --ignored` in `src-tauri`, and score the replies with the same functions.
 
+## Calculation engine (`src/features/ai/calc/`)
+
+The model never does arithmetic and never writes code. It writes one line of JSON (a *spec*); code validates it, runs it on the user's transactions and writes the answer from a template.
+
+- **Pieces:** `spec.ts` (zod; ops sum/avg/count/min/max/share/change/top/whatif/calc/unsupported), `period.ts` (relative periods from today, Monday weeks), `expression.ts` (safe parser for `calc`, no `eval`), `execute.ts` (`runCalc`: answer, "Understood as" caption, steps; typed failures), `rows.ts` + `useCalcRows` (24 months of slim rows; the model never sees them), `grammar.ts` (GBNF for llama.cpp, one rule per op; flat JSON Schema for WebLLM), `interpret.ts` (prompt: today, the user's categories, ten worked examples; strict parse; `vetSpec`), `arithmetic.ts` (`extractArithmetic`: "what is 18% of 4500" answered with no model).
+- **Planner/chat:** `planAnswer` returns `{ kind: "calc" }` only when the screen passes `calc`. Plain arithmetic is answered in code before the data checks. Finance questions with calculation words (not "why"/"explain") try the interpreter first and keep the ordinary model plan as the fallback; a question waiting for the model to load tries the calculation first. Any bad spec, unknown category/merchant or "unsupported" falls back to the old path, so nothing gets worse. Replies have `source: "calc"`, an "Understood as: …" caption and "Show calculation".
+- **`vetSpec`:** a category or merchant the question never mentions, or a model-written `calc` using numbers that are not in the question, is rejected (old path) rather than answered.
+- **Who may use it:** `CALC_MIN_PARAMS_B = 3`. Smaller models get plain arithmetic only.
+- **Measured (Mac CPU, temperature 0, grammar on, 60 questions in `cypress/fixtures/calc-eval.json`, strict exact-spec match):**
+
+  | Model | Exact | Turned away (safe) | Wrong but confident | Time per question |
+  |---|---|---|---|---|
+  | Qwen2.5 0.5B | 25/60 (42%) | 15 | 20 (33%) | about 5 s |
+  | Qwen2.5 1.5B | 37/60 (62%) | 12 | 11 (18%) | about 8 s |
+  | Qwen2.5 3B | 46/60 (77%) | 5 | 9 (15%) | about 15 s |
+
+  None reached the 85% bar for being on by default, which is why only 3B is allowed. The per-op grammar did not change accuracy (the flat grammar gave 25/37/47): the misses are in choosing the operation and period ("which category did I spend the most on" read as `max` instead of `top`, a month named in the question ignored), not in the shape. Wrong readings are visible in the caption, not hidden. Times include a prompt of about 1.6k tokens.
+- **To repeat:** `CALC_EVAL_PROMPTS=<out.jsonl> CALC_EVAL_GRAMMAR=<out.gbnf>` on `cypress/e2e/calc-eval.cy.ts` writes the prompts; run `PULSE_EVAL_MODEL=<gguf> PULSE_EVAL_IN=<jsonl> PULSE_EVAL_OUT=<out> PULSE_EVAL_GRAMMAR=<gbnf> cargo test --lib llm::tests::run_prompt_file -- --ignored --nocapture` in `src-tauri`; then `CALC_EVAL_REPLIES=<out> CALC_EVAL_REPORT=<txt>` scores it.
+- **Gotcha:** `LlamaSampler::sample()` already accepts the token; calling `accept` again aborts llama.cpp when a grammar is active (it did, until fixed).
+
 ## Dashboard connection
 
 - Insights cards show an AI summary above the rule-based bullets when one exists, otherwise they look as before.
@@ -70,6 +90,7 @@ Cypress specs in `cypress/e2e/assistant-*.cy.ts`; `assistant-native` stubs the T
 
 - Rules: a number inside a fact is not trusted by the number check (a quoted figure triggers the retry and then the plain-facts fallback); dashboard summaries ignore style rules; no "learned from chat" marker (would need a field on the synced rows); only the 0.5B model has been measured for reading rules.
 
+- Calculations: not run on a real WebLLM engine (`response_format` is wired only), on Android, or on a phone; 3B is slow on CPU (about 15 s per question); a spec reading is wrong 15% of the time even on 3B. Health and follow-ups ("and last month?") are not covered.
 - No real device has been benchmarked: `RECOMMEND` thresholds and `speedFactor` are provisional.
 - Merchant detection is simple ("at/from/to <name>", up to 3 words); cross-topic detection is keyword based; categories are the fixed finance constants; drafts are not linked to a wallet.
 - Summaries can be stale until the next day; they only appear after the assistant was used with a model that day.

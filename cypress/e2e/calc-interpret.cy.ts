@@ -20,7 +20,12 @@ describe("Calc interpret: the shape the model must follow", () => {
     // Every rule that is used is defined.
     const defined = new Set([...g.matchAll(/^(\w+) ::=/gm)].map((m) => m[1]));
     const used = new Set([...g.matchAll(/(?:^|[\s|(])([a-z]\w*)(?=[\s)|]|$)/gm)].map((m) => m[1]));
-    ["root", "ws", "member", "op", "measure", "period", "periodv", "month", "range", "date", "text", "expr"].forEach((r) => expect(defined.has(r), r).to.equal(true));
+    ["root", "ws", "sum", "avg", "count", "minmax", "share", "change", "top", "whatif", "calc", "unsupported", "measure", "periodv", "month", "range", "date", "text", "number"].forEach((r) => expect(defined.has(r), r).to.equal(true));
+    // Each operation has its own rule, so a reply can't carry fields that operation doesn't take.
+    expect(g).to.match(/^share ::= [^\n]*"\\"category\\":"[^\n]*"\\"period\\":"[^\n]*\n/m);
+    expect(g.split("\n").find((l) => l.startsWith("share ::="))).to.not.contain("measure");
+    // A calculation can only be written in digits and operators, never in words.
+    expect(g.split("\n").find((l) => l.startsWith("calc ::="))).to.contain("[0-9+*/^()%., xkof-]");
     used.forEach((r) => {
       if (!defined.has(r)) expect(["ws"], `undefined rule ${r}`).to.include(r);
     });

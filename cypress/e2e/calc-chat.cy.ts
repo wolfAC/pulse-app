@@ -86,14 +86,16 @@ describe("Calc: in the chat", () => {
     createAndLoginUser(testUser);
   });
 
-  const open = (replies: string[]) => {
+  // Only the largest model is allowed to read questions into calculations (see CALC_MIN_PARAMS_B).
+  const THREE_B = "Qwen2.5-3B-Instruct-q4f16_1-MLC";
+  const open = (replies: string[], model: string = THREE_B) => {
     cy.wrap(null).then(async () => {
       await seed(3, 1200);
       await seed(9, 300);
       await seed(12, 800, "Shopping");
     });
     clearAnalytics(testUser.email);
-    visitAssistant("", { engine: { replies, tokenDelayMs: 5 } });
+    visitAssistant("", { engine: { replies, tokenDelayMs: 5 }, model });
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
@@ -143,5 +145,15 @@ describe("Calc: in the chat", () => {
     open(['{"op":"unsupported"}', "Here is a general answer."]);
     say("compare totals across everything I own");
     assistantReplies().last().should("have.attr", "data-cy-source", "model");
+  });
+
+  it("keeps a smaller model on the ordinary path, with plain arithmetic still instant", () => {
+    open(['{"op":"sum","measure":"expense","category":"Food & Dining","period":"last_month"}'], "Qwen2.5-1.5B-Instruct-q4f16_1-MLC");
+    say("how much was spent on dining out in the previous month in total");
+    assistantReplies().last().should("have.attr", "data-cy-source", "model");
+    assistantReplies().last().find('[data-cy="calc-detail"]').should("not.exist");
+    say("what is 18% of 4500");
+    assistantReplies().last().should("have.attr", "data-cy-source", "calc");
+    assistantReplies().last().should("contain.text", "810");
   });
 });
