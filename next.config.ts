@@ -23,6 +23,9 @@ const withSerwist = withSerwistInit({
   swDest: "public/sw.js",
   cacheOnNavigation: true,
   reloadOnOnline: true,
+  // Everything in public/ except public/ocr (about 10 MB of text-recognition files that only the bill
+  // scanner needs; they are fetched when it first opens, not downloaded for everyone at install).
+  globPublicPatterns: ["brand/**/*", "icons/**/*", "parsers/**/*", "manifest.json"],
   disable: process.env.NODE_ENV === "development",
 });
 

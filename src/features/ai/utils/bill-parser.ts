@@ -3,6 +3,7 @@
  * and the date come back as ranked candidates the user can switch between, and the draft card
  * still needs a confirm. No model is involved, so a number that is not on the bill can never appear.
  */
+import type { CalcRow } from "../calc/spec";
 import { draftFromFields, toLocalDate, type DraftOptions, type TransactionDraft } from "./transaction-draft";
 
 export interface AmountCandidate {
@@ -331,3 +332,26 @@ export function billToDraft(text: string, options: BillOptions & DraftOptions = 
   return { bill, draft };
 }
 
+
+/** Days from `a` to `b` (both YYYY-MM-DD), by calendar day. */
+const dayGap = (a: string, b: string) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86_400_000;
+
+const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+
+/**
+ * An expense already saved that looks like this bill: the same amount within a day, and the same
+ * merchant when both are known. Shown as a warning (never blocks saving), since a bill is often scanned twice.
+ */
+export function findDuplicate(
+  draft: Pick<TransactionDraft, "amount" | "date" | "counterParty" | "type">,
+  rows: readonly CalcRow[],
+): CalcRow | null {
+  const party = plain(draft.counterParty ?? "");
+  return (
+    rows.find((r) => {
+      if (r.type !== draft.type || Math.abs(r.amount - draft.amount) > 0.005 || dayGap(r.date, draft.date) > 1) return false;
+      const other = plain(r.merchant ?? "");
+      return !party || !other || other.includes(party) || party.includes(other);
+    }) ?? null
+  );
+}

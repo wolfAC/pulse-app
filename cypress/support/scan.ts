@@ -92,3 +92,37 @@ export function installFakeCamera(win: Window, initial: FakeCameraMode = "good")
     },
   });
 }
+
+/** The OCR reader the app looks for on `window` (see TEST_OCR_KEY in src/features/ai/utils/ocr.ts). */
+const TEST_OCR_KEY = "__PULSE_OCR_TEST_READER__";
+
+export interface FakeOcrOptions {
+  /** What the "photo" says. */
+  text: string;
+  /** How long reading takes. Stopping during this time rejects like the real reader. */
+  delayMs?: number;
+  /** Makes reading fail. */
+  fail?: boolean;
+}
+
+export interface FakeOcrWindow extends Window {
+  __ocrCalls?: number;
+  __ocrImageBytes?: number;
+}
+
+/** Stands in for the on-device text reader, so specs control what a bill photo "says". */
+export function installFakeOcr(win: Window, options: FakeOcrOptions) {
+  const w = win as FakeOcrWindow;
+  w.__ocrCalls = 0;
+  (w as unknown as Record<string, unknown>)[TEST_OCR_KEY] = (image: Blob, onProgress: (f: number) => void, signal: AbortSignal) =>
+    new Promise<string>((resolve, reject) => {
+      w.__ocrCalls = (w.__ocrCalls ?? 0) + 1;
+      w.__ocrImageBytes = image.size;
+      onProgress(0.5);
+      const timer = setTimeout(() => (options.fail ? reject(new Error("engine failed")) : resolve(options.text)), options.delayMs ?? 50);
+      signal.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(new DOMException("Reading was stopped.", "AbortError"));
+      });
+    });
+}

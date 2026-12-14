@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { AIDomain } from "../types";
@@ -23,6 +24,8 @@ interface ChatThreadProps {
   onDraftChange?: (messageId: string, draft: TransactionDraft) => void;
   onDraftConfirm?: (messageId: string) => void;
   onDraftCancel?: (messageId: string) => void;
+  /** Stops reading a bill photo that is in progress. */
+  onStopScan?: () => void;
   describeRule?: (rule: RuleProposal) => string;
   existingRule?: (rule: RuleProposal) => string | undefined;
   onRuleChange?: (messageId: string, rule: RuleProposal) => void;
@@ -32,6 +35,8 @@ interface ChatThreadProps {
 
 function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number, modelUsed = false): string | null {
   switch (source) {
+    case "scan":
+      return "Read on this device. The photo isn't saved, and nothing is saved until you confirm.";
     case "calc":
       return modelUsed
         ? "Calculated by code from your transactions. The on-device model only chose what to calculate."
@@ -79,7 +84,7 @@ function formatElapsed(ms: number): string {
 }
 
 /** Presentational list of messages with a source line under each assistant reply. */
-export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel, describeRule, existingRule, onRuleChange, onRuleSave, onRuleDismiss }: ChatThreadProps) {
+export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel, onStopScan, describeRule, existingRule, onRuleChange, onRuleSave, onRuleDismiss }: ChatThreadProps) {
   return (
     <ol className="space-y-3" data-cy="chat-thread" data-cy-domain={domain} aria-live="polite">
       {messages.map((message) => {
@@ -133,6 +138,7 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   draft={message.draft.value}
                   status={message.draft.status}
                   error={message.draft.error}
+                  scan={message.draft.scan}
                   summary={describeDraft ? describeDraft(message.draft.value) : ""}
                   onChange={(d) => onDraftChange?.(message.id, d)}
                   onConfirm={() => onDraftConfirm?.(message.id)}
@@ -151,6 +157,11 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   onSave={() => onRuleSave?.(message.id)}
                   onDismiss={() => onRuleDismiss?.(message.id)}
                 />
+              )}
+              {message.scanning && onStopScan && (
+                <Button size="sm" variant="outline" data-cy="scan-stop" onClick={onStopScan}>
+                  Stop
+                </Button>
               )}
               {message.streaming && message.startedAt !== undefined && <LiveTimer startedAt={message.startedAt} />}
               {message.elapsedMs !== undefined && !message.streaming && (

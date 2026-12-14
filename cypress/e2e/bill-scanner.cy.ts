@@ -20,7 +20,7 @@ describe("Bill scanner: guided capture", () => {
   });
 
   function open(camera: FakeCameraMode = "good", scanTipsSeen = true) {
-    visitAssistant("", { camera, scanTipsSeen });
+    visitAssistant("", { camera, scanTipsSeen, ocr: { text: "SHARMA STORES\nTOTAL 450.00" } });
     cy.get('[data-cy="assistant-scan"]', { timeout: 15000 }).click();
   }
   /** The fake camera's frames reach the app a second or two after a change, so waits are generous. */
@@ -104,7 +104,8 @@ describe("Bill scanner: guided capture", () => {
     cy.get('[data-cy="scan-shutter"]').should("not.be.disabled").click();
     cy.get('[data-cy="scan-use"]').click();
     step().should("not.exist");
-    cy.contains("Photo captured").should("exist");
+    // The photo goes to the reader and comes back as a draft to confirm.
+    cy.get('[data-cy="draft-card"]', { timeout: 10000 }).should("exist");
   });
 
   it("releases the camera when the scanner is closed, by button or Escape", () => {

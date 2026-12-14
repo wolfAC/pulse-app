@@ -11,6 +11,9 @@ import type { CalcRow } from "../calc/spec";
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain, LLMMessage } from "../types";
 import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
+import { billToDraft, findDuplicate, type AmountCandidate, type DateCandidate } from "../utils/bill-parser";
+import { HINT_MESSAGES, judgeFrame, type FrameMetrics } from "../utils/frame-quality";
+import { isAbort, readBillText, type BillReader } from "../utils/ocr";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
@@ -48,7 +51,9 @@ export type AnswerSource =
   | "draft"
   | "rule"
   /** Worked out by code from the user's transactions; see `ChatMessage.calc`. */
-  | "calc";
+  | "calc"
+  /** A bill photo read on this device; see `ChatMessage.draft.scan`. */
+  | "scan";
 
 export type DraftStatus = "open" | "saving" | "saved" | "cancelled";
 export type RuleStatus = "open" | "saving" | "saved" | "dismissed";
@@ -66,11 +71,25 @@ export interface ChatMessage {
   /** `performance.now()` when the model started on this reply; drives the live timer. */
   startedAt?: number;
   /** A transaction waiting for the user to confirm; nothing is saved until they do. */
-  draft?: { value: TransactionDraft; status: DraftStatus; error?: string };
+  draft?: { value: TransactionDraft; status: DraftStatus; error?: string; scan?: ScanInfo };
+  /** True while a bill photo is being read; the thread offers Stop. */
+  scanning?: boolean;
   /** A rule the user taught in chat, waiting for them to save it; nothing is stored until they do. */
   rule?: { value: RuleProposal; status: RuleStatus; error?: string };
   /** How a calculated answer was reached, so a wrong reading of the question is visible. */
   calc?: { caption: string; steps: string[]; modelUsed: boolean };
+}
+
+/** What was read from a bill, kept next to its draft so the card can offer the other candidates. */
+export interface ScanInfo {
+  amounts: AmountCandidate[];
+  dates: DateCandidate[];
+  /** "low" asks the person to check the total. */
+  confidence: "high" | "medium" | "low";
+  /** A saved transaction that looks like this bill. */
+  duplicate?: string;
+  /** Why the photo may have been hard to read (too dark, blurry, glare), when the capture measured it. */
+  poorRead?: string;
 }
 
 /** What the calculation engine needs. Leave out to answer everything the way it was before. */
@@ -106,6 +125,8 @@ interface Options {
   /** What the user has taught the assistant (names, defaults, wording, facts). */
   rules?: RuleSet;
   calc?: CalcOptions;
+  /** Reads the text on a bill photo. Defaults to the on-device reader; a parameter so tests can stand in. */
+  readBill?: BillReader;
   /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
   onSaveDraft?: (draft: TransactionDraft, meta: { categoryChanged: boolean }) => Promise<void>;
   /** Stores a rule the user confirmed. The screen owns the write and the toasts; throw to report failure. */
@@ -122,7 +143,7 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * be verified, and replaced by the plain figures if the retry fails too.
  * Threads are transient UI state, one per domain.
  */
-export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, calc, onSaveDraft, onSaveRule, findRule }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, calc, readBill = readBillText, onSaveDraft, onSaveRule, findRule }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -290,6 +311,81 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       });
     },
     [append, categoryRules, context, rules.aliases],
+  );
+
+  const scanAbortRef = useRef<AbortController | null>(null);
+  const [scanning, setScanning] = useState(false);
+
+  /** Stops reading the bill photo that is in progress. */
+  const stopScan = useCallback(() => scanAbortRef.current?.abort(), []);
+
+  /**
+   * Reads a bill photo into a draft card. Nothing is saved until the person confirms, the photo is
+   * not kept, and the numbers come from the text on the bill, never from a model.
+   */
+  const scanBill = useCallback(
+    async (domain: AIDomain, image: Blob, metrics: FrameMetrics | null) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      setScanning(true);
+      const controller = new AbortController();
+      scanAbortRef.current = controller;
+      const replyId = generateId();
+      const startedAt = performance.now();
+      append(domain, { id: generateId(), role: "user", content: "Scanned a bill" });
+      append(domain, { id: replyId, role: "assistant", content: "Reading the bill…", source: "scan", streaming: true, scanning: true, startedAt });
+      const finish = (change: Partial<ChatMessage>) =>
+        patch(domain, replyId, { streaming: false, scanning: false, elapsedMs: Math.round(performance.now() - startedAt), ...change });
+      try {
+        const text = await readBill(
+          image,
+          (fraction) => patch(domain, replyId, { content: `Reading the bill… ${Math.round(fraction * 100)}%` }),
+          controller.signal,
+        );
+        const poorRead = (() => {
+          if (!metrics) return undefined;
+          const verdict = judgeFrame(metrics);
+          return verdict.hint === "ok" ? undefined : HINT_MESSAGES[verdict.hint];
+        })();
+        const { bill, draft } = billToDraft(text, { rules: categoryRules, context, aliases: rules.aliases });
+        if (!draft) {
+          finish({
+            content: `I couldn't find a total on that bill.${poorRead ? ` The photo looked off: ${poorRead.toLowerCase()}` : ""} Try again with the whole bill in the frame, flat and in good light, or add it by typing it here.`,
+          });
+          return;
+        }
+        const duplicate = findDuplicate(draft, calc?.rows ?? []);
+        finish({
+          content:
+            bill.confidence === "low"
+              ? "I read this bill but I'm not sure about the total. Please check it, then confirm to save."
+              : "I read this bill. Check it, then confirm to save.",
+          source: "scan",
+          draft: {
+            value: draft,
+            status: "open",
+            scan: {
+              amounts: bill.amounts.slice(0, 4),
+              dates: bill.dates.slice(0, 3),
+              confidence: bill.confidence,
+              duplicate: duplicate ? `${duplicate.merchant ?? duplicate.category} on ${duplicate.date}` : undefined,
+              poorRead,
+            },
+          },
+        });
+      } catch (e) {
+        finish(
+          isAbort(e)
+            ? { content: "Stopped reading the bill." }
+            : { content: "I couldn't read that photo on this device. Try again, or add the transaction by typing it here." },
+        );
+      } finally {
+        scanAbortRef.current = null;
+        busyRef.current = false;
+        setScanning(false);
+      }
+    },
+    [append, calc, categoryRules, context, patch, readBill, rules.aliases],
   );
 
   const changeDraft = useCallback(
@@ -502,6 +598,8 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
     describeRule,
     /** What a rule would replace: its saved value when the name already has one that differs. */
     existingRule: (r: RuleProposal) => findRule?.(r.kind, r.subject),
-    isBusy: llm.status === "generating",
+    scanBill,
+    stopScan,
+    isBusy: llm.status === "generating" || scanning,
   };
 }

@@ -277,6 +277,7 @@ export function AssistantScreen() {
                 onDraftChange={(id, d) => chat.changeDraft(domain, id, d)}
                 onDraftConfirm={(id) => void chat.confirmDraft(domain, id)}
                 onDraftCancel={(id) => chat.cancelDraft(domain, id)}
+                onStopScan={chat.stopScan}
                 describeRule={chat.describeRule}
                 existingRule={chat.existingRule}
                 onRuleChange={(id, r) => chat.changeRule(domain, id, r)}
@@ -384,10 +385,9 @@ export function AssistantScreen() {
         tipsSeen={scanTipsSeen}
         onTipsSeen={() => updatePrefs.mutate({ aiScanTipsSeen: true })}
         onCancel={() => setScanOpen(false)}
-        onCapture={() => {
+        onCapture={(image, metrics) => {
           setScanOpen(false);
-          // Reading the photo arrives in the next step of the bill-scanner work.
-          toast({ title: "Photo captured", description: "Reading the bill is not ready yet." });
+          void chat.scanBill("finance", image, metrics);
         }}
       />
     </div>

@@ -76,6 +76,17 @@ The model never does arithmetic and never writes code. It writes one line of JSO
 - **To repeat:** `CALC_EVAL_PROMPTS=<out.jsonl> CALC_EVAL_GRAMMAR=<out.gbnf>` on `cypress/e2e/calc-eval.cy.ts` writes the prompts; run `PULSE_EVAL_MODEL=<gguf> PULSE_EVAL_IN=<jsonl> PULSE_EVAL_OUT=<out> PULSE_EVAL_GRAMMAR=<gbnf> cargo test --lib llm::tests::run_prompt_file -- --ignored --nocapture` in `src-tauri`; then `CALC_EVAL_REPLIES=<out> CALC_EVAL_REPORT=<txt>` scores it.
 - **Gotcha:** `LlamaSampler::sample()` already accepts the token; calling `accept` again aborts llama.cpp when a grammar is active (it did, until fixed).
 
+## Bill scanner (Finance tab, camera button)
+
+Photograph a bill, check the draft, confirm. Everything is on the device; the photo is held in memory only and never stored or synced. Nothing is saved until the person confirms.
+
+- **Capture:** `bill-scanner.tsx` (presentational: tips once, live hints, auto-capture, review, gallery and system-camera fallbacks) over `use-camera.ts` and `frame-quality.ts` (brightness, sharpness, glare, motion, how much of the frame is the bill). Needs the `CAMERA` permission in the Android manifest.
+- **Reading:** `utils/ocr.ts` (`readBillText`): the photo is shrunk to 1600 px on the long edge, turned to high-contrast gray, and read by Tesseract.js in its own Web Worker. The worker script, WebAssembly core (`tesseract-core-{,simd-,relaxedsimd-}lstm.wasm.js`, chosen by the browser's features) and English data (`eng.traineddata.gz`, tessdata_fast) are served from `public/ocr` (about 13 MB), so there is no CDN and no CSP change. The engine is imported only when a bill is scanned. `next.config.ts` limits the service worker's precache to the other `public` folders, so `public/ocr` is not downloaded for everyone at install.
+- **Parsing:** `bill-parser.ts` is plain code: ranked amount and date candidates (total keywords, not subtotals, change or tax), merchant, refund detection, `billToDraft`, and `findDuplicate` (same amount within a day and a compatible merchant). No model, so a number that is not on the bill cannot appear.
+- **Chat:** `useAssistantChat.scanBill` posts "Scanned a bill", shows progress with Stop, then a draft card with other amounts and dates as chips, "Check the total" when no amount was clearly the total, a possible duplicate, and, when no total is found, why the photo may be at fault (from the capture's measurements). Saving uses the normal draft path and its toasts.
+- **Testing:** `window.__PULSE_OCR_TEST_READER__` (see `cypress/support/scan.ts`, `visitAssistant({ ocr })`) stands in for the reader; `bill-scan.cy.ts` also runs the real engine on a bill drawn on a canvas. The first fake camera of a spec run is slow to produce frames, so that spec opens one first (with retries) as a warm-up.
+- **Not yet verified:** a real camera and real bills on the phone and the Mac app (accuracy, speed, memory); Android WebView with the engine; iOS and Windows/Linux. Reading speed and accuracy on a phone decide whether a native recognizer is needed. Only English text is read.
+
 ## Dashboard connection
 
 - Insights cards show an AI summary above the rule-based bullets when one exists, otherwise they look as before.

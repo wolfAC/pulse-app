@@ -1,5 +1,5 @@
 import { typedDb } from "../../src/db/dexie";
-import { installFakeCamera, type FakeCameraMode } from "./scan";
+import { installFakeCamera, installFakeOcr, type FakeCameraMode, type FakeOcrOptions } from "./scan";
 
 /** Shared helpers for the on-device assistant specs. */
 
@@ -118,13 +118,15 @@ interface VisitOptions {
   model?: string | null;
   /** Installs a fake camera in this mode (see support/scan.ts). Off by default. */
   camera?: FakeCameraMode;
+  /** Replaces the text reader for bill photos with one that returns this text. Off by default (the real reader runs). */
+  ocr?: FakeOcrOptions;
   /** Whether the bill-scanning tips count as already seen. Left as the app default when omitted. */
   scanTipsSeen?: boolean;
 }
 
 /** Visits a page as a premium user with the fake engine and the chosen model saved in device prefs. */
 function visitWithAssistant(path: string, options: VisitOptions) {
-  const { engine = {}, premium = true, noGpu = false, model = DEFAULT_TEST_MODEL, camera, scanTipsSeen } = options;
+  const { engine = {}, premium = true, noGpu = false, model = DEFAULT_TEST_MODEL, camera, ocr, scanTipsSeen } = options;
   // Saved before the visit; the app is already loaded here (every spec logs in first).
   patchPrefs({ aiModelId: model, ...(scanTipsSeen === undefined ? {} : { aiScanTipsSeen: scanTipsSeen }) });
   cy.visit(path, {
@@ -133,6 +135,7 @@ function visitWithAssistant(path: string, options: VisitOptions) {
       if (engine !== false) installFakeEngine(win, engine);
       if (noGpu) Object.defineProperty(win.navigator, "gpu", { value: undefined, configurable: true });
       if (camera) installFakeCamera(win, camera);
+      if (ocr) installFakeOcr(win, ocr);
     },
   });
 }

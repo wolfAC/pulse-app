@@ -4,3 +4,4 @@ allowBuilds:
   cypress: false
   protobufjs: true
   sharp: false
+  tesseract.js: false
