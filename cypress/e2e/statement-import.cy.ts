@@ -1,5 +1,5 @@
 // The statement import end to end, with the real reader and the SBI parser on synthetic PDFs
-// (cypress/fixtures/statements, made by make-fixture.py: every name and amount in them is invented).
+// (cypress/fixtures/statements, made by make_fixture.py: every name and amount in them is invented).
 import { typedDb } from "../../src/db/dexie";
 import type { Debt } from "../../src/db/types";
 import { debtKeyOf } from "../../src/features/finance/utils/debts";
