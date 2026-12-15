@@ -2,6 +2,12 @@ import { TransactionType } from "@/db/entities";
 
 // Must match exactly what's in categories[] in finance.ts
 const EXPENSE_RULES: { pattern: RegExp; category: string }[] = [
+  // First, so "EMI" or "loan" wins over generic words such as "bill" or "store" in the same text.
+  {
+    pattern:
+      /\b(emi|loans?|instal?lments?|mortgage|bajaj\s?fin(serv|ance)|home\s?loan|car\s?loan|slice|kredit\s?bee|smfg|sumitomo\s?mitsui|payu\s?finance|money\s?view|fibe|early\s?salary|lazypay|mpokket|stashfin|kissht|true\s?balance|navi\s?(finserv|fin|loan)|nbfc|finserv|capital\s?first|hdb\s?financial|muthoot|manappuram|home\s?credit|fullerton|indiabulls)\b/i,
+    category: "EMI & Loans",
+  },
   {
     pattern:
       /swiggy|zomato|food|restaurant|cafe|bakery|hotel|eat|pizza|burger|domino/i,

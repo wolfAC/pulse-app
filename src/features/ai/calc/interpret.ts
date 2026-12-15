@@ -106,14 +106,19 @@ export function parseInterpretReply(reply: string): Interpretation {
   return { ok: true, spec: parsed.spec };
 }
 
-/** True when the question could be naming this category: it shares a word, or the start of one ("transport"). */
+/**
+ * True when the question could be naming this category: it shares a word, or the start of one
+ * ("transport"). A short word such as "EMI" counts only as a whole word, so "emi" can't match
+ * inside "seemingly".
+ */
 export function mentionsName(question: string, name: string): boolean {
   const q = question.toLowerCase();
-  return name
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter((w) => w.length >= 4)
-    .some((w) => q.includes(w.slice(0, 6)));
+  const words = name.toLowerCase().split(/[^a-z]+/);
+  const qWords = new Set(q.split(/[^a-z]+/));
+  return (
+    words.filter((w) => w.length >= 4).some((w) => q.includes(w.slice(0, 6))) ||
+    words.filter((w) => w.length === 3).some((w) => qWords.has(w))
+  );
 }
 
 /**

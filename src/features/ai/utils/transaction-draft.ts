@@ -117,6 +117,9 @@ function extractCounterParty(text: string): string | undefined {
 }
 
 const EXPENSE_KEYWORDS: Array<[RegExp, string]> = [
+  [/\b(emi|loans?|instal?lments?|mortgage|bajaj\s?fin(serv|ance)|kredit\s?bee|smfg|payu\s?finance|money\s?view|fibe|early\s?salary|lazypay|mpokket|stashfin|kissht|muthoot|manappuram|nbfc)\b/i, "EMI & Loans"],
+  // Names that are also ordinary words ("a slice of pizza") only count next to a loan word.
+  [/(?=.*\b(emi|loans?|instal?lments?|repay\w*)\b).*\b(slice|navi)\b/i, "EMI & Loans"],
   [/\b(food|dinner|lunch|breakfast|coffee|tea|swiggy|zomato|restaurant|cafe|groceries|grocery|snack)/i, "Food & Dining"],
   [/\b(uber|ola|cab|taxi|fuel|petrol|diesel|metro|bus|auto|parking|toll)\b/i, "Transportation"],
   [/\b(amazon|flipkart|shopping|clothes|shoes|shirt|gadget)/i, "Shopping"],

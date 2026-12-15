@@ -69,6 +69,7 @@ export const categories = {
     "Education",
     "Travel",
     "Personal Care",
+    "EMI & Loans",
     "Other",
   ],
   workExpense: [
@@ -98,6 +99,7 @@ export const categoryIcons: Record<string, string> = {
   Education: "GraduationCap",
   Travel: "Plane",
   "Personal Care": "Sparkles",
+  "EMI & Loans": "Landmark",
   Other: "MoreHorizontal",
   "Office Supplies": "Package",
   "Travel & Accommodation": "Hotel",
