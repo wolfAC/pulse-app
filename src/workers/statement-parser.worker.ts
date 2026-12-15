@@ -26,17 +26,46 @@ export interface ParsedRow {
   refId: string;
   bank: string;
   category?: string;
+  /** The running balance after this row, when the statement prints one */
+  balance?: number;
+  /** Which way the money went, before a transfer between the user's own accounts is set aside as "self" */
+  flow?: "debit" | "credit";
+}
+
+/** The statement's own counts and totals, when it prints them (the last page of an SBI statement does). */
+export interface StatementSummary {
+  drCount: number;
+  crCount: number;
+  totalDebits: number;
+  totalCredits: number;
+  closingBalance: number | null;
+  broughtForward: number | null;
+}
+
+/** Whether what was read matches what the statement says it contains. */
+export interface StatementCheck {
+  ok: boolean;
+  message: string;
+}
+
+/** The balance after the newest row, to offer as the forecast's starting point. */
+export interface StatementClosing {
+  amount: number;
+  /** The row's date as the parser writes it, e.g. "09 Dec, 2026" */
+  date: string;
 }
 
 interface ParserModule {
   detect: (lines: string[]) => boolean;
   parse: (lines: string[]) => ParsedRow[];
+  summarize?: (lines: string[]) => StatementSummary | null;
 }
 
 type WorkerMsg =
   | { type: "progress"; value: number }
   | { type: "detected"; providerId: string }
-  | { type: "done"; rows: ParsedRow[] }
+  | { type: "password"; incorrect: boolean }
+  | { type: "done"; rows: ParsedRow[]; check?: StatementCheck; closing?: StatementClosing }
   | { type: "error"; message: string };
 
 function post(msg: WorkerMsg) {
@@ -46,7 +75,7 @@ function post(msg: WorkerMsg) {
 // ─── Provider registry ────────────────────────────────────────────────────────
 // Plain string[] — add a new ID and drop a parser file in /public/parsers/
 
-const PROVIDER_IDS: string[] = ["gpay", "canara"];
+const PROVIDER_IDS: string[] = ["gpay", "canara", "sbi"];
 type ProviderId = string;
 
 // ─── Entity resolution ────────────────────────────────────────────────────────
@@ -141,15 +170,16 @@ async function loadParser(id: ProviderId): Promise<ParserModule> {
 
 // ─── PDF text extractor ───────────────────────────────────────────────────────
 
-async function extractLines(file: File): Promise<string[]> {
-  const pdfjsLib = await import("pdfjs-dist");
+async function extractLines(file: File, password?: string): Promise<string[]> {
+  // The "legacy" build carries the small polyfills newer pdf.js needs (for example Uint8Array.toHex), so
+  // statements also open in older browsers and WebViews. The standard build fails there with "toHex is not a function".
+  const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-    "pdfjs-dist/build/pdf.worker.min.mjs",
+    "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
     import.meta.url,
   ).toString();
 
-  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() })
-    .promise;
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), password }).promise;
 
   const allItems: { str: string; x: number; y: number; page: number }[] = [];
 
@@ -196,16 +226,54 @@ async function extractLines(file: File): Promise<string[]> {
 
 // ─── Message handler ──────────────────────────────────────────────────────────
 
+/** pdf.js rejects a locked file with a PasswordException: code 1 = needs a password, 2 = the one given is wrong. */
+function passwordProblem(err: unknown): { incorrect: boolean } | null {
+  const e = err as { name?: string; code?: number } | null;
+  if (e && e.name === "PasswordException") return { incorrect: e.code === 2 };
+  return null;
+}
+
+const inr = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
+/** Compares what was read with the statement's own summary, so a missed or doubled row is seen before saving. */
+function checkAgainst(rows: ParsedRow[], summary: StatementSummary): StatementCheck | undefined {
+  if (!rows.every((r) => r.flow)) return undefined;
+  const debits = rows.filter((r) => r.flow === "debit");
+  const credits = rows.filter((r) => r.flow === "credit");
+  const sum = (list: ParsedRow[]) => Math.round(list.reduce((t, r) => t + r.amount, 0) * 100) / 100;
+  const ok =
+    debits.length === summary.drCount &&
+    credits.length === summary.crCount &&
+    Math.abs(sum(debits) - summary.totalDebits) < 0.01 &&
+    Math.abs(sum(credits) - summary.totalCredits) < 0.01;
+  return ok
+    ? { ok, message: `Matches the statement's own summary: ${summary.drCount} debits (${inr(summary.totalDebits)}) and ${summary.crCount} credits (${inr(summary.totalCredits)}).` }
+    : {
+        ok,
+        message: `Read ${debits.length} debits (${inr(sum(debits))}) and ${credits.length} credits (${inr(sum(credits))}), but the statement says ${summary.drCount} debits (${inr(summary.totalDebits)}) and ${summary.crCount} credits (${inr(summary.totalCredits)}). Some rows may be missing or doubled, so check the preview before importing.`,
+      };
+}
+
 self.onmessage = async (
-  e: MessageEvent<{ file: File; providerId?: string }>,
+  e: MessageEvent<{ file: File; providerId?: string; password?: string }>,
 ) => {
-  const { file, providerId } = e.data;
+  const { file, providerId, password } = e.data;
 
   try {
     post({ type: "progress", value: 5 });
 
-    // 1. Extract text from PDF
-    const lines = await extractLines(file);
+    // 1. Extract text from PDF (a locked file asks for its password)
+    let lines: string[];
+    try {
+      lines = await extractLines(file, password);
+    } catch (err) {
+      const locked = passwordProblem(err);
+      if (locked) {
+        post({ type: "password", incorrect: locked.incorrect });
+        return;
+      }
+      throw err;
+    }
     post({ type: "progress", value: 60 });
 
     // 2. Resolve provider — manual pick or auto-detect
@@ -253,8 +321,17 @@ self.onmessage = async (
       return;
     }
 
+    // 4. Check against the statement's own summary, and note the balance after the newest row
+    const summary = parser.summarize?.(lines) ?? null;
+    const check = summary ? checkAgainst(rows, summary) : undefined;
+    const last = rows[rows.length - 1];
+    const closing: StatementClosing | undefined =
+      summary?.closingBalance != null || last.balance != null
+        ? { amount: summary?.closingBalance ?? (last.balance as number), date: last.date }
+        : undefined;
+
     post({ type: "progress", value: 100 });
-    post({ type: "done", rows });
+    post({ type: "done", rows, check, closing });
   } catch (err) {
     post({ type: "error", message: String(err) });
   }

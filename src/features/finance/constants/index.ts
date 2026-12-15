@@ -115,6 +115,7 @@ export const INIT: ParserState = {
   rows: [],
   errorMsg: "",
   detectedProvider: "",
+  passwordIncorrect: false,
 };
 
 // ─── Provider metadata ────────────────────────────────────────────────────────
@@ -132,6 +133,13 @@ export const PROVIDERS = [
     label: "Canara Bank",
     description: "Account statement PDF from Canara Bank net banking",
     icon: "C",
+    source: "manual" as Transaction["source"],
+  },
+  {
+    id: "sbi",
+    label: "State Bank of India",
+    description: "Statement of Account PDF from YONO or SBI net banking (locked files ask for the password)",
+    icon: "S",
     source: "manual" as Transaction["source"],
   },
 ] as const;

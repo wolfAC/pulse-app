@@ -1,0 +1,98 @@
+{
+ "password": "unlock-test",
+ "holder": "Mr. Test Holder Q",
+ "summary": {
+  "broughtForward": 1000.0,
+  "drCount": 8,
+  "crCount": 4,
+  "totalDebits": 38655.2,
+  "totalCredits": 48743.0,
+  "closingBalance": 11087.8
+ },
+ "rows": [
+  {
+   "date": "04/12/2026",
+   "flow": "credit",
+   "amount": 45000.0,
+   "balance": 46000.0,
+   "lead": "DEP TFR"
+  },
+  {
+   "date": "05/12/2026",
+   "flow": "debit",
+   "amount": 3606.0,
+   "balance": 42394.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "05/12/2026",
+   "flow": "debit",
+   "amount": 16000.0,
+   "balance": 26394.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "08/12/2026",
+   "flow": "credit",
+   "amount": 3493.0,
+   "balance": 29887.0,
+   "lead": "DEP TFR"
+  },
+  {
+   "date": "09/12/2026",
+   "flow": "debit",
+   "amount": 2000.0,
+   "balance": 27887.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "10/12/2026",
+   "flow": "debit",
+   "amount": 4000.0,
+   "balance": 23887.0,
+   "lead": "ATM WDL ATM CASH"
+  },
+  {
+   "date": "11/12/2026",
+   "flow": "credit",
+   "amount": 100.0,
+   "balance": 23987.0,
+   "lead": "DEP TFR"
+  },
+  {
+   "date": "12/12/2026",
+   "flow": "debit",
+   "amount": 120.0,
+   "balance": 23867.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "12/12/2026",
+   "flow": "debit",
+   "amount": 2880.0,
+   "balance": 20987.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "13/12/2026",
+   "flow": "credit",
+   "amount": 150.0,
+   "balance": 21137.0,
+   "lead": "DEP TFR"
+  },
+  {
+   "date": "14/12/2026",
+   "flow": "debit",
+   "amount": 10000.0,
+   "balance": 11137.0,
+   "lead": "WDL TFR"
+  },
+  {
+   "date": "14/12/2026",
+   "flow": "debit",
+   "amount": 49.2,
+   "balance": 11087.8,
+   "lead": null
+  }
+ ]
+}

@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useRef, useState } from "react";
-import type { ParsedRow } from "@/workers/statement-parser.worker";
+import type { ParsedRow, StatementCheck, StatementClosing } from "@/workers/statement-parser.worker";
 import { ParserState } from "../types";
 import { INIT } from "../constants";
 
@@ -26,7 +26,7 @@ export function useStatementParser() {
     setState(INIT);
   }, []);
 
-  const parse = useCallback((file: File, providerId?: string) => {
+  const parse = useCallback((file: File, providerId?: string, password?: string) => {
     // Terminate any previous worker
     workerRef.current?.terminate();
 
@@ -42,7 +42,8 @@ export function useStatementParser() {
       e: MessageEvent<
         | { type: "progress"; value: number }
         | { type: "detected"; providerId: string }
-        | { type: "done"; rows: ParsedRow[] }
+        | { type: "password"; incorrect: boolean }
+        | { type: "done"; rows: ParsedRow[]; check?: StatementCheck; closing?: StatementClosing }
         | { type: "error"; message: string }
       >,
     ) => {
@@ -54,11 +55,18 @@ export function useStatementParser() {
         case "detected":
           setState((s) => ({ ...s, detectedProvider: msg.providerId }));
           break;
+        case "password":
+          // The file is locked: wait for the person to give (or correct) the password.
+          setState((s) => ({ ...s, status: "password", passwordIncorrect: msg.incorrect }));
+          worker.terminate();
+          break;
         case "done":
           setState((s) => ({
             ...s,
             status: "done",
             rows: msg.rows,
+            check: msg.check,
+            closing: msg.closing,
             progress: 100,
           }));
           worker.terminate();
@@ -80,7 +88,8 @@ export function useStatementParser() {
     };
 
     // Transfer the file — zero-copy if browser supports it
-    worker.postMessage({ file, providerId });
+    // The password goes to the worker and is not kept anywhere here.
+    worker.postMessage({ file, providerId, password });
   }, []);
 
   return {
@@ -91,5 +100,8 @@ export function useStatementParser() {
     rows: state.rows,
     errorMsg: state.errorMsg,
     detectedProvider: state.detectedProvider,
+    passwordIncorrect: state.passwordIncorrect,
+    check: state.check,
+    closing: state.closing,
   };
 }

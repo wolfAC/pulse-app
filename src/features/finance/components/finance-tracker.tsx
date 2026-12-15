@@ -19,7 +19,10 @@ import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
 import { RecurringSection } from "./finance-recurring";
-import { useImportTransactions } from "@/features/finance/hooks/mutations";
+import { useImportTransactions, useSetCashBalance } from "@/features/finance/hooks/mutations";
+import { useAIMemory } from "@/features/ai/hooks/queries";
+import { useUpsertAIMemory } from "@/features/ai/hooks/mutations";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import type { Transaction } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
@@ -38,10 +41,42 @@ export function FinanceTracker() {
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
   const importTransactions = useImportTransactions();
+  const setCashBalance = useSetCashBalance();
+  const cashBalance = usePrefs((p) => p.cashBalance).data ?? null;
+  const upsertMemory = useUpsertAIMemory();
+  const { entries: memory } = useAIMemory(currentEmail || undefined);
+  // The user's saved "payee means category" rules, so a statement import files known people and shops the same way.
+  const categoryRules = Object.fromEntries(memory.filter((m) => m.kind === "category_rule").map((m) => [m.subject, m.content]));
 
   const router = useRouter();
 
   if (dataLoading) return <FinanceTrackerSkeleton />;
+
+  const handleRememberRules = async (rules: { subject: string; category: string }[]) => {
+    let saved = 0;
+    let lastError = "";
+    for (const rule of rules) {
+      try {
+        await upsertMemory.mutateAsync({ userEmail: currentEmail, kind: "category_rule", subject: rule.subject, content: rule.category });
+        saved += 1;
+      } catch (error) {
+        lastError = error instanceof Error ? error.message : "Could not save a rule.";
+      }
+    }
+    if (saved > 0) toast({ title: "Rules saved", description: `${saved} ${saved === 1 ? "person" : "people"} will be filed the same way next time.` });
+    if (lastError) toast({ variant: "destructive", title: "Some rules were not saved", description: lastError });
+  };
+
+  const handleSetBalance = async (amount: number, asOf: string) => {
+    // A statement older than the balance already stored must not overwrite it.
+    if (cashBalance && cashBalance.asOf > asOf) return;
+    try {
+      await setCashBalance.mutateAsync({ userEmail: currentEmail, amount, asOf });
+      toast({ title: "Balance updated", description: `Your bank balance is set to ${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)} for the forecast.` });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Could not save the balance", description: error instanceof Error ? error.message : "Something went wrong." });
+    }
+  };
 
   const handleImportTransactions = async (transactions: Transaction[]) => {
     try {
@@ -192,6 +227,9 @@ export function FinanceTracker() {
         onOpenChange={setStDialogOpen}
         currentEmail={currentEmail}
         onImport={handleImportTransactions}
+        categoryRules={categoryRules}
+        onRememberRules={handleRememberRules}
+        onSetBalance={handleSetBalance}
       />
 
       {/* FAB — mobile only, not on the read-only Analytics tab */}

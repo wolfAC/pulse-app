@@ -1,6 +1,7 @@
 import { TransactionType } from "@/db/entities";
-import type { Budget, SavingsGoal, Transaction } from "@/db/types";
-import { ParsedRow } from "@/workers/statement-parser.worker";
+import type { Budget, Debt, Loan, SavingsGoal, Transaction } from "@/db/types";
+import type { PersonGroup } from "../utils/transfer-labels";
+import type { ParsedRow, StatementCheck, StatementClosing } from "@/workers/statement-parser.worker";
 import { useStatementParser } from "../hooks/use-statement-parser";
 import { PROVIDERS } from "../constants";
 
@@ -74,6 +75,7 @@ export type StatementImportStep =
   | "select-provider"
   | "upload"
   | "parsing"
+  | "password"
   | "preview"
   | "done";
 
@@ -120,9 +122,27 @@ export interface ContentProps {
   onBack: () => void;
   onReset: () => void;
   onSelectProvider: (id: string) => void; // ← new
+  /** Locked statements: what is typed so far, and how to try it */
+  password: string;
+  setPassword: (v: string) => void;
+  onUnlock: () => void;
+  /** Person-to-person payments that need a label, and what was chosen for each */
+  labelGroups: PersonGroup[];
+  choices: Record<string, string>;
+  setChoice: (key: string, value: string) => void;
+  remember: boolean;
+  setRemember: (v: boolean) => void;
+  loans: Loan[];
+  debts: Debt[];
+  /** The category a row will be saved under: the user's label, their saved rule, or the keywords */
+  categoryOf: (row: ParsedRow) => string;
+  /** Offer the newest balance as the bank balance for the forecast */
+  canSetBalance: boolean;
+  useBalance: boolean;
+  setUseBalance: (v: boolean) => void;
 }
 
-export type ParserStatus = "idle" | "parsing" | "done" | "error";
+export type ParserStatus = "idle" | "parsing" | "password" | "done" | "error";
 
 export interface ParserState {
   status: ParserStatus;
@@ -130,6 +150,12 @@ export interface ParserState {
   rows: ParsedRow[];
   errorMsg: string;
   detectedProvider: string;
+  /** The file is locked and the password given (if any) was wrong */
+  passwordIncorrect: boolean;
+  /** How what was read compares with the statement's own summary, when it has one */
+  check?: StatementCheck;
+  /** The balance after the newest row */
+  closing?: StatementClosing;
 }
 
 export interface CategoryPieChartProps {
