@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import type { FitLabel, ModelRecommendation } from "../types";
@@ -19,24 +18,10 @@ interface ModelPickerProps {
   selectedId: string | null;
   onSelect: (modelId: string) => void;
   disabled?: boolean;
-  /** True once a speed check exists, so estimates are shown. */
-  hasBenchmark: boolean;
-  isChecking: boolean;
-  onCheckDevice: () => void;
-  checkError?: string | null;
 }
 
 /** Presentational: lists models with a fit label, download size and time estimate. */
-export function ModelPicker({
-  recommendations,
-  selectedId,
-  onSelect,
-  disabled,
-  hasBenchmark,
-  isChecking,
-  onCheckDevice,
-  checkError,
-}: ModelPickerProps) {
+export function ModelPicker({ recommendations, selectedId, onSelect, disabled }: ModelPickerProps) {
   const selected = recommendations.find((r) => r.modelId === selectedId);
   const overridden = selected && (selected.label === "works_slow" || selected.label === "not_recommended");
 
@@ -83,7 +68,7 @@ export function ModelPicker({
                     </span>
                   </span>
                   <span className="block text-xs text-muted-foreground">
-                    About {rec.model.downloadMB} MB download · {rec.model.note}
+                    {rec.model.downloadMB} MB download · {rec.model.note}
                   </span>
                   {rec.estimate && (
                     <span className="block text-xs" data-cy="model-estimate">
@@ -108,29 +93,6 @@ export function ModelPicker({
         <p className="text-xs text-amber-600" data-cy="model-override-warning">
           This model is slower than recommended on your device. Answers may take a long time, and the app may
           run out of memory.
-        </p>
-      )}
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full sm:w-auto"
-          disabled={isChecking || disabled}
-          data-cy="check-device"
-          onClick={onCheckDevice}
-        >
-          {isChecking ? "Checking…" : hasBenchmark ? "Check again" : "Check my device"}
-        </Button>
-        <span className="min-w-0 text-xs text-muted-foreground">
-          {hasBenchmark
-            ? "Times are based on a speed check on this device."
-            : "Downloads the smallest model (about 400 MB) and measures its speed to estimate answer times."}
-        </span>
-      </div>
-      {checkError && (
-        <p className="text-xs text-destructive" data-cy="check-device-error">
-          {checkError}
         </p>
       )}
     </div>

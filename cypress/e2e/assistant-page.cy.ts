@@ -37,6 +37,20 @@ describe("Assistant page: access, navigation and deep links", () => {
     cy.get('a[href="/assistant"]').should("exist");
   });
 
+  it("stretches the topic tabs across the full width, with the three tabs sharing it evenly", () => {
+    visitAssistant();
+    cy.get('[data-cy="assistant-tab-finance"]', { timeout: 15000 }).should("exist");
+    cy.get('[aria-label="Topic"]').then(($list) => {
+      const list = $list[0].getBoundingClientRect();
+      const page = Cypress.$('[data-cy="assistant-page"]')[0];
+      const style = getComputedStyle(page);
+      const content = page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      expect(Math.abs(list.width - content), "tab strip fills the page content width").to.be.lessThan(2);
+      const widths = ["health", "finance", "performance"].map((d) => Cypress.$(`[data-cy="assistant-tab-${d}"]`)[0].getBoundingClientRect().width);
+      expect(Math.max(...widths) - Math.min(...widths), "tabs are about equal").to.be.lessThan(2);
+    });
+  });
+
   it("switches between the three topics through the URL", () => {
     visitAssistant();
     cy.get('[data-cy="assistant-tab-health"]', { timeout: 15000 }).click();

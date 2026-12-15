@@ -232,9 +232,9 @@ export function AssistantScreen() {
       <PageHeader title="Assistant" description="Ask about your data. It runs on your device; nothing leaves it." />
 
       <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
-        <TabsList aria-label="Topic">
+        <TabsList aria-label="Topic" className="w-full">
           {DOMAINS.map((d) => (
-            <TabsTrigger key={d} value={d} data-cy={`assistant-tab-${d}`}>
+            <TabsTrigger key={d} value={d} className="flex-1" data-cy={`assistant-tab-${d}`}>
               {DOMAIN_CONFIG[d].label}
             </TabsTrigger>
           ))}

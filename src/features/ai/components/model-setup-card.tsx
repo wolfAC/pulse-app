@@ -73,11 +73,29 @@ export function ModelSetupCard({
         selectedId={selectedId}
         onSelect={onSelect}
         disabled={isLoading}
-        hasBenchmark={hasBenchmark}
-        isChecking={isChecking}
-        onCheckDevice={onCheckDevice}
-        checkError={checkError}
       />
+
+      {/* The two actions sit side by side, on phones too */}
+      <div className="flex flex-row gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="flex-1 sm:flex-none"
+          disabled={isChecking || isLoading}
+          data-cy="check-device"
+          onClick={onCheckDevice}
+        >
+          {isChecking ? "Checking…" : hasBenchmark ? "Check again" : "Check my device"}
+        </Button>
+        <Button className="flex-1 sm:flex-none" data-cy="assistant-load" disabled={isLoading || !canLoad || isChecking} onClick={onLoad}>
+          {isLoading ? "Downloading…" : "Download model"}
+        </Button>
+      </div>
+      {checkError && (
+        <p className="text-xs text-destructive" data-cy="check-device-error">
+          {checkError}
+        </p>
+      )}
 
       {onResetFailed && (
         <div className="flex flex-col gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground" data-cy="reset-failed-models">
@@ -111,9 +129,6 @@ export function ModelSetupCard({
         </p>
       )}
 
-      <Button className="w-full sm:w-auto" data-cy="assistant-load" disabled={isLoading || !canLoad || isChecking} onClick={onLoad}>
-        {isLoading ? "Downloading…" : "Download model"}
-      </Button>
       {!selectedId && (
         <p className="text-xs text-muted-foreground" data-cy="assistant-no-model-hint">
           No model is chosen yet. Pick one above.

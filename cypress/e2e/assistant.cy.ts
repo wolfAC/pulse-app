@@ -227,6 +227,26 @@ describe("Assistant: chat and on-device model", () => {
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 15000 }).should("be.checked");
     });
 
+    it("shows the two buttons side by side, even on a phone, with no explanation under them and no 'About' before the size", () => {
+      cy.viewport(390, 844);
+      openSetup();
+      cy.get('[data-cy="check-device"]').scrollIntoView().should("be.visible");
+      cy.get('[data-cy="assistant-load"]').should("be.visible");
+      cy.get('[data-cy="check-device"]').then(($check) => {
+        cy.get('[data-cy="assistant-load"]').then(($load) => {
+          const a = $check[0].getBoundingClientRect();
+          const b = $load[0].getBoundingClientRect();
+          expect(Math.abs(a.top - b.top), "same row").to.be.lessThan(2);
+          expect(a.right, "check button is left of download").to.be.at.most(b.left);
+        });
+      });
+      // the row has nothing underneath but the real warnings
+      cy.get('[data-cy="assistant-load-card"]').should("not.contain.text", "Downloads the smallest model");
+      cy.get('[data-cy="assistant-load-card"]').should("not.contain.text", "Times are based on a speed check");
+      // the size is still shown on each model, without "About"
+      cy.get('[data-cy="model-option"]').first().closest("label").should("contain.text", "MB download").and("not.contain.text", "About");
+    });
+
     it("measures the device and shows time estimates and updated labels", () => {
       openSetup();
       cy.get('[data-cy="check-device"]', { timeout: 10000 }).click();
