@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { Plus } from "lucide-react";
+import { CalendarClock, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
@@ -17,7 +17,8 @@ import { TransactionsSection } from "./finance-transaction";
 import { StatementImportDialog } from "./statement-import-dialog";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
-import { useBudgets } from "@/features/finance/hooks/queries";
+import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
+import { RecurringSection } from "./finance-recurring";
 import { useImportTransactions } from "@/features/finance/hooks/mutations";
 import type { Transaction } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
@@ -32,6 +33,8 @@ export function FinanceTracker() {
 
   const [activeTab, setActiveTab] = useState("overview");
   const [stDialogOpen, setStDialogOpen] = useState(false);
+  const [recurringAddOpen, setRecurringAddOpen] = useState(false);
+  const { due } = useDueRecurring(currentEmail);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
   const importTransactions = useImportTransactions();
@@ -58,6 +61,10 @@ export function FinanceTracker() {
   };
 
   const handleAdd = () => {
+    if (activeTab === "recurring") {
+      setRecurringAddOpen(true);
+      return;
+    }
     const href =
       activeTab === "overview"
         ? "/finance/budget/add"
@@ -85,6 +92,7 @@ export function FinanceTracker() {
                 { value: "overview", label: "Budgets" },
                 { value: "savings", label: "Savings" },
                 { value: "transactions", label: "Transactions" },
+                { value: "recurring", label: "Commitments" },
                 { value: "analytics", label: "Analytics" },
               ]}
             />
@@ -112,6 +120,21 @@ export function FinanceTracker() {
         </div>
       </div>
 
+      {due.length > 0 && activeTab !== "recurring" && (
+        <button
+          type="button"
+          onClick={() => setActiveTab("recurring")}
+          className="mx-4 lg:mx-6 mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-left text-sm"
+          data-cy="due-banner"
+        >
+          <CalendarClock aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          <span className="flex-1">
+            {due.length === 1 ? `${due[0].title} is due` : `${due.length} payments are due`}
+          </span>
+          <span className="font-medium text-primary">Review</span>
+        </button>
+      )}
+
       {/* Scrollable content */}
       <div
         className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
@@ -123,6 +146,7 @@ export function FinanceTracker() {
             { value: "overview", label: "Budgets" },
             { value: "savings", label: "Savings" },
             { value: "transactions", label: "Transactions" },
+            { value: "recurring", label: "Commitments" },
             { value: "analytics", label: "Analytics" },
           ]}
         >
@@ -146,6 +170,13 @@ export function FinanceTracker() {
               currentEmail={currentEmail}
               onImportTransaction={() => setStDialogOpen(true)}
               onAddTransaction={handleAdd}
+            />
+          </div>
+          <div className="size-full overflow-hidden">
+            <RecurringSection
+              currentEmail={currentEmail}
+              addOpen={recurringAddOpen}
+              onAddOpenChange={setRecurringAddOpen}
             />
           </div>
           <div className="size-full overflow-y-auto no-scrollbar">

@@ -19,6 +19,8 @@ export interface TransactionFormData {
   counterParty?: string;
   date: string;
   context?: "work" | "personal";
+  /** The loan this EMI belongs to (only for the EMI & Loans category). */
+  loanId?: string;
 }
 
 export interface BudgetFormData {

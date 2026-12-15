@@ -78,6 +78,9 @@ export async function importAppData(payload: BackupPayload) {
         typedDb.reviews,
         typedDb.users,
         typedDb.categories,
+        typedDb.recurringTransactions,
+        typedDb.loans,
+        typedDb.debts,
       ],
       async () => {
         // If this is a full restore, we clear everything first.
@@ -184,6 +187,27 @@ export async function importAppData(payload: BackupPayload) {
           categorySchema,
           "Category",
         );
+
+        // Recurring payments and loans arrived after the first backup format: an older file doesn't
+        // have them, and then what is on the device is left alone rather than wiped.
+        if (Array.isArray(data.recurringTransactions)) {
+          await typedDb.recurringTransactions.clear();
+          const rows = data.recurringTransactions.filter((r) => r && typeof r.id === "string");
+          await typedDb.recurringTransactions.bulkPut(rows);
+          summary.recurringTransactions = { imported: rows.length, skipped: 0, failed: data.recurringTransactions.length - rows.length };
+        }
+        if (Array.isArray(data.loans)) {
+          await typedDb.loans.clear();
+          const rows = data.loans.filter((l) => l && typeof l.id === "string");
+          await typedDb.loans.bulkPut(rows);
+          summary.loans = { imported: rows.length, skipped: 0, failed: data.loans.length - rows.length };
+        }
+        if (Array.isArray(data.debts)) {
+          await typedDb.debts.clear();
+          const rows = data.debts.filter((d) => d && typeof d.id === "string");
+          await typedDb.debts.bulkPut(rows);
+          summary.debts = { imported: rows.length, skipped: 0, failed: data.debts.length - rows.length };
+        }
       },
     );
 

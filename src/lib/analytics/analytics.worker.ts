@@ -8,7 +8,15 @@ import {
   HealthWorkout,
   Goal,
   Review,
+  Loan,
+  RecurringTransaction,
+  Debt,
 } from "@/db/types";
+import { isFixedCommitment, isLoanPayment } from "@/features/finance/utils/commitments";
+import { netViews, owedByMeList, settledAmounts, summarizeDebts } from "@/features/finance/utils/debts";
+import { buildOutlook, forecastLoan, summarizeOutlook } from "@/features/finance/utils/forecast";
+import { loanProgress } from "@/features/finance/utils/loan";
+import { todayLocal } from "@/features/finance/utils/recurrence";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
 import { LearningItem } from "@/features/learning/types";
 
@@ -24,6 +32,11 @@ type AnalyticsRequest =
       goals: Goal[];
       reviews: Review[];
       learningItems: LearningItem[];
+      loans?: Loan[];
+      recurring?: RecurringTransaction[];
+      debts?: Debt[];
+      /** Money in the bank on `asOf` (a device preference), when the user has set it */
+      cashBalance?: { amount: number; asOf: string } | null;
     } }
   | { type: "GENERATE_INSIGHTS"; requestId: string; payload: { userEmail: string; stats: AnalyticsResult } };
 
@@ -69,8 +82,12 @@ function computeFinance(payload: {
   transactions: Transaction[];
   budgets: Budget[];
   categories: Category[];
+  loans?: Loan[];
+  recurring?: RecurringTransaction[];
+  debts?: Debt[];
+  cashBalance?: { amount: number; asOf: string } | null;
 }) {
-  const { transactions, budgets, categories } = payload;
+  const { transactions, budgets, categories, loans = [], recurring = [], debts = [], cashBalance = null } = payload;
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
   const currentMonthStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
@@ -118,6 +135,8 @@ function computeFinance(payload: {
   const subscriptions: string[] = [];
   const groups: Record<string, number[]> = {};
   transactions.forEach((t) => {
+    // An EMI or loan instalment repeats every month but isn't a subscription.
+    if (isLoanPayment(t)) return;
     const key = `${(t.counterParty || "").toLowerCase().trim()}_${Math.abs(t.amount)}`;
     if (!groups[key]) groups[key] = [];
     groups[key].push(t.createdAt);
@@ -146,6 +165,85 @@ function computeFinance(payload: {
   const hiddenFees = transactions
     .filter((t) => t.type === "expense" && feeRegex.test((t.note || "") + " " + (t.counterParty || "")))
     .map((t) => t.note || t.counterParty || "Unknown Fee");
+
+  // Fixed commitments: EMIs, loan instalments and payments posted from a recurring payment.
+  const fixedIn = (txs: Transaction[]) => txs.filter(isFixedCommitment).reduce((s, t) => s + t.amount, 0);
+  const fixedByPayee: Record<string, number> = {};
+  currTxs.filter(isFixedCommitment).forEach((t) => {
+    const name = (t.counterParty || "").trim() || t.category || "Other";
+    fixedByPayee[name] = (fixedByPayee[name] || 0) + t.amount;
+  });
+  const fixedTotal = fixedIn(currTxs);
+  const fixedCommitments = fixedTotal > 0
+    ? {
+        total: fixedTotal,
+        sharePct: currExpense > 0 ? Math.round((fixedTotal / currExpense) * 100) : 0,
+        afterCommitments: currIncome - fixedTotal,
+        items: Object.entries(fixedByPayee).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, amount]) => ({ name, amount })),
+      }
+    : undefined;
+
+  // Where each loan stands, from the instalments recorded against it.
+  const loanSummaries = loans
+    .filter((l) => !l.deleted)
+    .map((l) => {
+      const paidTx = transactions.filter((t) => t.loanId === l.id);
+      const p = loanProgress(l, { count: paidTx.length, amount: paidTx.reduce((s, t) => s + t.amount, 0) });
+      return {
+        title: l.title,
+        emi: l.emiAmount,
+        paidCount: p.paidCount,
+        tenureMonths: l.tenureMonths,
+        emisLeft: p.remainingInstalments,
+        paidAmount: p.paidAmount,
+        remainingAmount: p.remainingAmount,
+        totalPayable: p.totalPayable,
+        percentDone: p.percentDone,
+        nextEmiDate: p.nextEmiDate,
+        closed: p.closed,
+      };
+    });
+
+  // Money owed to and by people, and the month without shared costs or money only passed along.
+  const liveDebts = debts.filter((d) => !d.deleted);
+  const owed = liveDebts.length > 0 ? summarizeDebts(liveDebts, transactions) : undefined;
+  const settledNow = settledAmounts(liveDebts, transactions);
+  const net = liveDebts.length > 0 ? netViews(currTxs, liveDebts, transactions) : null;
+  const netView =
+    net && (net.shared.length > 0 || net.lentOut > 0 || net.repaymentsReceived > 0 || net.borrowedIn > 0)
+      ? {
+          grossExpense: net.grossExpense,
+          othersShare: net.othersShare,
+          lentOut: net.lentOut,
+          netSpending: net.netSpending,
+          repaymentsReceived: net.repaymentsReceived,
+          borrowedIn: net.borrowedIn,
+          netIncome: net.netIncome,
+          shared: net.shared.slice(0, 3).map((e) => ({ title: e.title, amount: e.amount, othersShare: e.othersShare, received: e.received, yourNet: e.yourNet })),
+        }
+      : undefined;
+
+  // Looking ahead: next month, the first day the balance may run short, and the debt-free date.
+  const liveLoans = loans.filter((l) => !l.deleted);
+  const outlook =
+    liveLoans.length > 0 || recurring.some((r) => !r.deleted && r.isActive) || liveDebts.length > 0
+      ? summarizeOutlook(
+          buildOutlook({
+            today: todayLocal(),
+            horizonMonths: 3,
+            startingBalance: cashBalance?.amount ?? null,
+            balanceAsOf: cashBalance?.asOf ?? null,
+            recurring: recurring.filter((r) => !r.deleted),
+            owedByMe: owedByMeList(liveDebts, settledNow),
+            loans: liveLoans.map((l) => {
+              const paidTx = transactions.filter((t) => t.loanId === l.id);
+              return forecastLoan(l, { count: paidTx.length, amount: paidTx.reduce((s, t) => s + t.amount, 0) });
+            }),
+            transactions,
+          }),
+          cashBalance !== null,
+        )
+      : undefined;
 
   const insights: string[] = [];
   if (overspentCategories.length > 0) {
@@ -182,6 +280,7 @@ function computeFinance(payload: {
       savingsRate: inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0,
       topSpendingCategory: top[0],
       topSpendingAmount: top[1],
+      fixed: fixedIn(txs),
     };
   });
 
@@ -196,6 +295,8 @@ function computeFinance(payload: {
       overspentCategories,
       recurringSubscriptions: subscriptions,
       hiddenFees,
+      fixedCommitments,
+      netView,
     },
     trend: {
       savingsRateDelta: savingsRate - prevSavingsRate,
@@ -203,6 +304,9 @@ function computeFinance(payload: {
       incomeDelta: currIncome - prevIncome,
     },
     monthly,
+    loans: loanSummaries,
+    outlook,
+    owed,
     insights: insights.slice(0, 3),
   };
 }

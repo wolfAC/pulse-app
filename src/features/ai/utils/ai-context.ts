@@ -78,6 +78,23 @@ function financeLines(a: NonNullable<AnalyticsInput["finance"]>): string[] {
     if (m.overspentCategories?.length) lines.push(`Over budget: ${m.overspentCategories.join(", ")}`);
     if (m.recurringSubscriptions?.length) lines.push(`Recurring: ${m.recurringSubscriptions.join(", ")}`);
     if (m.hiddenFees?.length) lines.push(`Possible fees: ${m.hiddenFees.join(", ")}`);
+    const fixed = m.fixedCommitments;
+    if (fixed && fixed.total > 0) {
+      lines.push(
+        `Fixed commitments (EMIs, loans, recurring payments): ${num(fixed.total)} (${num(fixed.sharePct)}% of expenses)`,
+        `Income left after fixed commitments: ${num(fixed.afterCommitments)}`,
+      );
+      if (fixed.items.length) lines.push(`Biggest fixed payments: ${fixed.items.slice(0, 3).map((i) => `${i.name} ${num(i.amount)}`).join(", ")}`);
+    }
+    const nv = m.netView;
+    if (nv) {
+      lines.push(
+        `After shared expenses and money only passed along: your spending ${num(nv.netSpending)} of ${num(nv.grossExpense)} paid out${nv.othersShare > 0 ? ` (others owe ${num(nv.othersShare)} on shared costs)` : ""}${nv.lentOut > 0 ? `, ${num(nv.lentOut)} lent out` : ""}; your income ${num(nv.netIncome)} of ${num(nv.netIncome + nv.repaymentsReceived + nv.borrowedIn)} received`,
+      );
+      for (const e of nv.shared) {
+        lines.push(`Shared: ${e.title} ${num(e.amount)} paid, others owe ${num(e.othersShare)} (${num(e.received)} back), your net ${num(e.yourNet)}`);
+      }
+    }
   } else if (current) {
     lines.push(`Current month (${monthLabel(current.month)}): no transactions yet`);
   }
@@ -88,6 +105,39 @@ function financeLines(a: NonNullable<AnalyticsInput["finance"]>): string[] {
       `Spending change: ${num(t.spendingDelta)}`,
       `Savings rate change: ${num(t.savingsRateDelta)} points`,
     );
+  }
+  // Loans: where each stands, already worked out (paid, left, next EMI), so nothing is calculated by the model.
+  for (const loan of a.loans ?? []) {
+    lines.push(
+      loan.closed
+        ? `Loan ${loan.title}: fully paid (${loan.tenureMonths} EMIs)`
+        : `Loan ${loan.title}: ${loan.paidCount} of ${loan.tenureMonths} EMIs paid (${num(loan.percentDone)}% done), ${loan.emisLeft} EMIs left, ${num(loan.remainingAmount)} left to pay, EMI ${num(loan.emi)}${loan.nextEmiDate ? `, next EMI ${loan.nextEmiDate}` : ""}`,
+    );
+  }
+  // Money owed between the user and other people (open amounts, worked out in code).
+  const owedLine = (label: string, group: { total: number; people: { person: string; remaining: number }[] }) =>
+    group.total > 0 ? `${label}: ${num(group.total)} (${group.people.slice(0, 4).map((p) => `${p.person} ${num(p.remaining)}`).join(", ")})` : null;
+  for (const line of [owedLine("Money owed to you", a.owed?.owedToMe ?? { total: 0, people: [] }), owedLine("Money you owe people", a.owed?.iOwe ?? { total: 0, people: [] })]) {
+    if (line) lines.push(line);
+  }
+  // Looking ahead, already worked out in code: what is owed, when it ends, next month, any shortfall.
+  const out = a.outlook;
+  if (out) {
+    if (out.totalLeft > 0 || out.monthlyCommitments > 0) {
+      lines.push(
+        `Debt overview: ${num(out.totalLeft)} left to pay in total; ${num(out.monthlyCommitments)} goes out every month in fixed payments${out.debtFreeDate ? `; everything with an end date is paid by ${out.debtFreeDate}` : ""}${out.openEnded.length ? `; no end date set for ${out.openEnded.join(", ")}` : ""}`,
+      );
+    }
+    if (out.nextMonth && (out.nextMonth.income > 0 || out.nextMonth.committed > 0)) {
+      const nm = out.nextMonth;
+      lines.push(
+        `Forecast for ${monthLabel(nm.month)}: income ${num(nm.income)}, fixed payments ${num(nm.committed)}, everyday spending about ${num(nm.everyday)}, left ${num(nm.net)}${nm.leftPerDay !== null ? ` (${num(nm.leftPerDay)} a day after fixed payments)` : ""}`,
+      );
+    }
+    if (out.firstShortfall) {
+      const f = out.firstShortfall;
+      lines.push(`Warning: balance may fall short on ${f.date} by ${num(f.shortBy)}${f.causeAmount > 0 ? ` (${f.cause} ${num(f.causeAmount)} due)` : ""}`);
+    }
   }
   // Earlier months, newest first, so "last month" and named months can be answered from facts.
   for (const month of [...all].reverse().slice(1).filter(hasActivity)) {

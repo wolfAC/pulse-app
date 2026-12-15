@@ -38,6 +38,8 @@ export interface Prefs {
   aiLoadingModelId: string | null;
   /** Back up to Google Drive automatically after changes (when Drive is connected). */
   driveAutoSync: boolean;
+  /** Money in the bank on a given day (YYYY-MM-DD), the starting point for the forecast. Device only. */
+  cashBalance: { amount: number; asOf: string } | null;
 }
 
 export const DEFAULT_PRIMARY_COLOR = "oklch(0.749 0.128 269.9)"; // #8EA9FF
@@ -94,4 +96,5 @@ export const DEFAULT_PREFS: Prefs = {
   aiFailedModels: [],
   aiLoadingModelId: null,
   driveAutoSync: true,
+  cashBalance: null,
 };

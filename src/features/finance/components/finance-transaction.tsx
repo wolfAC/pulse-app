@@ -22,13 +22,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTransactions } from "@/features/finance/hooks/queries";
+import { useDebts, useTransactions } from "@/features/finance/hooks/queries";
+import type { Transaction as DbTransaction } from "@/db/types";
+import { SplitExpenseDialog } from "./debt-dialogs";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn, capitalizeFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
+import { useDeleteTransaction, useSplitExpense } from "@/features/finance/hooks/mutations";
 import { getLocalMonthKey } from "@/utils/date";
 import {
   formatINR as formatCurrency,
@@ -42,6 +44,7 @@ import {
   Trash2,
   TrendingDown,
   TrendingUp,
+  Users,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -118,10 +121,22 @@ export function TransactionsSection({
   onAddTransaction,
 }: TransactionsSectionProps) {
   const deleteTransaction = useDeleteTransaction();
+  const splitExpense = useSplitExpense();
   const { transactions } = useTransactions({
     userEmail: currentEmail,
     all: true,
   });
+  const { debts } = useDebts(currentEmail);
+  const [splitting, setSplitting] = useState<DbTransaction | null>(null);
+  // What others already owe on each expense you paid (a split), so rows can say so.
+  const sharedByExpense = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const d of debts) {
+      if (d.direction !== "owed_to_me" || !d.expenseId || d.writtenOff) continue;
+      out.set(d.expenseId, (out.get(d.expenseId) ?? 0) + d.amount);
+    }
+    return out;
+  }, [debts]);
   const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -230,7 +245,7 @@ export function TransactionsSection({
             {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
           </span>
           <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-            <Button size="sm" variant="outline" onClick={onImportTransaction}>
+            <Button size="sm" variant="outline" onClick={onImportTransaction} data-cy="transactions-import-button">
               <Download aria-hidden="true" className="mr-1 size-3.5" />
               Import
             </Button>
@@ -285,6 +300,9 @@ export function TransactionsSection({
                             </p>
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {tx.category}
+                              {sharedByExpense.has(tx.id) && (
+                                <span data-cy="transaction-shared"> · Shared: others owe {formatCurrency(sharedByExpense.get(tx.id) ?? 0)}</span>
+                              )}
                             </p>
                           </div>
                           <span
@@ -298,6 +316,18 @@ export function TransactionsSection({
                             {tx.type === "income" ? "+" : "−"}
                             {formatCurrency(tx.amount)}
                           </span>
+                          {tx.type === "expense" && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="size-9 shrink-0 text-muted-foreground hover:text-primary hover:bg-transparent!"
+                              onClick={() => setSplitting(tx as unknown as DbTransaction)}
+                              data-cy="transaction-split-button"
+                            >
+                              <Users className="size-4" />
+                              <span className="sr-only">Split this expense</span>
+                            </Button>
+                          )}
                           <Link
                             href={`/finance/transaction/edit/${tx.id}`}
                             className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-primary transition-colors"
@@ -366,6 +396,24 @@ export function TransactionsSection({
           </>
         )}
       </div>
+
+      <SplitExpenseDialog
+        expense={splitting}
+        alreadyShared={splitting ? (sharedByExpense.get(splitting.id) ?? 0) : 0}
+        onOpenChange={(open) => !open && setSplitting(null)}
+        onConfirm={async (expense, shares) => {
+          try {
+            await splitExpense.mutateAsync({ expenseId: expense.id, shares });
+            toast({
+              title: "Expense split",
+              description: `${shares.length === 1 ? "1 person owes" : `${shares.length} people owe`} you a share. Record their payments from Commitments.`,
+            });
+          } catch (error) {
+            toast({ variant: "destructive", title: "Could not split the expense", description: error instanceof Error ? error.message : "Something went wrong." });
+            throw error;
+          }
+        }}
+      />
     </div>
   );
 }

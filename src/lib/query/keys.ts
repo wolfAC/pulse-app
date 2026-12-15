@@ -56,6 +56,11 @@ export const keys = {
     budgets: (email: string) => ["finance", "budgets", email] as const,
     budget: (id: string) => ["finance", "budget", id] as const,
     stats: (email: string) => ["finance", "stats", email] as const,
+    recurring: (email: string) => ["finance", "recurring", email] as const,
+    loans: (email: string) => ["finance", "loans", email] as const,
+    loanCandidates: (loanId: string) => ["finance", "loan-candidates", loanId] as const,
+    debts: (email: string) => ["finance", "debts", email] as const,
+    debtCandidates: (debtId: string, role: string) => ["finance", "debt-candidates", debtId, role] as const,
     /** Slim transaction rows the assistant's calculator reads; under `finance` so any finance write refreshes them. */
     calcRows: (email: string) => ["finance", "calc-rows", email] as const,
   },

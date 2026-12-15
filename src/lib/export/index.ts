@@ -13,6 +13,9 @@ import {
   HealthWorkout,
   HealthMedicine,
   HealthMedicineLog,
+  Loan,
+  RecurringTransaction,
+  Debt,
 } from "@/db/types";
 
 export interface BackupPayload {
@@ -32,6 +35,10 @@ export interface BackupPayload {
     performance: Review[];
     users: User[];
     categories: Category[];
+    /** Added after 1.0.0; older backups don't have these. */
+    recurringTransactions?: RecurringTransaction[];
+    loans?: Loan[];
+    debts?: Debt[];
   };
 }
 
@@ -50,6 +57,9 @@ export async function exportAppData(): Promise<BackupPayload> {
     performance,
     users,
     categories,
+    recurringTransactions,
+    loans,
+    debts,
   ] = await Promise.all([
     typedDb.goals.toArray(),
     typedDb.savingsGoals.toArray(),
@@ -64,6 +74,9 @@ export async function exportAppData(): Promise<BackupPayload> {
     typedDb.reviews.toArray(),
     typedDb.users.toArray(),
     typedDb.categories.toArray(),
+    typedDb.recurringTransactions.toArray(),
+    typedDb.loans.toArray(),
+    typedDb.debts.toArray(),
   ]);
 
   return {
@@ -83,6 +96,9 @@ export async function exportAppData(): Promise<BackupPayload> {
       performance,
       users,
       categories,
+      recurringTransactions,
+      loans,
+      debts,
     },
   };
 }

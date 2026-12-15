@@ -3,6 +3,7 @@ import { goalsRepo } from "@/repositories/goalsRepo";
 import { eventsRepo } from "@/repositories/eventsRepo";
 import { habitsRepo } from "@/repositories/habitsRepo";
 import { notificationsRepo } from "@/repositories/notificationsRepo";
+import { notifyDuePayments } from "./due-payments";
 import { typedDb } from "@/db/dexie";
 import { Notification } from "@/db/types";
 
@@ -80,6 +81,13 @@ class ReminderWorkerManager {
     ];
 
     this.worker.postMessage({ type: "CHECK_REMINDERS", payload: { userEmail, items } });
+
+    // Recurring payments that have come due (EMIs, rent): remind only, the user confirms in Finance.
+    try {
+      await notifyDuePayments(userEmail);
+    } catch (e) {
+      console.error("[ReminderManager] Due payments check failed:", e);
+    }
   }
 
   terminate() {

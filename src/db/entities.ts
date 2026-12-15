@@ -27,6 +27,12 @@ export interface Transaction extends SyncableEntity {
   syncStatus: "pending" | "synced" | "failed";
   duplicateKey?: string;
   context?: "work" | "personal";
+  /** Set when this transaction was posted from a recurring payment. */
+  recurringId?: string;
+  /** Set when this transaction is an instalment of a loan (counts towards "paid so far"). */
+  loanId?: string;
+  /** Set when this transaction settles money owed to or by a person (a friend paying back, or you repaying one). */
+  debtId?: string;
 }
 
 export interface Wallet {

@@ -35,5 +35,8 @@ export const SYNCABLE_TABLES: SyncableTableConfig[] = [
   { key: "habitCheckIns", table: () => asSyncableTable(typedDb.habitCheckIns) },
   { key: "learningItems", table: () => asSyncableTable(typedDb.learningItems), businessKey: "learningKey" },
   { key: "healthMedicines", table: () => asSyncableTable(typedDb.healthMedicines) },
+  { key: "recurringTransactions", table: () => asSyncableTable(typedDb.recurringTransactions), businessKey: "recurringKey" },
+  { key: "loans", table: () => asSyncableTable(typedDb.loans), businessKey: "normalizedTitle" },
+  { key: "debts", table: () => asSyncableTable(typedDb.debts), businessKey: "debtKey" },
   { key: "aiMemory", table: () => asSyncableTable(typedDb.aiMemory), businessKey: "memoryKey" },
 ];

@@ -7,7 +7,7 @@ The application uses **Dexie.js (IndexedDB)** for all feature data and **Firebas
 
 - **Instance**: `src/db/dexie.ts` — exported as `typedDb` (cast to `PulseDatabase`)
 - **Database name**: `PulseFinanceDB`
-- **Current schema version**: **7**
+- **Current schema version**: **11**
 - **Repository pattern**: All DB access through `src/repositories/[feature]Repo.ts` — never query `typedDb` directly from components
 - **Reactivity**: `useLiveQuery` from `dexie-react-hooks` for live UI updates
 
@@ -19,10 +19,14 @@ The application uses **Dexie.js (IndexedDB)** for all feature data and **Firebas
 | v5 | `userEmail` index on `analyticsCache` |
 | v6 | Ensured `learningItems` table exists for all clients |
 | v7 | `userEmail` index on `learningItems` + `wallets`; `[habitId+date]` unique compound; upgrade callback de-dupes `habitCheckIns` |
+| v8 | `context` indexes; upgrade backfills `context` on existing records |
+| v9 | `aiMemory` table (assistant memory, synced) |
+| v10 | `loans` table; `recurringTransactions` becomes a synced `SyncableEntity` (`userEmail`, `recurringKey`, `loanId` indexes); `transactions.loanId` index. Versions 4 to 9 declare the frozen `dbSchemaV9`, version 10 the frozen `dbSchemaV10` (`src/db/schema.ts`), so Dexie sees a real diff at each step |
+| v11 | `debts` table (money owed to and by people, synced) and a `debtId` index on `transactions`; `dbSchema` is now the version 11 schema |
 
 ### Tables (25 total)
 
-**Feature data**: `users`, `events`, `transactions`, `wallets`, `budgets`, `savingsGoals`, `goals`, `categories`, `reviews`, `healthEntries`, `healthWorkouts`, `healthMedicines`, `healthMedicineLogs`, `notifications`, `habits`, `habitCheckIns`, `learningItems`, `reports`, `recurringTransactions`
+**Feature data**: `users`, `events`, `transactions`, `wallets`, `budgets`, `savingsGoals`, `goals`, `categories`, `reviews`, `healthEntries`, `healthWorkouts`, `healthMedicines`, `healthMedicineLogs`, `notifications`, `habits`, `habitCheckIns`, `learningItems`, `reports`, `recurringTransactions`, `loans`, `debts`
 
 **System / cache**: `syncQueue`, `imports`, `analyticsCache`, `aiInsightsCache`, `premiumCache`, `pricingCache`, `auditHistory`, `appCache`
 

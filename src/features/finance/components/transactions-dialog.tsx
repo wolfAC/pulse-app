@@ -43,6 +43,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useEffect, useState } from "react";
 import { categories } from "../constants";
+import { useLoans } from "../hooks/queries";
+import { LOAN_CATEGORY } from "../utils/commitments";
 
 // ---------------------------------------------------------------------------
 // Shared form — reused by TransactionDialog and FinanceDialog
@@ -72,6 +74,9 @@ function TransactionFormInner({
   );
 
   const isEditing = !!transaction;
+  // An EMI can be tied to one of the user's loans, so it counts towards "paid so far".
+  const { loans } = useLoans(currentEmail);
+  const [loanId, setLoanId] = useState(transaction?.loanId ?? "");
 
   const {
     control,
@@ -140,7 +145,11 @@ function TransactionFormInner({
       }
     }
 
-    await onSave?.({ ...data, context: txContext } as TransactionFormData);
+    await onSave?.({
+      ...data,
+      context: txContext,
+      loanId: data.category === LOAN_CATEGORY && loanId ? loanId : undefined,
+    } as TransactionFormData);
     onDone?.();
   };
 
@@ -215,6 +224,25 @@ function TransactionFormInner({
           )}
         />
       </div>
+
+      {watch("category") === LOAN_CATEGORY && currentType === "expense" && loans.some((l) => l.status === "active" || l.id === loanId) && (
+        <div className="space-y-2">
+          <Label>Loan (optional)</Label>
+          <Select value={loanId || "none"} onValueChange={(v) => setLoanId(v === "none" ? "" : v)}>
+            <SelectTrigger data-cy="transaction-loan-select">
+              <SelectValue placeholder="Not linked to a loan" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Not linked to a loan</SelectItem>
+              {loans
+                .filter((l) => l.status === "active" || l.id === loanId)
+                .map((l) => (
+                  <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor={`${formId}-amount`}>Amount</Label>

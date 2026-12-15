@@ -26,6 +26,7 @@ export default function EditTransactionPage() {
           category: data.category,
           note: data.note,
           counterParty: data.counterParty,
+          loanId: data.loanId,
           transactionDate: new Date(data.date).toISOString(),
         },
       });

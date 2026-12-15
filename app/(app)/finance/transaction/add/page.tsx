@@ -24,6 +24,7 @@ export default function AddTransactionPage() {
         note: data.note || undefined,
         counterParty: data.counterParty || undefined,
         source: "manual",
+        loanId: data.loanId,
         transactionDate: new Date(data.date).toISOString(),
       });
       toast({

@@ -2,7 +2,8 @@ import { AnalyticsResult, FinanceAnalytics, HealthAnalytics, HabitsAnalytics, Go
 import { AIInsight, AnalyticsCache } from "@/db/types";
 import { typedDb } from "@/db/dexie";
 import { ReminderEngine } from "@/lib/notifications/reminder-engine";
-import { Transaction, Budget, Category, HealthEntry, HealthWorkout, Goal, Review } from "@/db/types";
+import { Transaction, Budget, Category, HealthEntry, HealthWorkout, Goal, Review, Loan, RecurringTransaction, Debt } from "@/db/types";
+import { prefsRepo } from "@/repositories/prefsRepo";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
 import { generateId } from "@/lib/utils";
 
@@ -20,6 +21,10 @@ type WorkerRequest =
       goals: Goal[];
       reviews: Review[];
       learningItems: LearningItem[];
+      loans?: Loan[];
+      recurring?: RecurringTransaction[];
+      debts?: Debt[];
+      cashBalance?: { amount: number; asOf: string } | null;
     } }
   | { type: "GENERATE_INSIGHTS"; requestId: string; payload: { userEmail: string; stats: AnalyticsResult } };
 
@@ -100,7 +105,7 @@ class AnalyticsWorkerManager {
 
   private async _doRefreshStats(userEmail: string) {
     try {
-      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews, learningItems] = await Promise.all([
+      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews, learningItems, loans, recurring, debts, prefs] = await Promise.all([
         typedDb.transactions.where("userEmail").equals(userEmail).filter((t) => !t.deleted).toArray(),
         typedDb.budgets.where("userEmail").equals(userEmail).filter((b) => !b.deleted).toArray(),
         typedDb.categories.where("userEmail").equals(userEmail).toArray(),
@@ -111,6 +116,10 @@ class AnalyticsWorkerManager {
         typedDb.goals.where("userEmail").equals(userEmail).filter((g) => !g.deleted).toArray(),
         typedDb.reviews.where("userEmail").equals(userEmail).filter((r) => !r.deleted).toArray(),
         typedDb.learningItems.where("userEmail").equals(userEmail).filter((i) => !i.deleted).toArray(),
+        typedDb.loans.where("userEmail").equals(userEmail).filter((l) => !l.deleted).toArray(),
+        typedDb.recurringTransactions.where("userEmail").equals(userEmail).filter((r) => !r.deleted).toArray(),
+        typedDb.debts.where("userEmail").equals(userEmail).filter((d) => !d.deleted).toArray(),
+        prefsRepo.getPrefs(),
       ]);
 
       const result = await this.sendRequest<AnalyticsResult>("COMPUTE_ALL", {
@@ -124,6 +133,10 @@ class AnalyticsWorkerManager {
         goals,
         reviews,
         learningItems,
+        loans,
+        recurring,
+        debts,
+        cashBalance: prefs.cashBalance,
       });
 
       const now = Date.now();

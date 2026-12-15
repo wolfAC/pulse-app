@@ -1,5 +1,5 @@
 import Dexie from "dexie";
-import { PulseDatabase, dbSchema } from "./schema";
+import { PulseDatabase, dbSchema, dbSchemaV10, dbSchemaV9 } from "./schema";
 
 /**
  * Dexie Database Instance
@@ -11,16 +11,16 @@ export const db = new Dexie("PulseFinanceDB");
 export const typedDb = db as PulseDatabase;
 
 // Version 4: Added Learning Tracker module
-db.version(4).stores(dbSchema);
+db.version(4).stores(dbSchemaV9);
 
 // Version 5: Added userEmail index to analyticsCache
-db.version(5).stores(dbSchema);
+db.version(5).stores(dbSchemaV9);
 
 // Version 6: Ensure learningItems table exists for all clients
-db.version(6).stores(dbSchema);
+db.version(6).stores(dbSchemaV9);
 
 // Version 7: Add userEmail index to learningItems and wallets; make [habitId+date] unique
-db.version(7).stores(dbSchema).upgrade(async (tx) => {
+db.version(7).stores(dbSchemaV9).upgrade(async (tx) => {
   // De-dup habitCheckIns by [habitId+date], keep lowest createdAt
   const all = await tx.table('habitCheckIns').toArray();
   const seen = new Map<string, boolean>();
@@ -33,7 +33,7 @@ db.version(7).stores(dbSchema).upgrade(async (tx) => {
 });
 
 // Version 8: Add context field indexes; backfill context on existing records
-db.version(8).stores(dbSchema).upgrade(async (tx) => {
+db.version(8).stores(dbSchemaV9).upgrade(async (tx) => {
   const personalTables = ['goals', 'habits', 'learningItems', 'transactions', 'budgets'];
   for (const tableName of personalTables) {
     const table = tx.table(tableName);
@@ -47,7 +47,13 @@ db.version(8).stores(dbSchema).upgrade(async (tx) => {
 });
 
 // Version 9: Add the aiMemory table (assistant memory, synced)
-db.version(9).stores(dbSchema);
+db.version(9).stores(dbSchemaV9);
+
+// Version 10: recurring payments (the table existed but was never used; now synced and indexed) and loans
+db.version(10).stores(dbSchemaV10);
+
+// Version 11: money owed to and by people (the debts table) and a debtId index on transactions
+db.version(11).stores(dbSchema);
 
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";

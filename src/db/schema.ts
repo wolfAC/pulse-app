@@ -23,6 +23,8 @@ import {
   PremiumCache,
   Report,
   RecurringTransaction,
+  Loan,
+  Debt,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
@@ -58,12 +60,18 @@ export interface PulseDatabase extends Dexie {
   habitCheckIns: Table<HabitCheckIn, string>;
   reports: Table<Report, string>;
   recurringTransactions: Table<RecurringTransaction, string>;
+  loans: Table<Loan, string>;
+  debts: Table<Debt, string>;
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
   learningItems: Table<LearningItem, string>;
 }
 
-export const dbSchema = {
+/**
+ * The schema as it was at Dexie version 9. Versions 4 to 9 keep declaring exactly this, so that
+ * version 10 below is a real diff (new `loans` table, new indexes) that Dexie applies to existing devices.
+ */
+export const dbSchemaV9 = {
   users: "id, email",
   events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
   transactions:
@@ -93,6 +101,81 @@ export const dbSchema = {
   reports: "id, reportType, period, content, createdAt",
   recurringTransactions:
     "id, walletId, categoryId, amount, frequency, nextDueDate, createdAt",
+  auditHistory: "id, entityType, entityId, action, changeData, createdAt",
+  appCache: "id, cacheKey, data, expiresAt",
+  learningItems: "id, type, status, learningKey, deleted, context, *tags, userEmail",
+};
+
+/** The schema as it was at Dexie version 10 (frozen: version 11 below is a real diff against it). */
+export const dbSchemaV10 = {
+  users: "id, email",
+  events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
+  transactions:
+    "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, context, loanId, createdAt, updatedAt",
+  wallets: "id, name, currency, balance, createdAt, updatedAt, userEmail",
+  budgets:
+    "id, userEmail, categoryId, limit, month, walletId, context, createdAt, updatedAt",
+  savingsGoals:
+    "id, userEmail, title, normalizedTitle, targetAmount, currentAmount, deadline, createdAt, updatedAt",
+  goals: "id, userEmail, title, normalizedTitle, status, context, createdAt, updatedAt",
+  reviews: "id, userEmail, period, reviewKey, overallScore, context, createdAt",
+  healthEntries: "id, userEmail, type, healthKey, value, createdAt",
+  healthWorkouts: "id, userEmail, type, workoutKey, name, createdAt",
+  healthMedicines: "id, userEmail, name, createdAt",
+  healthMedicineLogs: "id, userEmail, medicineId, scheduledDate, takenAt",
+  categories: "id, name, normalizedName, type, icon, color, parentId, userEmail",
+  analyticsCache: "id, userEmail, period, data, windowStart, windowEnd, createdAt",
+  aiInsightsCache: "id, insightType, content, severity, category, createdAt, userEmail",
+  aiMemory: "id, userEmail, kind, memoryKey, updatedAt",
+  syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
+  imports: "id, source, fileName, parsedData, status, createdAt",
+  notifications: "id, userEmail, read, createdAt, category, normalizedTitle",
+  pricingCache: "id",
+  premiumCache: "id",
+  habits: "id, habitKey, isArchived, deleted, context, userEmail",
+  habitCheckIns: "id, habitId, date, &[habitId+date], userEmail",
+  reports: "id, reportType, period, content, createdAt",
+  recurringTransactions:
+    "id, userEmail, walletId, categoryId, frequency, nextDueDate, recurringKey, loanId, createdAt, updatedAt",
+  loans: "id, userEmail, normalizedTitle, status, createdAt, updatedAt",
+  auditHistory: "id, entityType, entityId, action, changeData, createdAt",
+  appCache: "id, cacheKey, data, expiresAt",
+  learningItems: "id, type, status, learningKey, deleted, context, *tags, userEmail",
+};
+
+/** The current schema (Dexie version 11). */
+export const dbSchema = {
+  users: "id, email",
+  events: "id, userEmail, category, startDate, normalizedTitle, eventKey",
+  transactions:
+    "id, userEmail, walletId, categoryId, transactionDate, amount, type, syncStatus, duplicateKey, context, loanId, debtId, createdAt, updatedAt",
+  wallets: "id, name, currency, balance, createdAt, updatedAt, userEmail",
+  budgets:
+    "id, userEmail, categoryId, limit, month, walletId, context, createdAt, updatedAt",
+  savingsGoals:
+    "id, userEmail, title, normalizedTitle, targetAmount, currentAmount, deadline, createdAt, updatedAt",
+  goals: "id, userEmail, title, normalizedTitle, status, context, createdAt, updatedAt",
+  reviews: "id, userEmail, period, reviewKey, overallScore, context, createdAt",
+  healthEntries: "id, userEmail, type, healthKey, value, createdAt",
+  healthWorkouts: "id, userEmail, type, workoutKey, name, createdAt",
+  healthMedicines: "id, userEmail, name, createdAt",
+  healthMedicineLogs: "id, userEmail, medicineId, scheduledDate, takenAt",
+  categories: "id, name, normalizedName, type, icon, color, parentId, userEmail",
+  analyticsCache: "id, userEmail, period, data, windowStart, windowEnd, createdAt",
+  aiInsightsCache: "id, insightType, content, severity, category, createdAt, userEmail",
+  aiMemory: "id, userEmail, kind, memoryKey, updatedAt",
+  syncQueue: "id, type, payload, retryCount, createdAt, syncStatus",
+  imports: "id, source, fileName, parsedData, status, createdAt",
+  notifications: "id, userEmail, read, createdAt, category, normalizedTitle",
+  pricingCache: "id",
+  premiumCache: "id",
+  habits: "id, habitKey, isArchived, deleted, context, userEmail",
+  habitCheckIns: "id, habitId, date, &[habitId+date], userEmail",
+  reports: "id, reportType, period, content, createdAt",
+  recurringTransactions:
+    "id, userEmail, walletId, categoryId, frequency, nextDueDate, recurringKey, loanId, createdAt, updatedAt",
+  loans: "id, userEmail, normalizedTitle, status, createdAt, updatedAt",
+  debts: "id, userEmail, normalizedPerson, direction, expenseId, debtKey, createdAt, updatedAt",
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
   learningItems: "id, type, status, learningKey, deleted, context, *tags, userEmail",

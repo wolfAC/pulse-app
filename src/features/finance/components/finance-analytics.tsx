@@ -12,11 +12,13 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
+import { isFixedCommitment } from "@/features/finance/utils/commitments";
 import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
-import { useBudgets, useTransactions } from "@/features/finance/hooks/queries";
+import { useBudgets, useDebts, useTransactions } from "@/features/finance/hooks/queries";
+import { netViews } from "@/features/finance/utils/debts";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
-import { PiggyBank, TrendingDown, TrendingUp, Wallet } from "lucide-react";
+import { Landmark, PiggyBank, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 // ─── Summary strip (mobile) ───────────────────────────────────────────────────
@@ -224,6 +226,28 @@ export default function BudgetAnalytics({
       .sort((a, b) => b.spent / b.limit - a.spent / a.limit);
   }, [selectedMonthBudgets, categoryData]);
 
+  // EMIs, loans and recurring payments for the month, so "what is left to spend" is clearer.
+  const commitments = useMemo(() => {
+    const fixed = selectedMonthTransactions.filter(isFixedCommitment);
+    const total = fixed.reduce((s, t) => s + t.amount, 0);
+    const byPayee = new Map<string, number>();
+    fixed.forEach((t) => {
+      const name = t.counterParty?.trim() || t.category;
+      byPayee.set(name, (byPayee.get(name) ?? 0) + t.amount);
+    });
+    return {
+      total,
+      items: [...byPayee.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4),
+      sharePct: stats.thisMonthExpenses > 0 ? Math.round((total / stats.thisMonthExpenses) * 100) : 0,
+      left: stats.thisMonthIncome - total,
+    };
+  }, [selectedMonthTransactions, stats.thisMonthExpenses, stats.thisMonthIncome]);
+
+  // Shared expenses and money that was only passed along (a friend paying back, money lent or borrowed).
+  const { debts } = useDebts(currentEmail);
+  const net = useMemo(() => netViews(selectedMonthTransactions, debts, transactions), [selectedMonthTransactions, debts, transactions]);
+  const showNet = net.shared.length > 0 || net.lentOut > 0 || net.repaymentsReceived > 0 || net.borrowedIn > 0;
+
   const topCategories = categoryData.slice(0, 5);
   const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
 
@@ -245,6 +269,85 @@ export default function BudgetAnalytics({
           fitContent
         />
       </div>
+
+      {/* ── Fixed commitments ─────────────────────────────────────────────── */}
+      {commitments.total > 0 && (
+        <Card data-cy="fixed-commitments">
+          <CardHeader>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight flex items-center gap-2">
+              <Landmark aria-hidden="true" className="size-4" /> Fixed commitments
+            </CardTitle>
+            <CardDescription>EMIs, loans and recurring payments in {filterLabel}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Total</p>
+                <p className="font-semibold" data-cy="fixed-total">{fmt(commitments.total)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Of your spending</p>
+                <p className="font-semibold" data-cy="fixed-share">{commitments.sharePct}%</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Income left after</p>
+                <p className={cn("font-semibold", commitments.left < 0 && "text-destructive")} data-cy="fixed-left">{fmt(commitments.left)}</p>
+              </div>
+            </div>
+            <ul className="space-y-1 text-sm">
+              {commitments.items.map(([name, amount]) => (
+                <li key={name} className="flex justify-between gap-3" data-cy="fixed-item">
+                  <span className="truncate text-muted-foreground">{name}</span>
+                  <span className="font-medium">{fmt(amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Shared expenses ───────────────────────────────────────────────── */}
+      {showNet && (
+        <Card data-cy="shared-card">
+          <CardHeader>
+            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight flex items-center gap-2">
+              <Users aria-hidden="true" className="size-4" /> After shared expenses
+            </CardTitle>
+            <CardDescription>
+              {filterLabel} without what friends owe you or money that was only passed along. Bank totals above are unchanged.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Your spending</p>
+                <p className="font-semibold" data-cy="shared-net-spending">{fmt(net.netSpending)}</p>
+                <p className="text-xs text-muted-foreground">of {fmt(net.grossExpense)} paid out</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Your income</p>
+                <p className="font-semibold" data-cy="shared-net-income">{fmt(net.netIncome)}</p>
+                <p className="text-xs text-muted-foreground">of {fmt(net.grossIncome)} received</p>
+              </div>
+            </div>
+            {net.shared.length > 0 && (
+              <ul className="divide-y text-sm">
+                {net.shared.map((e) => (
+                  <li key={e.expenseId} className="py-2 space-y-0.5" data-cy="shared-row">
+                    <div className="flex justify-between gap-3">
+                      <span className="truncate font-medium">{e.title}</span>
+                      <span className="shrink-0">{fmt(e.amount)}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Others owe {fmt(e.othersShare)} ({fmt(e.received)} back) · your share {fmt(e.yourNet)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
       <Card>

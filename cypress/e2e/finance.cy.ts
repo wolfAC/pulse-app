@@ -26,6 +26,9 @@ describe("Finance Management", () => {
     cy.get(triggerSelector, { timeout: 10000 }).click();
     cy.get('[data-radix-popper-content-wrapper]').should('be.visible')
       .contains(optionText).click();
+    // Radix gives focus back to the select a moment after it closes; typing into the next field
+    // before then goes to the select instead.
+    cy.get('[data-radix-popper-content-wrapper]').should('not.exist');
   }
 
   it("should show validation errors and prevent saving invalid transactions", () => {
