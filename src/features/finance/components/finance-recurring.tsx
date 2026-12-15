@@ -232,7 +232,8 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
   const nothing = recurring.length === 0 && loans.length === 0 && debts.length === 0;
 
   return (
-    <div className="h-full overflow-y-auto no-scrollbar px-4 lg:px-6 pb-6 space-y-6" data-cy="recurring-section">
+    <div className="space-y-6" data-cy="recurring-section">
+      <h2 className="text-sm font-semibold">Commitments</h2>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" className="gap-2" onClick={() => onAddOpenChange(true)} data-cy="recurring-add">
           <Plus aria-hidden="true" className="size-4" /> Recurring payment

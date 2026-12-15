@@ -2,7 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/ui/page-header";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -37,6 +39,7 @@ export function FinanceTracker() {
   const [activeTab, setActiveTab] = useState("overview");
   const [stDialogOpen, setStDialogOpen] = useState(false);
   const [recurringAddOpen, setRecurringAddOpen] = useState(false);
+  const [addChooserOpen, setAddChooserOpen] = useState(false);
   const { due } = useDueRecurring(currentEmail);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
@@ -97,15 +100,11 @@ export function FinanceTracker() {
 
   const handleAdd = () => {
     if (activeTab === "recurring") {
-      setRecurringAddOpen(true);
+      // Savings goals and recurring payments live on this tab, so ask which one.
+      setAddChooserOpen(true);
       return;
     }
-    const href =
-      activeTab === "overview"
-        ? "/finance/budget/add"
-        : activeTab === "savings"
-          ? "/finance/savings/add"
-          : "/finance/transaction/add";
+    const href = activeTab === "overview" ? "/finance/budget/add" : "/finance/transaction/add";
     startNavigation(() => router.push(href));
   };
 
@@ -115,7 +114,7 @@ export function FinanceTracker() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
         <PageHeader
           title="Finance Tracker"
-          description="Manage your budgets, transactions and savings"
+          description="Manage your budgets, transactions, savings and commitments"
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
@@ -125,7 +124,6 @@ export function FinanceTracker() {
               onValueChange={setActiveTab}
               tabs={[
                 { value: "overview", label: "Budgets" },
-                { value: "savings", label: "Savings" },
                 { value: "transactions", label: "Transactions" },
                 { value: "recurring", label: "Commitments" },
                 { value: "analytics", label: "Analytics" },
@@ -179,7 +177,6 @@ export function FinanceTracker() {
           onValueChange={setActiveTab}
           tabs={[
             { value: "overview", label: "Budgets" },
-            { value: "savings", label: "Savings" },
             { value: "transactions", label: "Transactions" },
             { value: "recurring", label: "Commitments" },
             { value: "analytics", label: "Analytics" },
@@ -193,13 +190,6 @@ export function FinanceTracker() {
             />
           </div>
           <div className="size-full overflow-hidden">
-            <SavingsSection
-              viewMode="grid"
-              currentEmail={currentEmail}
-              onAddSavingsGoal={handleAdd}
-            />
-          </div>
-          <div className="size-full overflow-hidden">
             <TransactionsSection
               viewMode="grid"
               currentEmail={currentEmail}
@@ -207,7 +197,12 @@ export function FinanceTracker() {
               onAddTransaction={handleAdd}
             />
           </div>
-          <div className="size-full overflow-hidden">
+          <div className="size-full overflow-y-auto no-scrollbar pb-6 space-y-8">
+            <SavingsSection
+              viewMode="grid"
+              currentEmail={currentEmail}
+              onAddSavingsGoal={() => router.push("/finance/savings/add")}
+            />
             <RecurringSection
               currentEmail={currentEmail}
               addOpen={recurringAddOpen}
@@ -221,6 +216,39 @@ export function FinanceTracker() {
           </div>
         </TabbedCarousel>
       </div>
+
+      <ResponsiveDialog open={addChooserOpen} onOpenChange={setAddChooserOpen}>
+        <ResponsiveDialogContent className="max-w-sm" data-cy="add-chooser">
+          <ResponsiveDialogHeader>
+            <DialogTitle>What do you want to add?</DialogTitle>
+            <DialogDescription>Savings goals and recurring payments both live on this tab.</DialogDescription>
+          </ResponsiveDialogHeader>
+          <div className="grid gap-2 p-4 pt-0">
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => {
+                setAddChooserOpen(false);
+                router.push("/finance/savings/add");
+              }}
+              data-cy="add-choose-savings"
+            >
+              Savings goal
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => {
+                setAddChooserOpen(false);
+                setRecurringAddOpen(true);
+              }}
+              data-cy="add-choose-recurring"
+            >
+              Recurring payment
+            </Button>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <StatementImportDialog
         open={stDialogOpen}

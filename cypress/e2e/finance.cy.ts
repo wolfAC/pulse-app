@@ -303,19 +303,21 @@ describe("Finance Management", () => {
   it("should manage savings goals", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
+    // Savings goals and commitments share one tab; "Add New" asks which one.
+    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
     cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
 
     // Add Savings Goal
     cy.get('[data-cy="finance-add-button"]').click();
+    cy.get('[data-cy="add-choose-savings"]').click();
     cy.get('input[placeholder="e.g. Emergency Fund"]', { timeout: 10000 }).type("New Car");
     cy.get('[data-cy="savings-target-amount-input"]').type("10000");
     cy.get('button[form="finance-savings-form"]').should("not.be.disabled").click();
 
-    // After save, router.back() resets to overview tab — re-click Savings.
+    // After save, router.back() resets to overview tab — re-click Commitments.
     // Same delayed-close activeTab race as the transaction tests above.
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
+    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
     cy.contains("New Car").should("exist");
 
     // Open contribution UI (hidden by default), then add contribution
@@ -324,7 +326,7 @@ describe("Finance Management", () => {
     cy.get('[data-cy="savings-contribution-add-button"]').click();
 
     // Verify progress updated (1000/10000 = 10%)
-    cy.contains("10%").should("be.visible");
+    cy.contains("h3", "New Car").closest('[data-slot="card"]').should("be.visible").and("contain", "10%");
     // Clean card: "saved of target" line and "to go" meta; the contribution form closes after adding
     cy.contains("h3", "New Car")
       .closest('[data-slot="card"]')
@@ -346,7 +348,7 @@ describe("Finance Management", () => {
     cy.url().should("include", "/finance");
     cy.get('[data-cy="finance-type-filter"]').should("be.visible");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Savings").click();
+    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
     cy.contains("No savings goals yet").should("be.visible");
 
     cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();

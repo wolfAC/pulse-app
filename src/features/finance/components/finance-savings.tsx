@@ -173,9 +173,15 @@ export function SavingsSection({
   const isGrid = viewMode === "grid";
 
   return (
-    <div className="flex h-full flex-col">
-      {/* ── Fixed header ──────────────────────────────────────────────────── */}
-      <div className="shrink-0 space-y-4">
+    <section aria-label="Savings goals" className="space-y-4" data-cy="savings-section">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">Savings goals</h2>
+        <Button size="sm" variant="outline" className="gap-2" onClick={onAddSavingsGoal} data-cy="savings-add">
+          <Plus aria-hidden="true" className="size-4" /> Savings goal
+        </Button>
+      </div>
+      {/* ── Summary and filter ───────────────────────────────────────────── */}
+      <div className="space-y-4">
         <SummaryStrip {...stats} />
 
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
@@ -191,11 +197,10 @@ export function SavingsSection({
       </div>
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+      <div>
         {filteredGoals.length === 0 ? (
           <EmptyState
             icon={PiggyBank}
-            centered
             title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
             description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
             action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}
@@ -374,6 +379,6 @@ export function SavingsSection({
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
