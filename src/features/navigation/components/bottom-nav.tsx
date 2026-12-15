@@ -18,7 +18,10 @@ export function BottomNav() {
   const ordered = orderNavItems(navItemOrder);
   // Dashboard is always first, even if a saved custom order predates it.
   const dashboard = primaryNavItems.find((i) => i.href === "/")!;
-  const items = [dashboard, ...ordered.filter((item) => item.href !== "/")];
+  // The Assistant stays pinned at the right end of the dock while the other tabs scroll.
+  const assistant = primaryNavItems.find((i) => i.href === "/assistant");
+  const items = [dashboard, ...ordered.filter((item) => item.href !== "/" && item.href !== assistant?.href)];
+  const assistantActive = !!assistant && pathname.startsWith(assistant.href);
 
   // Slide the active pill under the current tab. Positioned via the DOM
   // directly so route changes don't cost an extra render.
@@ -52,9 +55,9 @@ export function BottomNav() {
       className="pointer-events-none fixed inset-x-0 z-50 px-3 md:hidden"
       style={{ bottom: "calc(var(--dock-gap) + env(safe-area-inset-bottom))" }}
     >
-      <div className="glass pointer-events-auto relative mx-auto max-w-md overflow-hidden rounded-3xl border border-border shadow-float">
+      <div className="glass pointer-events-auto relative mx-auto flex h-(--dock-height) max-w-md items-stretch overflow-hidden rounded-3xl border border-border shadow-float">
         <div
-          className="no-scrollbar relative flex h-(--dock-height) items-stretch p-1.5"
+          className="no-scrollbar relative flex h-full min-w-0 flex-1 items-stretch p-1.5 pr-0.5"
           style={{
             overflowX: "scroll",
             scrollSnapType: "x mandatory",
@@ -85,7 +88,7 @@ export function BottomNav() {
                 // tabs is not history, so Back never replays tab hops.
                 replace
                 ref={isActive ? activeRef : undefined}
-                style={{ scrollSnapAlign: "start", minWidth: "20%" }}
+                style={{ scrollSnapAlign: "start", minWidth: "25%" }}
                 className={cn(
                   "pressable relative z-10 flex shrink-0 flex-col items-center justify-center gap-1 rounded-[1.125rem] px-2",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -114,6 +117,29 @@ export function BottomNav() {
             );
           })}
         </div>
+        {assistant && (
+          <div className="flex w-[20%] shrink-0 items-stretch border-l border-border/60 p-1.5 pl-1" data-cy="bottom-nav-pinned">
+            <Link
+              href={assistant.href}
+              replace
+              className={cn(
+                "pressable relative flex w-full flex-col items-center justify-center gap-1 rounded-[1.125rem] px-1",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                assistantActive
+                  ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 backdrop-blur-md backdrop-saturate-150 dark:bg-primary/28"
+                  : "text-muted-foreground",
+              )}
+              aria-current={assistantActive ? "page" : undefined}
+            >
+              <assistant.icon aria-hidden="true" className="size-5.5" strokeWidth={assistantActive ? 2.25 : 1.75} />
+              {navShowLabels && (
+                <span className={cn("text-[11px] leading-none tracking-tight", assistantActive ? "font-semibold" : "font-medium")}>
+                  {assistant.label}
+                </span>
+              )}
+            </Link>
+          </div>
+        )}
       </div>
     </nav>
   );

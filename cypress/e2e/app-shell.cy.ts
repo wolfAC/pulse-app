@@ -1,3 +1,4 @@
+import { patchPrefs } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 /**
@@ -58,6 +59,57 @@ describe("App shell — mobile dock", () => {
             expect(Math.abs(pillLeft - goalsLeft)).to.be.greaterThan(4);
           });
       });
+  });
+
+  it("pins the Assistant at the right end of the dock while the other tabs scroll", () => {
+    cy.visit("/goals");
+    cy.get('[data-cy="bottom-nav-pinned"] a[href="/assistant"]').should("be.visible");
+    cy.get('[data-cy="bottom-nav"] a[href="/assistant"]').should("have.length", 1); // not repeated in the scrolling list
+    cy.get('[data-cy="bottom-nav"] > div').then(($dock) => {
+      const dock = $dock[0].getBoundingClientRect();
+      cy.get('[data-cy="bottom-nav-pinned"] a').then(($a) => {
+        const rect = $a[0].getBoundingClientRect();
+        expect(dock.right - rect.right, "Assistant sits at the right edge of the dock").to.be.lessThan(12);
+        const before = rect.left;
+        // scroll the tabs list to its end, then back: the Assistant does not move
+        cy.get('[data-cy="bottom-nav"] .no-scrollbar').then(($list) => {
+          $list[0].scrollLeft = $list[0].scrollWidth;
+        });
+        cy.get('[data-cy="bottom-nav-pinned"] a').should(($b) => {
+          expect(Math.abs($b[0].getBoundingClientRect().left - before)).to.be.lessThan(1);
+        });
+        cy.get('[data-cy="bottom-nav"] .no-scrollbar').then(($list) => {
+          $list[0].scrollLeft = 0;
+        });
+        cy.get('[data-cy="bottom-nav-pinned"] a').should(($b) => {
+          expect(Math.abs($b[0].getBoundingClientRect().left - before)).to.be.lessThan(1);
+        });
+      });
+    });
+  });
+
+  it("marks the pinned Assistant as current on its page and hides the sliding pill", () => {
+    cy.visit("/assistant");
+    cy.get('[data-cy="bottom-nav-pinned"] a[aria-current="page"]').should("have.attr", "href", "/assistant");
+    cy.get('[data-cy="bottom-nav"] a[aria-current="page"]').should("have.length", 1);
+    cy.get('[data-cy="bottom-nav"] span[aria-hidden="true"]').first().should("have.css", "opacity", "0");
+    cy.get('[data-cy="bottom-nav"] a[href="/goals"]').click();
+    cy.location("pathname").should("eq", "/goals");
+    cy.get('[data-cy="bottom-nav-pinned"] a').should("not.have.attr", "aria-current");
+    cy.get('[data-cy="bottom-nav"] span[aria-hidden="true"]').first().should("have.css", "opacity", "1");
+  });
+
+  it("takes you to the Assistant from the pinned tab", () => {
+    cy.visit("/goals");
+    cy.get('[data-cy="bottom-nav-pinned"] a').click();
+    cy.location("pathname").should("eq", "/assistant");
+  });
+
+  it("still pins it for someone with a saved custom tab order", () => {
+    patchPrefs({ navItemOrder: ["/", "/assistant", "/goals", "/finance"] });
+    cy.visit("/goals");
+    cy.get('[data-cy="bottom-nav"] a[href="/assistant"]').should("have.length", 1);
+    cy.get('[data-cy="bottom-nav-pinned"] a[href="/assistant"]').should("be.visible");
   });
 
   it("keeps the FAB clear of the dock", () => {
