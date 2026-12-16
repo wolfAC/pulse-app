@@ -50,7 +50,7 @@ function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loa
   }, [loan]);
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[85vh] p-0 gap-0" data-cy="loan-schedule">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[85vh] md:max-h-[68vh] p-0 gap-0" data-cy="loan-schedule">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
           <DialogTitle>{loan.title}: instalments</DialogTitle>
           <DialogDescription>Estimated split of each EMI into interest and principal. Ticked ones are paid.</DialogDescription>

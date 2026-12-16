@@ -70,7 +70,7 @@ export function ConflictDialog({
       preventDismiss
     >
         <ResponsiveDialogContent
-          className="max-w-3xl max-h-[80vh] overflow-y-auto"
+          className="max-w-3xl max-h-[80vh] md:max-h-[64vh] overflow-y-auto"
           onEscapeKeyDown={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => e.preventDefault()}
         >

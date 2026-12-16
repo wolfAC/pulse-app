@@ -80,7 +80,7 @@ function RecurringDialogInner({ open, onOpenChange, item, onSave }: RecurringDia
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0" data-cy="recurring-dialog">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="recurring-dialog">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>{isEditing ? "Edit recurring payment" : "Add recurring payment"}</DialogTitle>
           <DialogDescription>

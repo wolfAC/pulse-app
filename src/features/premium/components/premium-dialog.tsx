@@ -68,7 +68,7 @@ export function PremiumDialog({
   if (loading) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
+        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] md:max-h-[72vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
           <ResponsiveDialogHeader className="sr-only">
             <DialogTitle>Loading Pricing Plans</DialogTitle>
           </ResponsiveDialogHeader>
@@ -90,7 +90,7 @@ export function PremiumDialog({
   if (!monthly || !yearly || !lifetime) {
     return (
       <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
+        <ResponsiveDialogContent className="sm:max-w-6xl max-h-[90vh] md:max-h-[72vh] overflow-y-auto rounded-3xl border-none bg-background p-0">
           <ResponsiveDialogHeader className="sr-only">
             <DialogTitle>Unable to Load Plans</DialogTitle>
           </ResponsiveDialogHeader>
@@ -116,7 +116,7 @@ export function PremiumDialog({
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
+      <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] md:max-h-[72vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
         <ResponsiveDialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
           <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-tight">
             Unlock Pulse Premium

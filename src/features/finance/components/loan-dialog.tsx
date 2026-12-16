@@ -391,7 +391,7 @@ function LoanDialogInner({ open, onOpenChange, onSave }: LoanDialogProps) {
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0" data-cy="loan-dialog">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="loan-dialog">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b space-y-3">
           <div>
             <DialogTitle>Add a loan</DialogTitle>

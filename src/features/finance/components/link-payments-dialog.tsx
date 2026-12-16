@@ -67,7 +67,7 @@ function LinkPaymentsForm<S extends LinkSubject>({ subject: loan, candidates, is
 
   return (
     <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[85vh] p-0 gap-0" data-cy="link-payments-dialog">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[85vh] md:max-h-[68vh] p-0 gap-0" data-cy="link-payments-dialog">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
           <DialogTitle>Link payments to {loan.title}</DialogTitle>
           <DialogDescription>{description ?? LOAN_DESCRIPTION}</DialogDescription>

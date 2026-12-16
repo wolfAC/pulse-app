@@ -60,7 +60,7 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0" data-cy="debt-dialog">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="debt-dialog">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle>Add money owed</DialogTitle>
           <DialogDescription>Money you lent, or money you borrowed. Payments you link to it later count it down.</DialogDescription>
@@ -246,7 +246,7 @@ function SplitForm({ expense, alreadyShared, onOpenChange, onConfirm }: Omit<Spl
 
   return (
     <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] p-0 gap-0" data-cy="split-dialog">
+      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="split-dialog">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
           <DialogTitle className="flex items-center gap-2"><Users aria-hidden="true" className="size-4" /> Split this expense</DialogTitle>
           <DialogDescription>

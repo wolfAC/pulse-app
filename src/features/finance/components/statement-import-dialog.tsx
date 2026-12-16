@@ -894,7 +894,7 @@ export function StatementImportDialog({
         if (!o) close();
       }}
     >
-      <ResponsiveDialogContent className="max-h-[92dvh] flex flex-col">
+      <ResponsiveDialogContent className="max-h-[92dvh] md:max-h-[74dvh] flex flex-col">
         <ResponsiveDialogHeader className="text-left px-4 pt-2 pb-0">
           <DialogTitle>{titles[derivedStatementImportStep]}</DialogTitle>
           {descriptions[derivedStatementImportStep] && (
