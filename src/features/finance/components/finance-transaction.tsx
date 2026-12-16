@@ -82,7 +82,7 @@ function SummaryStrip({
   ];
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden" data-cy="summary-strip">
       <CardContent className="p-0">
         <div className="grid grid-cols-3">
           {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
@@ -194,8 +194,6 @@ export function TransactionsSection({
     <div className="flex h-full flex-col">
       {/* ── Fixed header ──────────────────────────────────────────────────── */}
       <div className="shrink-0 space-y-4">
-        <SummaryStrip {...totals} />
-
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <div className="shrink-0">
             <DateFilter
@@ -240,6 +238,7 @@ export function TransactionsSection({
 
       {/* ── Transaction list ──────────────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-4">
+        <SummaryStrip {...totals} />
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground font-medium">
             {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}

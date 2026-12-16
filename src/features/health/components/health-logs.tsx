@@ -207,57 +207,8 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
 
   return (
     <div className="flex h-full flex-col">
-      {/* Summary strip */}
-      <Card className="overflow-hidden shrink-0">
-        <CardContent className="p-0">
-          <div className="grid grid-cols-3">
-            {[
-              {
-                icon: Activity,
-                label: "Entries",
-                value: String(summaryStats.total),
-                iconColor: "text-primary",
-              },
-              {
-                icon: Layers,
-                label: "Types",
-                value: String(summaryStats.uniqueTypes),
-                iconColor: "text-chart-4",
-              },
-              {
-                icon: CalendarDays,
-                label: "Days",
-                value: String(summaryStats.uniqueDays),
-                iconColor: "text-info",
-              },
-            ].map(({ icon: Icon, label, value, iconColor }, index) => (
-              <div
-                key={label}
-                className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-              >
-                {index > 0 && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-[22%] left-0 w-px bg-border"
-                  />
-                )}
-                <div className="flex items-baseline justify-center gap-1.5">
-                  <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
-                  <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
-                    {value}
-                  </span>
-                </div>
-                <p className="text-[11px] font-medium text-muted-foreground">
-                  {label}
-                </p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Filters */}
-      <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar mt-4">
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar">
         <DateFilter
           value={selectedMonthKey}
           onChange={(v) => {
@@ -300,6 +251,54 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           filteredEntries.length > 0 && "pb-1",
         )}
       >
+        {/* Summary strip */}
+        <Card className="overflow-hidden shrink-0" data-cy="summary-strip">
+          <CardContent className="p-0">
+            <div className="grid grid-cols-3">
+              {[
+                {
+                  icon: Activity,
+                  label: "Entries",
+                  value: String(summaryStats.total),
+                  iconColor: "text-primary",
+                },
+                {
+                  icon: Layers,
+                  label: "Types",
+                  value: String(summaryStats.uniqueTypes),
+                  iconColor: "text-chart-4",
+                },
+                {
+                  icon: CalendarDays,
+                  label: "Days",
+                  value: String(summaryStats.uniqueDays),
+                  iconColor: "text-info",
+                },
+              ].map(({ icon: Icon, label, value, iconColor }, index) => (
+                <div
+                  key={label}
+                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
+                >
+                  {index > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-[22%] left-0 w-px bg-border"
+                    />
+                  )}
+                  <div className="flex items-baseline justify-center gap-1.5">
+                    <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
+                    <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
+                      {value}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-medium text-muted-foreground">
+                    {label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
         {/* Entries */}
         {filteredEntries.length === 0 ? (
           <EmptyState

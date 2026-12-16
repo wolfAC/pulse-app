@@ -64,8 +64,21 @@ export function WorkoutsSection({
     <div className="flex h-full flex-col">
       {/* Fixed header */}
       <div className="shrink-0 space-y-4">
+        {/* Filter */}
+        <DateFilter
+          value={selectedMonthKey}
+          onChange={setSelectedMonthKey}
+          variant="month"
+          dataCy="workouts-month-filter"
+          fitContent
+        />
+      </div>
+
+      {/* Scrollable workout cards */}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        <div className="pb-4">
         {/* Stats strip */}
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden" data-cy="summary-strip">
           <CardContent className="p-0">
             <div className="grid grid-cols-3">
               {[
@@ -112,19 +125,7 @@ export function WorkoutsSection({
             </div>
           </CardContent>
         </Card>
-
-        {/* Filter */}
-        <DateFilter
-          value={selectedMonthKey}
-          onChange={setSelectedMonthKey}
-          variant="month"
-          dataCy="workouts-month-filter"
-          fitContent
-        />
-      </div>
-
-      {/* Scrollable workout cards */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        </div>
         {workouts.length === 0 ? (
           <EmptyState
             icon={Dumbbell}

@@ -196,8 +196,15 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
     <div className="flex h-full flex-col">
       {/* Fixed header */}
       <div className="shrink-0 space-y-4">
+        {/* Filter */}
+        <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" dataCy="medicines-date-filter" fitContent />
+      </div>
+
+      {/* Scrollable medicine cards */}
+      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        <div className="space-y-4 pb-4">
         {/* Summary strip */}
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden" data-cy="summary-strip">
           <CardContent className="p-0">
             <div className="grid grid-cols-3">
               {[
@@ -244,9 +251,6 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
             </div>
           </CardContent>
         </Card>
-
-        {/* Filter */}
-        <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" dataCy="medicines-date-filter" fitContent />
 
         {/* 7-day streak strip */}
         {medicines.length > 0 && (
@@ -322,10 +326,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
             </CardContent>
           </Card>
         )}
-      </div>
-
-      {/* Scrollable medicine cards */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+        </div>
         {medicines.length === 0 ? (
           <EmptyState
             icon={Pill}

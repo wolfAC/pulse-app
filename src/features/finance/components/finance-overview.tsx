@@ -90,7 +90,7 @@ function SummaryStrip({
   ];
 
   return (
-    <Card className="overflow-hidden">
+    <Card className="overflow-hidden" data-cy="summary-strip">
       <CardContent className="p-0">
         <div className="grid grid-cols-3">
           {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
@@ -436,13 +436,7 @@ export function BudgetsOverview({
   // ── GRID MODE ──────────────────────────────────────────────────────────────
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 space-y-4">
-        {overAlert}
-
-        <SummaryStrip {...stats} />
-
-        {filterBar}
-      </div>
+      <div className="shrink-0 space-y-4">{filterBar}</div>
 
       <div
         className={cn(
@@ -450,6 +444,10 @@ export function BudgetsOverview({
           filteredEnriched.length > 0 && "pb-4",
         )}
       >
+        <div className="space-y-4 pb-4">
+          {overAlert}
+          <SummaryStrip {...stats} />
+        </div>
         {filteredEnriched.length === 0 ? (
           <EmptyState
             icon={Wallet}
