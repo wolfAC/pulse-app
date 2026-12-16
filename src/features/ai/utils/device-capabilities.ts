@@ -1,4 +1,6 @@
+import { nativeDeviceInfo } from "../engines/native-engine";
 import type { DeviceSignals, GpuSignals } from "../types";
+import { detectPlatform } from "./engine-support";
 
 interface GpuAdapterLike {
   features?: { has: (name: string) => boolean };
@@ -57,8 +59,11 @@ export async function collectDeviceSignals(options: CollectOptions = {}): Promis
   const nav = (typeof navigator === "undefined" ? {} : navigator) as Navigator & NavigatorExtras;
   const ua = typeof navigator === "undefined" ? "" : navigator.userAgent;
 
+  // Inside the Tauri app the native engine runs the model (Metal or CPU), so WebGPU is not needed.
+  const native = detectPlatform() !== "web" ? await nativeDeviceInfo() : null;
+
   const [gpu, storage, battery] = await Promise.all([
-    readGpu(nav),
+    native ? Promise.resolve<GpuSignals>({ ...NO_GPU, available: true, shaderF16: true, vendor: native.backend }) : readGpu(nav),
     nav.storage?.estimate?.().catch(() => null) ?? Promise.resolve(null),
     nav.getBattery?.().catch(() => null) ?? Promise.resolve(null),
   ]);
@@ -69,7 +74,7 @@ export async function collectDeviceSignals(options: CollectOptions = {}): Promis
   return {
     isMobile,
     deviceMemoryGB: nav.deviceMemory ?? null,
-    cpuCores: nav.hardwareConcurrency ?? null,
+    cpuCores: native?.cpuCores ?? nav.hardwareConcurrency ?? null,
     gpu: options.assumeGpu && !gpu.available ? { ...NO_GPU, available: true, shaderF16: true } : gpu,
     storageFreeMB: freeBytes != null ? Math.floor(freeBytes / (1024 * 1024)) : null,
     effectiveType: nav.connection?.effectiveType ?? null,

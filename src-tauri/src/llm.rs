@@ -15,7 +15,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex, OnceLock,
     },
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use futures_util::StreamExt;
@@ -186,6 +186,92 @@ fn hash_file(path: &Path, on_progress: impl Fn(u64)) -> Result<String, String> {
     Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
+const MAX_DOWNLOAD_RETRIES: u32 = 8;
+/// Half seconds to wait before reconnecting.
+const RETRY_WAIT_STEPS: u32 = 4;
+/// No bytes for this long counts as a dead connection.
+const STALL_TIMEOUT: Duration = Duration::from_secs(20);
+
+enum AttemptError {
+    /// Worth another try: the connection dropped or stalled.
+    Interrupted(String),
+    /// Retrying will not help (cancelled, bad answer, disk full).
+    Fatal(String),
+}
+
+/// One connection's worth of download, appending to `part_path` from wherever it stopped.
+async fn download_attempt(
+    spec: &ModelSpec,
+    part_path: &Path,
+    abort: &AtomicBool,
+    report: &(impl Fn(f32, &str) + Send + Sync),
+) -> Result<(), AttemptError> {
+    let mut have = fs::metadata(part_path).map(|m| m.len()).unwrap_or(0);
+    if have > spec.size_bytes {
+        let _ = fs::remove_file(part_path);
+        have = 0;
+    }
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(15))
+        .read_timeout(STALL_TIMEOUT)
+        .build()
+        .map_err(|e| AttemptError::Fatal(format!("Download failed: {e}")))?;
+    let mut request = client.get(&spec.url);
+    if have > 0 {
+        request = request.header("Range", format!("bytes={have}-"));
+    }
+    let response = request.send().await.map_err(|e| AttemptError::Interrupted(format!("Download failed: {e}.")))?;
+    let status = response.status();
+    if !status.is_success() {
+        let message = format!("Download failed: the server answered {status}.");
+        return Err(if status.is_server_error() { AttemptError::Interrupted(message) } else { AttemptError::Fatal(message) });
+    }
+    // A server that ignores Range sends the whole file again, so start over.
+    if have > 0 && status != reqwest::StatusCode::PARTIAL_CONTENT {
+        have = 0;
+    }
+    let fatal = |m: String| AttemptError::Fatal(m);
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(have == 0)
+        .open(part_path)
+        .map_err(|e| fatal(format!("Could not write the model file: {e}")))?;
+    file.seek(SeekFrom::Start(have)).map_err(|e| fatal(e.to_string()))?;
+
+    let mut stream = response.bytes_stream();
+    let mut written = have;
+    let mut last_report = Instant::now();
+    while let Some(chunk) = stream.next().await {
+        if abort.load(Ordering::SeqCst) {
+            return Err(fatal("Download cancelled.".into()));
+        }
+        let chunk = match chunk {
+            Ok(c) => c,
+            Err(e) => {
+                let _ = file.flush();
+                return Err(AttemptError::Interrupted(format!("Download interrupted: {e}.")));
+            }
+        };
+        file.write_all(&chunk).map_err(|e| fatal(format!("Could not write the model file (disk full?): {e}")))?;
+        written += chunk.len() as u64;
+        if last_report.elapsed().as_millis() > 250 {
+            last_report = Instant::now();
+            let mb = |b: u64| b / 1_000_000;
+            report(
+                // The last 5% of the bar is the integrity check.
+                0.95 * written as f32 / spec.size_bytes as f32,
+                &format!("Downloading {} of {} MB", mb(written), mb(spec.size_bytes)),
+            );
+        }
+    }
+    file.flush().map_err(|e| fatal(e.to_string()))?;
+    if written != spec.size_bytes {
+        return Err(AttemptError::Interrupted(format!("Download incomplete ({written} of {} bytes).", spec.size_bytes)));
+    }
+    Ok(())
+}
+
 /// Downloads `spec` into `final_path`, resuming a partial file, and verifies its hash.
 async fn ensure_model_file(
     spec: &ModelSpec,
@@ -203,62 +289,35 @@ async fn ensure_model_file(
     }
 
     let part_path = final_path.with_extension("gguf.part");
-    let mut have = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
-    if have > spec.size_bytes {
-        let _ = fs::remove_file(&part_path);
-        have = 0;
-    }
 
-    if have < spec.size_bytes {
-        let client = reqwest::Client::new();
-        let mut request = client.get(&spec.url);
-        if have > 0 {
-            request = request.header("Range", format!("bytes={have}-"));
+    // A phone that goes to the background freezes the connection without closing it. The per-read
+    // timeout turns that stall into an error, and each retry resumes from the bytes already on disk.
+    let mut failures = 0u32;
+    loop {
+        let have = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+        if have == spec.size_bytes {
+            break;
         }
-        let response = request.send().await.map_err(|e| format!("Download failed: {e}"))?;
-        let status = response.status();
-        if !(status.is_success()) {
-            return Err(format!("Download failed: the server answered {status}."));
-        }
-        // A server that ignores Range sends the whole file again, so start over.
-        if have > 0 && status != reqwest::StatusCode::PARTIAL_CONTENT {
-            have = 0;
-        }
-        let mut file = fs::OpenOptions::new()
-            .create(true)
-            .write(true)
-            .truncate(have == 0)
-            .open(&part_path)
-            .map_err(|e| format!("Could not write the model file: {e}"))?;
-        file.seek(SeekFrom::Start(have)).map_err(|e| e.to_string())?;
-
-        let mut stream = response.bytes_stream();
-        let mut written = have;
-        let mut last_report = Instant::now();
-        while let Some(chunk) = stream.next().await {
-            if abort.load(Ordering::SeqCst) {
-                return Err("Download cancelled.".into());
+        match download_attempt(spec, &part_path, abort, report).await {
+            Ok(()) => break,
+            Err(AttemptError::Fatal(message)) => return Err(message),
+            Err(AttemptError::Interrupted(message)) => {
+                let now = fs::metadata(&part_path).map(|m| m.len()).unwrap_or(0);
+                // Progress made before the drop means the link works; only count attempts that got nowhere.
+                failures = if now > have { 0 } else { failures + 1 };
+                if failures >= MAX_DOWNLOAD_RETRIES {
+                    return Err(format!("{message} Try again to resume."));
+                }
+                report(0.95 * now as f32 / spec.size_bytes.max(1) as f32, "Connection lost, reconnecting");
+                for _ in 0..RETRY_WAIT_STEPS {
+                    if abort.load(Ordering::SeqCst) {
+                        return Err("Download cancelled.".into());
+                    }
+                    tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(500)))
+                        .await
+                        .map_err(|e| e.to_string())?;
+                }
             }
-            let chunk = chunk.map_err(|e| format!("Download interrupted: {e}"))?;
-            file.write_all(&chunk).map_err(|e| format!("Could not write the model file (disk full?): {e}"))?;
-            written += chunk.len() as u64;
-            if last_report.elapsed().as_millis() > 250 {
-                last_report = Instant::now();
-                let mb = |b: u64| b / 1_000_000;
-                report(
-                    // The last 5% of the bar is the integrity check.
-                    0.95 * written as f32 / spec.size_bytes as f32,
-                    &format!("Downloading {} of {} MB", mb(written), mb(spec.size_bytes)),
-                );
-            }
-        }
-        file.flush().map_err(|e| e.to_string())?;
-        drop(file);
-        if written != spec.size_bytes {
-            return Err(format!(
-                "Download incomplete ({written} of {} bytes). Try again to resume.",
-                spec.size_bytes
-            ));
         }
     }
 
