@@ -233,14 +233,16 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
 
   return (
     <div className="space-y-6" data-cy="recurring-section">
-      <h2 className="text-sm font-semibold">Commitments</h2>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => onAddOpenChange(true)} data-cy="recurring-add">
-          <Plus aria-hidden="true" className="size-4" /> Recurring payment
-        </Button>
-        <Button variant="outline" size="sm" className="gap-2" onClick={() => setLoanOpen(true)} data-cy="loan-add">
-          <Landmark aria-hidden="true" className="size-4" /> Loan
-        </Button>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="min-w-0 truncate text-sm font-semibold">Commitments</h2>
+        <div className="flex shrink-0 flex-nowrap gap-2">
+          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => onAddOpenChange(true)} data-cy="recurring-add">
+            <Plus aria-hidden="true" className="size-4 shrink-0" /> Recurring payment
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => setLoanOpen(true)} data-cy="loan-add">
+            <Landmark aria-hidden="true" className="size-4 shrink-0" /> Loan
+          </Button>
+        </div>
       </div>
 
       {nothing && (
@@ -298,22 +300,18 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
         />
       )}
 
-      {loans.length > 0 && (
-        <section aria-label="Loans" className="space-y-2" data-cy="loans-section">
-          <h2 className="text-sm font-semibold">Loans</h2>
-          <div className="grid gap-3 md:grid-cols-2">
-            {loans.map((loan) => (
-              <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={setLinking} />
-            ))}
-          </div>
-        </section>
-      )}
-
       <DebtsSection currentEmail={currentEmail} currency={currency} />
 
-      {upcoming.length > 0 && (
-        <section aria-label="Recurring payments" className="space-y-2" data-cy="upcoming-section">
-          <h2 className="text-sm font-semibold">Recurring payments</h2>
+      {(upcoming.length > 0 || loans.length > 0) && (
+        <section aria-label="Recurring payments and loans" className="space-y-2" data-cy="upcoming-section">
+          <h2 className="text-sm font-semibold">Recurring payments &amp; loans</h2>
+          {loans.length > 0 && (
+            <div className="grid gap-3 md:grid-cols-2" data-cy="loans-section">
+              {loans.map((loan) => (
+                <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={setLinking} />
+              ))}
+            </div>
+          )}
           {upcoming.map((item) => (
             <Card key={item.id} data-cy="recurring-row" data-title={item.title}>
               <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">

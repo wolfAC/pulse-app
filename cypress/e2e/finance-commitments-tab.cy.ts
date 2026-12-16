@@ -55,6 +55,44 @@ describe("Savings and commitments on one tab", () => {
     cy.contains("No recurring payments or loans yet").should("exist");
   });
 
+  it("keeps modals at most 72% of the screen height on a PC", () => {
+    cy.viewport(1280, 800);
+    openCommitments();
+    cy.get('[data-cy="finance-add-button"]').click();
+    cy.get('[data-cy="add-choose-recurring"]').click();
+    cy.get('[data-cy="recurring-dialog"]').should("be.visible").then(($d) => {
+      expect($d[0].getBoundingClientRect().height, "dialog height").to.be.at.most(800 * 0.72 + 1);
+    });
+  });
+
+  it("lists loans and recurring payments together, with the two add buttons on one line", () => {
+    cy.viewport(390, 844);
+    openCommitments();
+    cy.get('[data-cy="recurring-add"]').then(($a) => {
+      cy.get('[data-cy="loan-add"]').then(($b) => {
+        const a = $a[0].getBoundingClientRect();
+        const b = $b[0].getBoundingClientRect();
+        expect(Math.abs(a.top - b.top), "same line").to.be.lessThan(2);
+        expect(a.right).to.be.at.most(b.left);
+      });
+    });
+    // level with the "Commitments" title, and on its right
+    cy.get('[data-cy="recurring-section"] h2').first().should("contain.text", "Commitments").then(($h) => {
+      const title = $h[0].getBoundingClientRect();
+      cy.get('[data-cy="recurring-add"]').then(($a) => {
+        const btn = $a[0].getBoundingClientRect();
+        expect(Math.abs((title.top + title.bottom) / 2 - (btn.top + btn.bottom) / 2), "same line as the title").to.be.lessThan(8);
+        expect(btn.left, "buttons right of the title").to.be.greaterThan(title.right - 1);
+      });
+      cy.get('[data-cy="loan-add"]').then(($b) => {
+        expect(390 - $b[0].getBoundingClientRect().right, "right edge gap").to.be.lessThan(40);
+      });
+    });
+    cy.get('[data-cy="loan-add"]').click();
+    cy.get('[data-cy="loan-dialog"]').should("be.visible");
+    cy.get("body").type("{esc}");
+  });
+
   it("asks what to add, and goes to the right place", () => {
     openCommitments();
     cy.get('[data-cy="finance-add-button"]').click();
