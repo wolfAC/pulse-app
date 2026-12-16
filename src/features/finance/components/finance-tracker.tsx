@@ -21,6 +21,7 @@ import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
 import { RecurringSection } from "./finance-recurring";
+import { RiskSection } from "./finance-risk";
 import { useImportTransactions, useSetCashBalance } from "@/features/finance/hooks/mutations";
 import { useAIMemory } from "@/features/ai/hooks/queries";
 import { useUpsertAIMemory } from "@/features/ai/hooks/mutations";
@@ -209,7 +210,8 @@ export function FinanceTracker() {
               onAddOpenChange={setRecurringAddOpen}
             />
           </div>
-          <div className="size-full overflow-y-auto no-scrollbar">
+          <div className="size-full overflow-y-auto no-scrollbar space-y-4">
+            <RiskSection currentEmail={currentEmail} />
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
               <BudgetAnalytics currentEmail={currentEmail} />
             </FeatureGate>
