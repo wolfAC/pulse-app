@@ -133,7 +133,8 @@ jobs:
   # the latest published release (GitHub API) and downloads this APK. An update
   # only installs over the previous build when it is signed with the same key.
   android:
-    needs: [guard, release]
+    # Builds in parallel with the desktop jobs, so a slow or missing macOS runner cannot block the APK.
+    needs: [guard]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -206,9 +207,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Drafts are not addressable by tag with `gh release upload`; use the id.
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.tag_name==\"$GITHUB_REF_NAME\") | .id" | head -1)
+          # Drafts are not addressable by tag with `gh release upload`; use the id. The desktop
+          # jobs create the draft, so wait for it (up to 60 minutes) instead of failing.
+          ID=""
+          for _ in $(seq 1 60); do
+            ID=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+              --jq ".[] | select(.tag_name==\"$GITHUB_REF_NAME\") | .id" | head -1)
+            [ -n "$ID" ] && break
+            sleep 60
+          done
           [ -n "$ID" ] || { echo "::error::Release for $GITHUB_REF_NAME not found"; exit 1; }
           COUNT=0
           # One APK per CPU architecture: arm64-v8a (modern phones), armeabi-v7a (old 32-bit).
