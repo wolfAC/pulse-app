@@ -192,7 +192,7 @@ jobs:
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > src-tauri/gen/android/pulse-release.keystore
           {
-            echo "storeFile=pulse-release.keystore"
+            echo "storeFile=$GITHUB_WORKSPACE/src-tauri/gen/android/pulse-release.keystore"
             echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
             echo "keyAlias=$ANDROID_KEY_ALIAS"
             echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
