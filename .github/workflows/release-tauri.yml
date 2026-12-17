@@ -219,8 +219,11 @@ jobs:
           [ -n "$ID" ] || { echo "::error::Release for $GITHUB_REF_NAME not found"; exit 1; }
           COUNT=0
           # One APK per CPU architecture: arm64-v8a (modern phones), armeabi-v7a (old 32-bit).
-          for ABI in arm64-v8a armeabi-v7a; do
-            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*${ABI}*release*.apk" | head -1)
+          # Gradle's flavors are named arm64 and arm, so map them to the ABI names used in the file name.
+          for PAIR in arm64:arm64-v8a arm:armeabi-v7a; do
+            FLAVOR=${PAIR%%:*}
+            ABI=${PAIR##*:}
+            APK=$(find "src-tauri/gen/android/app/build/outputs/apk/$FLAVOR/release" -name "*.apk" | head -1)
             [ -n "$APK" ] || { echo "::error::No release APK for $ABI"; exit 1; }
             NAME="Pulse_${GITHUB_REF_NAME#v}_android_${ABI}.apk"
             cp "$APK" "$NAME"
