@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarClock, Landmark, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   AlertDialog,
@@ -20,66 +21,44 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/hooks/use-toast";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
-import type { RecurringFormValues } from "@/lib/validation/schemas/finance.schema";
-import type { Loan, RecurringTransaction } from "@/db/types";
+import type { RecurringTransaction } from "@/db/types";
 import {
-  useAddLoan,
-  useAddRecurring,
   useDeleteLoan,
   useDeleteRecurring,
-  useLinkLoanPayments,
   usePostRecurring,
   useSetCashBalance,
   useSkipRecurring,
-  useUpdateRecurring,
 } from "../hooks/mutations";
-import { useDebts, useLoanLinkCandidates, useLoans, useOutlook, useRecurring } from "../hooks/queries";
+import { useDebts, useLoans, useOutlook, useRecurring } from "../hooks/queries";
 import { dueItems, dueLabel, FREQUENCY_LABELS, missedCount, todayLocal } from "../utils/recurrence";
 import { formatMoney } from "../utils/money";
 import { LoanCard } from "./loan-card";
 import { DebtsSection } from "./finance-debts";
 import { DebtOverviewCard, ForecastCard } from "./forecast-card";
-import { LinkPaymentsDialog } from "./link-payments-dialog";
-import { LoanDialog, tenureInMonths, type LoanSubmit } from "./loan-dialog";
-import { PostRecurringDialog } from "./post-recurring-dialog";
-import { RecurringDialog } from "./recurring-dialog";
 
 interface RecurringSectionProps {
   currentEmail: string;
-  /** The Finance screen's "Add New" button opens the add form through these. */
-  addOpen: boolean;
-  onAddOpenChange: (open: boolean) => void;
 }
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: RecurringSectionProps) {
+export function RecurringSection({ currentEmail }: RecurringSectionProps) {
   const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
-  const activeContext = usePrefs((p) => p.activeContext).data ?? DEFAULT_PREFS.activeContext;
-  const context = activeContext === "work" ? "work" : "personal";
   const money = (n: number) => formatMoney(n, currency);
 
   const { recurring } = useRecurring(currentEmail);
   const { loans, paid } = useLoans(currentEmail);
   const { debts } = useDebts(currentEmail);
-  const addRecurring = useAddRecurring();
-  const updateRecurring = useUpdateRecurring();
   const deleteRecurring = useDeleteRecurring();
   const postRecurring = usePostRecurring();
   const skipRecurring = useSkipRecurring();
-  const addLoan = useAddLoan();
   const deleteLoan = useDeleteLoan();
-  const linkPayments = useLinkLoanPayments();
   const setCashBalance = useSetCashBalance();
   const cashBalance = usePrefs((p) => p.cashBalance).data ?? null;
   const [horizon, setHorizon] = useState(6);
   const outlook = useOutlook(currentEmail, horizon);
 
-  const [editing, setEditing] = useState<RecurringTransaction | null>(null);
-  const [posting, setPosting] = useState<RecurringTransaction | null>(null);
-  const [loanOpen, setLoanOpen] = useState(false);
-  const [linking, setLinking] = useState<Loan | null>(null);
-  const { candidates, isLoading: candidatesLoading } = useLoanLinkCandidates(linking?.id ?? null);
+  const router = useRouter();
 
   const today = todayLocal();
   const due = useMemo(() => dueItems(recurring, today), [recurring, today]);
@@ -111,102 +90,12 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
     }
   };
 
-  const handleSaveRecurring = async (data: RecurringFormValues) => {
-    try {
-      if (editing) {
-        await updateRecurring.mutateAsync({
-          id: editing.id,
-          updates: {
-            title: data.title,
-            type: data.type,
-            category: data.category,
-            amount: data.amount,
-            frequency: data.frequency,
-            nextDueDate: data.startDate,
-            counterParty: data.counterParty || undefined,
-            endDate: data.endDate || undefined,
-          },
-        });
-        toast({ title: "Recurring payment updated", description: `${data.title} was saved.` });
-      } else {
-        await addRecurring.mutateAsync({
-          userEmail: currentEmail,
-          title: data.title,
-          type: data.type,
-          category: data.category,
-          amount: data.amount,
-          frequency: data.frequency,
-          nextDueDate: data.startDate,
-          counterParty: data.counterParty || undefined,
-          endDate: data.endDate || undefined,
-          context,
-        });
-        toast({ title: "Recurring payment added", description: `${data.title} will remind you on each due date.` });
-      }
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not save", description: errorText(e, "Something went wrong while saving.") });
-      throw e;
-    }
-  };
-
   const handleDeleteRecurring = async (item: RecurringTransaction) => {
     try {
       await deleteRecurring.mutateAsync(item.id);
       toast({ title: "Recurring payment deleted", description: `${item.title} was removed. Past transactions stay.` });
     } catch (e) {
       toast({ variant: "destructive", title: "Could not delete", description: errorText(e, "Something went wrong.") });
-    }
-  };
-
-  const handleSaveLoan = async (data: LoanSubmit) => {
-    try {
-      if (data.mode === "quick") {
-        const v = data.values;
-        await addLoan.mutateAsync({
-          mode: "quick",
-          userEmail: currentEmail,
-          title: v.title,
-          lender: v.lender,
-          emi: v.emi,
-          left: v.left,
-          paid: v.paid,
-          nextEmiDate: v.nextEmiDate,
-          schedule: v.schedule,
-          context,
-        });
-        toast({ title: "Loan added", description: `${v.title} is saved, with a reminder for each EMI.` });
-      } else {
-        const v = data.values;
-        await addLoan.mutateAsync({
-          userEmail: currentEmail,
-          title: v.title,
-          lender: v.lender || undefined,
-          principal: v.principal,
-          annualRatePct: v.annualRatePct,
-          rateType: v.rateType,
-          tenureMonths: tenureInMonths(v.tenureValue, v.tenureUnit),
-          emiAmount: v.emiAmount === "" || v.emiAmount == null ? undefined : Number(v.emiAmount),
-          firstEmiDate: v.firstEmiDate,
-          context,
-        });
-        toast({ title: "Loan added", description: `${v.title} is saved, with a monthly EMI reminder.` });
-      }
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not save the loan", description: errorText(e, "Something went wrong while saving.") });
-      throw e;
-    }
-  };
-
-  const handleLinkPayments = async (loan: Loan, txIds: string[]) => {
-    try {
-      const result = await linkPayments.mutateAsync({ loanId: loan.id, txIds });
-      toast({
-        title: result.linked === 1 ? "1 payment linked" : `${result.linked} payments linked`,
-        description: `${loan.title}: ${money(result.amount)} now counts as paid.`,
-      });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not link the payments", description: errorText(e, "Something went wrong.") });
-      throw e;
     }
   };
 
@@ -236,10 +125,10 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
       <div className="flex items-center justify-between gap-3">
         <h2 className="min-w-0 truncate text-sm font-semibold">Commitments</h2>
         <div className="flex shrink-0 flex-nowrap gap-2">
-          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => onAddOpenChange(true)} data-cy="recurring-add">
+          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
             <Plus aria-hidden="true" className="size-4 shrink-0" /> Recurring payment
           </Button>
-          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => setLoanOpen(true)} data-cy="loan-add">
+          <Button variant="outline" size="sm" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/loan/add")} data-cy="loan-add">
             <Landmark aria-hidden="true" className="size-4 shrink-0" /> Loan
           </Button>
         </div>
@@ -250,7 +139,7 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
           icon={Repeat}
           title="No recurring payments or loans yet"
           description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
-          action={{ label: "Add a recurring payment", onClick: () => onAddOpenChange(true), dataCy: "recurring-empty-add" }}
+          action={{ label: "Add a recurring payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
         />
       )}
 
@@ -274,7 +163,7 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
                     <Button size="sm" disabled={postRecurring.isPending || skipRecurring.isPending} onClick={() => void handlePosted(item).catch(() => undefined)} data-cy="recurring-post">
                       Post
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setPosting(item)} data-cy="recurring-post-edit">
+                    <Button size="sm" variant="outline" onClick={() => router.push(`/finance/recurring/post/${item.id}`)} data-cy="recurring-post-edit">
                       Change
                     </Button>
                     <Button size="sm" variant="ghost" disabled={postRecurring.isPending || skipRecurring.isPending} onClick={() => void handleSkip(item)} data-cy="recurring-skip">
@@ -308,7 +197,7 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
           {loans.length > 0 && (
             <div className="grid gap-3 md:grid-cols-2" data-cy="loans-section">
               {loans.map((loan) => (
-                <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={setLinking} />
+                <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={(l) => router.push(`/finance/loan/link/${l.id}`)} />
               ))}
             </div>
           )}
@@ -329,7 +218,7 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
                 </div>
                 <div className="flex items-center gap-1">
                   <span className="font-semibold mr-2">{money(item.amount)}</span>
-                  <Button size="icon" variant="ghost" aria-label={`Edit ${item.title}`} onClick={() => setEditing(item)} data-cy="recurring-edit">
+                  <Button size="icon" variant="ghost" aria-label={`Edit ${item.title}`} onClick={() => router.push(`/finance/recurring/edit/${item.id}`)} data-cy="recurring-edit">
                     <Pencil aria-hidden="true" className="size-4" />
                   </Button>
                   <AlertDialog>
@@ -355,32 +244,6 @@ export function RecurringSection({ currentEmail, addOpen, onAddOpenChange }: Rec
           ))}
         </section>
       )}
-
-      <RecurringDialog
-        open={addOpen || !!editing}
-        item={editing ?? undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setEditing(null);
-            onAddOpenChange(false);
-          }
-        }}
-        onSave={handleSaveRecurring}
-      />
-      <LoanDialog open={loanOpen} onOpenChange={setLoanOpen} onSave={handleSaveLoan} />
-      <LinkPaymentsDialog
-        subject={linking}
-        candidates={candidates}
-        isLoading={candidatesLoading}
-        currency={currency}
-        onOpenChange={(open) => !open && setLinking(null)}
-        onConfirm={handleLinkPayments}
-      />
-      <PostRecurringDialog
-        item={posting}
-        onOpenChange={(open) => !open && setPosting(null)}
-        onConfirm={(item, values) => handlePosted(item, values)}
-      />
     </div>
   );
 }

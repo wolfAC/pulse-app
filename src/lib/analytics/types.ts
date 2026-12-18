@@ -7,6 +7,8 @@ export interface MonthlyFinance {
   income: number;
   expense: number;
   savingsRate: number;
+  /** Put into savings and investments that month (counted as saved, not spent). Absent in older caches. */
+  invested?: number;
   topSpendingCategory: string;
   topSpendingAmount: number;
   /** Fixed commitments (EMIs, loans, recurring payments) in that month. Absent in older caches. */
@@ -61,6 +63,8 @@ export interface FinanceAnalytics {
   currentMonth: {
     totalIncome: number;
     totalExpense: number;
+    /** Part of the expense that went into savings and investments. Absent in older caches. */
+    invested?: number;
     savingsRate: number;
     topSpendingCategory: string;
     topSpendingAmount: number;

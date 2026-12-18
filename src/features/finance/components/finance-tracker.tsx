@@ -2,9 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { NavTabs } from "@/components/ui/nav-tabs";
-import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/ui/page-header";
-import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -16,18 +14,11 @@ import { PREMIUM_FEATURES } from "@/lib/premium";
 import { BudgetsOverview } from "./finance-overview";
 import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
-import { StatementImportDialog } from "./statement-import-dialog";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
 import { RecurringSection } from "./finance-recurring";
 import { RiskSection } from "./finance-risk";
-import { useImportTransactions, useSetCashBalance } from "@/features/finance/hooks/mutations";
-import { useAIMemory } from "@/features/ai/hooks/queries";
-import { useUpsertAIMemory } from "@/features/ai/hooks/mutations";
-import { usePrefs } from "@/lib/prefs/usePrefs";
-import type { Transaction } from "@/features/finance/types";
-import { toast } from "@/hooks/use-toast";
 import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
 export function FinanceTracker() {
@@ -38,71 +29,18 @@ export function FinanceTracker() {
   const [isLoading, startNavigation] = useTransition();
 
   const [activeTab, setActiveTab] = useState("overview");
-  const [stDialogOpen, setStDialogOpen] = useState(false);
-  const [recurringAddOpen, setRecurringAddOpen] = useState(false);
-  const [addChooserOpen, setAddChooserOpen] = useState(false);
   const { due } = useDueRecurring(currentEmail);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
-  const importTransactions = useImportTransactions();
-  const setCashBalance = useSetCashBalance();
-  const cashBalance = usePrefs((p) => p.cashBalance).data ?? null;
-  const upsertMemory = useUpsertAIMemory();
-  const { entries: memory } = useAIMemory(currentEmail || undefined);
-  // The user's saved "payee means category" rules, so a statement import files known people and shops the same way.
-  const categoryRules = Object.fromEntries(memory.filter((m) => m.kind === "category_rule").map((m) => [m.subject, m.content]));
 
   const router = useRouter();
 
   if (dataLoading) return <FinanceTrackerSkeleton />;
 
-  const handleRememberRules = async (rules: { subject: string; category: string }[]) => {
-    let saved = 0;
-    let lastError = "";
-    for (const rule of rules) {
-      try {
-        await upsertMemory.mutateAsync({ userEmail: currentEmail, kind: "category_rule", subject: rule.subject, content: rule.category });
-        saved += 1;
-      } catch (error) {
-        lastError = error instanceof Error ? error.message : "Could not save a rule.";
-      }
-    }
-    if (saved > 0) toast({ title: "Rules saved", description: `${saved} ${saved === 1 ? "person" : "people"} will be filed the same way next time.` });
-    if (lastError) toast({ variant: "destructive", title: "Some rules were not saved", description: lastError });
-  };
-
-  const handleSetBalance = async (amount: number, asOf: string) => {
-    // A statement older than the balance already stored must not overwrite it.
-    if (cashBalance && cashBalance.asOf > asOf) return;
-    try {
-      await setCashBalance.mutateAsync({ userEmail: currentEmail, amount, asOf });
-      toast({ title: "Balance updated", description: `Your bank balance is set to ${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(amount)} for the forecast.` });
-    } catch (error) {
-      toast({ variant: "destructive", title: "Could not save the balance", description: error instanceof Error ? error.message : "Something went wrong." });
-    }
-  };
-
-  const handleImportTransactions = async (transactions: Transaction[]) => {
-    try {
-      await importTransactions.mutateAsync(transactions);
-      toast({
-        title: "Statement imported",
-        description: `${transactions.length} transactions were added.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Import failed",
-        description: error instanceof Error ? error.message : "Could not save the imported transactions.",
-      });
-      throw error;
-    }
-  };
-
   const handleAdd = () => {
     if (activeTab === "recurring") {
       // Savings goals and recurring payments live on this tab, so ask which one.
-      setAddChooserOpen(true);
+      startNavigation(() => router.push("/finance/add"));
       return;
     }
     const href = activeTab === "overview" ? "/finance/budget/add" : "/finance/transaction/add";
@@ -194,7 +132,7 @@ export function FinanceTracker() {
             <TransactionsSection
               viewMode="grid"
               currentEmail={currentEmail}
-              onImportTransaction={() => setStDialogOpen(true)}
+              onImportTransaction={() => router.push("/finance/import")}
               onAddTransaction={handleAdd}
             />
           </div>
@@ -204,11 +142,7 @@ export function FinanceTracker() {
               currentEmail={currentEmail}
               onAddSavingsGoal={() => router.push("/finance/savings/add")}
             />
-            <RecurringSection
-              currentEmail={currentEmail}
-              addOpen={recurringAddOpen}
-              onAddOpenChange={setRecurringAddOpen}
-            />
+            <RecurringSection currentEmail={currentEmail} />
           </div>
           <div className="size-full overflow-y-auto no-scrollbar space-y-4">
             <RiskSection currentEmail={currentEmail} />
@@ -219,49 +153,6 @@ export function FinanceTracker() {
         </TabbedCarousel>
       </div>
 
-      <ResponsiveDialog open={addChooserOpen} onOpenChange={setAddChooserOpen}>
-        <ResponsiveDialogContent className="max-w-sm" data-cy="add-chooser">
-          <ResponsiveDialogHeader>
-            <DialogTitle>What do you want to add?</DialogTitle>
-            <DialogDescription>Savings goals and recurring payments both live on this tab.</DialogDescription>
-          </ResponsiveDialogHeader>
-          <div className="grid gap-2 p-4 pt-0">
-            <Button
-              variant="outline"
-              className="justify-start"
-              onClick={() => {
-                setAddChooserOpen(false);
-                router.push("/finance/savings/add");
-              }}
-              data-cy="add-choose-savings"
-            >
-              Savings goal
-            </Button>
-            <Button
-              variant="outline"
-              className="justify-start"
-              onClick={() => {
-                setAddChooserOpen(false);
-                setRecurringAddOpen(true);
-              }}
-              data-cy="add-choose-recurring"
-            >
-              Recurring payment
-            </Button>
-          </div>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-
-      <StatementImportDialog
-        open={stDialogOpen}
-        onOpenChange={setStDialogOpen}
-        currentEmail={currentEmail}
-        onImport={handleImportTransactions}
-        categoryRules={categoryRules}
-        onRememberRules={handleRememberRules}
-        onSetBalance={handleSetBalance}
-      />
-
       {/* FAB — mobile only, not on the read-only Analytics tab */}
       {isMobile === true && activeTab !== "analytics" && !hasEmptyState && (
         <Button
@@ -270,7 +161,7 @@ export function FinanceTracker() {
           size="icon"
           data-cy="finance-fab-button"
           className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
-          aria-label="Create goal"
+          aria-label="Add goal"
         >
           {isLoading ? (
             <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

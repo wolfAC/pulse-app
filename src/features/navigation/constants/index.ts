@@ -21,6 +21,8 @@ export interface NavItem {
   href: string;
 }
 
+const ASSISTANT_HREF = "/assistant";
+
 export const primaryNavItems: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
   { label: "Goals", icon: Target, href: "/goals" },
@@ -33,8 +35,8 @@ export const primaryNavItems: NavItem[] = [
   },
   { label: "Health", icon: Heart, href: "/health" },
   { label: "Finance", href: "/finance", icon: PiggyBank },
-  { label: "Assistant", href: "/assistant", icon: Sparkles },
   { label: "Events", icon: Calendar, href: "/events" },
+  { label: "Assistant", href: "/assistant", icon: Sparkles },
 ];
 
 export const secondaryNavItems: NavItem[] = [
@@ -53,5 +55,7 @@ export function orderNavItems(savedOrder: string[] | null | undefined): NavItem[
     .map((href) => primaryNavItems.find((item) => item.href === href))
     .filter((item): item is NavItem => item !== undefined);
   const missing = primaryNavItems.filter((item) => !savedOrder.includes(item.href));
-  return [...ordered, ...missing];
+  // The Assistant is pinned last whatever order was saved.
+  const all = [...ordered, ...missing];
+  return [...all.filter((item) => item.href !== ASSISTANT_HREF), ...all.filter((item) => item.href === ASSISTANT_HREF)];
 }

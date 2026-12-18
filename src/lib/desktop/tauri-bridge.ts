@@ -136,9 +136,14 @@ function buildBridge(): DesktopAPI {
         if (!update) return { status: "up-to-date" };
         pendingUpdate = update;
         return { status: "available", result: { version: update.version, notes: update.body } };
-      } catch {
-        // Plugin not loaded (dev/debug build without updater config) or offline.
-        return { status: "unsupported" };
+      } catch (error) {
+        // Dev and debug builds have no updater config, so the plugin is not loaded: nothing to check.
+        const text = error instanceof Error ? error.message : String(error);
+        if (/plugin|not allowed|command .* not found/i.test(text) && !/network|connect|dns|timed? ?out|platform/i.test(text)) {
+          return { status: "unsupported" };
+        }
+        // Offline, a bad response or a release without this platform: a real failure the person should see.
+        throw error instanceof Error ? error : new Error(text);
       }
     },
 

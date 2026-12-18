@@ -1,5 +1,6 @@
 "use client";
 
+import { FormCard, FormColumns } from "@/components/ui/form-card";
 import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -14,13 +15,8 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
+
 import { useBudgets } from "@/features/finance/hooks/queries";
 import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -33,6 +29,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
+import { Tag } from "lucide-react";
+import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
+import { CATEGORY_ICONS } from "../utils/category-icons";
 
 // ---------------------------------------------------------------------------
 // Shared form — reused by BudgetDialog and FinanceDialog
@@ -116,6 +115,12 @@ function BudgetFormInner({
     (c) => !usedCategories.includes(c),
   );
 
+  // The categories still free this month (plus the one being edited, even if it is not in the list).
+  const categoryOptions: PickerOption<string>[] = [
+    ...(editingBudget && !availableCategories.includes(editingBudget.category) ? [editingBudget.category] : []),
+    ...availableCategories,
+  ].map((c) => ({ value: c, label: c, icon: CATEGORY_ICONS[c] ?? Tag, group: "Expenses" }));
+
   const onSubmit = async (data: BudgetSchemaType) => {
     if (!currentEmail) return;
     await onSave?.(data as BudgetFormData);
@@ -124,93 +129,89 @@ function BudgetFormInner({
 
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <div className="space-y-2">
-        <Label>Month</Label>
-        <Controller
-          control={control}
-          name="month"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <DateFilter
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                variant="month"
-                dataCy="budget-month-input"
-              />
-              {errors.month && field.value && (
-                <p id="month-error" role="alert" className="text-xs text-destructive">
-                  {errors.month.message}
-                </p>
+      <FormColumns>
+        <FormCard title="Budget">
+          <div className="space-y-2">
+            <Label>Month</Label>
+            <Controller
+              control={control}
+              name="month"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <DateFilter
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    variant="month"
+                    dataCy="budget-month-input"
+                  />
+                  {errors.month && field.value && (
+                    <p id="month-error" role="alert" className="text-xs text-destructive">
+                      {errors.month.message}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        />
-      </div>
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label>Category</Label>
-        <Controller
-          control={control}
-          name="category"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger
-                  data-cy="budget-category-select"
-                  aria-invalid={!!errors.category && !!field.value}
-                  aria-describedby={errors.category && field.value ? "category-error" : undefined}
-                >
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {editingBudget &&
-                    !availableCategories.includes(editingBudget.category) && (
-                      <SelectItem value={editingBudget.category}>
-                        {editingBudget.category}
-                      </SelectItem>
-                    )}
-                  {availableCategories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.category && field.value && (
-                <p id="category-error" role="alert" className="text-xs text-destructive">
-                  {errors.category.message}
-                </p>
+          <div className="space-y-2">
+            <Label>Category</Label>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <OptionPicker
+                    id="budget-category"
+                    dataCy="budget-category-select"
+                    value={field.value}
+                    onChange={field.onChange}
+                    options={categoryOptions}
+                    groups={["Expenses"]}
+                    placeholder="Select category"
+                    title="Category"
+                    description="Choose a category for this budget."
+                    searchPlaceholder="Search categories…"
+                  />
+                  {errors.category && field.value && (
+                    <p id="category-error" role="alert" className="text-xs text-destructive">
+                      {errors.category.message}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        />
-      </div>
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label htmlFor={`${formId}-limit`}>Budget Limit (₹)</Label>
-        <Controller
-          control={control}
-          name="limit"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <CurrencyInput
-                id={`${formId}-limit`}
-                value={field.value}
-                onValueChange={field.onChange}
-                placeholder="0.00"
-                currency="INR"
-                aria-invalid={!!errors.limit && !!field.value}
-                aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
-              />
-              {errors.limit && !!field.value && (
-                <p id={`${formId}-limit-error`} role="alert" className="text-xs text-destructive">
-                  {errors.limit.message}
-                </p>
+        </FormCard>
+        <FormCard title="Limit">
+          <div className="space-y-2">
+            <Label htmlFor={`${formId}-limit`}>Budget Limit (₹)</Label>
+            <Controller
+              control={control}
+              name="limit"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <CurrencyInput
+                    id={`${formId}-limit`}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    placeholder="0.00"
+                    currency="INR"
+                    aria-invalid={!!errors.limit && !!field.value}
+                    aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
+                  />
+                  {errors.limit && !!field.value && (
+                    <p id={`${formId}-limit-error`} role="alert" className="text-xs text-destructive">
+                      {errors.limit.message}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        />
-      </div>
+            />
+          </div>
+        </FormCard>
+      </FormColumns>
     </form>
   );
 }
@@ -237,7 +238,7 @@ function BudgetDialogInner({
   const isEditing = !!editingBudgetId || !!budget;
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
@@ -247,7 +248,7 @@ function BudgetDialogInner({
             Set a monthly spending limit for a category to stay on track.
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 mt-2">
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 mt-2 [--fc-top:-1rem]">
           <BudgetForm
             formId="budget-standalone-form"
             editingBudgetId={editingBudgetId}

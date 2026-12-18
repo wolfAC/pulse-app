@@ -13,6 +13,7 @@ import {
   Debt,
 } from "@/db/types";
 import { isFixedCommitment, isLoanPayment } from "@/features/finance/utils/commitments";
+import { INVESTMENT_NAME, isInvestment } from "@/features/finance/utils/investments";
 import { netViews, owedByMeList, settledAmounts, summarizeDebts } from "@/features/finance/utils/debts";
 import { buildOutlook, forecastLoan, summarizeOutlook } from "@/features/finance/utils/forecast";
 import { loanProgress } from "@/features/finance/utils/loan";
@@ -112,25 +113,38 @@ function computeFinance(payload: {
   const prevIncome = income(prevTxs);
   const prevExpense = expense(prevTxs);
 
-  const savingsRate = currIncome > 0 ? Math.round(((currIncome - currExpense) / currIncome) * 100) : 0;
-  const prevSavingsRate = prevIncome > 0 ? Math.round(((prevIncome - prevExpense) / prevIncome) * 100) : 0;
+  // Money put into savings and investments is kept, not spent: it counts towards the
+  // savings rate, and is left out of "top spending category".
+  const invested = (txs: Transaction[]) => txs.filter(isInvestment).reduce((s, t) => s + t.amount, 0);
+  const currInvested = invested(currTxs);
+  const prevInvested = invested(prevTxs);
+  const savingsRateOf = (inc: number, exp: number, inv: number) =>
+    inc > 0 ? Math.round(((inc - (exp - inv)) / inc) * 100) : 0;
+  const savingsRate = savingsRateOf(currIncome, currExpense, currInvested);
+  const prevSavingsRate = savingsRateOf(prevIncome, prevExpense, prevInvested);
+
+  // Transactions carry their category by name (the old category table is not used).
+  const categoryName = (t: Transaction) =>
+    t.category || categories.find((c) => c.id === t.categoryId)?.name || "Other";
 
   const catSpending: Record<string, number> = {};
-  currTxs.filter((t) => t.type === "expense").forEach((t) => {
-    const cat = categories.find((c) => c.id === t.categoryId)?.name || "Other";
+  currTxs.filter((t) => t.type === "expense" && !isInvestment(t)).forEach((t) => {
+    const cat = categoryName(t);
     catSpending[cat] = (catSpending[cat] || 0) + t.amount;
   });
   const topCat = Object.entries(catSpending).sort((a, b) => b[1] - a[1])[0] || ["None", 0];
 
-  const totalBudgetLimit = budgets.reduce((s, b) => s + b.limit, 0);
-  const budgetUtilization = totalBudgetLimit > 0 ? Math.round((currExpense / totalBudgetLimit) * 100) : 0;
-  const overspentCategories = categories
-    .filter((cat) => {
-      const budget = budgets.find((b) => b.categoryId === cat.id);
-      const spent = currTxs.filter((t) => t.categoryId === cat.id && t.type === "expense").reduce((s, t) => s + t.amount, 0);
-      return budget && spent > budget.limit;
-    })
-    .map((c) => c.name);
+  // This month's budgets only, each against what was spent in its own category.
+  const monthBudgets = budgets.filter((b) => b.month === currentMonthStr);
+  const spentIn = (category: string) =>
+    currTxs.filter((t) => t.type === "expense" && categoryName(t) === category).reduce((s, t) => s + t.amount, 0);
+  const totalBudgetLimit = monthBudgets.reduce((s, b) => s + b.limit, 0);
+  const totalBudgetSpent = monthBudgets.reduce((s, b) => s + spentIn(b.category), 0);
+  const budgetUtilization = totalBudgetLimit > 0 ? Math.round((totalBudgetSpent / totalBudgetLimit) * 100) : 0;
+  // A savings and investments budget is a target to reach, so going over it is not "overspending".
+  const overspentCategories = monthBudgets
+    .filter((b) => b.category !== INVESTMENT_NAME && spentIn(b.category) > b.limit)
+    .map((b) => b.category);
 
   const subscriptions: string[] = [];
   const groups: Record<string, number[]> = {};
@@ -267,9 +281,10 @@ function computeFinance(payload: {
     const txs = monthTx(month);
     const inc = income(txs);
     const exp = expense(txs);
+    const inv = invested(txs);
     const byCategory: Record<string, number> = {};
-    txs.filter((t) => t.type === "expense").forEach((t) => {
-      const name = categories.find((c) => c.id === t.categoryId)?.name || "Other";
+    txs.filter((t) => t.type === "expense" && !isInvestment(t)).forEach((t) => {
+      const name = categoryName(t);
       byCategory[name] = (byCategory[name] || 0) + t.amount;
     });
     const top = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0] || ["", 0];
@@ -277,7 +292,8 @@ function computeFinance(payload: {
       month,
       income: inc,
       expense: exp,
-      savingsRate: inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0,
+      savingsRate: savingsRateOf(inc, exp, inv),
+      invested: inv,
       topSpendingCategory: top[0],
       topSpendingAmount: top[1],
       fixed: fixedIn(txs),
@@ -288,6 +304,7 @@ function computeFinance(payload: {
     currentMonth: {
       totalIncome: currIncome,
       totalExpense: currExpense,
+      invested: currInvested,
       savingsRate,
       topSpendingCategory: topCat[0],
       topSpendingAmount: topCat[1],

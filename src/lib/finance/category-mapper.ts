@@ -8,6 +8,12 @@ const EXPENSE_RULES: { pattern: RegExp; category: string }[] = [
       /\b(emi|loans?|instal?lments?|mortgage|bajaj\s?fin(serv|ance)|home\s?loan|car\s?loan|slice|kredit\s?bee|smfg|sumitomo\s?mitsui|payu\s?finance|money\s?view|fibe|early\s?salary|lazypay|mpokket|stashfin|kissht|true\s?balance|navi\s?(finserv|fin|loan)|nbfc|finserv|capital\s?first|hdb\s?financial|muthoot|manappuram|home\s?credit|fullerton|indiabulls)\b/i,
     category: "EMI & Loans",
   },
+  // Money put away rather than spent. After loans, before the generic words below.
+  {
+    pattern:
+      /\b(sip|mutual\s?funds?|zerodha|groww|upstox|kite|coin|smallcase|indmoney|et\s?money|paytm\s?money|angel\s?(one|broking)|demat|nps|ppf|sgb|sovereign\s?gold|digital\s?gold|gold\s?(bees|etf)|fixed\s?deposit|recurring\s?deposit|bonds?|stocks?|shares?|etf|nifty|elss)\b/i,
+    category: "Savings & Investments",
+  },
   {
     pattern:
       /swiggy|zomato|food|restaurant|cafe|bakery|hotel|eat|pizza|burger|domino/i,

@@ -20,6 +20,8 @@ export function WorkoutsSection({
 }: WorkoutsSectionProps) {
   const router = useRouter();
   const { workouts: allWorkouts } = useHealth({ userEmail });
+  // With no workouts at all there is nothing to filter or summarise.
+  const hasData = allWorkouts.length > 0;
   const deleteWorkout = useDeleteWorkout();
 
   const [selectedMonthKey, setSelectedMonthKey] = useState(() => {
@@ -63,6 +65,7 @@ export function WorkoutsSection({
   return (
     <div className="flex h-full flex-col">
       {/* Fixed header */}
+      {hasData && (
       <div className="shrink-0 space-y-4">
         {/* Filter */}
         <DateFilter
@@ -73,9 +76,11 @@ export function WorkoutsSection({
           fitContent
         />
       </div>
+      )}
 
       {/* Scrollable workout cards */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+      <div className={cn("flex-1 overflow-y-auto no-scrollbar", hasData && "mt-4")}>
+        {hasData && (
         <div className="pb-4">
         {/* Stats strip */}
         <Card className="overflow-hidden" data-cy="summary-strip">
@@ -126,6 +131,7 @@ export function WorkoutsSection({
           </CardContent>
         </Card>
         </div>
+        )}
         {workouts.length === 0 ? (
           <EmptyState
             icon={Dumbbell}

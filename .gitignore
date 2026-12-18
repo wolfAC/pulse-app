@@ -12,6 +12,12 @@
 
 # testing
 /coverage
+# Cypress run output (failure screenshots, recordings, downloaded files)
+/cypress/screenshots/
+/cypress/videos/
+/cypress/downloads/
+# Playwright MCP browser sessions (snapshots, console logs)
+/.playwright-mcp/
 
 # next.js
 /.next/
@@ -55,3 +61,12 @@ firestore.rules.txt
 
 # graphify knowledge graph (local, rebuilt by git hooks)
 graphify-out/
+
+# local tool caches and settings (machine specific)
+.ruff_cache/
+*.log
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp

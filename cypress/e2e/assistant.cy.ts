@@ -218,13 +218,23 @@ describe("Assistant: chat and on-device model", () => {
         .should("have.attr", "data-cy-label", "recommended")
         .and("not.be.checked")
         .check();
-      cy.contains("Model selected", { timeout: 10000 }).should("exist");
-      cy.get('[data-cy="assistant-load"]').click();
+      // Not on the device yet: the choice is saved, then the person is asked to download it.
+      cy.get('[data-cy="model-download-confirm"]', { timeout: 10000 }).should("be.visible").and("contain.text", "has to be downloaded");
+      cy.get('[data-cy="model-download-confirm-button"]').click();
       cy.contains("Model downloaded", { timeout: 10000 }).should("exist");
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
       // The choice survives a reload.
       visitModelSettings({ model: FIFTEEN_B });
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 15000 }).should("be.checked");
+    });
+
+    it("keeps the choice but downloads nothing when the download prompt is dismissed", () => {
+      openSetup();
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 10000 }).check();
+      cy.get('[data-cy="model-download-cancel"]').click();
+      cy.get('[data-cy="model-download-confirm"]').should("not.exist");
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("be.checked");
+      cy.window().its("__loadedModel").should("not.exist");
     });
 
     it("shows the two buttons side by side, even on a phone, with no explanation under them and no 'About' before the size", () => {

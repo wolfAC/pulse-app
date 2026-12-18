@@ -51,7 +51,7 @@ function PostRecurringForm({ item, onOpenChange, onConfirm }: Omit<PostRecurring
   return (
     <ResponsiveDialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-md flex flex-col p-0 gap-0" data-cy="post-recurring-dialog">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 border-b">
+        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
           <DialogTitle>Record {item.title}</DialogTitle>
           <DialogDescription>
             Change the amount or date if this one was different. It is saved as a transaction.

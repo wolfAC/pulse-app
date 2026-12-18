@@ -3,21 +3,26 @@
 import { CardContent } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
+
 import {
   CARD_BODY_CLASS,
   ONBOARDING_MESSAGES,
 } from "@/features/onboarding/constants";
+import { CircleDollarSign } from "lucide-react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { currencies } from "@/features/finance/constants";
+import { CURRENCY_ICONS } from "@/components/ui/currency-input";
+import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
 import { OnboardingFormData } from "../../types";
 import { StepHeader } from "./step-header";
+
+const CURRENCY_OPTIONS: PickerOption<string>[] = currencies.map((c) => ({
+  value: c.value,
+  label: c.label,
+  icon: CURRENCY_ICONS[c.value] ?? CircleDollarSign,
+  group: "Currency",
+}));
 
 export function FinanceStep() {
   const { control } = useFormContext<OnboardingFormData>();
@@ -45,26 +50,19 @@ export function FinanceStep() {
             control={control}
             name="selectedCurrency"
             render={({ field }) => (
-              <Select
+              <OptionPicker
+                id="onboarding-currency"
+                dataCy="onboarding-currency-select"
                 value={field.value}
-                onValueChange={field.onChange}
-                data-cy="onboarding-currency-select"
-              >
-                <SelectTrigger
-                  id="onboarding-currency"
-                  className="h-12! w-full px-4"
-                >
-                  {/* Placeholder-as-label: only shown while nothing is selected */}
-                  <SelectValue placeholder="Currency" />
-                </SelectTrigger>
-                <SelectContent>
-                  {currencies.map((c) => (
-                    <SelectItem key={c.value} value={c.value}>
-                      {c.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={field.onChange}
+                options={CURRENCY_OPTIONS}
+                groups={["Currency"]}
+                placeholder="Currency"
+                title="Currency"
+                description="Amounts across the app use this currency."
+                searchPlaceholder="Search currencies…"
+                className="h-12"
+              />
             )}
           />
         </div>
@@ -91,6 +89,7 @@ export function FinanceStep() {
                     currency={selectedCurrency}
                     data-cy="onboarding-income-input"
                     placeholder="Monthly income (optional)"
+                    hideSymbol
                     className="h-12 pl-8"
                   />
                 )}
@@ -118,6 +117,7 @@ export function FinanceStep() {
                     currency={selectedCurrency}
                     data-cy="onboarding-savings-input"
                     placeholder="Savings goal (optional)"
+                    hideSymbol
                     className="h-12 pl-8"
                   />
                 )}

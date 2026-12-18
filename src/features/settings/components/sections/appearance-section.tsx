@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, ChevronUp, Pin } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleDollarSign, Pin } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -18,6 +18,8 @@ import {
   type UiScale,
 } from "@/lib/prefs/types";
 import { currencies } from "@/features/finance/constants";
+import { CURRENCY_ICONS } from "@/components/ui/currency-input";
+import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/features/navigation/constants";
 
@@ -52,6 +54,15 @@ const UI_SCALE_OPTIONS = [
 ] as const;
 
 type ColorContext = "all" | "work" | "personal";
+
+
+// Each currency with its own symbol as the icon (a generic coin for the rest).
+const CURRENCY_OPTIONS: PickerOption<string>[] = currencies.map((c) => ({
+  value: c.value,
+  label: c.label,
+  icon: CURRENCY_ICONS[c.value] ?? CircleDollarSign,
+  group: "Currency",
+}));
 
 export function AppearanceSection({
   theme,
@@ -141,18 +152,17 @@ export function AppearanceSection({
       </SettingsRow>
 
       <SettingsRow label="Currency" controlId={currencyId}>
-        <Select value={currency} onValueChange={onCurrencyChange}>
-          <SelectTrigger id={currencyId} className="h-9! w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {currencies.map((c) => (
-              <SelectItem key={c.value} value={c.value}>
-                {c.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <OptionPicker
+          id={currencyId}
+          value={currency}
+          onChange={onCurrencyChange}
+          options={CURRENCY_OPTIONS}
+          groups={["Currency"]}
+          title="Currency"
+          description="Amounts across the app use this currency."
+          searchPlaceholder="Search currencies…"
+          className="h-9 w-44"
+        />
       </SettingsRow>
 
       {/* Accent colour: one quiet row per mode, the open one shows its swatches */}

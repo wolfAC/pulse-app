@@ -1,5 +1,6 @@
 "use client";
 
+import { FormCard, FormColumns } from "@/components/ui/form-card";
 import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
@@ -223,7 +224,7 @@ function ReviewDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
@@ -236,186 +237,193 @@ function ReviewDialogInner({
           </DialogDescription>
         </ResponsiveDialogHeader>
 
-        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          <div className="space-y-2">
-            <Label>Context</Label>
-            <Controller
-              control={control}
-              name="context"
-              render={({ field }) => (
-                <ContextPicker
-                  value={field.value as "work" | "personal" | undefined}
-                  onChange={(ctx) => {
-                    field.onChange(ctx);
-                    const defaults = ctx === "personal"
-                      ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
-                      : { productivity: 75, quality: 75, communication: 75, learning: 75 };
-                    setValue("metrics", defaults);
-                  }}
-                />
-              )}
-            />
-          </div>
-
-          {/* Date + Period — single row */}
-          <div className="flex items-start gap-5">
-            <div className="space-y-2 flex-1">
-              <Label>Date</Label>
-              <Controller
-                control={control}
-                name="createdAt"
-                render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <DateFilter
-                      value={new Date(field.value).toISOString().split("T")[0]}
-                      onChange={(v) => field.onChange(new Date(v).getTime())}
-                      dataCy="review-date-input"
+        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 [--fc-top:-1rem]">
+          <FormColumns>
+            <FormCard title="Review">
+              <div className="space-y-2">
+                <Label>Context</Label>
+                <Controller
+                  control={control}
+                  name="context"
+                  render={({ field }) => (
+                    <ContextPicker
+                      value={field.value as "work" | "personal" | undefined}
+                      lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
+                      onChange={(ctx) => {
+                        field.onChange(ctx);
+                        const defaults = ctx === "personal"
+                          ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
+                          : { productivity: 75, quality: 75, communication: 75, learning: 75 };
+                        setValue("metrics", defaults);
+                      }}
                     />
-                    {errors.createdAt && field.value && (
-                      <p
-                        id="createdAt-error"
-                        role="alert"
-                        className="text-xs text-destructive"
-                      >
-                        {errors.createdAt.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-            <div className="space-y-2 w-36">
-              <Label>Period</Label>
-              <Controller
-                control={control}
-                name="period"
-                render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger
-                        data-cy="review-period-tabs"
-                        className="w-full"
-                        aria-invalid={!!errors.period && !!field.value}
-                        aria-describedby={
-                          errors.period && field.value ? "period-error" : undefined
-                        }
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {periodTabs.map((p) => (
-                          <SelectItem key={p.value} value={p.value}>
-                            {p.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {errors.period && field.value && (
-                      <p
-                        id="period-error"
-                        role="alert"
-                        className="text-xs text-destructive"
-                      >
-                        {errors.period.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-          </div>
-
-          {/* Performance Metrics — editable line/area chart */}
-          <div className="space-y-2" role="group" aria-labelledby="metrics-group-label">
-            <Label id="metrics-group-label">Performance Metrics</Label>
-            <MetricLineChart
-              items={activeMetrics.map((key) => ({
-                key,
-                label: metricLabels[key],
-                icon: metricIcons[key],
-                value: watch(`metrics.${key}`) ?? 75,
-              }))}
-              onChange={(key, value) =>
-                setValue(`metrics.${key as keyof ReviewMetrics}`, value, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                })
-              }
-            />
-          </div>
-
-          <ItemInput
-            label="Highlights"
-            value={newHighlight}
-            onChange={setNewHighlight}
-            onAdd={() => handleAddItem("highlight", newHighlight, setNewHighlight)}
-            items={highlights}
-            onRemove={(idx) => handleRemoveItem("highlight", idx)}
-            type="highlight"
-            labelClass="text-success"
-            chipClass="bg-success/12 text-success"
-            inputClass="border-success/30 focus:ring-success/40"
-            dataCy="review-highlight-section"
-          />
-
-          <ItemInput
-            label="Blockers"
-            value={newBlocker}
-            onChange={setNewBlocker}
-            onAdd={() => handleAddItem("blocker", newBlocker, setNewBlocker)}
-            items={blockers}
-            onRemove={(idx) => handleRemoveItem("blocker", idx)}
-            type="blocker"
-            labelClass="text-destructive"
-            chipClass="bg-destructive/12 text-destructive"
-            inputClass="border-destructive/30 focus:ring-destructive/40"
-            dataCy="review-blocker-section"
-          />
-
-          <ItemInput
-            label="Areas for Improvement"
-            value={newImprovement}
-            onChange={setNewImprovement}
-            onAdd={() => handleAddItem("improvement", newImprovement, setNewImprovement)}
-            items={improvements}
-            onRemove={(idx) => handleRemoveItem("improvement", idx)}
-            type="improvement"
-            labelClass="text-warning"
-            chipClass="bg-warning/12 text-warning"
-            inputClass="border-warning/30 focus:ring-warning/40"
-            dataCy="review-improvement-section"
-          />
-
-          <div className="space-y-2">
-            <Label>Additional Notes</Label>
-            <Controller
-              control={control}
-              name="notes"
-              render={({ field }) => (
-                <div className="space-y-1.5">
-                  <Textarea
-                    {...field}
-                    placeholder="Any additional notes..."
-                    rows={3}
-                    data-cy="review-notes-input"
-                    aria-invalid={!!errors.notes && !!field.value}
-                    aria-describedby={
-                      errors.notes && field.value ? "notes-error" : undefined
-                    }
-                  />
-                  {errors.notes && field.value && (
-                    <p
-                      id="notes-error"
-                      role="alert"
-                      className="text-xs text-destructive"
-                    >
-                      {errors.notes.message}
-                    </p>
                   )}
+                />
+              </div>
+
+              {/* Date + Period — single row */}
+              <div className="flex items-start gap-5">
+                <div className="space-y-2 flex-1">
+                  <Label>Date</Label>
+                  <Controller
+                    control={control}
+                    name="createdAt"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <DateFilter
+                          value={new Date(field.value).toISOString().split("T")[0]}
+                          onChange={(v) => field.onChange(new Date(v).getTime())}
+                          dataCy="review-date-input"
+                        />
+                        {errors.createdAt && field.value && (
+                          <p
+                            id="createdAt-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {errors.createdAt.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
                 </div>
-              )}
-            />
-          </div>
+                <div className="space-y-2 w-36">
+                  <Label>Period</Label>
+                  <Controller
+                    control={control}
+                    name="period"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger
+                            data-cy="review-period-tabs"
+                            className="w-full"
+                            aria-invalid={!!errors.period && !!field.value}
+                            aria-describedby={
+                              errors.period && field.value ? "period-error" : undefined
+                            }
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {periodTabs.map((p) => (
+                              <SelectItem key={p.value} value={p.value}>
+                                {p.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.period && field.value && (
+                          <p
+                            id="period-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {errors.period.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Additional Notes</Label>
+                <Controller
+                  control={control}
+                  name="notes"
+                  render={({ field }) => (
+                    <div className="space-y-1.5">
+                      <Textarea
+                        {...field}
+                        placeholder="Any additional notes..."
+                        rows={3}
+                        data-cy="review-notes-input"
+                        aria-invalid={!!errors.notes && !!field.value}
+                        aria-describedby={
+                          errors.notes && field.value ? "notes-error" : undefined
+                        }
+                      />
+                      {errors.notes && field.value && (
+                        <p
+                          id="notes-error"
+                          role="alert"
+                          className="text-xs text-destructive"
+                        >
+                          {errors.notes.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+            </FormCard>
+            <FormCard title="Performance">
+              {/* Performance Metrics — editable line/area chart */}
+              <div className="space-y-2" role="group" aria-labelledby="metrics-group-label">
+                <Label id="metrics-group-label">Performance Metrics</Label>
+                <MetricLineChart
+                  items={activeMetrics.map((key) => ({
+                    key,
+                    label: metricLabels[key],
+                    icon: metricIcons[key],
+                    value: watch(`metrics.${key}`) ?? 75,
+                  }))}
+                  onChange={(key, value) =>
+                    setValue(`metrics.${key as keyof ReviewMetrics}`, value, {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    })
+                  }
+                />
+              </div>
+
+              <ItemInput
+                label="Highlights"
+                value={newHighlight}
+                onChange={setNewHighlight}
+                onAdd={() => handleAddItem("highlight", newHighlight, setNewHighlight)}
+                items={highlights}
+                onRemove={(idx) => handleRemoveItem("highlight", idx)}
+                type="highlight"
+                labelClass="text-success"
+                chipClass="bg-success/12 text-success"
+                inputClass="border-success/30 focus:ring-success/40"
+                dataCy="review-highlight-section"
+              />
+
+              <ItemInput
+                label="Blockers"
+                value={newBlocker}
+                onChange={setNewBlocker}
+                onAdd={() => handleAddItem("blocker", newBlocker, setNewBlocker)}
+                items={blockers}
+                onRemove={(idx) => handleRemoveItem("blocker", idx)}
+                type="blocker"
+                labelClass="text-destructive"
+                chipClass="bg-destructive/12 text-destructive"
+                inputClass="border-destructive/30 focus:ring-destructive/40"
+                dataCy="review-blocker-section"
+              />
+
+              <ItemInput
+                label="Areas for Improvement"
+                value={newImprovement}
+                onChange={setNewImprovement}
+                onAdd={() => handleAddItem("improvement", newImprovement, setNewImprovement)}
+                items={improvements}
+                onRemove={(idx) => handleRemoveItem("improvement", idx)}
+                type="improvement"
+                labelClass="text-warning"
+                chipClass="bg-warning/12 text-warning"
+                inputClass="border-warning/30 focus:ring-warning/40"
+                dataCy="review-improvement-section"
+              />
+
+            </FormCard>
+          </FormColumns>
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">

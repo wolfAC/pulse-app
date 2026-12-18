@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Landmark, TrendingUp } from "lucide-react"
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CURRENCY_FIELD_PADDING, CurrencySymbol } from "@/components/ui/currency-input";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -136,17 +137,20 @@ export function ForecastCard({ outlook, currency, horizon, onHorizonChange, bala
         <div className="flex flex-wrap items-end gap-2">
           <div className="space-y-1.5">
             <Label htmlFor="forecast-balance">Money in your bank today</Label>
-            <Input
-              id="forecast-balance"
-              data-cy="forecast-balance-input"
-              type="number"
-              step="any"
-              inputMode="decimal"
-              className="w-44"
-              placeholder={balance ? String(balance.amount) : "e.g. 5275.60"}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
+            <div className="relative w-44">
+              <CurrencySymbol currency={currency} />
+              <Input
+                id="forecast-balance"
+                data-cy="forecast-balance-input"
+                type="number"
+                step="any"
+                inputMode="decimal"
+                className={CURRENCY_FIELD_PADDING}
+                placeholder={balance ? String(balance.amount) : "5275.60"}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
+            </div>
           </div>
           <Button size="sm" disabled={!Number.isFinite(parsed) || saving} onClick={() => void save(parsed)} data-cy="forecast-balance-save">
             Save balance

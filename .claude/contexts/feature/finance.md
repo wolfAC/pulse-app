@@ -114,3 +114,13 @@ The tab is now called **Commitments** (its value and `data-cy`s are still `recur
 - **pdf.js**: the worker uses `pdfjs-dist/legacy/build` (it carries the polyfills the newer build lacks, e.g. `Uint8Array.toHex`), so statements open in older browsers and WebViews as well.
 - **Tests**: `debts-math`, `debts`, `forecast-math`, `forecast`, `transfer-labels`, `sbi-parser`, `statement-import` (real worker on synthetic PDFs from `cypress/fixtures/statements/make_fixture.py`, including a password-protected one), `loans-backup` (v9 to v11 and v10 to v11 upgrades). The SBI parser was also run on a real full-year statement locally: it reproduced the statement's own totals exactly. No real statement data is in the repo.
 - **Not verified**: other banks' layouts, Drive sync of `debts`/`recurringTransactions`/`loans` between devices, and the installed Tauri/Android builds.
+
+## Savings & Investments (expense category)
+- One consolidated expense category, `INVESTMENT_CATEGORY = "Savings & Investments"` (`src/features/finance/utils/investments.ts`), for SIPs, mutual funds,
+  stocks, FD/RD, gold, NPS/PPF. Available in budgets, transactions, recurring payments and statement import (auto-detected by `category-mapper.ts`).
+  The income category "Investments" is different (returns and dividends).
+- It is **saved, not spent**: the analytics worker counts it towards the savings rate and leaves it out of "top spending category" and "over budget"
+  (a savings budget is a target). `currentMonth.invested` and `monthly[].invested` carry the amount; the dashboard score card shows it as "Invested".
+- Transactions carry their category by name. The analytics worker must read `tx.category`, not the unused `categoryId`/categories table.
+- Known gaps (not wired to the dashboard or analytics): events, medicines, savings goals (contributions do not create transactions), and
+  loans / recurring dues / money owed have analytics but no dashboard widget.

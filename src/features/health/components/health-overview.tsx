@@ -26,6 +26,8 @@ import { HealthOverviewProps } from "../types";
 
 export function HealthOverview({ userEmail }: HealthOverviewProps) {
   const { entries } = useHealth({ userEmail });
+  // With no entries at all there is nothing to filter or summarise.
+  const hasData = entries.length > 0;
 
   const [selectedMetric, setSelectedMetric] = useState<(typeof METRICS)[number]>(
     METRICS[0],
@@ -92,6 +94,7 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
   return (
     <div className="flex h-full flex-col">
       {/* Fixed header */}
+      {hasData && (
       <div className="shrink-0 space-y-6">
         {/* Metrics strip */}
         <Card className="overflow-hidden">
@@ -139,9 +142,10 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
           />
         </div>
       </div>
+      )}
 
       {/* Weekly Trends */}
-      <div className="flex-1 flex flex-col overflow-y-auto no-scrollbar mt-6 pb-4">
+      <div className={cn("flex-1 flex flex-col overflow-y-auto no-scrollbar pb-4", hasData && "mt-6")}>
         <Card
           className={cn(
             "flex flex-col",

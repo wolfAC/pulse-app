@@ -58,7 +58,9 @@ describe("Health Tracker", () => {
     createAndLoginUser(testUser);
     cy.visit("/health");
 
-    cy.get('[aria-label="Add health entry"]').should("be.visible");
+    // An empty tracker shows its own "Add Entry" button instead of the FAB.
+    cy.get('[aria-label="Add health entry"]').should("not.exist");
+    cy.contains("button", "Add Entry").should("be.visible");
 
     cy.contains("Analytics").click();
     cy.get('[aria-label="Add health entry"]').should("not.exist");
@@ -119,7 +121,7 @@ describe("Health Tracker", () => {
     cy.url().should("include", "/health/workout/add");
 
     // "Running" is already the default workout type — no combobox interaction needed
-    cy.get('input[placeholder="e.g. Morning Run"]').type("Morning Run");
+    cy.get('input[placeholder="Morning Run"]').type("Morning Run");
     cy.get('input[placeholder="45"]').type("30");
     cy.get('input[placeholder="300"]').type("250");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
@@ -134,7 +136,7 @@ describe("Health Tracker", () => {
 
     cy.contains("Workouts").click();
     cy.get('[data-cy="health-add-button"]').click();
-    cy.get('input[placeholder="e.g. Morning Run"]').type("Evening Jog");
+    cy.get('input[placeholder="Morning Run"]').type("Evening Jog");
     cy.get('input[placeholder="45"]').type("20");
     cy.get('input[placeholder="300"]').type("150");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
@@ -154,7 +156,7 @@ describe("Health Tracker", () => {
 
     cy.url().should("include", "/health/workout/edit/");
     cy.contains("Edit Workout").should("be.visible");
-    cy.get('input[placeholder="e.g. Morning Run"]').should("have.value", "Evening Jog");
+    cy.get('input[placeholder="Morning Run"]').should("have.value", "Evening Jog");
     cy.get('input[placeholder="45"]').should("have.value", "20");
     cy.get('input[placeholder="300"]').should("have.value", "150");
 
@@ -194,7 +196,7 @@ describe("Health Tracker", () => {
     cy.contains("Workouts").click();
 
     cy.get('[data-cy="health-add-button"]').click();
-    cy.get('input[placeholder="e.g. Morning Run"]').type("Lunch Run");
+    cy.get('input[placeholder="Morning Run"]').type("Lunch Run");
     cy.get('input[placeholder="45"]').type("45");
     cy.get('input[placeholder="300"]').type("400");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
@@ -202,12 +204,13 @@ describe("Health Tracker", () => {
 
     cy.contains("Workouts").click();
     cy.get('[data-cy="health-add-button"]').click();
-    cy.get('input[placeholder="e.g. Morning Run"]').type("Lunch Run");
+    cy.get('input[placeholder="Morning Run"]').type("Lunch Run");
     cy.get('input[placeholder="45"]').type("60");
     cy.get('input[placeholder="300"]').type("500");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
     cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("Cancel").click({ force: true });
+    // The add form is a full page: leave it with the Back button.
+    cy.get('[data-cy="dialog-back-button"]').click();
   });
 
   it("should pre-fill existing medicine fields when editing", () => {
@@ -217,8 +220,8 @@ describe("Health Tracker", () => {
     cy.get('[data-cy="health-add-button"]').click();
     cy.url().should("include", "/health/medicine/add");
 
-    cy.get('input[placeholder="e.g. Vitamin D"]').type("Vitamin D");
-    cy.get('input[placeholder="e.g. 500"]').type("500");
+    cy.get('input[placeholder="Vitamin D"]').type("Vitamin D");
+    cy.get('input[placeholder="500"]').type("500");
     cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
     cy.url().should("include", "/health");
     cy.url().should("not.include", "add");
@@ -229,8 +232,8 @@ describe("Health Tracker", () => {
     cy.get('button:has(span:contains("Edit medicine"))').first().click();
     cy.url().should("include", "/health/medicine/edit/");
     cy.contains("Edit Medicine").should("be.visible");
-    cy.get('input[placeholder="e.g. Vitamin D"]').should("have.value", "Vitamin D");
-    cy.get('input[placeholder="e.g. 500"]').should("have.value", "500");
+    cy.get('input[placeholder="Vitamin D"]').should("have.value", "Vitamin D");
+    cy.get('input[placeholder="500"]').should("have.value", "500");
   });
 
   it("can add, edit, and delete a vital entry through the UI", () => {

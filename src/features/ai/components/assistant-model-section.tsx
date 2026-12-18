@@ -2,6 +2,16 @@
 
 import { useMemo, useState } from "react";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SettingsSection } from "@/features/settings/components/settings-ui";
 import { toast } from "@/hooks/use-toast";
 import { usePrefs } from "@/lib/prefs/usePrefs";
@@ -23,6 +33,7 @@ import { ModelSetupCard } from "./model-setup-card";
  */
 export function AssistantModelSection({ id }: { id?: string }) {
   const modelId = usePrefs((p) => p.aiModelId).data ?? null;
+  const downloadedId = usePrefs((p) => p.aiDownloadedModelId).data ?? null;
   const updatePrefs = useUpdatePrefs();
   const recovery = useModelRecovery();
   const llm = useLLM({
@@ -41,11 +52,20 @@ export function AssistantModelSection({ id }: { id?: string }) {
   );
   const canLoad = recommendations.some((r) => r.modelId === modelId && r.label !== "unavailable");
 
+  const labelOf = (id: string) => LLM_MODELS.find((m) => m.id === id || m.f32Id === id)?.label ?? "Model";
+  const isSame = (a: string, b: string) => labelOf(a) === labelOf(b);
+  const isDownloaded = (id: string) => !!downloadedId && isSame(downloadedId, id);
+
+  // A model that is not on the device yet is chosen first, then the person is asked to download it.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const select = async (next: string) => {
     try {
       await updatePrefs.mutateAsync({ aiModelId: next });
-      const label = LLM_MODELS.find((m) => m.id === next || m.f32Id === next)?.label ?? "Model";
-      toast({ title: "Model selected", description: `${label} will be used by the assistant.` });
+      if (isDownloaded(next)) {
+        toast({ title: "Model selected", description: `${labelOf(next)} will be used by the assistant.` });
+      } else {
+        setConfirmId(next);
+      }
     } catch (error) {
       toast({
         variant: "destructive",
@@ -54,9 +74,6 @@ export function AssistantModelSection({ id }: { id?: string }) {
       });
     }
   };
-
-  const labelOf = (id: string) => LLM_MODELS.find((m) => m.id === id || m.f32Id === id)?.label ?? "Model";
-  const isSame = (a: string, b: string) => labelOf(a) === labelOf(b);
 
   // Smaller models that fit this device, best first. Tried when the chosen one cannot be downloaded.
   const fallbackIds = (failedId: string): string[] => {
@@ -73,13 +90,13 @@ export function AssistantModelSection({ id }: { id?: string }) {
   // model is deleted, so only one stays on the device.
   const [downloading, setDownloading] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const download = async () => {
-    if (!modelId || downloading) return;
+  const download = async (target: string | null = modelId) => {
+    if (!target || downloading) return;
     setDownloading(true);
-    setDownloadingId(modelId);
+    setDownloadingId(target);
     try {
-      const queue = [modelId];
-      let result = await llm.load(modelId);
+      const queue = [target];
+      let result = await llm.load(target);
       while (!result.ok && !NOT_THE_DEVICES_FAULT.test(result.message)) {
         const next = fallbackIds(queue[queue.length - 1]).find((id) => !queue.some((q) => isSame(q, id)));
         if (!next) break;
@@ -96,15 +113,15 @@ export function AssistantModelSection({ id }: { id?: string }) {
         return;
       }
       const used = queue[queue.length - 1];
-      if (used !== modelId) await updatePrefs.mutateAsync({ aiModelId: used });
+      if (used !== target) await updatePrefs.mutateAsync({ aiModelId: used });
       await deleteOtherModels(used).catch(() => undefined);
       await llm.unload();
       toast({
-        title: used === modelId ? "Model downloaded" : `${labelOf(used)} downloaded`,
+        title: used === target ? "Model downloaded" : `${labelOf(used)} downloaded`,
         description:
-          used === modelId
+          used === target
             ? "The assistant can use it now, even offline. Other models were removed."
-            : `${labelOf(modelId)} failed, so ${labelOf(used)} is now used. Other models were removed.`,
+            : `${labelOf(target)} failed, so ${labelOf(used)} is now used. Other models were removed.`,
       });
     } finally {
       setDownloading(false);
@@ -152,6 +169,31 @@ export function AssistantModelSection({ id }: { id?: string }) {
           loadError={llm.error}
         />
       </div>
+      <AlertDialog open={confirmId !== null} onOpenChange={(open) => !open && setConfirmId(null)}>
+        <AlertDialogContent data-cy="model-download-confirm">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Download {confirmId ? labelOf(confirmId) : "the model"} first?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This model has to be downloaded before the assistant can use it
+              {confirmId ? ` (about ${LLM_MODELS.find((m) => m.id === confirmId || m.f32Id === confirmId)?.downloadMB ?? "?"} MB)` : ""}.
+              It downloads once and then works offline. Use Wi-Fi if you can.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-cy="model-download-cancel">Not now</AlertDialogCancel>
+            <AlertDialogAction
+              data-cy="model-download-confirm-button"
+              onClick={() => {
+                const id = confirmId;
+                setConfirmId(null);
+                void download(id);
+              }}
+            >
+              Download
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SettingsSection>
   );
 }

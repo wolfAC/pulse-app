@@ -88,6 +88,7 @@ export function GoalsTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          {goals.length > 0 && (
           <div data-cy="goals-tabs" className="min-w-0 flex-1 lg:flex-none">
             <NavTabs
               value={currentTab}
@@ -95,6 +96,7 @@ export function GoalsTracker() {
               tabs={tabs}
             />
           </div>
+          )}
           {isMobile === false && (
             <Button
               onClick={() => {
@@ -138,7 +140,7 @@ export function GoalsTracker() {
                 description="You don't have any active goals. Create one to start tracking your progress!"
                 isLoading={isLoading}
                 action={{
-                  label: "Create Goal",
+                  label: "Add Goal",
                   onClick: () => {
                     navigate("/goals/add");
                   },
@@ -168,7 +170,7 @@ export function GoalsTracker() {
                 description="You haven't completed any goals yet. Keep pushing!"
                 isLoading={isLoading}
                 action={{
-                  label: "Create Goal",
+                  label: "Add Goal",
                   onClick: () => {
                     navigate("/goals/add");
                   },
@@ -216,7 +218,7 @@ export function GoalsTracker() {
           size="icon"
           className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
           data-cy="goals-fab-button"
-          aria-label="Create goal"
+          aria-label="Add goal"
         >
           {isLoading ? (
             <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />

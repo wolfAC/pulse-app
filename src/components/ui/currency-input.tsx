@@ -1,4 +1,13 @@
 import React, { useEffect, useRef, useMemo } from "react";
+import {
+  DollarSign,
+  Euro,
+  IndianRupee,
+  JapaneseYen,
+  PoundSterling,
+  type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Input } from "./input";
 
 const CURRENCY_LOCALE_MAP: Record<string, string> = {
@@ -10,6 +19,51 @@ const CURRENCY_LOCALE_MAP: Record<string, string> = {
   JPY: "ja-JP",
 };
 
+export const CURRENCY_ICONS: Record<string, LucideIcon> = {
+  INR: IndianRupee,
+  USD: DollarSign,
+  EUR: Euro,
+  GBP: PoundSterling,
+  JPY: JapaneseYen,
+};
+
+/** Left padding that clears the currency symbol drawn inside an amount field. */
+export const CURRENCY_FIELD_PADDING = "pl-10";
+
+/**
+ * The selected currency's symbol, drawn inside the left edge of an amount field
+ * (an icon for the common ones, the symbol itself for the rest). Put it in a
+ * `relative` wrapper next to an input that has `CURRENCY_FIELD_PADDING`.
+ */
+export function CurrencySymbol({ currency = "USD", locale }: { currency?: string; locale?: string }) {
+  const Icon = CURRENCY_ICONS[currency];
+  const symbol = useMemo(() => {
+    try {
+      return (
+        new Intl.NumberFormat(locale || CURRENCY_LOCALE_MAP[currency] || "en-US", {
+          style: "currency",
+          currency,
+          currencyDisplay: "narrowSymbol",
+        })
+          .formatToParts(0)
+          .find((p) => p.type === "currency")?.value ?? currency
+      );
+    } catch {
+      return currency;
+    }
+  }, [currency, locale]);
+
+  return (
+    <span
+      aria-hidden="true"
+      data-slot="currency-symbol"
+      className="pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 items-center text-muted-foreground"
+    >
+      {Icon ? <Icon className="size-4" /> : <span className="text-sm font-medium">{symbol}</span>}
+    </span>
+  );
+}
+
 interface CurrencyInputProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "value" | "onChange"
@@ -18,6 +72,10 @@ interface CurrencyInputProps extends Omit<
   onValueChange?: (value: number) => void;
   currency?: string;
   locale?: string;
+  /** Hide the built-in symbol (for a screen that draws its own). */
+  hideSymbol?: boolean;
+  /** Classes for the wrapper around the input (width in a flex row, for example). */
+  containerClassName?: string;
 }
 
 /**
@@ -31,6 +89,8 @@ export const CurrencyInput = React.memo(function CurrencyInput({
   locale,
   placeholder = "0.00",
   className = "",
+  hideSymbol = false,
+  containerClassName,
   ...props
 }: CurrencyInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -110,16 +170,23 @@ export const CurrencyInput = React.memo(function CurrencyInput({
     }
   }, [displayValue]);
 
-  return (
+  const input = (
     <Input
       {...props}
       ref={inputRef}
       type="text"
       inputMode="decimal"
-      className={className}
+      className={cn(!hideSymbol && CURRENCY_FIELD_PADDING, className)}
       placeholder={placeholder}
       value={displayValue}
       onChange={handleInputChange}
     />
+  );
+  if (hideSymbol) return input;
+  return (
+    <div className={cn("relative w-full min-w-0", containerClassName)}>
+      <CurrencySymbol currency={currency} locale={locale} />
+      {input}
+    </div>
   );
 });

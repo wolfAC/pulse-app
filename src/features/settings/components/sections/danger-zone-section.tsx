@@ -9,16 +9,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { DialogTitle } from "@/components/ui/dialog";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 
 interface DangerZoneSectionProps {
@@ -54,52 +45,42 @@ export function DangerZoneSection({
         >
           <LogOut className="size-3.5" aria-hidden="true" /> Sign Out
         </Button>
-        <ResponsiveDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
-          <ResponsiveDialogContent showCloseButton={false}>
-            <ResponsiveDialogHeader className="pt-4">
-              <DialogTitle>Sign out?</DialogTitle>
-              <ResponsiveDialogDescription>
-                You will be returned to the login screen. Any unsaved changes
-                will be lost.
-              </ResponsiveDialogDescription>
-            </ResponsiveDialogHeader>
-            <ResponsiveDialogFooter className="flex-row gap-2">
-              <Button variant="outline" className="flex-1" onClick={() => setSignOutDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                className="flex-1"
-                onClick={() => {
-                  setSignOutDialogOpen(false);
-                  onLogout();
-                }}
-              >
-                Sign Out
-              </Button>
-            </ResponsiveDialogFooter>
-          </ResponsiveDialogContent>
-        </ResponsiveDialog>
+        <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sign out?</AlertDialogTitle>
+              <AlertDialogDescription>
+                You will be returned to the login screen.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={onLogout}>Sign Out</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </SettingsRow>
 
       {/* Delete All Data Dialog */}
       <SettingsRow label="Delete all data" hint="Permanently remove everything on this device">
+        <Button
+          variant="destructive"
+          size="sm"
+          className="shrink-0 gap-2"
+          onClick={() => setDeleteDialogOpen(true)}
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" /> Delete All Data
+        </Button>
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant="destructive" size="sm" className="shrink-0 gap-2">
-              <Trash2 className="size-3.5" aria-hidden="true" /> Delete All Data
-            </Button>
-          </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+              <AlertDialogTitle>Delete all data?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will permanently delete all your financial data —
-                transactions, budgets, savings goals, and settings. This cannot
-                be undone.
+                All your financial data (transactions, budgets, savings goals)
+                and settings on this device will be permanently deleted.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter className="flex-row justify-end">
+            <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

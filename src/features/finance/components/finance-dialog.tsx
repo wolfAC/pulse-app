@@ -15,7 +15,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useCallback, useEffect, useState } from "react";
 import { BudgetForm, BudgetFormProps } from "./budget-dialog";
 import { SavingsForm, SavingsFormProps } from "./saving-dialog";
-import { TransactionForm, TransactionFormProps } from "./transactions-dialog";
+import { TransactionForm, TransactionFormProps, TransactionTypeTabs } from "./transactions-dialog";
+import type { TransactionType } from "@/db/entities";
 
 type FinanceTab = "budget" | "savings" | "transaction";
 
@@ -43,6 +44,9 @@ function FinanceDialogInner({
   // The sheet is opened for one specific form (budget / savings / transaction), so there is no tab switching.
   const activeTab: FinanceTab = defaultTab;
   const [saveState, setSaveState] = useState<SaveState>({ isValid: false, isSubmitting: false });
+  // Income / Expense lives in the page header (beside the title), so the page owns it.
+  const [txType, setTxType] = useState<TransactionType>(transactionProps?.transaction?.type ?? "expense");
+  const typeTabs = activeTab === "transaction" ? <TransactionTypeTabs value={txType} onChange={setTxType} /> : null;
 
   useEffect(() => {
     setLocalOpen(open);
@@ -65,7 +69,7 @@ function FinanceDialogInner({
     activeTab === "budget"
       ? isEditingBudget ? "Edit Budget" : "Create Budget"
       : activeTab === "savings"
-      ? isEditingSavings ? "Edit Savings Goal" : "Create Savings Goal"
+      ? isEditingSavings ? "Edit Savings Goal" : "Add Savings Goal"
       : isEditingTransaction ? "Edit Transaction" : "Add Transaction";
 
   const dialogDescription =
@@ -82,16 +86,22 @@ function FinanceDialogInner({
   return (
     <ResponsiveDialog
       asPage
+      integrated
       open={localOpen}
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
+        <ResponsiveDialogHeader
+          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
+          actions={!isMobile ? (typeTabs ?? undefined) : undefined}
+        >
           <DialogTitle>{dialogTitle}</DialogTitle>
           <DialogDescription>{dialogDescription}</DialogDescription>
         </ResponsiveDialogHeader>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        {isMobile && typeTabs && <div className="shrink-0 px-4 pb-4">{typeTabs}</div>}
+
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 pt-0 md:pt-4 space-y-5">
           {activeTab === "budget" && (
             <BudgetForm
               key={budgetProps?.editingBudgetId ?? "new"}
@@ -115,6 +125,7 @@ function FinanceDialogInner({
               key={String(transactionProps?.transaction?.id ?? "new")}
               formId={formId}
               {...transactionProps}
+              type={txType}
               onDone={handleClose}
               onValidityChange={setSaveState}
             />

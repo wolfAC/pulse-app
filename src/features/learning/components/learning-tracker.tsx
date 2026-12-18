@@ -98,6 +98,7 @@ export function LearningTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          {(items?.length ?? 0) > 0 && (
           <div className="min-w-0 flex-1 overflow-x-auto no-scrollbar lg:flex-none">
             <NavTabs
               value={activeTab}
@@ -106,6 +107,7 @@ export function LearningTracker() {
               fullWidthOnMobile={tabConfigs.length <= 3}
             />
           </div>
+          )}
           {isMobile === false && (
             <Button onClick={handleAddItem} disabled={isLoading} className="gap-2 shrink-0 min-w-35">
               {isLoading ? (

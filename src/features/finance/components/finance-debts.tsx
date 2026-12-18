@@ -1,7 +1,8 @@
 "use client";
 
 import { HandCoins, Link2, Plus, Trash2, Undo2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,23 +17,17 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import type { Debt } from "@/db/types";
 import { toast } from "@/hooks/use-toast";
-import type { DebtFormValues } from "@/lib/validation/schemas/finance.schema";
 import {
-  useAddDebt,
   useDeleteDebt,
-  useLinkDebtPayments,
-  useRecordDebtPayment,
-  useSetDebtOrigin,
   useWriteOffDebt,
 } from "../hooks/mutations";
-import { useDebtLinkCandidates, useDebts } from "../hooks/queries";
+import { useDebts } from "../hooks/queries";
 import { debtState } from "../utils/debts";
 import { formatMoney } from "../utils/money";
-import { DebtDialog, RecordDebtPaymentDialog } from "./debt-dialogs";
-import { LinkPaymentsDialog } from "./link-payments-dialog";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -139,19 +134,10 @@ function DebtCard({
 export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
   const money = (n: number) => formatMoney(n, currency);
   const { debts, settled } = useDebts(currentEmail);
-  const addDebt = useAddDebt();
   const deleteDebt = useDeleteDebt();
   const writeOff = useWriteOffDebt();
-  const recordPayment = useRecordDebtPayment();
-  const linkPayments = useLinkDebtPayments();
-  const setOrigin = useSetDebtOrigin();
 
-  const [addOpen, setAddOpen] = useState<null | "owed_to_me" | "i_owe">(null);
-  const [recording, setRecording] = useState<Debt | null>(null);
-  const [linking, setLinking] = useState<Debt | null>(null);
-  const [linkingOrigin, setLinkingOrigin] = useState<Debt | null>(null);
-  const settlementCandidates = useDebtLinkCandidates(linking?.id ?? null, "settlement");
-  const originCandidates = useDebtLinkCandidates(linkingOrigin?.id ?? null, "origin");
+  const router = useRouter();
 
   // What is still open in each direction (settled and written-off ones are left out).
   const summary = useMemo(() => {
@@ -175,54 +161,6 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
       const doneB = sb === "settled" || sb === "written_off" ? 1 : 0;
       return doneA - doneB;
     });
-
-  const handleAdd = async (data: DebtFormValues) => {
-    try {
-      await addDebt.mutateAsync({
-        userEmail: currentEmail,
-        person: data.person,
-        direction: data.direction,
-        amount: data.amount,
-        reason: data.reason || undefined,
-        date: data.date,
-      });
-      toast({ title: "Added", description: `${data.person}: ${money(data.amount)} ${data.direction === "owed_to_me" ? "owed to you" : "owed by you"}.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not save", description: errorText(e, "Something went wrong.") });
-      throw e;
-    }
-  };
-
-  const handleRecord = async (debt: Debt, v: { amount: number; date: string }) => {
-    try {
-      await recordPayment.mutateAsync({ debtId: debt.id, amount: v.amount, date: v.date });
-      toast({ title: "Payment recorded", description: `${debt.person}: ${money(v.amount)} ${debt.direction === "owed_to_me" ? "received" : "paid"} and counted.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not record the payment", description: errorText(e, "Something went wrong.") });
-      throw e;
-    }
-  };
-
-  const handleLink = async (debt: Debt, txIds: string[]) => {
-    try {
-      const r = await linkPayments.mutateAsync({ debtId: debt.id, txIds });
-      toast({ title: r.linked === 1 ? "1 payment linked" : `${r.linked} payments linked`, description: `${debt.person}: ${money(r.amount)} now counts.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not link the payments", description: errorText(e, "Something went wrong.") });
-      throw e;
-    }
-  };
-
-  const handleLinkOrigin = async (debt: Debt, txIds: string[]) => {
-    try {
-      if (txIds.length !== 1) throw new Error("Pick the one payment that started this.");
-      await setOrigin.mutateAsync({ debtId: debt.id, txId: txIds[0] });
-      toast({ title: "Payment linked", description: "It no longer counts as spending or income in the net figures." });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not link the payment", description: errorText(e, "Something went wrong.") });
-      throw e;
-    }
-  };
 
   const handleWriteOff = async (debt: Debt, off: boolean) => {
     try {
@@ -248,9 +186,9 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
       debt={d}
       settled={settled[d.id] ?? 0}
       currency={currency}
-      onRecord={setRecording}
-      onLink={setLinking}
-      onLinkOrigin={setLinkingOrigin}
+      onRecord={(d) => router.push(`/finance/debt/pay/${d.id}`)}
+      onLink={(d) => router.push(`/finance/debt/link/${d.id}`)}
+      onLinkOrigin={(d) => router.push(`/finance/debt/origin/${d.id}`)}
       onWriteOff={handleWriteOff}
       onDelete={handleDelete}
     />
@@ -261,21 +199,31 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">Money owed</h2>
-          <p className="text-xs text-muted-foreground" data-cy="debts-summary">
-            {debts.length === 0
-              ? "Money you lent or borrowed, and friends' shares of things you paid for."
-              : `Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}`}
-          </p>
+          {/* With nothing recorded the empty state below explains it instead. */}
+          {debts.length > 0 && (
+            <p className="text-xs text-muted-foreground" data-cy="debts-summary">
+              {`Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}`}
+            </p>
+          )}
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => setAddOpen("owed_to_me")} data-cy="debt-add-owed">
+          <Button size="sm" variant="outline" className="gap-2" onClick={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
             <Plus aria-hidden="true" className="size-4" /> They owe me
           </Button>
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => setAddOpen("i_owe")} data-cy="debt-add-owe">
+          <Button size="sm" variant="outline" className="gap-2" onClick={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
             <Plus aria-hidden="true" className="size-4" /> I owe them
           </Button>
         </div>
       </div>
+
+      {debts.length === 0 && (
+        <EmptyState
+          icon={HandCoins}
+          title="No money owed yet"
+          description="Track money you lent or borrowed, and friends' shares of things you paid for. Payments you link to it count it down."
+          action={{ label: "Add money owed", onClick: () => router.push("/finance/debt/lent/add"), dataCy: "debt-empty-add" }}
+        />
+      )}
 
       {owedToMe.length > 0 && (
         <div className="space-y-2" data-cy="owed-to-me">
@@ -289,34 +237,6 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
           <div className="grid gap-3 md:grid-cols-2">{order(iOwe).map(card)}</div>
         </div>
       )}
-
-      <DebtDialog open={addOpen !== null} defaultDirection={addOpen ?? "owed_to_me"} onOpenChange={(o) => !o && setAddOpen(null)} onSave={handleAdd} />
-      <RecordDebtPaymentDialog
-        debt={recording}
-        remaining={recording ? debtState(recording, settled[recording.id] ?? 0).remaining : 0}
-        onOpenChange={(o) => !o && setRecording(null)}
-        onConfirm={handleRecord}
-      />
-      <LinkPaymentsDialog
-        subject={linking ? { ...linking, title: linking.person } : null}
-        candidates={settlementCandidates.candidates}
-        isLoading={settlementCandidates.isLoading}
-        currency={currency}
-        description={linking ? `These saved payments look like ones ${linking.direction === "owed_to_me" ? "from" : "to"} ${linking.person}. Ticked ones count ${linking.direction === "owed_to_me" ? "as paid back to you" : "towards what you owe"}.` : undefined}
-        emptyText="No unlinked payments in the last 12 months mention this person. You can record one with the button on the card."
-        onOpenChange={(o) => !o && setLinking(null)}
-        onConfirm={(s, ids) => handleLink(s, ids)}
-      />
-      <LinkPaymentsDialog
-        subject={linkingOrigin ? { ...linkingOrigin, title: linkingOrigin.person } : null}
-        candidates={originCandidates.candidates}
-        isLoading={originCandidates.isLoading}
-        currency={currency}
-        description="Tick the one payment that started this. It stops counting as spending (or income) in the net figures, because it is only money passed along."
-        emptyText="No unlinked payments in the last 12 months mention this person."
-        onOpenChange={(o) => !o && setLinkingOrigin(null)}
-        onConfirm={(s, ids) => handleLinkOrigin(s, ids)}
-      />
     </section>
   );
 }

@@ -16,6 +16,8 @@ interface EmptyStateProps {
     variant?: "outline" | "default" | "secondary" | "ghost" | "link";
     dataCy?: string;
   };
+  /** A second action next to the main one, e.g. a premium-gated import. Pass the finished element. */
+  secondary?: React.ReactNode;
   isLoading?: boolean;
   className?: string;
   /** Center within the full available screen height instead of the default inline card. Use for a screen/tab's sole fallback, not for empty states embedded among other cards/widgets. */
@@ -29,6 +31,7 @@ export function EmptyState({
   title,
   description,
   action,
+  secondary,
   isLoading,
   className,
   centered,
@@ -59,23 +62,36 @@ export function EmptyState({
           {description}
         </p>
       </div>
-      {action && (
-        <Button
-          variant={action.variant || "default"}
-          className="mt-1 rounded-full"
-          onClick={action.onClick}
-          disabled={isLoading}
-          data-cy={action.dataCy}
-        >
-          {isLoading ? (
-            <span className="flex items-center gap-2">
-              <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              Loading...
-            </span>
-          ) : (
-            action.label
+      {(action || secondary) && (
+        <div className="mt-1 flex w-full max-w-xs flex-col items-center gap-3">
+          {action && (
+            <Button
+              variant={action.variant || "default"}
+              className="rounded-full"
+              onClick={action.onClick}
+              disabled={isLoading}
+              data-cy={action.dataCy}
+            >
+              {isLoading ? (
+                <span className="flex items-center gap-2">
+                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                  Loading...
+                </span>
+              ) : (
+                action.label
+              )}
+            </Button>
           )}
-        </Button>
+          {action && secondary && (
+            // Two ways to get started: make it clear it is one or the other.
+            <div role="separator" aria-label="or" className="flex w-full items-center gap-3 text-xs font-medium tracking-widest text-muted-foreground">
+              <span aria-hidden="true" className="h-px flex-1 bg-border" />
+              <span aria-hidden="true">OR</span>
+              <span aria-hidden="true" className="h-px flex-1 bg-border" />
+            </div>
+          )}
+          {secondary}
+        </div>
       )}
     </div>
   );

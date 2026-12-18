@@ -36,8 +36,9 @@ describe("Global Search", () => {
 
     cy.visit("/learning");
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Book").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Clean Code");
+    cy.get('[data-cy="learning-category-trigger"]').click();
+    cy.get('[role="option"]').contains("Book").click();
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Clean Code");
     cy.get('input[placeholder="Author name"]').type("Robert C. Martin");
     cy.get('[data-cy="learning-save-button"]').click();
 
@@ -168,7 +169,7 @@ describe("Global Search", () => {
     cy.viewport("iphone-xr");
 
     cy.visit("/goals");
-    cy.contains("button", "Create Goal").click();
+    cy.contains("button", "Add Goal").click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     cy.get('[data-cy="goal-save-button"]').click();
 

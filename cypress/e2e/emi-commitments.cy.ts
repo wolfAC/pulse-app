@@ -164,8 +164,8 @@ describe("Fixed commitments", () => {
     cy.visit("/finance/transaction/add");
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("10000");
     cy.get('[data-cy="transaction-category-select"]').click();
-    cy.get("[data-radix-popper-content-wrapper]").contains("EMI & Loans").click();
-    cy.get("[data-radix-popper-content-wrapper]").should("not.exist");
+    cy.get('[role="option"]').contains("EMI & Loans").click();
+    cy.get('[role="listbox"]').should("not.exist");
     cy.get('[data-cy="transaction-loan-select"]').click();
     cy.get("[data-radix-popper-content-wrapper]").contains("Car loan").click();
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
@@ -185,7 +185,7 @@ describe("Fixed commitments", () => {
     addLoan(12);
     cy.visit("/finance/transaction/add");
     cy.get('[data-cy="transaction-category-select"]', { timeout: 10000 }).click();
-    cy.get("[data-radix-popper-content-wrapper]").contains("Food & Dining").click();
+    cy.get('[role="option"]').contains("Food & Dining").click();
     cy.get('[data-cy="transaction-loan-select"]').should("not.exist");
   });
 

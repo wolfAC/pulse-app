@@ -43,8 +43,9 @@ export function useModelRecovery() {
     await prefsRepo.updatePrefs({ aiLoadingModelId: modelId });
   }, []);
 
-  const onLoadSuccess = useCallback(async () => {
-    await updatePrefs.mutateAsync({ aiLoadingModelId: null });
+  // A model that loaded is on this device, so it counts as downloaded.
+  const onLoadSuccess = useCallback(async (modelId: string) => {
+    await updatePrefs.mutateAsync({ aiLoadingModelId: null, aiDownloadedModelId: modelId });
   }, [updatePrefs]);
 
   const onLoadError = useCallback(

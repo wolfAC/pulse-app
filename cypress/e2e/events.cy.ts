@@ -190,7 +190,8 @@ describe("Events Management", () => {
 
     cy.contains("Add Event").click();
     cy.get('[data-cy="event-title-input"]').type("Abandoned Event");
-    cy.get('[role="dialog"]').contains("button", "Close").click();
+    // The add form is a full page with a Back button (no Close).
+    cy.get('[data-cy="dialog-back-button"]').click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     cy.contains("Abandoned Event").should("not.exist");

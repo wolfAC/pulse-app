@@ -69,6 +69,7 @@ export function PerformanceTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          {reviews.length > 0 && (
           <div data-cy="performance-filter-tabs" className="min-w-0 flex-1 lg:flex-none">
             <NavTabs
               value={filter}
@@ -89,6 +90,7 @@ export function PerformanceTracker() {
               ]}
             />
           </div>
+          )}
           {isMobile === false && (
             <Button
               onClick={() => {

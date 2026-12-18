@@ -83,8 +83,8 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
           avoid a full-tree CSS filter here — blurring the entire app forces
           a repaint of the whole page every frame and was the main cause of
           choppy open/close on the global search. */}
-      <div className="h-dvh">
-        <SidebarProvider className="h-full">
+      <div className="h-dvh overflow-hidden">
+        <SidebarProvider className="h-full overflow-hidden">
           <AppSidebar currentEmail={currentEmail} />
           <SidebarInset className="flex flex-col h-full overflow-hidden">
             <TopNavbar
@@ -99,7 +99,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
               onSearchQueryChange={setSearchQuery}
               onSearchClose={closeSearch}
             />
-            <div className="flex-1 overflow-hidden pb-0 md:pb-0">
+            <div id="app-content" className="relative flex-1 overflow-hidden pb-0 md:pb-0">
               <div className="size-full">
                 <PageTransition>{children}</PageTransition>
               </div>

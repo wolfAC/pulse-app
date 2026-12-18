@@ -13,7 +13,7 @@ export function useDesktopUpdates() {
     if (!desktop?.installUpdate) return;
 
     let cancelled = false;
-    void desktop.checkForUpdates().then((res) => {
+    void desktop.checkForUpdates().catch((): { status: string; result?: unknown } => ({ status: "error" })).then((res) => {
       if (cancelled || res.status !== "available") return;
       const info = res.result as { version?: string; manual?: boolean } | undefined;
       const version = info?.version;

@@ -72,6 +72,9 @@ function financeLines(a: NonNullable<AnalyticsInput["finance"]>): string[] {
       `Savings rate: ${num(m.savingsRate)}%`,
       `Budget used: ${num(m.budgetUtilization)}%`,
     );
+    if (m.invested && m.invested > 0) {
+      lines.push(`Put into savings and investments: ${num(m.invested)} (part of Expenses, counted as saved in the savings rate)`);
+    }
     if (m.topSpendingCategory) {
       lines.push(`Top spending category: ${m.topSpendingCategory} (${num(m.topSpendingAmount)})`);
     }

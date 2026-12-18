@@ -1,3 +1,4 @@
+import { FormCard, FormColumns } from "@/components/ui/form-card";
 import React from "react";
 import {
   ResponsiveDialog,
@@ -109,7 +110,7 @@ function HabitDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
       <ResponsiveDialogContent
         className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
         showCloseButton={true}
@@ -125,7 +126,7 @@ function HabitDialogInner({
         <form
           id="habit-dialog-form"
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto px-6 py-4 space-y-5"
+          className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 [--fc-top:-1rem]"
         >
           {habit && (
             <HabitStats
@@ -135,150 +136,168 @@ function HabitDialogInner({
               completionRate={completionRate}
             />
           )}
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <Label>Context</Label>
-              <Controller
-                control={control}
-                name="context"
-                render={({ field }) => (
-                  <ContextPicker
-                    value={field.value as "work" | "personal" | undefined}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="name">Habit Name</Label>
-              <Controller
-                control={control}
-                name="name"
-                render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Input
-                      {...field}
-                      value={(field.value as string) || ""}
-                      id="name"
-                      placeholder="e.g. Morning Yoga"
-                      data-cy="habit-name-input"
-                      maxLength={80}
-                      aria-invalid={!!errors.name && !!(field.value as string)}
-                      aria-describedby={errors.name && (field.value as string) ? "name-error" : undefined}
-                    />
-                    {errors.name && (field.value as string) && (
-                      <p id="name-error" role="alert" className="text-xs text-destructive">
-                        {errors.name.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Description (Optional)</Label>
-              <Controller
-                control={control}
-                name="description"
-                render={({ field }) => (
-                  <div className="space-y-1.5">
-                    <Textarea
-                      {...field}
-                      value={(field.value as string) || ""}
-                      id="description"
-                      placeholder="Why is this habit important?"
-                      rows={4}
-                      maxLength={300}
-                      aria-invalid={!!errors.description && !!(field.value as string)}
-                      aria-describedby={errors.description && (field.value as string) ? "description-error" : undefined}
-                    />
-                    {errors.description && (field.value as string) && (
-                      <p id="description-error" role="alert" className="text-xs text-destructive">
-                        {errors.description.message}
-                      </p>
-                    )}
-                  </div>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <FormColumns>
+            <FormCard title="About">
               <div className="space-y-2">
-                <Label>Frequency</Label>
+                <Label>Context</Label>
                 <Controller
                   control={control}
-                  name="frequency"
+                  name="context"
                   render={({ field }) => (
-                    <div className="space-y-1.5">
-                      <Select
-                        value={field.value as string}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger
-                          aria-invalid={!!errors.frequency && !!(field.value as string)}
-                          aria-describedby={errors.frequency && (field.value as string) ? "frequency-error" : undefined}
-                        >
-                          <SelectValue placeholder="Select frequency" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="daily">Daily</SelectItem>
-                          <SelectItem value="weekly">Weekly</SelectItem>
-                          <SelectItem value="custom">Custom Days</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      {errors.frequency && (field.value as string) && (
-                        <p id="frequency-error" role="alert" className="text-xs text-destructive">
-                          {errors.frequency.message}
-                        </p>
-                      )}
-                    </div>
+                    <ContextPicker
+                      value={field.value as "work" | "personal" | undefined}
+                      onChange={field.onChange}
+                      lockedTo={!habit && activeContext !== "all" ? activeContext : undefined}
+                    />
                   )}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="reminderTime">Reminder</Label>
+                <Label htmlFor="name">Habit Name</Label>
                 <Controller
                   control={control}
-                  name="reminderTime"
+                  name="name"
                   render={({ field }) => (
                     <div className="space-y-1.5">
-                      <TimeFilter
+                      <Input
+                        {...field}
                         value={(field.value as string) || ""}
-                        onChange={field.onChange}
-                        dataCy="habit-reminder-time-input"
+                        id="name"
+                        placeholder="Morning Yoga"
+                        data-cy="habit-name-input"
+                        maxLength={80}
+                        aria-invalid={!!errors.name && !!(field.value as string)}
+                        aria-describedby={errors.name && (field.value as string) ? "name-error" : undefined}
                       />
-                      {errors.reminderTime && (field.value as string) && (
-                        <p id="reminderTime-error" role="alert" className="text-xs text-destructive">
-                          {errors.reminderTime.message}
+                      {errors.name && (field.value as string) && (
+                        <p id="name-error" role="alert" className="text-xs text-destructive">
+                          {errors.name.message}
                         </p>
                       )}
                     </div>
                   )}
                 />
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="color">Color</Label>
+                <Label htmlFor="description">Description (Optional)</Label>
                 <Controller
                   control={control}
-                  name="color"
+                  name="description"
                   render={({ field }) => (
                     <div className="space-y-1.5">
-                      <Select
-                        value={(field.value as string) || HABIT_COLORS[0].value}
-                        onValueChange={field.onChange}
-                      >
-                        <SelectTrigger
-                          aria-invalid={!!errors.color && !!(field.value as string)}
-                          aria-describedby={errors.color && (field.value as string) ? "color-error" : undefined}
+                      <Textarea
+                        {...field}
+                        value={(field.value as string) || ""}
+                        id="description"
+                        placeholder="Why is this habit important?"
+                        rows={4}
+                        maxLength={300}
+                        aria-invalid={!!errors.description && !!(field.value as string)}
+                        aria-describedby={errors.description && (field.value as string) ? "description-error" : undefined}
+                      />
+                      {errors.description && (field.value as string) && (
+                        <p id="description-error" role="alert" className="text-xs text-destructive">
+                          {errors.description.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+
+
+            </FormCard>
+            <FormCard title="Schedule">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4">
+                <div className="space-y-2">
+                  <Label>Frequency</Label>
+                  <Controller
+                    control={control}
+                    name="frequency"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <Select
+                          value={field.value as string}
+                          onValueChange={field.onChange}
                         >
-                          <SelectValue>
-                            {(() => {
-                              const c = HABIT_COLORS.find(
-                                (c) => c.value === field.value,
-                              );
-                              return c ? (
+                          <SelectTrigger
+                            aria-invalid={!!errors.frequency && !!(field.value as string)}
+                            aria-describedby={errors.frequency && (field.value as string) ? "frequency-error" : undefined}
+                          >
+                            <SelectValue placeholder="Select frequency" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="daily">Daily</SelectItem>
+                            <SelectItem value="weekly">Weekly</SelectItem>
+                            <SelectItem value="custom">Custom Days</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {errors.frequency && (field.value as string) && (
+                          <p id="frequency-error" role="alert" className="text-xs text-destructive">
+                            {errors.frequency.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reminderTime">Reminder</Label>
+                  <Controller
+                    control={control}
+                    name="reminderTime"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <TimeFilter
+                          value={(field.value as string) || ""}
+                          onChange={field.onChange}
+                          dataCy="habit-reminder-time-input"
+                        />
+                        {errors.reminderTime && (field.value as string) && (
+                          <p id="reminderTime-error" role="alert" className="text-xs text-destructive">
+                            {errors.reminderTime.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="color">Color</Label>
+                  <Controller
+                    control={control}
+                    name="color"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <Select
+                          value={(field.value as string) || HABIT_COLORS[0].value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger
+                            aria-invalid={!!errors.color && !!(field.value as string)}
+                            aria-describedby={errors.color && (field.value as string) ? "color-error" : undefined}
+                          >
+                            <SelectValue>
+                              {(() => {
+                                const c = HABIT_COLORS.find(
+                                  (c) => c.value === field.value,
+                                );
+                                return c ? (
+                                  <span className="flex items-center gap-2">
+                                    <span
+                                      className="size-3 rounded-full shrink-0"
+                                      style={{ background: c.value }}
+                                    />
+                                    {c.label}
+                                  </span>
+                                ) : null;
+                              })()}
+                            </SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {HABIT_COLORS.map((c) => (
+                              <SelectItem key={c.value} value={c.value}>
                                 <span className="flex items-center gap-2">
                                   <span
                                     className="size-3 rounded-full shrink-0"
@@ -286,82 +305,69 @@ function HabitDialogInner({
                                   />
                                   {c.label}
                                 </span>
-                              ) : null;
-                            })()}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {HABIT_COLORS.map((c) => (
-                            <SelectItem key={c.value} value={c.value}>
-                              <span className="flex items-center gap-2">
-                                <span
-                                  className="size-3 rounded-full shrink-0"
-                                  style={{ background: c.value }}
-                                />
-                                {c.label}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {errors.color && (field.value as string) && (
-                        <p id="color-error" role="alert" className="text-xs text-destructive">
-                          {errors.color.message}
-                        </p>
-                      )}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {errors.color && (field.value as string) && (
+                          <p id="color-error" role="alert" className="text-xs text-destructive">
+                            {errors.color.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+              </div>
+
+              {frequency === "custom" && (
+                <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/4">
+                  {[
+                    "Sunday",
+                    "Monday",
+                    "Tuesday",
+                    "Wednesday",
+                    "Thursday",
+                    "Friday",
+                    "Saturday",
+                  ].map((day, i) => (
+                    <div key={day} className="flex items-center gap-2">
+                      <Checkbox
+                        id={`day-${i}`}
+                        checked={frequencyDays.includes(i)}
+                        onCheckedChange={(checked) => {
+                          const next = checked
+                            ? [...frequencyDays, i]
+                            : frequencyDays.filter((d) => d !== i);
+                          setValue("frequencyDays", next, {
+                            shouldValidate: true,
+                          });
+                        }}
+                      />
+                      <Label
+                        htmlFor={`day-${i}`}
+                        className="text-xs cursor-pointer"
+                      >
+                        {day.slice(0, 3)}
+                      </Label>
                     </div>
-                  )}
+                  ))}
+                </div>
+              )}
+
+              <Label
+                htmlFor="isArchived"
+                className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-background cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/6"
+              >
+                <Checkbox
+                  id="isArchived"
+                  checked={watch("isArchived")}
+                  onCheckedChange={(checked) => setValue("isArchived", !!checked)}
                 />
-              </div>
-            </div>
-
-            {frequency === "custom" && (
-              <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/4">
-                {[
-                  "Sunday",
-                  "Monday",
-                  "Tuesday",
-                  "Wednesday",
-                  "Thursday",
-                  "Friday",
-                  "Saturday",
-                ].map((day, i) => (
-                  <div key={day} className="flex items-center gap-2">
-                    <Checkbox
-                      id={`day-${i}`}
-                      checked={frequencyDays.includes(i)}
-                      onCheckedChange={(checked) => {
-                        const next = checked
-                          ? [...frequencyDays, i]
-                          : frequencyDays.filter((d) => d !== i);
-                        setValue("frequencyDays", next, {
-                          shouldValidate: true,
-                        });
-                      }}
-                    />
-                    <Label
-                      htmlFor={`day-${i}`}
-                      className="text-xs cursor-pointer"
-                    >
-                      {day.slice(0, 3)}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <Label
-              htmlFor="isArchived"
-              className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-foreground/4 cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/6"
-            >
-              <Checkbox
-                id="isArchived"
-                checked={watch("isArchived")}
-                onCheckedChange={(checked) => setValue("isArchived", !!checked)}
-              />
-              <span className="text-sm leading-none">Archive Habit</span>
-            </Label>
-          </div>
+                <span className="text-sm leading-none">Archive Habit</span>
+              </Label>
+            </FormCard>
+          </FormColumns>
         </form>
 
         <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">

@@ -1,6 +1,5 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNotifications } from "@/features/notifications/hooks/queries";
@@ -12,6 +11,9 @@ import { useEffect, useRef } from "react";
 import { getInitials, cn } from "@/lib/utils";
 import { TopNavbarProps } from "../types";
 import { useAuth } from "@/providers/AuthProvider";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
+import { MobileProfileSwitch } from "./mobile-profile-switch";
 
 export function TopNavbar({
   onSearchOpen,
@@ -24,6 +26,8 @@ export function TopNavbar({
   const pathname = usePathname();
   const isMobile = useIsMobile();
   const { user, currentEmail } = useAuth();
+  const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
+  const updatePrefs = useUpdatePrefs();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isMobileSearch = isMobile && searchOpen;
   // The Android WebView focuses the first focusable element (this input) on
@@ -187,23 +191,14 @@ export function TopNavbar({
             </Button>
 
             {isMobile && (
-              <Button
-                variant="ghost"
-                className={cn(
-                  "relative size-10 rounded-full p-0",
-                  isOnSettings &&
-                    "ring-2 ring-primary ring-offset-2 ring-offset-background",
-                )}
-                onClick={() => router.push("/settings")}
-                aria-label="Settings"
-              >
-                <Avatar className="size-9">
-                  <AvatarImage src={user?.avatar} alt="" />
-                  <AvatarFallback className="bg-primary/15 text-sm font-semibold text-primary-emphasis">
-                    {initials}
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
+              <MobileProfileSwitch
+                avatarSrc={user?.avatar}
+                initials={initials}
+                isActive={isOnSettings}
+                activeContext={activeContext}
+                onContextChange={(ctx) => updatePrefs.mutate({ activeContext: ctx })}
+                onOpen={() => router.push("/settings")}
+              />
             )}
         </div>
       </div>

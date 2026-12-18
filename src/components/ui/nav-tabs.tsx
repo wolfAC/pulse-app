@@ -13,6 +13,8 @@ interface NavTabsProps<T extends string> {
   onValueChange: (value: T) => void;
   tabs: readonly Tab<T>[];
   fullWidthOnMobile?: boolean;
+  /** Stretch the tabs to the width of the container (e.g. a two-way switch in a form). */
+  fullWidth?: boolean;
 }
 
 export function NavTabs<T extends string>({
@@ -20,6 +22,7 @@ export function NavTabs<T extends string>({
   onValueChange,
   tabs,
   fullWidthOnMobile = true,
+  fullWidth = false,
 }: NavTabsProps<T>) {
   const isMobile = useIsMobile();
 
@@ -27,14 +30,15 @@ export function NavTabs<T extends string>({
     <Tabs
       value={value}
       onValueChange={(v) => onValueChange(v as T)}
-      className={cn(fullWidthOnMobile && isMobile && "min-w-0 flex-1")}
+      className={cn(fullWidth ? "w-full" : fullWidthOnMobile && isMobile && "min-w-0 flex-1")}
     >
       <TabsList
         className={cn(
-          "h-10 gap-0.5 rounded-xl p-1",
+          // Same height as the default Button (h-11), so tabs line up beside one.
+          "h-11 gap-0.5 rounded-xl p-1",
           "bg-foreground/6 dark:bg-foreground/7",
           "isolate",
-          fullWidthOnMobile && isMobile ? "w-full" : "",
+          fullWidth || (fullWidthOnMobile && isMobile) ? "w-full" : "",
         )}
       >
         {tabs.map((tab) => (

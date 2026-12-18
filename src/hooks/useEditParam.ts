@@ -13,13 +13,18 @@ import { useParams, usePathname } from "next/navigation";
  * the edit dialog never rendered.
  */
 export function useEditParam(): string | undefined {
+  return useRouteId();
+}
+
+/** Same as `useEditParam`, for the sheet routes too (`/pay/<id>`, `/post/<id>`, `/link/<id>`, ...). */
+export function useRouteId(): string | undefined {
   const params = useParams<{ id: string }>();
   const pathname = usePathname();
   const id = params?.id;
   if (id && id !== "_placeholder_") {
     return id;
   }
-  const match = pathname?.match(/\/edit\/([^/]+)$/);
+  const match = pathname?.match(/\/(?:edit|pay|post|link|origin|schedule|split)\/([^/]+)$/);
   if (match && match[1] !== "_placeholder_") {
     return match[1];
   }

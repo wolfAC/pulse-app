@@ -55,14 +55,16 @@ describe("Savings and commitments on one tab", () => {
     cy.contains("No recurring payments or loans yet").should("exist");
   });
 
-  it("keeps modals at most 72% of the screen height on a PC", () => {
+  it("opens Recurring payment and Loan as one full page with a switch between them", () => {
     cy.viewport(1280, 800);
     openCommitments();
-    cy.get('[data-cy="finance-add-button"]').click();
-    cy.get('[data-cy="add-choose-recurring"]').click();
-    cy.get('[data-cy="recurring-dialog"]').should("be.visible").then(($d) => {
-      expect($d[0].getBoundingClientRect().height, "dialog height").to.be.at.most(800 * 0.72 + 1);
-    });
+    cy.get('[data-cy="recurring-add"]').click();
+    // A page inside the app (top bar and sidebar stay), not a modal.
+    cy.get('#app-content [data-cy="recurring-dialog"]').should("be.visible");
+    cy.get('[data-cy="commitment-tab-loan"]').click();
+    cy.get('[data-cy="loan-dialog"]').should("be.visible");
+    cy.get('[data-cy="commitment-tab-recurring"]').click();
+    cy.get('[data-cy="recurring-dialog"]').should("be.visible");
   });
 
   it("lists loans and recurring payments together, with the two add buttons on one line", () => {
@@ -105,7 +107,7 @@ describe("Savings and commitments on one tab", () => {
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="add-choose-savings"]').click();
     cy.url().should("include", "/finance/savings/add");
-    cy.get('input[placeholder="e.g. Emergency Fund"]', { timeout: 10000 }).should("exist");
+    cy.get('input[placeholder="Emergency Fund"]', { timeout: 10000 }).should("exist");
   });
 
   it("also has an add button on the savings section itself", () => {

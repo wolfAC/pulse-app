@@ -180,7 +180,8 @@ export function SavingsSection({
           <Plus aria-hidden="true" className="size-4" /> Savings goal
         </Button>
       </div>
-      {/* ── Summary and filter ───────────────────────────────────────────── */}
+      {/* ── Summary and filter (only once there is a savings goal) ───────── */}
+      {goals.length > 0 && (
       <div className="space-y-4">
         <SummaryStrip {...stats} />
 
@@ -195,6 +196,7 @@ export function SavingsSection({
           </SelectContent>
         </Select>
       </div>
+      )}
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
       <div>
@@ -202,8 +204,8 @@ export function SavingsSection({
           <EmptyState
             icon={PiggyBank}
             title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
-            description={statusFilter === "all" ? "Create a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
-            action={statusFilter === "all" ? { label: "Create Goal", onClick: onAddSavingsGoal } : undefined}
+            description={statusFilter === "all" ? "Add a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
+            action={statusFilter === "all" ? { label: "Add Goal", onClick: onAddSavingsGoal } : undefined}
           />
         ) : (
           <div
@@ -350,7 +352,7 @@ export function SavingsSection({
                           onValueChange={setContributionAmount}
                           currency={currentCurrency}
                           placeholder="Amount"
-                          className="flex-1"
+                          containerClassName="flex-1"
                         />
                         <Button
                           size="sm"

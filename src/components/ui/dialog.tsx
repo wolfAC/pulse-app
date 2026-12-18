@@ -51,14 +51,17 @@ function DialogContent({
   children,
   showCloseButton = true,
   overlay = true,
+  container,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  /** Portal target. Defaults to document.body. */
+  container?: HTMLElement | null
   showCloseButton?: boolean
   /** Set false for full-screen pages that cover the app and need no dimmed backdrop. */
   overlay?: boolean
 }) {
   return (
-    <DialogPortal data-slot="dialog-portal">
+    <DialogPortal data-slot="dialog-portal" container={container ?? undefined}>
       {overlay && <DialogOverlay />}
       <DialogPrimitive.Content
         data-slot="dialog-content"

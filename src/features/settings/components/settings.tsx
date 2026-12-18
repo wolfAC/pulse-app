@@ -504,7 +504,7 @@ export function SettingsPage() {
           title: "Updates aren't managed here",
           // Inside the Tauri shell this means no release is published yet (or offline).
           description: window.desktop
-            ? "No published release was found yet. Try again after the next release."
+            ? "This is a development build, or no release has been published yet. Updates work in the installed app."
             : "This build doesn't have an update service. It refreshes when you reload.",
         });
       }
@@ -512,7 +512,7 @@ export function SettingsPage() {
       toast({
         variant: "destructive",
         title: "Couldn't check for updates",
-        description: "Check your connection and try again.",
+        description: "Check your connection and try again. If it keeps failing, the latest release may not include this platform yet.",
       });
     } finally {
       setIsCheckingUpdate(false);

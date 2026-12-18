@@ -134,6 +134,8 @@ export function BudgetsOverview({
   const isLoading = isNavigating;
   const deleteBudget = useDeleteBudget();
   const { budgets } = useBudgets({ userEmail: currentEmail });
+  // With no budgets at all there is nothing to filter or summarise.
+  const hasData = budgets.length > 0;
   const { transactions } = useTransactions({
     userEmail: currentEmail,
     all: true,
@@ -222,11 +224,11 @@ export function BudgetsOverview({
   if (viewMode === "list") {
     return (
       <div className="space-y-4 pb-4">
-        {overAlert}
+        {hasData && overAlert}
 
-        <SummaryStrip {...stats} />
+        {hasData && <SummaryStrip {...stats} />}
 
-        {filterBar}
+        {hasData && filterBar}
 
         <Card>
           <CardHeader className="pb-2">
@@ -436,18 +438,21 @@ export function BudgetsOverview({
   // ── GRID MODE ──────────────────────────────────────────────────────────────
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 space-y-4">{filterBar}</div>
+      {hasData && <div className="shrink-0 space-y-4">{filterBar}</div>}
 
       <div
         className={cn(
-          "flex-1 overflow-y-auto no-scrollbar mt-4",
+          "flex-1 overflow-y-auto no-scrollbar",
+          hasData && "mt-4",
           filteredEnriched.length > 0 && "pb-4",
         )}
       >
-        <div className="space-y-4 pb-4">
-          {overAlert}
-          <SummaryStrip {...stats} />
-        </div>
+        {hasData && (
+          <div className="space-y-4 pb-4">
+            {overAlert}
+            <SummaryStrip {...stats} />
+          </div>
+        )}
         {filteredEnriched.length === 0 ? (
           <EmptyState
             icon={Wallet}

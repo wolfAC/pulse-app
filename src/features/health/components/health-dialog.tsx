@@ -9,6 +9,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NavTabs } from "@/components/ui/nav-tabs";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -237,6 +238,17 @@ function HealthDialogInner({
   // entered. Lock the switcher down to the single active tab in that case.
   const isTabLocked = isEdit || !!defaultTab;
   const visibleTabs = isTabLocked ? tabs.filter((t) => t.value === currentTab) : tabs;
+  const isNarrow = useIsMobile();
+  const showTabs = !(!isEdit && (defaultTab === "metric" || defaultTab === "workout" || defaultTab === "medicine"));
+  // Wide screens put the tabs at the end of the page title; phones keep them above the form.
+  const tabsNav = (
+    <NavTabs
+      value={currentTab}
+      onValueChange={(val) => setValue("tab", val)}
+      tabs={visibleTabs}
+      fullWidthOnMobile
+    />
+  );
 
   // react-hook-form's `isValid` comes from `healthFormSchema`, which makes
   // every tab-specific field optional (so one flat schema can back all three
@@ -309,9 +321,12 @@ function HealthDialogInner({
   );
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
+        <ResponsiveDialogHeader
+          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
+          actions={showTabs && !isNarrow ? tabsNav : undefined}
+        >
           <DialogTitle>
             {currentTab === "medicine"
               ? isEdit
@@ -339,23 +354,17 @@ function HealthDialogInner({
                   : "Track your daily health metrics and vitals."}
           </DialogDescription>
         </ResponsiveDialogHeader>
+        {/* On phones the tab switch is pinned above the form: only the fields below it scroll. */}
+        {showTabs && isNarrow && <div className="shrink-0 px-4 pt-4">{tabsNav}</div>}
         <form
           id="health-dialog-form"
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-hidden px-6 py-4 space-y-5"
+          className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 pt-0 md:pt-4 space-y-5"
         >
-          {!(!isEdit && (defaultTab === "metric" || defaultTab === "workout" || defaultTab === "medicine")) && (
-            <NavTabs
-              value={currentTab}
-              onValueChange={(val) => setValue("tab", val)}
-              tabs={visibleTabs}
-              fullWidthOnMobile
-            />
-          )}
           {currentTab === "metric" && (
             <div className="space-y-5 mt-4">
               <FieldGroup className="gap-5">
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <Field className="gap-2">
                     <FieldLabel htmlFor="metricType">Metric Type</FieldLabel>
                     <Controller
@@ -487,7 +496,7 @@ function HealthDialogInner({
           {currentTab === "workout" && (
             <div className="space-y-5 mt-4">
               <FieldGroup className="gap-5">
-                <div className="grid grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <Field className="gap-2">
                     <FieldLabel htmlFor="date">Date</FieldLabel>
                     <Controller
@@ -571,7 +580,7 @@ function HealthDialogInner({
                       <div className="space-y-1.5">
                         <Input
                           id="workoutName"
-                          placeholder="e.g. Morning Run"
+                          placeholder="Morning Run"
                           aria-invalid={!!errors.workoutName && !!field.value}
                           aria-describedby={
                             errors.workoutName && field.value
@@ -722,7 +731,7 @@ function HealthDialogInner({
                       <div className="space-y-1.5">
                         <Input
                           id="medName"
-                          placeholder="e.g. Vitamin D"
+                          placeholder="Vitamin D"
                           aria-invalid={!!errors.medName && !!field.value}
                           aria-describedby={
                             errors.medName && field.value ? "medName-error" : undefined
@@ -752,7 +761,7 @@ function HealthDialogInner({
                         <div className="space-y-1.5">
                           <Input
                             id="medDose"
-                            placeholder="e.g. 500"
+                            placeholder="500"
                             aria-invalid={!!errors.medDose && !!field.value}
                             aria-describedby={
                               errors.medDose && field.value ? "medDose-error" : undefined
@@ -865,7 +874,7 @@ function HealthDialogInner({
                     render={({ field }) => (
                       <Textarea
                         id="notes"
-                        placeholder="e.g. Take after food"
+                        placeholder="Take after food"
                         {...field}
                         rows={2}
                       />

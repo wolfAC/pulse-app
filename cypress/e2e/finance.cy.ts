@@ -1,6 +1,18 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
 import { selectMonthYear } from "../support/date-picker";
 
+// A searchable picker (a dialog on desktop, a sheet on phones), not a Radix Select.
+function pickFromPicker(triggerSelector: string, label: string) {
+  cy.get(triggerSelector, { timeout: 10000 }).click();
+  cy.get('[role="option"]').contains(label).click();
+}
+
+// Category is a searchable picker (a dialog on desktop, a sheet on phones), not a Radix Select.
+function selectCategory(label: string) {
+  cy.get('[data-cy="transaction-category-select"]', { timeout: 10000 }).click();
+  cy.get('[role="option"]').contains(label).click();
+}
+
 describe("Finance Management", () => {
   const testUser = {
     email: "finance-test@example.com",
@@ -62,7 +74,7 @@ describe("Finance Management", () => {
 
     // Create first transaction
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("100");
-    selectOption('[data-cy="transaction-category-select"]', "Shopping");
+    selectCategory("Shopping");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
 
     // After save, router.back() resets activeTab — re-click Transactions tab.
@@ -78,7 +90,7 @@ describe("Finance Management", () => {
     // Try to create duplicate
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("100");
-    selectOption('[data-cy="transaction-category-select"]', "Shopping");
+    selectCategory("Shopping");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
 
     // Verify duplicate toast
@@ -93,7 +105,7 @@ describe("Finance Management", () => {
 
     // Add Budget — category Select (data-cy added to SelectTrigger), then CurrencyInput for limit
     cy.get('[data-cy="finance-add-button"]').click();
-    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
     cy.get('[placeholder="0.00"]').first().type("500");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
 
@@ -157,7 +169,7 @@ describe("Finance Management", () => {
     selectMonthYear('[data-cy="budget-month-input"]', "2027-11");
     cy.get('[data-cy="budget-month-input"]').should("contain", "November 2027");
 
-    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
     cy.get('[placeholder="0.00"]').first().type("400");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");
@@ -172,7 +184,7 @@ describe("Finance Management", () => {
     // no visible effect on anything a user would call their "budget".
     cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
     cy.get('[data-cy="finance-add-button"]').click();
-    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
     cy.get('[placeholder="0.00"]').first().type("500");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");
@@ -192,7 +204,7 @@ describe("Finance Management", () => {
     cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("150");
-    selectOption('[data-cy="transaction-category-select"]', "Food & Dining");
+    selectCategory("Food & Dining");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
     cy.contains("Transaction added").should("be.visible");
 
@@ -232,7 +244,7 @@ describe("Finance Management", () => {
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("100");
-    selectOption('[data-cy="transaction-category-select"]', "Shopping");
+    selectCategory("Shopping");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
 
     // After save, router.back() resets activeTab — re-click Transactions tab.
@@ -264,7 +276,7 @@ describe("Finance Management", () => {
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("100");
-    selectOption('[data-cy="transaction-category-select"]', "Shopping");
+    selectCategory("Shopping");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
 
     // After save, router.back() resets activeTab — re-click Transactions tab.
@@ -287,7 +299,7 @@ describe("Finance Management", () => {
 
     // Actually change the amount and category, then save the edit
     cy.get('[data-cy="currency-amount-input"]').clear().type("250");
-    selectOption('[data-cy="transaction-category-select"]', "Food & Dining");
+    selectCategory("Food & Dining");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
 
     // Success toast, and the edit actually persisted. Same delayed-close
@@ -310,7 +322,7 @@ describe("Finance Management", () => {
     // Add Savings Goal
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="add-choose-savings"]').click();
-    cy.get('input[placeholder="e.g. Emergency Fund"]', { timeout: 10000 }).type("New Car");
+    cy.get('input[placeholder="Emergency Fund"]', { timeout: 10000 }).type("New Car");
     cy.get('[data-cy="savings-target-amount-input"]').type("10000");
     cy.get('button[form="finance-savings-form"]').should("not.be.disabled").click();
 
@@ -387,7 +399,8 @@ describe("Finance Management", () => {
     // separate, pre-existing FeatureGate/backdrop-blur stacking quirk outside
     // the finance feature, not something this gating change caused.
     cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
-    cy.get('[data-cy="finance-fab-button"]').should("be.disabled");
+    // The FAB is not rendered on the read-only Analytics tab.
+    cy.get('[data-cy="finance-fab-button"]').should("not.exist");
 
     cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
     // New account: the empty Budgets tab shows its own button instead of the FAB.
@@ -691,7 +704,7 @@ describe("Fix — Finance uses full transaction history (not a capped subset)", 
     // (₹6,000), not an arbitrary <=50-row subset (which would under-report).
     cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
     cy.get('[data-cy="finance-add-button"]').click();
-    selectOption('[data-cy="budget-category-select"]', "Food & Dining");
+    pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
     cy.get('[placeholder="0.00"]').first().type("100000");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");

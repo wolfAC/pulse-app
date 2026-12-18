@@ -136,6 +136,8 @@ function HealthLogEntry({
 export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   const router = useRouter();
   const { entries } = useHealth({ userEmail });
+  // With no entries at all there is nothing to filter or summarise.
+  const hasData = entries.length > 0;
 
   const handleEdit = (id: string) => {
     router.push(`/health/vital/edit/${id}`);
@@ -208,6 +210,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
   return (
     <div className="flex h-full flex-col">
       {/* Filters */}
+      {hasData && (
       <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar">
         <DateFilter
           value={selectedMonthKey}
@@ -243,15 +246,18 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
           </SelectContent>
         </Select>
       </div>
+      )}
 
       {/* Scrollable data below filters */}
       <div
         className={cn(
-          "flex-1 overflow-y-auto no-scrollbar mt-4 space-y-6",
+          "flex-1 overflow-y-auto no-scrollbar space-y-6",
+          hasData && "mt-4",
           filteredEntries.length > 0 && "pb-1",
         )}
       >
         {/* Summary strip */}
+        {hasData && (
         <Card className="overflow-hidden shrink-0" data-cy="summary-strip">
           <CardContent className="p-0">
             <div className="grid grid-cols-3">
@@ -299,6 +305,7 @@ export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
             </div>
           </CardContent>
         </Card>
+        )}
         {/* Entries */}
         {filteredEntries.length === 0 ? (
           <EmptyState

@@ -192,11 +192,13 @@ export function HabitsTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          {habits.length > 0 && (
           <NavTabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as TabValue)}
             tabs={tabConfigs}
           />
+          )}
           {isMobile === false && (
             <Button
               onClick={() => {

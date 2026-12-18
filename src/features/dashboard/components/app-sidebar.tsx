@@ -36,7 +36,8 @@ import {
   orderNavItems,
   secondaryNavItems,
 } from "@/features/navigation/constants";
-import { ContextLogoMenu } from "@/components/ui/context-logo-menu";
+import { ContextSwitcher } from "@/components/ui/context-switcher";
+import { PulseIcon } from "@/components/ui/pulse-logo";
 import type { ActiveContext } from "@/lib/prefs/types";
 
 export function AppSidebar(_props: AppSidebarProps) {
@@ -73,33 +74,22 @@ export function AppSidebar(_props: AppSidebarProps) {
                 <div>
                   {/* The logo's p starts the wordmark: p + "ulse". The text is
                       pulled in and up to sit on the p's baseline. */}
-                  <ContextLogoMenu
-                    activeContext={activeContext}
-                    onContextChange={(ctx: ActiveContext) =>
-                      updatePrefs.mutate({ activeContext: ctx })
-                    }
-                  />
+                  <div className="relative size-8 shrink-0" data-cy="sidebar-logo">
+                    <PulseIcon className="absolute inset-0 size-full" />
+                  </div>
                   <span
                     data-cy="sidebar-wordmark"
                     className="-ml-0.75 -translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
                     ulse
                   </span>
-                  {activeContext === "all" ? (
-                    <span
-                      data-cy="sidebar-dashboard-label"
-                      className="ml-2.5 -translate-y-px border-l border-sidebar-border pl-2.5 text-xs leading-none font-medium text-muted-foreground group-data-[collapsible=icon]:hidden"
-                    >
-                      Dashboard
-                    </span>
-                  ) : (
-                    <span
-                      data-cy="sidebar-context-pill"
-                      className="ml-3 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium tracking-wide text-primary ring-1 ring-inset ring-primary/20 group-data-[collapsible=icon]:hidden"
-                    >
-                      {activeContext === "work" ? "Work mode" : "Personal mode"}
-                    </span>
-                  )}
+                  <ContextSwitcher
+                    className="ml-2.5 border-l border-sidebar-border pl-2 group-data-[collapsible=icon]:hidden"
+                    activeContext={activeContext}
+                    onContextChange={(ctx: ActiveContext) =>
+                      updatePrefs.mutate({ activeContext: ctx })
+                    }
+                  />
                 </div>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -215,8 +205,7 @@ export function AppSidebar(_props: AppSidebarProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Sign out?</AlertDialogTitle>
             <AlertDialogDescription>
-              You will be returned to the login screen. Any unsaved changes will
-              be lost.
+              You will be returned to the login screen.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-row gap-2">

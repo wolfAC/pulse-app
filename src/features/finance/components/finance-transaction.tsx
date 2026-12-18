@@ -23,14 +23,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDebts, useTransactions } from "@/features/finance/hooks/queries";
-import type { Transaction as DbTransaction } from "@/db/types";
-import { SplitExpenseDialog } from "./debt-dialogs";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { cn, capitalizeFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
-import { useDeleteTransaction, useSplitExpense } from "@/features/finance/hooks/mutations";
+import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
 import { getLocalMonthKey } from "@/utils/date";
 import {
   formatINR as formatCurrency,
@@ -40,6 +39,7 @@ import {
 import {
   CreditCard,
   Download,
+  Lock,
   Pencil,
   Trash2,
   TrendingDown,
@@ -48,6 +48,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { TransactionsSectionProps, TransactionType } from "../types";
 
@@ -115,19 +116,42 @@ function SummaryStrip({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+/**
+ * Import for people without the Pro plan, as the empty state's second action:
+ * a readable button (lock and a Pro tag) that opens the upgrade prompt, instead
+ * of the default gate's faded button with a chip over its label.
+ */
+function LockedImportButton() {
+  const upgrade = useOpenPremiumModal();
+  return (
+    <Button
+      variant="outline"
+      className="rounded-full"
+      onClick={upgrade}
+      data-cy="transactions-import-locked"
+      aria-label="Import statement. A Pro feature: upgrade to unlock."
+    >
+      <Lock aria-hidden="true" className="mr-1.5 size-4" />
+      Import statement
+      <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary-emphasis">
+        Pro
+      </span>
+    </Button>
+  );
+}
+
 export function TransactionsSection({
   currentEmail,
   onImportTransaction,
   onAddTransaction,
 }: TransactionsSectionProps) {
   const deleteTransaction = useDeleteTransaction();
-  const splitExpense = useSplitExpense();
+  const router = useRouter();
   const { transactions } = useTransactions({
     userEmail: currentEmail,
     all: true,
   });
   const { debts } = useDebts(currentEmail);
-  const [splitting, setSplitting] = useState<DbTransaction | null>(null);
   // What others already owe on each expense you paid (a split), so rows can say so.
   const sharedByExpense = useMemo(() => {
     const out = new Map<string, number>();
@@ -190,9 +214,13 @@ export function TransactionsSection({
     return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
+  // With no transactions at all there is nothing to filter or summarise.
+  const hasData = transactions.length > 0;
+
   return (
     <div className="flex h-full flex-col">
       {/* ── Fixed header ──────────────────────────────────────────────────── */}
+      {hasData && (
       <div className="shrink-0 space-y-4">
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <div className="shrink-0">
@@ -235,32 +263,53 @@ export function TransactionsSection({
           </Select>
         </div>
       </div>
+      )}
 
       {/* ── Transaction list ──────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4 space-y-4">
-        <SummaryStrip {...totals} />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground font-medium">
-            {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
-          </span>
-          <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-            <Button size="sm" variant="outline" onClick={onImportTransaction} data-cy="transactions-import-button">
-              <Download aria-hidden="true" className="mr-1 size-3.5" />
-              Import
-            </Button>
-          </FeatureGate>
-        </div>
+      <div className={cn("flex-1 overflow-y-auto no-scrollbar space-y-4", hasData && "mt-4")}>
+        {hasData && <SummaryStrip {...totals} />}
+        {/* The count and Import sit above the list. With nothing to list, Import moves into the empty state instead. */}
+        {filtered.length > 0 && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-muted-foreground font-medium">
+              {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
+            </span>
+            <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
+              <Button size="sm" variant="outline" onClick={onImportTransaction} data-cy="transactions-import-button">
+                <Download aria-hidden="true" className="mr-1 size-3.5" />
+                Import
+              </Button>
+            </FeatureGate>
+          </div>
+        )}
 
         {filtered.length === 0 ? (
           <EmptyState
             icon={CreditCard}
             centered
-            title="No transactions found"
-            description={`No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`}
+            title={hasData ? "No transactions found" : "No transactions yet"}
+            description={
+              hasData
+                ? `No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`
+                : "Add your first transaction, or import a bank statement to fill your history in one go."
+            }
             action={{
               label: "Add Transaction",
               onClick: onAddTransaction,
             }}
+            secondary={
+              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT} fallback={<LockedImportButton />}>
+                <Button
+                  variant="outline"
+                  className="rounded-full"
+                  onClick={onImportTransaction}
+                  data-cy="transactions-import-button"
+                >
+                  <Download aria-hidden="true" className="mr-1.5 size-4" />
+                  Import statement
+                </Button>
+              </FeatureGate>
+            }
           />
         ) : (
           <>
@@ -320,7 +369,7 @@ export function TransactionsSection({
                               variant="ghost"
                               size="icon"
                               className="size-9 shrink-0 text-muted-foreground hover:text-primary hover:bg-transparent!"
-                              onClick={() => setSplitting(tx as unknown as DbTransaction)}
+                              onClick={() => router.push(`/finance/transaction/split/${tx.id}`)}
                               data-cy="transaction-split-button"
                             >
                               <Users className="size-4" />
@@ -395,24 +444,6 @@ export function TransactionsSection({
           </>
         )}
       </div>
-
-      <SplitExpenseDialog
-        expense={splitting}
-        alreadyShared={splitting ? (sharedByExpense.get(splitting.id) ?? 0) : 0}
-        onOpenChange={(open) => !open && setSplitting(null)}
-        onConfirm={async (expense, shares) => {
-          try {
-            await splitExpense.mutateAsync({ expenseId: expense.id, shares });
-            toast({
-              title: "Expense split",
-              description: `${shares.length === 1 ? "1 person owes" : `${shares.length} people owe`} you a share. Record their payments from Commitments.`,
-            });
-          } catch (error) {
-            toast({ variant: "destructive", title: "Could not split the expense", description: error instanceof Error ? error.message : "Something went wrong." });
-            throw error;
-          }
-        }}
-      />
     </div>
   );
 }

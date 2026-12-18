@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Link2, ListOrdered, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +33,7 @@ interface LoanCardProps {
   onLinkPayments?: (loan: Loan) => void;
 }
 
-const shapeOf = (loan: Loan): LoanShape => loan;
+export const shapeOf = (loan: Loan): LoanShape => loan;
 
 function Stat({ label, value, cy }: { label: string; value: string; cy: string }) {
   return (
@@ -43,7 +44,7 @@ function Stat({ label, value, cy }: { label: string; value: string; cy: string }
   );
 }
 
-function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loan: Loan; paidCount: number; currency: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loan: Loan; paidCount: number; currency: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const rows = useMemo(() => {
     const shape = shapeOf(loan);
     return buildSchedule(shape).map((r) => ({ ...r, due: r.date ?? dueDateOf(loan.firstEmiDate, r.n - 1, loan.emiDay) }));
@@ -51,7 +52,7 @@ function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loa
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[85vh] md:max-h-[68vh] p-0 gap-0" data-cy="loan-schedule">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 border-b shrink-0">
+        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
           <DialogTitle>{loan.title}: instalments</DialogTitle>
           <DialogDescription>Estimated split of each EMI into interest and principal. Ticked ones are paid.</DialogDescription>
         </ResponsiveDialogHeader>
@@ -86,7 +87,7 @@ function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loa
 
 /** One loan: how far along it is, what is paid, what is left. Figures are estimates from the schedule. */
 export function LoanCard({ loan, paid, currency, onDelete, onLinkPayments }: LoanCardProps) {
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const router = useRouter();
   const p = useMemo(() => loanProgress(shapeOf(loan), paid), [loan, paid]);
   // Loans entered as "EMI and months left" carry no interest, so the interest figures are left out.
   const quick = loan.mode === "quick";
@@ -137,7 +138,7 @@ export function LoanCard({ loan, paid, currency, onDelete, onLinkPayments }: Loa
         </p>
 
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => setScheduleOpen(true)} data-cy="loan-schedule-open">
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => router.push(`/finance/loan/schedule/${loan.id}`)} data-cy="loan-schedule-open">
             <ListOrdered aria-hidden="true" className="size-4" /> Instalments
           </Button>
           {onLinkPayments && !loan.customSchedule?.length && !p.closed && (
@@ -166,7 +167,6 @@ export function LoanCard({ loan, paid, currency, onDelete, onLinkPayments }: Loa
           </AlertDialog>
         </div>
       </CardContent>
-      <ScheduleDialog loan={loan} paidCount={p.scheduledPaid} currency={currency} open={scheduleOpen} onOpenChange={setScheduleOpen} />
     </Card>
   );
 }

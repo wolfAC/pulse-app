@@ -113,14 +113,17 @@ export default function EventTracker() {
     { value: "past" as EventTab, label: `Past (${pastEvents.length})` },
   ];
 
-  const filters = (
+  // With no events at all there is nothing to filter, so no tabs or filter row.
+  const hasData = (events?.length ?? 0) > 0;
+
+  const filters = hasData ? (
     <EventFilters
       selectedCategory={selectedCategory}
       onCategoryChange={setSelectedCategory}
       selectedImpact={selectedImpact}
       onImpactChange={setSelectedImpact}
     />
-  );
+  ) : null;
 
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
@@ -131,11 +134,13 @@ export default function EventTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
+          {hasData && (
           <NavTabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as EventTab)}
             tabs={tabs}
           />
+          )}
           {isMobile === false && (
             <Button
               onClick={() => {

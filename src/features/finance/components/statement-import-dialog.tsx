@@ -895,7 +895,7 @@ export function StatementImportDialog({
       }}
     >
       <ResponsiveDialogContent className="max-h-[92dvh] md:max-h-[74dvh] flex flex-col">
-        <ResponsiveDialogHeader className="text-left px-4 pt-2 pb-0">
+        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
           <DialogTitle>{titles[derivedStatementImportStep]}</DialogTitle>
           {descriptions[derivedStatementImportStep] && (
             <DialogDescription>
@@ -906,7 +906,7 @@ export function StatementImportDialog({
         <div className="flex-1 overflow-y-auto px-4 py-3 overscroll-contain">
           {stepContent}
         </div>
-        <ResponsiveDialogFooter className="px-4 pb-6 pt-2 flex flex-col gap-2 border-t border-border">
+        <ResponsiveDialogFooter className="px-4 py-6 flex flex-col gap-2 border-t border-border">
           {footerButtons}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>

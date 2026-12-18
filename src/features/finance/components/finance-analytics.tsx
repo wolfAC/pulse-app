@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { DateFilter } from "@/components/ui/date-filter";
+import { isInvestment } from "../utils/investments";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
@@ -117,6 +118,8 @@ export default function BudgetAnalytics({
   });
 
   const transactions = useMemo(() => allTransactions, [allTransactions]);
+  // With no transactions at all there is nothing to filter or summarise.
+  const hasData = allTransactions.length > 0;
 
   // ── Filter state ──────────────────────────────────────────────────────────
   const [selectedYear, setSelectedYear] = useState(() =>
@@ -147,8 +150,9 @@ export default function BudgetAnalytics({
       (t) => getLocalMonth(new Date(t.transactionDate)) === prevMonthKey,
     );
 
+    // Spending leaves out what went into savings and investments: that is saved.
     const sum = (txs: typeof transactions, type: "income" | "expense") =>
-      txs.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0);
+      txs.filter((t) => t.type === type && !isInvestment(t)).reduce((s, t) => s + t.amount, 0);
 
     const thisMonthExpenses = sum(thisMonthTx, "expense");
     const lastMonthExpenses = sum(lastMonthTx, "expense");
@@ -254,9 +258,10 @@ export default function BudgetAnalytics({
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* ── Summary ────────────────────────────────────────────────────────── */}
-      <SummaryStrip {...stats} />
+      {hasData && <SummaryStrip {...stats} />}
 
       {/* ── Filters ───────────────────────────────────────────────────────── */}
+      {hasData && (
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
         <DateFilter
           value={selectedMonthKey}
@@ -269,6 +274,7 @@ export default function BudgetAnalytics({
           fitContent
         />
       </div>
+      )}
 
       {/* ── Fixed commitments ─────────────────────────────────────────────── */}
       {commitments.total > 0 && (

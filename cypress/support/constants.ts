@@ -63,6 +63,7 @@ export function createAndLoginUser(user: { email: string; name: string; pin: str
   cy.get('[data-cy="onboarding-next-button"]').click();
   cy.get('[data-cy="onboarding-next-button"]').click();
   // Onboarding calls setManualSession, which writes the auth session to the query cache
-  cy.url().should("eq", Cypress.config().baseUrl + "/");
+  // The dashboard is heavy on a cold dev server; the default 4s is too tight for the first render.
+  cy.url({ timeout: 20000 }).should("eq", Cypress.config().baseUrl + "/");
   dismissPremiumPopup();
 }

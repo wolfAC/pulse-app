@@ -1,5 +1,6 @@
 "use client";
 
+import { FormCard, FormColumns } from "@/components/ui/form-card";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
@@ -127,136 +128,142 @@ function SavingsFormInner({
 
   return (
     <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <div className="space-y-2">
-        <Label htmlFor={`${formId}-title`}>Goal Name</Label>
-        <Controller
-          control={control}
-          name="title"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <Input
-                {...field}
-                id={`${formId}-title`}
-                placeholder="e.g. Emergency Fund"
-                aria-invalid={!!errors.title && !!field.value}
-                aria-describedby={errors.title && field.value ? `${formId}-title-error` : undefined}
-              />
-              {errors.title && field.value && (
-                <p id={`${formId}-title-error`} role="alert" className="text-xs text-destructive">{errors.title.message}</p>
+      <FormColumns>
+        <FormCard title="Goal">
+          <div className="space-y-2">
+            <Label htmlFor={`${formId}-title`}>Goal Name</Label>
+            <Controller
+              control={control}
+              name="title"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <Input
+                    {...field}
+                    id={`${formId}-title`}
+                    placeholder="Emergency Fund"
+                    aria-invalid={!!errors.title && !!field.value}
+                    aria-describedby={errors.title && field.value ? `${formId}-title-error` : undefined}
+                  />
+                  {errors.title && field.value && (
+                    <p id={`${formId}-title-error`} role="alert" className="text-xs text-destructive">{errors.title.message}</p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        />
-      </div>
+            />
+          </div>
 
-      <div className="space-y-2">
-        <Label>Icon</Label>
-        <Controller
-          control={control}
-          name="icon"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger
-                  aria-invalid={!!errors.icon && !!field.value}
-                  aria-describedby={errors.icon && field.value ? `${formId}-icon-error` : undefined}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {ICON_OPTIONS.map((opt) => {
-                    const Icon = ICON_MAP[opt.value];
-                    return (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        <div className="flex items-center gap-2">
-                          <Icon aria-hidden="true" className="size-4" />
-                          {opt.label}
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-              {errors.icon && field.value && (
-                <p id={`${formId}-icon-error`} role="alert" className="text-xs text-destructive">{errors.icon.message}</p>
+          <div className="space-y-2">
+            <Label>Icon</Label>
+            <Controller
+              control={control}
+              name="icon"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger
+                      aria-invalid={!!errors.icon && !!field.value}
+                      aria-describedby={errors.icon && field.value ? `${formId}-icon-error` : undefined}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ICON_OPTIONS.map((opt) => {
+                        const Icon = ICON_MAP[opt.value];
+                        return (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            <div className="flex items-center gap-2">
+                              <Icon aria-hidden="true" className="size-4" />
+                              {opt.label}
+                            </div>
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  {errors.icon && field.value && (
+                    <p id={`${formId}-icon-error`} role="alert" className="text-xs text-destructive">{errors.icon.message}</p>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-        />
-      </div>
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-5">
-        <div className="space-y-2">
-          <Label htmlFor={`${formId}-target`}>Target Amount</Label>
-          <Controller
-            control={control}
-            name="targetAmount"
-            render={({ field }) => (
-              <div className="space-y-1.5">
-                <CurrencyInput
-                  id={`${formId}-target`}
-                  data-cy="savings-target-amount-input"
-                  value={field.value}
-                  currency={selectedCurrency || defaultCurrency}
-                  onValueChange={field.onChange}
-                  aria-invalid={!!errors.targetAmount && !!field.value}
-                  aria-describedby={errors.targetAmount && field.value ? `${formId}-target-error` : undefined}
-                />
-                {errors.targetAmount && !!field.value && (
-                  <p id={`${formId}-target-error`} role="alert" className="text-xs text-destructive">
-                    {errors.targetAmount.message}
-                  </p>
+        </FormCard>
+        <FormCard title="Target">
+          <div className="grid grid-cols-2 gap-5">
+            <div className="space-y-2">
+              <Label htmlFor={`${formId}-target`}>Target Amount</Label>
+              <Controller
+                control={control}
+                name="targetAmount"
+                render={({ field }) => (
+                  <div className="space-y-1.5">
+                    <CurrencyInput
+                      id={`${formId}-target`}
+                      data-cy="savings-target-amount-input"
+                      value={field.value}
+                      currency={selectedCurrency || defaultCurrency}
+                      onValueChange={field.onChange}
+                      aria-invalid={!!errors.targetAmount && !!field.value}
+                      aria-describedby={errors.targetAmount && field.value ? `${formId}-target-error` : undefined}
+                    />
+                    {errors.targetAmount && !!field.value && (
+                      <p id={`${formId}-target-error`} role="alert" className="text-xs text-destructive">
+                        {errors.targetAmount.message}
+                      </p>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor={`${formId}-current`}>Amount Saved</Label>
-          <Controller
-            control={control}
-            name="currentAmount"
-            render={({ field }) => (
-              <div className="space-y-1.5">
-                <CurrencyInput
-                  id={`${formId}-current`}
-                  value={field.value}
-                  currency={selectedCurrency || defaultCurrency}
-                  onValueChange={field.onChange}
-                  aria-invalid={!!errors.currentAmount && !!field.value}
-                  aria-describedby={errors.currentAmount && field.value ? `${formId}-current-error` : undefined}
-                />
-                {errors.currentAmount && !!field.value && (
-                  <p id={`${formId}-current-error`} role="alert" className="text-xs text-destructive">
-                    {errors.currentAmount.message}
-                  </p>
-                )}
-              </div>
-            )}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>Target Date (optional)</Label>
-        <Controller
-          control={control}
-          name="deadline"
-          render={({ field }) => (
-            <div className="space-y-1.5">
-              <DateFilter
-                value={field.value ?? ""}
-                onChange={field.onChange}
-                variant="full"
-                dataCy="savings-deadline-input"
               />
-              {errors.deadline && field.value && (
-                <p id={`${formId}-deadline-error`} role="alert" className="text-xs text-destructive">{errors.deadline.message}</p>
-              )}
             </div>
-          )}
-        />
-      </div>
+            <div className="space-y-2">
+              <Label htmlFor={`${formId}-current`}>Amount Saved</Label>
+              <Controller
+                control={control}
+                name="currentAmount"
+                render={({ field }) => (
+                  <div className="space-y-1.5">
+                    <CurrencyInput
+                      id={`${formId}-current`}
+                      value={field.value}
+                      currency={selectedCurrency || defaultCurrency}
+                      onValueChange={field.onChange}
+                      aria-invalid={!!errors.currentAmount && !!field.value}
+                      aria-describedby={errors.currentAmount && field.value ? `${formId}-current-error` : undefined}
+                    />
+                    {errors.currentAmount && !!field.value && (
+                      <p id={`${formId}-current-error`} role="alert" className="text-xs text-destructive">
+                        {errors.currentAmount.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Target Date (optional)</Label>
+            <Controller
+              control={control}
+              name="deadline"
+              render={({ field }) => (
+                <div className="space-y-1.5">
+                  <DateFilter
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    variant="full"
+                    dataCy="savings-deadline-input"
+                  />
+                  {errors.deadline && field.value && (
+                    <p id={`${formId}-deadline-error`} role="alert" className="text-xs text-destructive">{errors.deadline.message}</p>
+                  )}
+                </div>
+              )}
+            />
+          </div>
+        </FormCard>
+      </FormColumns>
     </form>
   );
 }
@@ -281,17 +288,17 @@ function SavingsGoalDialogInner({
   const isEditing = !!editingGoalId;
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
       <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
         <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
           <DialogTitle>
-            {isEditing ? "Edit Goal" : "Create Savings Goal"}
+            {isEditing ? "Edit Goal" : "Add Savings Goal"}
           </DialogTitle>
           <DialogDescription>
             Set a target amount and track your progress.
           </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 [--fc-top:-1rem]">
           <SavingsForm
             formId="savings-standalone-form"
             editingGoalId={editingGoalId}

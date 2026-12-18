@@ -22,10 +22,13 @@ import {
 } from "recharts";
 import { SpendingTrendChartProps } from "../types";
 import { fmt } from "@/features/finance/utils";
+import { isInvestment } from "@/features/finance/utils/investments";
 
 export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
+  // The whole history (not a capped page), so every month in the chart is complete.
   const { transactions: allTransactions } = useTransactions({
     userEmail: currentEmail,
+    all: true,
   });
 
   const { data, totalIncome } = useMemo(() => {
@@ -38,15 +41,19 @@ export function SpendingTrendChart({ currentEmail }: SpendingTrendChartProps) {
 
     const data = months.map((month) => {
       const monthTx = allTransactions.filter((tx) => {
-        const txMonth = new Date(tx.createdAt).toISOString().slice(0, 7);
+        // By the transaction's own date: imported and back-dated ones belong to their month.
+        const txMonth = tx.transactionDate
+          ? tx.transactionDate.slice(0, 7)
+          : new Date(tx.createdAt).toISOString().slice(0, 7);
 
         return txMonth === month;
       });
       const income = monthTx
         .filter((tx) => tx.type === "income")
         .reduce((s, tx) => s + tx.amount, 0);
+      // Money put into savings and investments is kept, not spent.
       const expenses = monthTx
-        .filter((tx) => tx.type === "expense")
+        .filter((tx) => tx.type === "expense" && !isInvestment(tx))
         .reduce((s, tx) => s + tx.amount, 0);
       const [year, m] = month.split("-");
       const label = new Date(+year, +m - 1).toLocaleString("en-IN", {

@@ -13,8 +13,8 @@ import { isTauriRuntime } from "./tauri-bridge";
  * did the same in its protocol handler.
  */
 
-// `/edit/<id>` followed by a file extension, a segment path, or the end of the path.
-const EDIT_ID_IN_PATH = /(\/edit\/)(?!_placeholder_(?:[/.]|$))[^/?#.]+(?=[/.]|$)/;
+// `/edit/<id>` (or `/pay/`, `/post/`, `/link/`, `/origin/`, `/schedule/`, `/split/`) followed by a file extension, a segment path, or the end of the path.
+const EDIT_ID_IN_PATH = /(\/(?:edit|pay|post|link|origin|schedule|split)\/)(?!_placeholder_(?:[/.]|$))[^/?#.]+(?=[/.]|$)/;
 
 /** Returns the URL pointing at the placeholder page, or null when it needs no rewrite. */
 export function toPlaceholderEditUrl(rawUrl: string, origin: string): string | null {

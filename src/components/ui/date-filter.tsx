@@ -2,6 +2,7 @@
 
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { usePickerRoute } from "@/hooks/use-picker-route";
 import { cn } from "@/lib/utils";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -42,9 +43,9 @@ type DrillView = "days" | "months" | "years";
 // Shared by the month, date and time pickers so they read the same.
 export function PickerHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="space-y-0.5 border-b border-border pb-3">
-      <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
-      <DialogDescription className="text-xs text-muted-foreground">{description}</DialogDescription>
+    <div className="-mx-4 flex flex-col items-center gap-2 border-b border-border px-4 pt-2 pb-4 text-center">
+      <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
+      <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
     </div>
   );
 }
@@ -65,7 +66,7 @@ export function PickerFooter({
   actionDataCy?: string;
 }) {
   return (
-    <div className="mt-2 grid grid-cols-2 gap-3 border-t border-border pt-3">
+    <div className="-mx-4 mt-6 grid grid-cols-2 gap-3 border-t border-border px-4 pt-4">
       <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={onClear}>
         Clear
       </Button>
@@ -126,17 +127,20 @@ function PickerTrigger({
       onClick={onClick}
       disabled={disabled}
       data-cy={dataCy}
+      data-slot="date-trigger"
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedby}
       className={cn(
         fitContent ? "h-9" : "h-14.5",
-        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/4 dark:hover:bg-foreground/7 px-3 text-xs font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
-        fitContent ? "w-full min-w-0 flex-1" : "w-full",
+        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/4 dark:hover:bg-foreground/7 px-3 font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        // Full-size fields use the same text size as Input; the compact
+        // (fitContent) variant stays small for toolbars.
+        fitContent ? "w-full min-w-0 flex-1 text-xs" : "w-full text-base md:text-sm",
       )}
     >
-      <Icon className="size-3.5 text-muted-foreground shrink-0" />
+      <Icon className={cn("text-muted-foreground shrink-0", fitContent ? "size-3.5" : "size-4")} />
       <span className="flex-1 truncate">{label}</span>
-      <ChevronDown className="size-3.5 text-muted-foreground shrink-0" />
+      <ChevronDown className={cn("text-muted-foreground shrink-0", fitContent ? "size-3.5" : "size-4")} />
     </button>
   );
 }
@@ -289,7 +293,7 @@ function MonthYearPicker({
   const [y, m] = value
     ? value.split("-").map(Number)
     : [now.getFullYear(), now.getMonth() + 1];
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePickerRoute(id ?? dataCy);
   const [view, setView] = useState<"months" | "years">("months");
   const [viewYear, setViewYear] = useState(y);
 
@@ -332,7 +336,7 @@ function MonthYearPicker({
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent className={cn("sm:max-w-64", PICKER_CONTENT_CLASS)}>
           <PickerHeader title={heading} description={description} />
-          <div className="flex items-center justify-between py-3">
+          <div className="flex items-center justify-between py-4">
             {view === "months" ? (
               <>
                 <NavArrow direction="prev" label="Previous year" onClick={() => setViewYear((yr) => yr - 1)} />
@@ -399,7 +403,7 @@ function CalendarPicker({
   const parsed = value ? value.split("-").map(Number) : null;
   const [py, pm, pd] = parsed ?? [now.getFullYear(), now.getMonth() + 1, now.getDate()];
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePickerRoute(id ?? dataCy);
   const [view, setView] = useState<DrillView>("days");
   const [viewYear, setViewYear] = useState(py);
   const [viewMonth, setViewMonth] = useState(pm - 1); // 0-indexed
@@ -484,7 +488,7 @@ function CalendarPicker({
         <ResponsiveDialogContent className={cn("sm:max-w-72", PICKER_CONTENT_CLASS)}>
           <PickerHeader title={heading} description={description} />
 
-          <div className="flex items-center justify-between py-3">
+          <div className="flex items-center justify-between py-4">
             {view === "days" && (
               <>
                 <NavArrow direction="prev" label="Previous month" onClick={goPrevMonth} />

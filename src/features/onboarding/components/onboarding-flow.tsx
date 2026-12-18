@@ -11,6 +11,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
 import { firebaseUserRepo } from "@/repositories/firebaseUserRepo";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
+import { keys } from "@/lib/query/keys";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -24,6 +26,7 @@ import { ProfileStep } from "./steps/profile-step";
 
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const updatePrefs = useUpdatePrefs();
+  const queryClient = useQueryClient();
   const { user, currentEmail, setManualSession } = useAuth();
 
   const [firstUser, setFirstUser] = useState<User | null>(null);
@@ -143,7 +146,15 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             });
         }
 
-        await setManualSession(email);
+        // The dashboard decides "onboarding done" from the cached local-user lookup, which still
+        // says "no user" until it is refreshed; without this it sends the person back here.
+        // Reset (not just invalidate): the lookup isn't mounted on this page, so invalidation would
+        // leave the cached "no user" in place and the dashboard would redirect before it refetches.
+        await queryClient.resetQueries({ queryKey: keys.users.all });
+
+        // A signed-in Google (Firebase) account already has its session, plan included. Replacing it
+        // with a local session would reset the plan to free until the next sign-in.
+        if (!user) await setManualSession(email);
         onComplete();
       })();
     } catch (error) {

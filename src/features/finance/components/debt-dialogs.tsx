@@ -8,7 +8,10 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { FormCard, FormColumns } from "@/components/ui/form-card";
 import { Label } from "@/components/ui/label";
+import { NavTabs } from "@/components/ui/nav-tabs";
+import { useIsMobile } from "@/hooks/use-mobile";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -48,6 +51,7 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
     defaultValues: { person: "", direction: defaultDirection, amount: 0, reason: "", date: todayLocal() },
   });
   const direction = watch("direction");
+  const isNarrow = useIsMobile();
 
   const submit = async (data: DebtFormValues) => {
     try {
@@ -58,61 +62,63 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
     onOpenChange(false);
   };
 
+  // They owe me / I owe them as a tab switch: beside the title on a wide screen, above the form on a phone.
+  const tabsNav = (
+    <NavTabs
+      value={direction}
+      onValueChange={(value) => setValue("direction", value, { shouldValidate: true })}
+      fullWidthOnMobile
+      tabs={[
+        { value: "owed_to_me" as const, label: <span data-cy="debt-direction-owed_to_me">They owe me</span> },
+        { value: "i_owe" as const, label: <span data-cy="debt-direction-i_owe">I owe them</span> },
+      ]}
+    />
+  );
+
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="debt-dialog">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
+      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0" data-cy="debt-dialog">
+        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b" actions={!isNarrow ? tabsNav : undefined}>
           <DialogTitle>Add money owed</DialogTitle>
           <DialogDescription>Money you lent, or money you borrowed. Payments you link to it later count it down.</DialogDescription>
         </ResponsiveDialogHeader>
 
-        <form id="debt-form" onSubmit={handleSubmit(submit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Who owes whom">
-            {([["owed_to_me", "They owe me"], ["i_owe", "I owe them"]] as const).map(([value, label]) => (
-              <Button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={direction === value}
-                variant={direction === value ? "default" : "outline"}
-                onClick={() => setValue("direction", value, { shouldValidate: true })}
-                data-cy={`debt-direction-${value}`}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
+        {isNarrow && <div className="shrink-0 px-4 pb-4">{tabsNav}</div>}
 
-          <div className="space-y-2">
-            <Label htmlFor="debt-person">Person</Label>
-            <Input id="debt-person" data-cy="debt-person" placeholder="e.g. Aditya" {...register("person")} />
-            {errors.person && <p role="alert" className="text-xs text-destructive">{errors.person.message}</p>}
-          </div>
+        <form id="debt-form" onSubmit={handleSubmit(submit)} className="flex-1 overflow-y-auto px-4 pb-4 pt-0 space-y-5 md:px-6">
+          <FormColumns className="mt-4 max-md:mt-0">
+            <FormCard title="Who">
+              <div className="space-y-2">
+                <Label htmlFor="debt-person">Person</Label>
+                <Input id="debt-person" data-cy="debt-person" placeholder="Aditya" {...register("person")} />
+                {errors.person && <p role="alert" className="text-xs text-destructive">{errors.person.message}</p>}
+              </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="debt-amount">Amount</Label>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field }) => <CurrencyInput id="debt-amount" data-cy="debt-amount-input" value={field.value} currency={currency} onValueChange={field.onChange} />}
-            />
-          </div>
+              <div className="space-y-2">
+                <Label htmlFor="debt-amount">Amount</Label>
+                <Controller
+                  control={control}
+                  name="amount"
+                  render={({ field }) => <CurrencyInput id="debt-amount" data-cy="debt-amount-input" value={field.value} currency={currency} onValueChange={field.onChange} />}
+                />
+              </div>
+            </FormCard>
 
-          <div className="space-y-2">
-            <Label htmlFor="debt-reason">What it was for (optional)</Label>
-            <Input id="debt-reason" data-cy="debt-reason" placeholder="e.g. borrowed in March" {...register("reason")} />
-          </div>
+            <FormCard title="Details">
+              <div className="space-y-2">
+                <Label htmlFor="debt-reason">What it was for (optional)</Label>
+                <Input id="debt-reason" data-cy="debt-reason" placeholder="borrowed in March" {...register("reason")} />
+              </div>
 
-          <div className="space-y-2">
-            <Label>Date</Label>
-            <Controller control={control} name="date" render={({ field }) => <DateFilter value={field.value} onChange={field.onChange} variant="full" dataCy="debt-date" />} />
-          </div>
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Controller control={control} name="date" render={({ field }) => <DateFilter value={field.value} onChange={field.onChange} variant="full" dataCy="debt-date" />} />
+              </div>
+            </FormCard>
+          </FormColumns>
         </form>
 
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
+        <ResponsiveDialogFooter className="px-4 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4 md:px-6">
           <Button className="flex-1" form="debt-form" type="submit" data-cy="debt-save" disabled={!isValid || isSubmitting}>
             Save
           </Button>
@@ -161,7 +167,7 @@ function RecordForm({ debt, remaining, onOpenChange, onConfirm }: Omit<RecordDeb
   return (
     <ResponsiveDialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-md flex flex-col p-0 gap-0" data-cy="debt-payment-dialog">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 border-b">
+        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
           <DialogTitle>{owed ? `${debt.person} paid you` : `You paid ${debt.person}`}</DialogTitle>
           <DialogDescription>
             {formatMoney(remaining, currency)} is still {owed ? "owed to you" : "owed by you"}. This is saved as {owed ? "money in" : "money out"} and counted against it.
@@ -247,15 +253,15 @@ function SplitForm({ expense, alreadyShared, onOpenChange, onConfirm }: Omit<Spl
   return (
     <ResponsiveDialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent className="max-w-lg flex flex-col max-h-[90vh] md:max-h-[72vh] p-0 gap-0" data-cy="split-dialog">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b">
-          <DialogTitle className="flex items-center gap-2"><Users aria-hidden="true" className="size-4" /> Split this expense</DialogTitle>
+        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
+          <DialogTitle className="flex items-center justify-center gap-2"><Users aria-hidden="true" className="size-4" /> Split this expense</DialogTitle>
           <DialogDescription>
             You paid {formatMoney(expense.amount, currency)} for {expense.counterParty || expense.note || expense.category}. Add what each person owes you; their payments back are linked to it later.
             {alreadyShared > 0 && ` ${formatMoney(alreadyShared, currency)} is already split off.`}
           </DialogDescription>
         </ResponsiveDialogHeader>
 
-        <form id="split-form" onSubmit={handleSubmit(submit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <form id="split-form" onSubmit={handleSubmit(submit)} className="flex-1 overflow-y-auto px-6 py-4 space-y-4 [--fc-top:-1rem]">
           {fields.map((field, i) => (
             <div key={field.id} className="grid grid-cols-[1fr_9rem_auto] items-start gap-2" data-cy="split-row">
               <div className="space-y-1">

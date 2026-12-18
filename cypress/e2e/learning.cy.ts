@@ -1,4 +1,10 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
+// Category is a searchable dropdown (a dialog on desktop, a sheet on phones).
+const pickCategory = (label: string) => {
+  cy.get('[data-cy="learning-category-trigger"]').click();
+  cy.get('[role="option"]').contains(label).click();
+};
+
 describe("Learning Tracker", () => {
   const testUser = {
     email: "learning-test@example.com",
@@ -18,7 +24,7 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("React Mastery");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("React Mastery");
     cy.contains("Show suggestions").first().click();
     cy.contains("Udemy").click();
     cy.get('[data-cy="learning-save-button"]').click();
@@ -34,7 +40,7 @@ describe("Learning Tracker", () => {
 
     cy.get("button").contains("Add Item").click();
     cy.get('input[placeholder="Enter value..."]').first().type("My Custom Academy");
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Custom Course");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Custom Course");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.url().should("include", "/learning");
@@ -49,8 +55,8 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Book").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Clean Code");
+    pickCategory("Book");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Clean Code");
     cy.get('input[placeholder="Author name"]').type("Robert C. Martin");
     cy.get('[data-cy="learning-save-button"]').click();
 
@@ -64,8 +70,8 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Skill Practice").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Guitar");
+    pickCategory("Skill Practice");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Guitar");
     cy.get('input[placeholder="Enter value..."]').eq(0).type("Self-taught");
     cy.get('input[placeholder="Enter value..."]').eq(1).type("Beginner");
     cy.get('input[placeholder="Enter value..."]').eq(2).type("Daily");
@@ -81,13 +87,13 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Duplicate Course");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Duplicate Course");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.url().should("include", "/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Duplicate Course");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Duplicate Course");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.contains("A similar learning item already exists").should("exist");
@@ -98,7 +104,7 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Complete Me");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Complete Me");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.contains("Complete Me").click();
@@ -121,7 +127,7 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Progress Course");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Progress Course");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.contains("Progress Course").click();
@@ -131,8 +137,8 @@ describe("Learning Tracker", () => {
     // research but never rendered anywhere in the form.
     cy.get("#rating").click();
     cy.get('[role="option"]').contains("4 stars").click();
-    cy.get('input[placeholder="e.g. 20"]').type("20");
-    cy.get('input[placeholder="e.g. 5"]').type("8");
+    cy.get('input[placeholder="20"]').type("20");
+    cy.get('input[placeholder="5"]').type("8");
     cy.get('[data-cy="learning-save-button"]').click();
 
     // Fixed: defaultValues never included totalHours/completedHours/rating,
@@ -141,8 +147,8 @@ describe("Learning Tracker", () => {
     cy.contains("Progress Course").click();
     cy.contains("Progress & Notes").click();
     cy.get("#rating").contains("4 stars").should("be.visible");
-    cy.get('input[placeholder="e.g. 20"]').should("have.value", "20");
-    cy.get('input[placeholder="e.g. 5"]').should("have.value", "8");
+    cy.get('input[placeholder="20"]').should("have.value", "20");
+    cy.get('input[placeholder="5"]').should("have.value", "8");
   });
 
   it("should expose Duration/Watched progress fields for a Video item", () => {
@@ -150,14 +156,14 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Video").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("React Conf Talk");
+    pickCategory("Video");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("React Conf Talk");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.contains("React Conf Talk").click();
     cy.contains("Progress & Notes").click();
-    cy.get('input[placeholder="e.g. 45"]').type("60");
-    cy.get('input[placeholder="e.g. 20"]').type("60");
+    cy.get('input[placeholder="45"]').type("60");
+    cy.get('input[placeholder="20"]').type("60");
     cy.get('[data-cy="learning-save-button"]').click();
     cy.url().should("include", "/learning");
   });
@@ -167,7 +173,7 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Delete Me");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Delete Me");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.contains("Delete Me").should("be.visible");
@@ -184,13 +190,14 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Count Test Course");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Count Test Course");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.url().should("include", "/learning");
     cy.contains(/^Active/).should("contain", "1");
     cy.contains(/^Courses/).should("contain", "1");
-    cy.contains(/^All\b/).should("not.exist");
+    // Scoped to the tab list: the sidebar context switcher also reads "All".
+    cy.get('[role="tablist"]').contains(/^All\b/).should("not.exist");
   });
 
   it("should filter by tab (e.g. Certifications)", () => {
@@ -198,8 +205,8 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Certification").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type(
+    pickCategory("Certification");
+    cy.get('input[placeholder="Advanced React Patterns"]').type(
       "AWS Cloud Practitioner",
     );
     cy.contains("Progress & Notes").click();
@@ -217,9 +224,8 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.contains("View more").click();
-    cy.get("button").contains("Problem Solving").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Two Sum");
+    pickCategory("Problem Solving");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Two Sum");
     cy.get('#difficulty').click();
     cy.get('[role="option"]').contains("Hard").click();
     cy.get('[data-cy="learning-save-button"]').should("not.be.disabled");
@@ -235,14 +241,14 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("C1");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("C1");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.url().should("include", "/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get("button").contains("Book").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("B1");
+    pickCategory("Book");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("B1");
     cy.get('input[placeholder="Author name"]').type("Author");
     cy.get('[data-cy="learning-save-button"]').click();
 
@@ -255,7 +261,7 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Finish Me");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Finish Me");
     cy.get('[data-cy="learning-save-button"]').click();
     cy.contains(/^Active/).should("contain", "1");
 
@@ -275,27 +281,24 @@ describe("Learning Tracker", () => {
     cy.visit("/learning");
 
     cy.get("button").contains("Add Item").click();
-    cy.contains("View more").click();
-    cy.get("button").contains("Podcast").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Lex Fridman #400");
+    pickCategory("Podcast");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Lex Fridman #400");
     cy.contains("Progress & Notes").click();
-    cy.get('input[placeholder="e.g. 60"]').type("120");
-    cy.get('input[placeholder="e.g. 25"]').type("30");
+    cy.get('input[placeholder="60"]').type("120");
+    cy.get('input[placeholder="25"]').type("30");
     cy.get('[data-cy="learning-save-button"]').click();
     cy.contains(/^Podcasts/).should("contain", "1");
     cy.contains("30 / 120 mins").should("exist");
 
     cy.contains("Add New").click();
-    cy.contains("View more").click();
-    cy.get("button").contains("Article").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Understanding RSC");
+    pickCategory("Article");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Understanding RSC");
     cy.get('[data-cy="learning-save-button"]').click();
     cy.contains(/^Articles/).should("contain", "1");
 
     cy.contains("Add New").click();
-    cy.contains("View more").click();
-    cy.get("button").contains("Mentoring").click();
-    cy.get('input[placeholder="e.g. Advanced React Patterns"]').type("Career Mentorship");
+    pickCategory("Mentoring");
+    cy.get('input[placeholder="Advanced React Patterns"]').type("Career Mentorship");
     cy.get('input[placeholder="Mentor\'s name"]').type("Priya");
     cy.get('[data-cy="learning-save-button"]').click();
     cy.contains(/^Mentoring/).should("contain", "1").click();

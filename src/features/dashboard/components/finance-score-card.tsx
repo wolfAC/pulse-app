@@ -27,6 +27,9 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
   const trend = stats.trend.savingsRateDelta;
   const trendPositive = trend > 0;
   const savingsRate = stats.currentMonth.savingsRate;
+  // What went into savings and investments is kept, so it is shown on its own and not as spent.
+  const invested = stats.currentMonth.invested ?? 0;
+  const spent = stats.currentMonth.totalExpense - invested;
 
   return (
     <Card data-cy="finance-score-card" className="relative overflow-hidden">
@@ -65,7 +68,7 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
           </div>
           <Progress value={stats.currentMonth.budgetUtilization} className="h-1.5" />
         </div>
-        <div className="grid grid-cols-3 divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4">
+        <div className={`grid ${invested > 0 ? "grid-cols-4" : "grid-cols-3"} divide-x divide-border border-t border-border -mx-6 -mb-6 mt-4`}>
           <div className="px-3 py-2.5 text-center">
             <p className="text-[11px] font-medium text-muted-foreground mb-0.5">Income</p>
             <p className="text-xs font-semibold text-success tabular-nums truncate">
@@ -75,13 +78,21 @@ export function FinanceScoreCard({ currentEmail }: FinanceScoreCardProps) {
           <div className="px-3 py-2.5 text-center">
             <p className="text-[11px] font-medium text-muted-foreground mb-0.5">Spent</p>
             <p className="text-xs font-semibold text-destructive tabular-nums truncate">
-              {formatCompact(stats.currentMonth.totalExpense)}
+              {formatCompact(spent)}
             </p>
           </div>
+          {invested > 0 && (
+            <div className="px-3 py-2.5 text-center" data-cy="finance-score-invested">
+              <p className="text-[11px] font-medium text-muted-foreground mb-0.5">Invested</p>
+              <p className="text-xs font-semibold text-primary-emphasis tabular-nums truncate">
+                {formatCompact(invested)}
+              </p>
+            </div>
+          )}
           <div className="px-3 py-2.5 text-center">
             <p className="text-[11px] font-medium text-muted-foreground mb-0.5">Saved</p>
             <p className="text-xs font-semibold tabular-nums truncate">
-              {formatCompact(Math.max(0, stats.currentMonth.totalIncome - stats.currentMonth.totalExpense))}
+              {formatCompact(Math.max(0, stats.currentMonth.totalIncome - spent))}
             </p>
           </div>
         </div>

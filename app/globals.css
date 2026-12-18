@@ -206,6 +206,7 @@
   html {
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -326,6 +327,11 @@
   }
   html[data-keyboard="open"] .fab-above-dock {
     bottom: 1rem;
+  }
+
+  /* Full-page add/edit forms (ResponsiveDialog `integrated`) use the whole height, so no dock. */
+  html[data-hide-dock] nav[aria-label="Primary"] {
+    display: none;
   }
 
   .safe-top {

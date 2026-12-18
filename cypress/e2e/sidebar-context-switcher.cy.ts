@@ -4,7 +4,7 @@ import { clearIDB, createAndLoginUser } from "../support/constants";
  * Sidebar header / context switcher.
  *
  * Regression coverage for a hydration bug where the sidebar header rendered
- * as a <button> wrapping the context-logo-menu's own <button> (invalid,
+ * as a <button> wrapping the context switcher's own <button> (invalid,
  * nested interactive HTML). The header must render as a non-interactive
  * container so its children remain the only interactive elements.
  */
@@ -32,51 +32,49 @@ describe("Sidebar — context switcher", () => {
     });
   });
 
-  it("switches active context via the hold-to-open logo menu", () => {
+  it("switches active context from the header label", () => {
     cy.get('[data-cy="sidebar-wordmark"]').should("be.visible");
 
-    cy.get('[aria-label="Hold to switch context"]').trigger("mousedown");
-    cy.wait(600);
-    cy.contains("Personal").should("be.visible").click();
+    cy.get('[data-cy="context-switch-trigger"]').click();
+    cy.get('[role="menuitemradio"]').contains("Personal").should("be.visible").click();
 
-    cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("contain", "Personal mode");
-    // The mode pill takes the Dashboard label's place.
+    cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("contain", "Personal");
     cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
   });
 
-  it("shows the logo p followed by \"ulse\" and a Dashboard label", () => {
+  it("shows the logo p followed by \"ulse\" and the selected context", () => {
     // The logo's p (no tile) starts the wordmark, so together they read "Pulse".
-    cy.get('[aria-label="Hold to switch context"] svg').should("be.visible");
+    cy.get('[data-cy="sidebar-logo"] svg').should("be.visible");
     cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "ulse");
-    cy.get('[data-cy="sidebar-context-pill"]').should("not.exist");
-    cy.get('[data-cy="sidebar-dashboard-label"]').should("be.visible").and("have.text", "Dashboard");
+    cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("have.text", "All");
+    cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
   });
 
   it("opens and closes the context menu via keyboard", () => {
     cy.get('[data-cy="sidebar-wordmark"]').should("be.visible");
 
-    const trigger = () => cy.get('[aria-label="Hold to switch context"]');
+    const trigger = () => cy.get('[data-cy="context-switch-trigger"]');
 
     // Trigger exposes proper popup semantics, closed by default.
     trigger()
       .should("have.attr", "aria-haspopup", "menu")
       .and("have.attr", "aria-expanded", "false");
 
-    // Focus the trigger and open the menu with Enter (no hold required).
-    trigger().focus().trigger("keydown", { key: "Enter" });
+    // Click (or Enter/Space on the focused button) opens it.
+    trigger().click();
 
     trigger().should("have.attr", "aria-expanded", "true");
     cy.get('[role="menu"]').should("be.visible");
-    cy.get('[role="menuitem"]').should("have.length", 3);
+    cy.get('[role="menuitemradio"]').should("have.length", 3);
 
     // Focus should have moved into the menu (onto the active item).
-    cy.focused().should("have.attr", "role", "menuitem");
+    cy.focused().should("have.attr", "role", "menuitemradio");
 
     // Escape closes the menu and returns focus to the trigger.
     cy.focused().trigger("keydown", { key: "Escape" });
 
     cy.get('[role="menu"]').should("not.exist");
     trigger().should("have.attr", "aria-expanded", "false");
-    cy.focused().should("have.attr", "aria-label", "Hold to switch context");
+    cy.focused().should("have.attr", "data-cy", "context-switch-trigger");
   });
 });

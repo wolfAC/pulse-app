@@ -69,10 +69,10 @@ describe("Recurring payments", () => {
     cy.get('[data-cy="recurring-add"]').click();
     cy.get('[data-cy="recurring-save"]').should("be.disabled");
     cy.get('[data-cy="recurring-title"]').type("Home EMI");
+    // Category is a searchable picker (a dialog on desktop, a sheet on phones).
     cy.get('[data-cy="recurring-category-select"]').click();
-    cy.get("[data-radix-popper-content-wrapper]").contains("EMI & Loans").click();
-    // Radix hands focus back to the select a moment after it closes; typing before that lands in the wrong place.
-    cy.get("[data-radix-popper-content-wrapper]").should("not.exist");
+    cy.get('[role="option"]').contains("EMI & Loans").click();
+    cy.get('[role="listbox"]').should("not.exist");
     cy.get('[data-cy="recurring-amount-input"]').type("25000");
     cy.get('[data-cy="recurring-save"]').should("not.be.disabled").click();
     cy.contains("Recurring payment added").should("exist");

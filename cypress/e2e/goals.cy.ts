@@ -14,6 +14,57 @@ describe("Goals Management", () => {
     cy.reload();
   });
 
+  it("opens the add form inside the app shell on desktop", () => {
+    cy.viewport(1400, 800);
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+    cy.get('[data-cy="goals-create-button"]').click();
+
+    // The form lives in the content area, so the sidebar and top bar stay put.
+    cy.get('#app-content [data-slot="dialog-content"]').should("be.visible");
+    cy.get('[data-cy="sidebar-logo"]').should("be.visible");
+    cy.get("header").should("be.visible");
+
+    // Navigating from the sidebar still works while the form is open.
+    cy.contains("a", "Habits").click();
+    cy.url().should("include", "/habits");
+  });
+
+  it("opens the add form inside the app shell on mobile, using the full height", () => {
+    cy.viewport("iphone-x");
+    createAndLoginUser(testUser);
+    cy.visit("/goals/add");
+
+    cy.get('#app-content [data-slot="dialog-content"]').should("be.visible");
+    // The floating dock is hidden so the form gets the whole height.
+    cy.get('[data-cy="bottom-nav"]').should("not.be.visible");
+    cy.get('[data-cy="goal-save-button"]').then(($save) => {
+      expect($save[0].getBoundingClientRect().bottom, "Save bottom vs viewport").to.be.at.least(
+        Cypress.config("viewportHeight") - 40,
+      );
+    });
+  });
+
+  it("keeps milestones and tasks in one steps list, with a milestone flag", () => {
+    cy.viewport("iphone-x");
+    createAndLoginUser(testUser);
+    cy.visit("/goals/add");
+    cy.get('[data-cy="goal-title-input"]').type("Steps Goal");
+    cy.contains("Progress").click();
+
+    // A step is a task by default; the flag makes the next one a milestone.
+    cy.get('[data-cy="goal-step-input"]').type("Write first test{enter}");
+    cy.get('[data-cy="goal-step-kind-toggle"]').click().should("have.attr", "aria-pressed", "true");
+    cy.get('[data-cy="goal-step-input"]').type("Ship v1{enter}");
+
+    cy.contains('[role="checkbox"]', "Write first test").should("have.attr", "data-kind", "task");
+    cy.contains('[role="checkbox"]', "Ship v1").should("have.attr", "data-kind", "milestone");
+
+    // Ticking a step updates the shared count.
+    cy.contains('[role="checkbox"]', "Ship v1").click();
+    cy.contains("1 of 2 steps done").should("be.visible");
+  });
+
   it("should disable the save button when required fields are missing, without showing a premature error", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
@@ -25,6 +76,8 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-title-input"]').type(" ").clear();
     cy.get('[data-cy="goal-save-button"]').should("be.disabled");
     cy.contains("Title is required").should("not.exist");
+    // Disabled Save explains itself instead of silently doing nothing.
+    cy.get('[data-cy="goal-save-hint"]').should("be.visible");
 
     // The goal sheet has no Cancel button; dismiss it with Escape.
     cy.get("body").type("{esc}");
@@ -63,22 +116,19 @@ describe("Goals Management", () => {
 
     cy.get('[data-cy="goal-title-input"]').type("Learn Cypress");
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
-    cy.get('[data-cy="goal-priority-select"]').click();
-    // Scoped to the visible popover: now that the dialog's fields sit in a
-    // real <form>, Radix Select also renders a visually-hidden native
-    // <select><option> for form participation, and a bare cy.contains()
-    // can match that instead of the visible dropdown item.
-    cy.get('[role="option"]').contains("High").click();
+    // Priority is a three-way toggle, not a dropdown.
+    cy.get('[data-cy="goal-priority-high"]').click();
+    cy.get('[data-cy="goal-priority-high"]').should("have.attr", "aria-pressed", "true");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
     // Switch to Progress tab to access milestone and task inputs
     cy.contains("Progress").click();
 
-    // Add a milestone
-    cy.get('[data-cy="goal-milestone-input"]').type("Read Docs{enter}");
-
-    // Add a task
-    cy.get('[data-cy="goal-task-input"]').type("Write first test{enter}");
+    // Add a milestone (flag on), then a task (flag off)
+    cy.get('[data-cy="goal-step-kind-toggle"]').click();
+    cy.get('[data-cy="goal-step-input"]').type("Read Docs{enter}");
+    cy.get('[data-cy="goal-step-kind-toggle"]').click();
+    cy.get('[data-cy="goal-step-input"]').type("Write first test{enter}");
 
     cy.get('[data-cy="goal-save-button"]').click();
 
@@ -157,7 +207,7 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]:visible').should("not.exist");
   });
 
-  it("should auto-commit unsubmitted milestone/task text instead of blocking save", () => {
+  it("should auto-commit unsubmitted step text instead of blocking save", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
@@ -167,13 +217,12 @@ describe("Goals Management", () => {
 
     cy.contains("Progress").click();
 
-    // Type into the milestone/task inputs but don't press enter or click add —
-    // the save button must stay enabled and clicking Save should still commit
-    // the pending text instead of silently discarding it.
-    cy.get('[data-cy="goal-milestone-input"]').type("Pending Milestone");
-    cy.get('[data-cy="goal-save-button"]').should("not.be.disabled");
-
-    cy.get('[data-cy="goal-task-input"]').type("Pending Task");
+    // Commit one task, then type a milestone but don't press enter or click
+    // add: the save button must stay enabled and clicking Save should still
+    // commit the pending text instead of silently discarding it.
+    cy.get('[data-cy="goal-step-input"]').type("Pending Task{enter}");
+    cy.get('[data-cy="goal-step-kind-toggle"]').click();
+    cy.get('[data-cy="goal-step-input"]').type("Pending Milestone");
     cy.get('[data-cy="goal-save-button"]').should("not.be.disabled").click();
 
     cy.contains("Goal added").should("be.visible");
@@ -218,7 +267,8 @@ describe("Goals Management", () => {
 
     // Use the "Progress" tab to add milestone
     cy.get('[role="dialog"]').contains("Progress").click();
-    cy.get('[data-cy="goal-milestone-input"]').type("Milestone 1{enter}");
+    cy.get('[data-cy="goal-step-kind-toggle"]').click();
+    cy.get('[data-cy="goal-step-input"]').type("Milestone 1{enter}");
     // Wait for milestone to be added (milestoneInput cleared → save button enabled)
     cy.get('[data-cy="goal-save-button"]').should("not.be.disabled").click();
 
@@ -230,8 +280,8 @@ describe("Goals Management", () => {
     // Use scoped selector: GoalCard also has "Progress" text, must scope to dialog
     cy.get('[role="dialog"]').contains("Progress").click();
 
-    // Radix Checkbox renders as <button role="checkbox">, not <input type="checkbox">
-    cy.contains("Milestone 1").parent().find('[role="checkbox"]').click();
+    // Each milestone is a tinted chip that acts as a checkbox (role="checkbox").
+    cy.contains('[role="checkbox"]', "Milestone 1").click();
 
     cy.get('[data-cy="goal-save-button"]').click();
 

@@ -81,7 +81,7 @@ export function GoalsProgress({ currentEmail }: GoalsProgressProps) {
             icon={Target}
             bordered={false}
             title="No goals yet"
-            description="Create a goal to start tracking your progress and achieving milestones."
+            description="Add a goal to start tracking your progress and achieving milestones."
             className="py-4 h-82"
           />
         ) : (

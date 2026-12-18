@@ -159,7 +159,7 @@ describe("Settings", () => {
     cy.visit("/");
 
     // Stem and bowl keep the theme ink; the tail's gradient starts at --primary.
-    cy.get('[aria-label="Hold to switch context"] svg').within(() => {
+    cy.get('[data-cy="sidebar-logo"] svg').within(() => {
       cy.get("path").first().should("have.attr", "fill").and("contain", "--brand-glyph");
       cy.get("linearGradient stop").first().should("have.attr", "style").and("contain", "--primary");
     });

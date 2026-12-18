@@ -22,6 +22,11 @@ import {
 
 const ResponsiveDialogContext = React.createContext<boolean>(false);
 const ResponsiveDialogPageContext = React.createContext<boolean>(false);
+/** True when an `asPage` dialog renders inside the app shell's content area. */
+const ResponsiveDialogIntegratedContext = React.createContext<boolean>(false);
+
+/** Id of the app shell's content area (below the top navbar, beside the sidebar). */
+const APP_CONTENT_ID = "app-content";
 
 interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   children: React.ReactNode;
@@ -45,6 +50,12 @@ interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
    * `false`, so every other dialog keeps its modal behavior.
    */
   asPage?: boolean;
+  /**
+   * With `asPage`, render inside the app shell's content area (top navbar
+   * stays visible, plus the sidebar on desktop or the dock on phones, like any
+   * other page) instead of covering the whole screen. Defaults to `false`.
+   */
+  integrated?: boolean;
 }
 
 export function ResponsiveDialog({
@@ -53,9 +64,20 @@ export function ResponsiveDialog({
   onOpenChange,
   preventDismiss,
   asPage = false,
+  integrated = false,
   ...props
 }: ResponsiveDialogProps) {
-  const isMobile = useIsMobile() && !asPage;
+  const isNarrow = useIsMobile();
+  const isMobile = isNarrow && !asPage;
+  const isIntegrated = asPage && integrated;
+
+  // An integrated page owns the full height on phones, so hide the floating
+  // dock while it is open (see `data-hide-dock` in globals.css).
+  React.useEffect(() => {
+    if (!isIntegrated || !open) return;
+    document.documentElement.setAttribute("data-hide-dock", "");
+    return () => document.documentElement.removeAttribute("data-hide-dock");
+  }, [isIntegrated, open]);
   const [internalOpen, setInternalOpen] = React.useState(open);
 
   React.useEffect(() => {
@@ -80,6 +102,7 @@ export function ResponsiveDialog({
   return (
     <ResponsiveDialogContext.Provider value={isMobile}>
       <ResponsiveDialogPageContext.Provider value={asPage}>
+      <ResponsiveDialogIntegratedContext.Provider value={isIntegrated}>
       {isMobile ? (
         <Drawer
           open={internalOpen}
@@ -90,10 +113,17 @@ export function ResponsiveDialog({
           {children}
         </Drawer>
       ) : (
-        <Dialog open={internalOpen} onOpenChange={handleOpenChange} {...props}>
+        // Integrated pages are non-modal so the sidebar and navbar stay usable.
+        <Dialog
+          open={internalOpen}
+          onOpenChange={handleOpenChange}
+          modal={!isIntegrated}
+          {...props}
+        >
           {children}
         </Dialog>
       )}
+      </ResponsiveDialogIntegratedContext.Provider>
       </ResponsiveDialogPageContext.Provider>
     </ResponsiveDialogContext.Provider>
   );
@@ -113,6 +143,40 @@ export function ResponsiveDialogContent({
 }: ResponsiveDialogContentProps & { showCloseButton?: boolean }) {
   const isMobile = React.useContext(ResponsiveDialogContext);
   const asPage = React.useContext(ResponsiveDialogPageContext);
+  const integrated = React.useContext(ResponsiveDialogIntegratedContext);
+  const container =
+    integrated && typeof document !== "undefined"
+      ? document.getElementById(APP_CONTENT_ID)
+      : null;
+
+  if (asPage && container) {
+    return (
+      <DialogContent
+        overlay={false}
+        container={container}
+        showCloseButton={false}
+        // Fills the content area; the sidebar and navbar are not covered, and
+        // clicking them navigates instead of dismissing the page.
+        onInteractOutside={(e) => e.preventDefault()}
+        className={cn(
+          className,
+          "absolute inset-0 top-0 left-0 z-10 flex h-full w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 bg-background p-0 shadow-none sm:max-w-none",
+          "data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100",
+          "*:mx-auto *:w-full *:max-w-6xl",
+          // Every integrated form shares the same gutters and footer: 16px
+          // padding on phones, 24px on desktop; the primary button sits at the
+          // right on desktop. (See .claude/contexts/ui/form-pages.md.)
+          "max-md:[&>[data-slot=dialog-footer]]:px-4",
+          "md:[&>[data-slot=dialog-footer]]:justify-end md:[&>[data-slot=dialog-footer]_button]:min-w-44 md:[&>[data-slot=dialog-footer]_button]:flex-none",
+          // Phones: the dock is hidden, so only clear the home indicator.
+          "max-md:pb-[env(safe-area-inset-bottom)]",
+        )}
+        {...props}
+      >
+        {children}
+      </DialogContent>
+    );
+  }
 
   if (asPage) {
     return (
@@ -161,10 +225,35 @@ export function ResponsiveDialogContent({
 
 export function ResponsiveDialogHeader({
   className,
+  actions,
   ...props
-}: React.ComponentProps<typeof DialogHeader>) {
+}: React.ComponentProps<typeof DialogHeader> & {
+  /** Shown at the end of the title row of an integrated page; ignored elsewhere. */
+  actions?: React.ReactNode;
+}) {
   const isMobile = React.useContext(ResponsiveDialogContext);
   const asPage = React.useContext(ResponsiveDialogPageContext);
+  const integrated = React.useContext(ResponsiveDialogIntegratedContext);
+
+  if (asPage && integrated) {
+    // Same title block as the list pages (see PageHeader), with a back arrow.
+    return (
+      <div className="flex shrink-0 items-start gap-3 px-4 pt-4 pb-4 md:px-6 md:pt-6">
+        <DialogClose
+          aria-label="Back"
+          data-cy="dialog-back-button"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </DialogClose>
+        <DialogHeader
+          className="min-w-0 flex-1 gap-1 text-left **:data-[slot=dialog-description]:max-w-prose **:data-[slot=dialog-description]:text-sm md:**:data-[slot=dialog-description]:text-[0.9375rem] **:data-[slot=dialog-title]:text-[1.75rem] md:**:data-[slot=dialog-title]:text-3xl **:data-[slot=dialog-title]:leading-[1.15] **:data-[slot=dialog-title]:font-bold **:data-[slot=dialog-title]:tracking-tight"
+          {...props}
+        />
+        {actions && <div className="shrink-0 self-center">{actions}</div>}
+      </div>
+    );
+  }
 
   if (asPage) {
     // Proper top bar: back arrow, then title + description. The status-bar
@@ -223,7 +312,7 @@ export function ResponsiveDialogFooter({
   if (isMobile) {
     return (
       <DrawerFooter
-        className={cn("px-4 pb-6 pt-2 flex flex-col gap-2 border-t", className)}
+        className={cn("px-4 py-6 flex flex-col gap-2 border-t", className)}
         {...props}
       />
     );

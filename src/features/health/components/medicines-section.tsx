@@ -140,6 +140,8 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   const { medicines, medicineLogs } = useHealth({
     userEmail: userEmail ?? undefined,
   });
+  // With no medicines at all there is nothing to filter or summarise.
+  const hasData = medicines.length > 0;
   const logMedicine = useLogMedicine();
   const unlogMedicine = useUnlogMedicine();
   const deleteMedicine = useDeleteMedicine();
@@ -195,15 +197,18 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   return (
     <div className="flex h-full flex-col">
       {/* Fixed header */}
+      {hasData && (
       <div className="shrink-0 space-y-4">
         {/* Filter */}
         <DateFilter value={selectedDate} onChange={setSelectedDate} variant="full" dataCy="medicines-date-filter" fitContent />
       </div>
+      )}
 
       {/* Scrollable medicine cards */}
-      <div className="flex-1 overflow-y-auto no-scrollbar mt-4">
+      <div className={cn("flex-1 overflow-y-auto no-scrollbar", hasData && "mt-4")}>
         <div className="space-y-4 pb-4">
         {/* Summary strip */}
+        {hasData && (
         <Card className="overflow-hidden" data-cy="summary-strip">
           <CardContent className="p-0">
             <div className="grid grid-cols-3">
@@ -251,6 +256,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* 7-day streak strip */}
         {medicines.length > 0 && (

@@ -43,7 +43,7 @@ const APP_ROUTES = [
 const FAB_FEATURES = [
   { route: "/finance", addButton: "finance-add-button", fab: "finance-fab-button" },
   // emptyCta: the empty state's own add button, shown instead of the FAB on a new account.
-  { route: "/goals", addButton: "goals-create-button", fab: "goals-fab-button", emptyCta: "Create Goal" },
+  { route: "/goals", addButton: "goals-create-button", fab: "goals-fab-button", emptyCta: "Add Goal" },
   { route: "/performance", addButton: "performance-add-button", fab: "performance-fab-button", emptyCta: "Add Review" },
 ];
 
@@ -125,7 +125,7 @@ describe("Responsive — mobile (small screens)", () => {
     cy.visit("/goals");
 
     // Open the create dialog via the mobile FAB (navigates to /goals/add).
-    cy.contains("button", "Create Goal").should("be.visible").click();
+    cy.contains("button", "Add Goal").should("be.visible").click();
     cy.url().should("include", "/goals/add");
 
     // Empty title → validation message + disabled save.
@@ -142,7 +142,7 @@ describe("Responsive — mobile (small screens)", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.contains("button", "Create Goal").should("be.visible").click();
+    cy.contains("button", "Add Goal").should("be.visible").click();
     cy.get('[data-cy="goal-title-input"]').type("Mobile Flow Goal");
     cy.get('[data-cy="goal-due-date-input"]')
       .invoke("val", "2026-12-31")
