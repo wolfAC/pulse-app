@@ -55,7 +55,7 @@ export function BottomNav() {
       className="pointer-events-none fixed inset-x-0 z-50 px-3 md:hidden"
       style={{ bottom: "calc(var(--dock-gap) + env(safe-area-inset-bottom))" }}
     >
-      <div className="glass pointer-events-auto relative mx-auto flex h-(--dock-height) max-w-md items-stretch overflow-hidden rounded-3xl border border-border shadow-float">
+      <div className="pointer-events-auto bg-card/95 relative mx-auto flex h-(--dock-height) max-w-md items-stretch overflow-hidden rounded-3xl border border-border shadow-float">
         <div
           className="no-scrollbar relative flex h-full min-w-0 flex-1 items-stretch py-1.5 pl-1.5"
           style={{
@@ -71,7 +71,7 @@ export function BottomNav() {
           <span
             ref={indicatorRef}
             aria-hidden="true"
-            className="absolute inset-y-1.5 left-0 rounded-[1.125rem] bg-primary/18 backdrop-blur-md backdrop-saturate-150 opacity-0 ring-1 ring-inset ring-primary/25 transition-[transform,width,opacity] duration-300 ease-ios dark:bg-primary/28"
+            className="absolute inset-y-1.5 left-0 rounded-[1.125rem] bg-primary/18 opacity-0 ring-1 ring-inset ring-primary/25 transition-[transform,width,opacity] duration-300 ease-ios dark:bg-primary/28"
           />
           {items.map((item) => {
             const isActive =
@@ -131,7 +131,7 @@ export function BottomNav() {
                 "pressable relative flex w-full flex-col items-center justify-center gap-1 rounded-[1.125rem] px-1",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 assistantActive
-                  ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 backdrop-blur-md backdrop-saturate-150 dark:bg-primary/28"
+                  ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 dark:bg-primary/28"
                   : "text-muted-foreground",
               )}
               aria-current={assistantActive ? "page" : undefined}

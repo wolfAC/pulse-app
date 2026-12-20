@@ -153,14 +153,18 @@ export function FinanceTracker() {
         </TabbedCarousel>
       </div>
 
-      {/* FAB — mobile only, not on the read-only Analytics tab */}
-      {isMobile === true && activeTab !== "analytics" && !hasEmptyState && (
+      {/* FAB — mobile only, hidden (not unmounted) on the read-only Analytics tab: mounting and
+          unmounting a fixed, shadowed layer on every Commitments/Analytics switch made the
+          Android WebView drop the page's paint for a frame. */}
+      {isMobile === true && !hasEmptyState && (
         <Button
           onClick={handleAdd}
-          disabled={isLoading}
+          disabled={isLoading || activeTab === "analytics"}
           size="icon"
           data-cy="finance-fab-button"
-          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
+          aria-hidden={activeTab === "analytics"}
+          tabIndex={activeTab === "analytics" ? -1 : undefined}
+          className={`fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6 transition-opacity duration-200 ${activeTab === "analytics" ? "pointer-events-none opacity-0 disabled:opacity-0" : ""}`}
           aria-label="Add goal"
         >
           {isLoading ? (

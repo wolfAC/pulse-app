@@ -172,6 +172,7 @@ export default function EventTracker() {
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as EventTab)}
           tabs={tabs}
+          swipeable={hasData}
         >
           {/* Upcoming */}
           <div className="size-full flex flex-col overflow-hidden">

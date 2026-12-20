@@ -123,6 +123,7 @@ export function PerformanceTracker() {
         <TabbedCarousel
           value={filter}
           onValueChange={setFilter}
+          swipeable={reviews.length > 0}
           tabs={[
             {
               value: "daily",

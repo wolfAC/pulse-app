@@ -566,10 +566,7 @@ html.is-splash body {
 .splash-focus { animation: splash-focus var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
 .splash-hole { animation: splash-hole var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
 .splash-mark-out { animation: splash-mark-out var(--splash-hold) cubic-bezier(.4, 0, 1, .6) both }
-@media (prefers-reduced-motion: reduce) {
-  .splash-part-a, .splash-part-b, .splash-part-c { animation: none }
-  .splash-hole, .splash-focus, .splash-mark-out { animation-duration: .01ms; animation-delay: 0s }
-}
+/* The launch splash always animates, even with reduced motion / "remove animations" on. */
 
 /* Glass cards (desktop only): every Card and [data-glass] surface gets the same
    frosted look. Border colour is left alone so success/primary/hover borders keep
@@ -583,6 +580,15 @@ html.is-splash body {
     box-shadow:
       inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
       0 12px 32px -14px rgba(0, 0, 0, 0.35);
+  }
+  /* Cards inside a swipeable tab carousel (Finance, etc.) sit on a transformed, moving
+     layer: a live backdrop blur there re-renders every frame and flickers on Android
+     WebView when switching tabs. Drop the blur and use a denser fill so they look the same. */
+  [data-slot="carousel-item"] [data-slot="card"]:not([data-glass="off"]),
+  [data-slot="carousel-item"] [data-glass]:not([data-glass="off"]) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: color-mix(in oklab, var(--card) 92%, transparent);
   }
 }
 

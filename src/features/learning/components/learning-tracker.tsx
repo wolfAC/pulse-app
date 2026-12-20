@@ -134,6 +134,7 @@ export function LearningTracker() {
           value={activeTab}
           onValueChange={setActiveTab}
           tabs={tabConfigs}
+          swipeable={(items?.length ?? 0) > 0}
         >
           {tabConfigs.map((tab) => {
             const tabItems = (items ?? []).filter((i) =>

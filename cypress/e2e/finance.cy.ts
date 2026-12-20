@@ -402,8 +402,8 @@ describe("Finance Management", () => {
     // separate, pre-existing FeatureGate/backdrop-blur stacking quirk outside
     // the finance feature, not something this gating change caused.
     cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
-    // The FAB is not rendered on the read-only Analytics tab.
-    cy.get('[data-cy="finance-fab-button"]').should("not.exist");
+    // The FAB stays mounted on the read-only Analytics tab (so the page does not repaint) but is hidden and disabled.
+    cy.get('[data-cy="finance-fab-button"]').should("have.css", "opacity", "0").and("be.disabled");
 
     cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
     // New account: the empty Budgets tab shows its own button instead of the FAB.

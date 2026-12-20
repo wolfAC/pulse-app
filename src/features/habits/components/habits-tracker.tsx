@@ -232,6 +232,7 @@ export function HabitsTracker() {
           value={activeTab}
           onValueChange={(v) => setActiveTab(v as TabValue)}
           tabs={tabConfigs}
+          swipeable={habits.length > 0}
         >
           {tabConfigs.map((tab) => (
             <div

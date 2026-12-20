@@ -52,7 +52,7 @@ export function RiskSection({ currentEmail }: { currentEmail: string }) {
   const Icon = meta.icon;
 
   return (
-    <section aria-label="Risk" className="space-y-4 px-4 lg:px-6 pb-6" data-cy="risk-section">
+    <section aria-label="Risk" className="space-y-4" data-cy="risk-section">
       <Card>
         <CardHeader>
           <CardTitle className="text-[0.9375rem] font-semibold tracking-tight flex items-center gap-2">

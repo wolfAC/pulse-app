@@ -63,7 +63,6 @@ export function NavTabs<T extends string>({
               "data-[state=active]:font-semibold",
               "data-[state=active]:bg-primary/18!",
               "dark:data-[state=active]:bg-primary/28!",
-              "data-[state=active]:backdrop-blur-md data-[state=active]:backdrop-saturate-150",
               "data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-primary/25",
 
               // Hover

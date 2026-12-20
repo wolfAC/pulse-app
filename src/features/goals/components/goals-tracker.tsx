@@ -130,6 +130,7 @@ export function GoalsTracker() {
           value={currentTab}
           onValueChange={(v) => setActiveTab(v as TabValue)}
           tabs={tabs}
+          swipeable={goals.length > 0}
         >
           <div className="size-full overflow-y-auto no-scrollbar">
             {goals.filter((g) => g.status === "active").length === 0 ? (
