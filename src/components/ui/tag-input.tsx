@@ -117,7 +117,7 @@ export function TagInput({
                 chipClass,
               )}
             >
-              <span className="break-words">{tag}</span>
+              <span className="wrap-break-word">{tag}</span>
               <button
                 type="button"
                 onClick={() => remove(tag)}

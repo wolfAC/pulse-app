@@ -41,7 +41,6 @@ export function estimateTime(
   return { firstWordSec: [first * lo, first * hi], totalSec: [total * lo, total * hi], measured };
 }
 
-const SLOW_NETWORKS = new Set(["slow-2g", "2g", "3g"]);
 
 /**
  * Ranks the models for this device. Pure: all inputs are passed in, so it is easy to test with
@@ -109,10 +108,6 @@ export function recommendModels(
       reasons.push(`About ${speed.generation.toFixed(1)} tokens per second on this device.`);
     }
 
-    const slowNet = signals.saveData || (signals.effectiveType && SLOW_NETWORKS.has(signals.effectiveType));
-    if (slowNet || signals.isMobile) {
-      reasons.push(`Download is about ${model.downloadMB} MB; use Wi-Fi.`);
-    }
     if (signals.batteryLevel != null && signals.batteryLevel < 0.2 && signals.charging === false) {
       reasons.push("Battery is low; the model will drain it quickly.");
     }

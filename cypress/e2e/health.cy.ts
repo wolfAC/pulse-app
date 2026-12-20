@@ -145,14 +145,8 @@ describe("Health Tracker", () => {
     cy.contains("Workouts").click();
     cy.contains("Evening Jog").should("be.visible");
 
-    // Open the card's actions menu and choose Edit — previously this menu
-    // item didn't exist at all (only Delete), so a workout could never be
-    // corrected once logged.
-    cy.contains("Evening Jog")
-      .parents(".group")
-      .find('button:has(span:contains("Workout actions"))')
-      .click();
-    cy.contains("Edit").click();
+    // The card title is the edit trigger (no pencil or actions menu).
+    cy.get('[aria-label="Edit Evening Jog"]').click();
 
     cy.url().should("include", "/health/workout/edit/");
     cy.contains("Edit Workout").should("be.visible");
@@ -166,6 +160,69 @@ describe("Health Tracker", () => {
     cy.url().should("not.include", "edit");
     cy.contains("Workouts").click();
     cy.contains("Evening Jog").parents(".group").contains("35m").should("be.visible");
+  });
+
+  it("shows the ledger workout card with a ring and only a delete action", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+    cy.contains("Workouts").click();
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[placeholder="Morning Run"]').type("Ledger Run");
+    cy.get('input[placeholder="45"]').type("30");
+    cy.get('input[placeholder="300"]').type("200");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("not.include", "add");
+
+    cy.contains("Workouts").click();
+    cy.get('[data-cy="workout-card"]').within(() => {
+      cy.get('[role="img"][aria-label*="percent of this week"]').should("exist");
+      cy.contains("of weekly").should("be.visible");
+      cy.contains("Energy").should("be.visible");
+      cy.get('[aria-label="Delete Ledger Run"]').should("be.visible");
+      cy.get('[aria-label="Edit Ledger Run"]').should("be.visible");
+      cy.contains("Workout actions").should("not.exist");
+    });
+    cy.get('[aria-label="Delete Ledger Run"]').click();
+    cy.contains("Delete workout?").should("be.visible");
+    cy.contains("button", "Cancel").click();
+  });
+
+  it("shows the ledger medicine card with a dose ring and Mark taken", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+    cy.contains("Medicines").click();
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[placeholder="Vitamin D"]').type("Ledger Med");
+    cy.get('input[placeholder="500"]').type("500");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("not.include", "add");
+
+    cy.contains("Medicines").click();
+    cy.get('[data-cy="medicine-card"]').within(() => {
+      cy.contains("Dose due").should("be.visible");
+      cy.get('[role="img"][aria-label*="doses taken"], [role="img"][aria-label*="dose taken"]').should("exist");
+      cy.get('[aria-label="Delete Ledger Med"]').should("be.visible");
+      cy.contains("Edit medicine").should("not.exist");
+      cy.get('[data-cy="medicine-toggle"]').contains("Mark taken").click();
+      cy.contains("All taken today").should("be.visible");
+      cy.get('[data-cy="medicine-toggle"]').should("contain", "Taken · undo");
+    });
+  });
+
+  it("shows the ledger metric cards on the overview", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/health");
+    cy.get('[data-cy="health-add-button"]').click();
+    cy.get('input[name="metricValue"]').type("7");
+    cy.get('[data-cy="health-submit-button"]').should("not.be.disabled").click();
+    cy.url().should("not.include", "add");
+    cy.visit("/health");
+    cy.contains("Analytics").click();
+    cy.get('[data-cy="metric-card"]').should("have.length", 4);
+    cy.get('[data-cy="metric-card"]').first().within(() => {
+      cy.contains("Last 7 days").should("be.visible");
+      cy.contains("Log a few more days to see the trend").should("be.visible");
+    });
   });
 
   it("should not lose entered data when switching tabs inside the Add Vital dialog", () => {
@@ -229,7 +286,7 @@ describe("Health Tracker", () => {
     cy.contains("Medicines").click();
     cy.contains("Vitamin D").should("be.visible");
 
-    cy.get('button:has(span:contains("Edit medicine"))').first().click();
+    cy.get('[aria-label="Edit Vitamin D"]').click();
     cy.url().should("include", "/health/medicine/edit/");
     cy.contains("Edit Medicine").should("be.visible");
     cy.get('input[placeholder="Vitamin D"]').should("have.value", "Vitamin D");

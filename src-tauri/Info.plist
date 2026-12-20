@@ -5,5 +5,7 @@
   <!-- Tauri merges this file into the macOS app's Info.plist. Without a camera usage text macOS refuses camera access. -->
   <key>NSCameraUsageDescription</key>
   <string>Pulse uses the camera only to scan a bill on this device. Photos are not uploaded or stored.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Pulse uses the microphone only when you tap the mic button to talk to the assistant. Speech is turned into text on this device and is not recorded, stored or uploaded.</string>
 </dict>
 </plist>

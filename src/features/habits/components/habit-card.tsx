@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import { Habit } from "../types";
-import { HabitCheckInButton } from "./habit-check-in-button";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,12 +13,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Pencil, Trash2, Zap } from "lucide-react";
+import { Check, Trash2, Zap } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { cn, capitalizeFirst } from "@/lib/utils";
 
-const DAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 interface HabitCardProps {
   habit: Habit;
@@ -46,6 +44,13 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   const [editLoading, setEditLoading] = useState(false);
   const pathname = usePathname();
   const habitColor = habit.color || "#cbd5e1";
+  // weekCompletions is the last 7 calendar days, oldest first, today last.
+  const days = weekCompletions.map((done, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return { done, label: WEEKDAYS[d.getDay()], isToday: i === weekCompletions.length - 1 };
+  });
+  const doneCount = weekCompletions.filter(Boolean).length;
 
   useEffect(() => {
     setEditLoading(false);
@@ -54,118 +59,115 @@ export const HabitCard: React.FC<HabitCardProps> = ({
   const activate = () => { setEditLoading(true); onEdit(habit); };
 
   return (
-    <Card className={cn("transition-colors duration-200 ease-ios")}>
-      <CardContent className="pt-5 flex flex-col gap-3">
-        {/* Header: icon + name/streak | edit + delete */}
-        <div className="flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex size-9 items-center justify-center rounded-xl transition-colors"
-              style={{ backgroundColor: `${habitColor}22` }}
-            >
-              <Zap className="size-4" style={{ color: habitColor }} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <button
-                type="button"
-                onClick={activate}
-                disabled={editLoading}
-                aria-label={`Edit ${habit.name}`}
-                className="block w-full text-left text-sm font-semibold tracking-tight leading-tight line-clamp-2 cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-lg"
+    <Card className="card-tint rounded-3xl">
+      <CardContent className="flex flex-col gap-4 pt-5">
+        {/* Header: title | delete */}
+        <div className="flex items-center gap-2">
+          <Zap className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={activate}
+            disabled={editLoading}
+            aria-label={`Edit ${habit.name}`}
+            data-cy="habit-edit-trigger"
+            className="min-w-0 flex-1 cursor-pointer rounded-lg text-left text-base font-medium leading-tight tracking-tight line-clamp-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            {capitalizeFirst(habit.name)}
+          </button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                aria-label="Delete habit"
+                data-cy="habit-delete-trigger"
               >
-                {capitalizeFirst(habit.name)}
-              </button>
-              <p className="text-xs text-muted-foreground"><span className="tabular-nums">{habit.streak}</span> day streak</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-0.5 shrink-0">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
-              onClick={() => { setEditLoading(true); onEdit(habit); }}
-              disabled={editLoading}
-              data-cy="habit-edit-trigger"
-            >
-              {editLoading
-                ? <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                : <Pencil className="size-3.5" aria-hidden="true" />}
-              <span className="sr-only">Edit habit</span>
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  data-cy="habit-delete-trigger"
+                <Trash2 className="size-4" aria-hidden="true" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete habit?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  &quot;{habit.name}&quot; and all its check-in history will be permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={() => onDelete(habit.id)}
+                  data-cy="habit-confirm-delete"
                 >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                  <span className="sr-only">Delete habit</span>
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete habit?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    &quot;{habit.name}&quot; and all its check-in history will be permanently deleted.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter className="flex-row justify-end">
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    onClick={() => onDelete(habit.id)}
-                    data-cy="habit-confirm-delete"
-                  >
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
 
-        {/* Weekly bars */}
-        <div className="flex gap-1.5 items-end h-9">
-          {weekCompletions.map((done, i) => (
-            <div key={i} className="flex-1 flex flex-col justify-end h-full">
-              <div
-                className="w-full rounded-[3px] transition-colors duration-200 ease-ios"
-                style={{ backgroundColor: `${habitColor}22`, height: `${(1 - (done ? 1 : 0)) * 100}%` }}
-              />
-              <div
-                className="w-full rounded-[3px] transition-colors duration-200 ease-ios"
-                style={{ backgroundColor: habitColor, height: `${(done ? 1 : 0) * 100}%` }}
-              />
+        {/* Streak figure */}
+        <div data-cy="habit-streak">
+          <p className="text-3xl font-medium tabular-nums">
+            {habit.streak} <span className="text-lg">{habit.streak === 1 ? "day" : "days"}</span>
+          </p>
+          <p className="text-sm text-muted-foreground">
+            current streak
+            {habit.longestStreak > 0 && (
+              <>
+                {" "}· best <span className="tabular-nums">{habit.longestStreak}</span>
+              </>
+            )}
+          </p>
+        </div>
+
+        {/* Week strip */}
+        <div
+          role="list"
+          aria-label={`Last 7 days, ${doneCount} done`}
+          data-cy="habit-week-strip"
+          className="grid grid-cols-7 gap-1.5"
+        >
+          {days.map((day, i) => (
+            <div
+              key={i}
+              role="listitem"
+              aria-label={`${day.label}: ${day.done ? "done" : "not done"}`}
+              className="flex flex-col items-center gap-1"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid aspect-square w-full max-w-9 place-items-center rounded-lg border-2 transition-colors duration-200 ease-ios",
+                  !day.done && (day.isToday ? "border-foreground/40" : "border-border"),
+                )}
+                style={day.done ? { backgroundColor: habitColor, borderColor: habitColor } : undefined}
+              >
+                {day.done && <Check className="size-4 text-white" strokeWidth={3} />}
+              </span>
+              <span className="text-xs text-muted-foreground" aria-hidden="true">{day.label}</span>
             </div>
           ))}
         </div>
-        <div className="flex justify-between -mt-1">
-          {DAY_LABELS.map((d, i) => (
-            <span key={i} className="text-[11px] text-muted-foreground flex-1 text-center">{d}</span>
-          ))}
-        </div>
 
-        {/* Divider */}
-        <div className="h-px bg-border" />
-
-        {/* Footer: frequency + completions | check-in */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="font-medium text-[11px] px-2 py-0 text-muted-foreground">
-              {habit.frequency === "daily" ? "Daily" : habit.frequency === "weekly" ? "Weekly" : "Custom"}
-            </Badge>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {weekCompletions.filter(Boolean).length} this week
-            </p>
-          </div>
-          <HabitCheckInButton
-            isCheckedIn={isCheckedInToday}
-            onCheckIn={onCheckIn}
-            onUndo={onUndo}
-            isPending={isCheckInPending}
-          />
+        {/* Footer: count | check-in */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-sm text-muted-foreground tabular-nums">{doneCount} of 7 this week</p>
+          <Button
+            variant={isCheckedInToday ? "outline" : "default"}
+            className="ml-auto"
+            onClick={isCheckedInToday ? onUndo : onCheckIn}
+            disabled={isCheckInPending}
+            data-cy="habit-checkin-button"
+          >
+            {isCheckInPending ? (
+              <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : isCheckedInToday ? (
+              <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />
+            ) : null}
+            {isCheckedInToday ? "Done · undo" : "Mark done"}
+          </Button>
         </div>
       </CardContent>
     </Card>

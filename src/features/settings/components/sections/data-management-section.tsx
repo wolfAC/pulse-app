@@ -21,7 +21,7 @@ export function DataManagementSection({
 }: DataManagementSectionProps) {
   return (
     <>
-      <FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC}>
+      <FeatureGate feature={PREMIUM_FEATURES.DRIVE_SYNC} layout="section">
         <SettingsSection
           icon={HardDrive}
           title="Google Drive"
@@ -37,9 +37,9 @@ export function DataManagementSection({
         description="Download or restore a local JSON backup of your data"
       >
         <SettingsRow label="Export Data" hint="Download a full JSON backup of all your data">
-          <Button variant="outline" size="sm" className="gap-2 shrink-0" onClick={onExport}>
-            <Upload className="size-3.5" aria-hidden="true" />
-            Export
+          <Button variant="outline" size="icon" className="size-11 shrink-0" title="Export" onClick={onExport}>
+            <Upload className="size-4" aria-hidden="true" />
+            <span className="sr-only">Export</span>
           </Button>
         </SettingsRow>
 
@@ -48,12 +48,13 @@ export function DataManagementSection({
         <SettingsRow label="Import Data" hint="Merge a JSON backup file into your existing data">
           <Button
             variant="outline"
-            size="sm"
-            className="gap-2 shrink-0"
+            size="icon"
+            className="size-11 shrink-0"
+            title="Import"
             onClick={() => fileInputRef.current?.click()}
           >
-            <Download className="size-3.5" aria-hidden="true" />
-            Import
+            <Download className="size-4" aria-hidden="true" />
+            <span className="sr-only">Import</span>
           </Button>
           <input
             ref={fileInputRef}

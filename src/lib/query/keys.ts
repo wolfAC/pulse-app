@@ -4,6 +4,8 @@ export const keys = {
     user: ["auth", "user"] as const,
   },
   prefs: ["prefs"] as const,
+  /** Progress of the on-device model download. Not under "ai", so feature refetches never reset it. */
+  aiDownload: ["ai-download"] as const,
   users: {
     all: ["users"] as const,
     list: ["users", "list"] as const,
@@ -67,6 +69,8 @@ export const keys = {
   ai: {
     all: ["ai"] as const,
     memory: (email: string) => ["ai", "memory", email] as const,
+    chats: (email: string) => ["ai", "chats", email] as const,
+    focus: (email: string) => ["ai", "focus", email] as const,
     insights: (email: string) => ["ai", "insights", email] as const,
   },
   notifications: {

@@ -21,11 +21,11 @@ import { formatDate } from "@/utils/formatters";
 import { Searcher } from "fast-fuzzy";
 import {
   ArrowRight,
+  CalendarPlus,
   ChevronRight,
   DollarSign,
   Loader2,
   Search,
-  Star,
   Target,
   X,
 } from "lucide-react";
@@ -77,14 +77,35 @@ const QUICK_ACTIONS = [
   {
     label: "Create Event",
     path: "/events/event/add",
-    icon: Target,
+    icon: CalendarPlus,
   },
   {
     label: "Set New Goal",
     path: "/goals/goal/add",
-    icon: Star,
+    icon: Target,
   },
 ];
+
+/** Where to start when there is nothing typed: the things people create most. */
+function QuickStart({ onGo, className }: { onGo: (path: string) => void; className?: string }) {
+  return (
+    <div className={cn("grid w-full grid-cols-1 gap-2 sm:grid-cols-3", className)}>
+      {QUICK_ACTIONS.map((action) => (
+        <button
+          key={action.path}
+          type="button"
+          onClick={() => onGo(action.path)}
+          className="pressable group flex items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:flex-col sm:items-start sm:gap-2"
+        >
+          <span className="icon-tile size-9 shrink-0 rounded-xl">
+            <action.icon className="size-4 text-primary-emphasis" aria-hidden="true" />
+          </span>
+          <span className="text-sm font-medium leading-tight text-foreground">{action.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Bolds the first case-insensitive occurrence of the query in a result title. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -189,7 +210,7 @@ const DesktopResultRow = memo(function DesktopResultRow({
   idx,
   isActive,
   isLoading,
-  bg,
+  query,
   onHover,
   onSelect,
 }: {
@@ -197,10 +218,11 @@ const DesktopResultRow = memo(function DesktopResultRow({
   idx: number;
   isActive: boolean;
   isLoading: boolean;
-  bg: string;
+  query: string;
   onHover: (idx: number) => void;
   onSelect: (id: string, category: Category) => void;
 }) {
+  const { icon: Icon, color } = categoryConfig[item.category];
   return (
     <div
       id={`search-option-${idx}`}
@@ -209,41 +231,43 @@ const DesktopResultRow = memo(function DesktopResultRow({
       onMouseEnter={() => onHover(idx)}
       onClick={() => onSelect(item.id, item.category)}
       className={cn(
-        "pressable flex cursor-pointer items-center gap-3 border-b border-border/40 px-4 py-3 last:border-0",
-        isActive ? "bg-foreground/6" : "hover:bg-foreground/4",
+        "pressable relative mx-2 flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors",
+        isActive ? "bg-primary/10" : "hover:bg-foreground/4",
       )}
     >
-      <div
+      {/* The row you are on: a bar at the edge, so it reads without relying on colour alone */}
+      <span
+        aria-hidden="true"
         className={cn(
-          "mt-1 size-1.5 shrink-0 self-start rounded-full",
-          bg.replace("/15", "/70"),
+          "absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-primary transition-opacity",
+          isActive ? "opacity-100" : "opacity-0",
         )}
       />
+      <div className="icon-tile size-9 shrink-0 rounded-xl">
+        <Icon className={cn("size-4", color)} aria-hidden="true" />
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-foreground leading-snug">
-          {item.title}
+        <p className="truncate text-sm font-medium leading-snug text-foreground">
+          <Highlight text={item.title} query={query} />
         </p>
-        <p className="truncate text-xs text-muted-foreground mt-0.5 leading-snug">
+        <p className="mt-0.5 truncate text-xs leading-snug text-muted-foreground">
           {item.subtitle}
         </p>
       </div>
       {item.badge && (
         <Badge
           variant="secondary"
-          className={cn(
-            "shrink-0 text-[11px] font-medium capitalize",
-            item.badgeColor,
-          )}
+          className={cn("shrink-0 text-[11px] font-medium capitalize", item.badgeColor)}
         >
           {item.badge}
         </Badge>
       )}
       {isLoading ? (
-        <Loader2 className="size-3.5 shrink-0 animate-spin text-muted-foreground/50" aria-hidden="true" />
+        <Loader2 className="size-4 shrink-0 animate-spin text-muted-foreground/60" aria-hidden="true" />
       ) : (
         <ArrowRight
           className={cn(
-            "size-3.5 shrink-0 text-muted-foreground/50 transition-opacity",
+            "size-4 shrink-0 text-primary-emphasis transition-opacity",
             isActive ? "opacity-100" : "opacity-0",
           )}
           aria-hidden="true"
@@ -812,6 +836,13 @@ export function GlobalSearch({
                   <p className="max-w-64 text-sm leading-relaxed text-muted-foreground">
                     Find transactions, goals, habits, workouts, learning and more.
                   </p>
+                  <QuickStart
+                    className="mt-4"
+                    onGo={(path) => {
+                      router.push(path);
+                      onClose();
+                    }}
+                  />
                 </div>
               )}
             </>
@@ -908,8 +939,8 @@ export function GlobalSearch({
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         {/* ── Search bar ─────────────────────────────────────────────────── */}
-        <div className="flex shrink-0 items-center gap-2 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
+        <div className="flex shrink-0 items-center gap-3 border-b border-border px-5">
+          <Search className="size-5 shrink-0 text-primary-emphasis" aria-hidden="true" />
           <input
             ref={inputRef}
             role="combobox"
@@ -928,7 +959,7 @@ export function GlobalSearch({
               setActiveIndex(0);
             }}
             placeholder="Search transactions, goals, workouts…"
-            className="h-12 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 outline-none"
+            className="h-14 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground/70"
           />
           {query && (
             <button
@@ -937,17 +968,19 @@ export function GlobalSearch({
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
-              className="shrink-0 rounded-full p-1 text-muted-foreground/60 hover:text-foreground transition-colors"
+              aria-label="Clear search"
+              className="shrink-0 rounded-full p-1.5 text-muted-foreground hover:bg-foreground/6 hover:text-foreground transition-colors"
             >
-              <X className="size-3.5" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           )}
           <DialogClose asChild>
             <button
               data-cy="global-search-close"
-              className="shrink-0 rounded-lg p-1 text-muted-foreground hover:bg-foreground/6 hover:text-foreground transition-colors"
+              aria-label="Close search"
+              className="shrink-0 rounded-lg border border-border px-2 py-1 text-[11px] font-semibold tracking-wide text-muted-foreground transition-colors hover:bg-foreground/6 hover:text-foreground"
             >
-              <X className="size-4" aria-hidden="true" />
+              ESC
             </button>
           </DialogClose>
         </div>
@@ -969,34 +1002,45 @@ export function GlobalSearch({
             />
           )}
 
+          {corpus.length > 0 && !query.trim() && results.length === 0 && (
+            <div className="flex flex-col items-center gap-6 px-8 py-12 text-center">
+              <div className="icon-tile size-14 rounded-2xl">
+                <Search className="size-6 text-primary-emphasis" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">Search everything</p>
+                <p className="mx-auto max-w-sm text-sm text-muted-foreground">
+                  Find transactions, goals, habits, workouts, learning and more. Or start something new:
+                </p>
+              </div>
+              <QuickStart
+                className="max-w-xl"
+                onGo={(path) => {
+                  router.push(path);
+                  onClose();
+                }}
+              />
+            </div>
+          )}
+
           {noResults && (
-            <div className="flex flex-col items-center py-10 px-6 gap-6">
-              <div className="text-center space-y-1">
-                <p className="text-sm font-medium text-foreground">
+            <div className="flex flex-col items-center gap-6 px-8 py-12 text-center">
+              <div className="flex size-14 items-center justify-center rounded-2xl bg-foreground/5">
+                <Search className="size-6 text-muted-foreground" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-base font-semibold text-foreground">
                   No results for &ldquo;{query}&rdquo;
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  Try a different search term
-                </p>
+                <p className="text-sm text-muted-foreground">Try a different word, or create something new.</p>
               </div>
-              <div className="grid w-full max-w-xs grid-cols-1 gap-2">
-                {QUICK_ACTIONS.map((action) => (
-                  <button
-                    key={action.path}
-                    onClick={() => {
-                      router.push(action.path);
-                      onClose();
-                    }}
-                    className="pressable flex items-center gap-3 rounded-xl bg-foreground/4 p-3 text-left transition-colors hover:bg-foreground/7"
-                  >
-                    <action.icon className="size-4 text-primary-emphasis" aria-hidden="true" />
-                    <span className="text-xs font-medium text-foreground leading-tight">
-                      {action.label}
-                    </span>
-                    <ArrowRight className="ml-auto size-3.5 text-muted-foreground/50" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
+              <QuickStart
+                className="max-w-xl"
+                onGo={(path) => {
+                  router.push(path);
+                  onClose();
+                }}
+              />
             </div>
           )}
 
@@ -1004,7 +1048,7 @@ export function GlobalSearch({
             <div
               id="global-search-listbox"
               role="listbox"
-              className="flex flex-col pb-2"
+              className="flex flex-col pb-3"
             >
               {CATEGORY_ORDER.map((cat) => {
                 const allItems = grouped.get(cat);
@@ -1015,16 +1059,14 @@ export function GlobalSearch({
                   allItems.length > items.length
                     ? `${items.length} of ${allItems.length}`
                     : String(allItems.length);
-                const { icon: Icon, color, bg } = categoryConfig[cat];
+                const { icon: Icon, color } = categoryConfig[cat];
 
                 return (
                   <div key={cat}>
                     {/* Category label */}
-                    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border glass-menu px-4 py-2">
-                      <div className="icon-tile rounded-lg p-1">
-                        <Icon className={cn("size-3", color)} aria-hidden="true" />
-                      </div>
-                      <span className="text-xs font-medium text-muted-foreground">
+                    <div className="sticky top-0 z-10 flex items-center gap-2 glass-menu px-5 pt-3 pb-1.5">
+                      <Icon className={cn("size-3.5", color)} aria-hidden="true" />
+                      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                         {cat}
                       </span>
                       <span className="ml-auto rounded-full bg-foreground/6 px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
@@ -1044,7 +1086,7 @@ export function GlobalSearch({
                           idx={idx}
                           isActive={isActive}
                           isLoading={item.id === loadingId}
-                          bg={bg}
+                          query={debouncedQuery}
                           onHover={setActiveIndex}
                           onSelect={handleAction}
                         />
@@ -1061,17 +1103,17 @@ export function GlobalSearch({
         <DialogFooter className="flex shrink-0 items-center justify-between border-t border-border bg-muted/30 px-4 py-2">
           <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
             <span>
-              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">
+              <kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[11px]">
                 ↑↓
               </kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">↵</kbd>{" "}
+              <kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[11px]">↵</kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="font-mono rounded bg-foreground/8 px-1 py-0.5">
+              <kbd className="rounded-md border border-border bg-background px-1.5 py-0.5 font-mono text-[11px]">
                 ESC
               </kbd>{" "}
               close

@@ -1,12 +1,10 @@
 "use client";
 
-import { Camera } from "lucide-react";
-import Link from "next/link";
+import { ArrowUp, Camera, Cpu, History, Sparkles, SquarePen, Square } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddTransaction } from "@/features/finance/hooks/mutations";
@@ -15,33 +13,50 @@ import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
+import { generateId } from "@/lib/utils";
 import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
 import { CALC_MIN_PARAMS_B } from "../calc/interpret";
+import { useCreationSaver } from "../creation/use-creation-saver";
 import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
-import { useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
-import { useAIMemory, useAINarratives, useCalcRows } from "../hooks/queries";
+import { useClearAIChats, useDeleteAIChat, useSaveAIChat, useSaveAIFocus, useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
+import { useAIChats, useAIFocus, useAIMemory, useAINarratives, useCalcRows } from "../hooks/queries";
+import { fromStored, isSettled, newRecord, toStored } from "../utils/chat-history";
 import { describeRule, type RuleProposal } from "../utils/rule-learning";
 import { buildRuleSet } from "../utils/rules-apply";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useLLM } from "../hooks/use-llm";
+import { useVoiceInput } from "../hooks/use-voice-input";
+import { useVoiceOutput } from "../hooks/use-voice-output";
 import { useModelRecovery } from "../hooks/use-model-recovery";
 import { useNarrativeGenerator } from "../hooks/use-narrative-generator";
 import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
 import type { TransactionDraft } from "../utils/transaction-draft";
-import { BillScanner } from "./bill-scanner";
+import { BillScanner, type ScannerKind } from "./bill-scanner";
+import { ChatHistorySheet } from "./chat-history-sheet";
 import { ChatThread } from "./chat-thread";
+import { SpeakToggle, VoiceButton, VoiceStatusLine } from "./voice-button";
 import { ModelStatusCard } from "./model-status-card";
+import { SuggestionCarousel } from "./suggestion-carousel";
 
 const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
+
+/** Starter phrases for creating things by chat. Tapping one fills the box; nothing is sent until the person sends it. */
+const CREATE_HINTS: Record<AIDomain, string[]> = {
+  finance: ["Add expense 450 lunch", "Save 50,000 for a bike by June", "Set a budget for food"],
+  health: ["I ran 5 km in 28 minutes", "Add medicine", "Log my weight 72 kg"],
+  performance: ["Create a goal to learn guitar by next month", "Start a habit to meditate", "Add an event: got promoted"],
+};
 
 /**
  * The assistant: a domain switcher, a chat thread and the on-device model setup.
  * The domain and a starting question live in the URL (`?domain=finance&q=...`), so dashboard
- * cards can deep-link here. Chat threads are transient UI state.
+ * cards can deep-link here. Each tab holds one open conversation; finished exchanges are saved on this device (see the history sheet).
  */
 export function AssistantScreen() {
   const router = useRouter();
@@ -73,8 +88,10 @@ export function AssistantScreen() {
   });
   const modelId = usePrefs((p) => p.aiModelId).data ?? null;
   const scanTipsSeen = usePrefs((p) => p.aiScanTipsSeen).data ?? false;
+  const rxTipsSeen = usePrefs((p) => p.aiRxTipsSeen).data ?? false;
   const updatePrefs = useUpdatePrefs();
-  const [scanOpen, setScanOpen] = useState(false);
+  // The camera opens for a bill (Finance) or a printed prescription (Health).
+  const [scanKind, setScanKind] = useState<ScannerKind | null>(null);
   const activeContext = usePrefs((p) => p.activeContext).data;
   const addTransaction = useAddTransaction();
   const upsertMemory = useUpsertAIMemory();
@@ -164,6 +181,8 @@ export function AssistantScreen() {
     [calcRows, calcCategories, calcModelOk],
   );
 
+  const savePlan = useCreationSaver(email, draftContext);
+
   const chat = useAssistantChat({
     llm,
     calc,
@@ -175,26 +194,143 @@ export function AssistantScreen() {
     rules,
     onSaveDraft: saveDraft,
     onSaveRule: saveRule,
+    onSavePlan: savePlan,
     findRule,
   });
 
   const { narratives } = useAINarratives(email ?? undefined);
   const saveNarrative = useSaveAINarrative();
+  const { focus } = useAIFocus(email ?? undefined);
+  const saveFocus = useSaveAIFocus();
   useNarrativeGenerator({
     llm,
     analytics,
     email: email ?? undefined,
     narratives,
+    focus,
     blocked: chat.isBusy || !!chat.pending,
     currency,
     save: (input) => saveNarrative.mutateAsync(input),
+    saveFocus: (input) => saveFocus.mutateAsync(input),
   });
 
   const [explainOpen, setExplainOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
+  // Saved conversations: one open per tab, written to this device a moment after each exchange settles.
+  const { chats } = useAIChats(email ?? undefined);
+  const { mutate: saveChat } = useSaveAIChat();
+  const deleteChat = useDeleteAIChat();
+  const clearChats = useClearAIChats();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [activeIds, setActiveIds] = useState<Partial<Record<AIDomain, string>>>({});
+  const createdAtRef = useRef<Record<string, number>>({});
+  const savedSigRef = useRef<Record<string, string>>({});
+
   const modelLabel = LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.label ?? "the model";
   const messages = chat.messages(domain);
+
+  // Writes the open conversation now. Called after a short pause, and straight away before it would be
+  // lost (new chat, opening another one, leaving the screen), so the last reply is never dropped.
+  const latest = useRef({ email, domain, messages, activeIds });
+  latest.current = { email, domain, messages, activeIds };
+  const persist = useCallback(() => {
+    const { email: who, domain: tab, messages: thread, activeIds: ids } = latest.current;
+    if (!who || !isSettled(thread)) return;
+    let id = ids[tab];
+    if (!id) {
+      id = generateId();
+      createdAtRef.current[id] = Date.now();
+      latest.current = { ...latest.current, activeIds: { ...ids, [tab]: id } };
+      setActiveIds((prev) => ({ ...prev, [tab]: id }));
+    }
+    const record = newRecord(id, who, tab, thread, createdAtRef.current[id] ?? Date.now());
+    const signature = JSON.stringify(record.messages);
+    if (savedSigRef.current[id] === signature) return;
+    savedSigRef.current[id] = signature;
+    saveChat(record);
+  }, [saveChat]);
+  useEffect(() => {
+    if (!email || !isSettled(messages)) return;
+    const timer = setTimeout(persist, 300);
+    return () => clearTimeout(timer);
+  }, [messages, email, domain, activeIds, persist]);
+  useEffect(() => persist, [persist]);
+
+  const openChat = (record: (typeof chats)[number]) => {
+    persist();
+    const target = record.domain as AIDomain;
+    const restored = fromStored(record);
+    createdAtRef.current[record.id] = record.createdAt;
+    savedSigRef.current[record.id] = JSON.stringify(toStored(restored));
+    setActiveIds((prev) => ({ ...prev, [target]: record.id }));
+    chat.loadThread(target, restored);
+    if (target !== domain) router.replace(`/assistant?domain=${target}`);
+    setHistoryOpen(false);
+  };
+  const newChat = () => {
+    persist();
+    speech.stop();
+    setActiveIds((prev) => ({ ...prev, [domain]: undefined }));
+    chat.loadThread(domain, []);
+    setHistoryOpen(false);
+  };
+  const removeChat = async (id: string) => {
+    try {
+      await deleteChat.mutateAsync(id);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Couldn't delete the conversation", description: error instanceof Error ? error.message : "Something went wrong." });
+      return;
+    }
+    for (const d of DOMAINS) {
+      if (activeIds[d] === id) {
+        setActiveIds((prev) => ({ ...prev, [d]: undefined }));
+        chat.loadThread(d, []);
+      }
+    }
+    toast({ title: "Conversation deleted", description: "It was removed from this device." });
+  };
+  const removeAllChats = async () => {
+    if (!email) return;
+    try {
+      await clearChats.mutateAsync(email);
+    } catch (error) {
+      toast({ variant: "destructive", title: "Couldn't delete the conversations", description: error instanceof Error ? error.message : "Something went wrong." });
+      return;
+    }
+    setActiveIds({});
+    for (const d of DOMAINS) chat.loadThread(d, []);
+    toast({ title: "History cleared", description: "All conversations were removed from this device." });
+  };
+
+  // Keep the newest message in view, unless the person scrolled up to read something earlier.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const stickRef = useRef(true);
+  const lastId = messages[messages.length - 1]?.id;
+  const lastText = messages[messages.length - 1]?.content;
+  const lastMessage = messages[messages.length - 1];
+  const lastHasCard = !!(lastMessage?.plan || lastMessage?.draft || lastMessage?.rule);
+  // Cards that arrive together (the medicines on a prescription) are shown from the first one, with the
+  // message that introduces them. A number, so editing a card does not scroll the page.
+  const batchStart = (() => {
+    const isCard = (i: number) => !!(messages[i].plan || messages[i].draft || messages[i].rule);
+    let first = messages.length - 1;
+    if (first < 0 || !isCard(first)) return first;
+    while (first > 0 && isCard(first - 1)) first--;
+    if (first > 0 && messages[first - 1].role === "assistant" && messages[first - 1].content) first--;
+    return first;
+  })();
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    // An empty tab shows the starter list from the top; a conversation follows the newest message.
+    if (messages.length === 0) el.scrollTo({ top: 0 });
+    else if (lastHasCard) {
+      // A card can be taller than the screen: show where it starts, not its bottom edge.
+      const rows = el.querySelectorAll('[data-cy="chat-message"]');
+      (rows[batchStart] as HTMLElement | undefined)?.scrollIntoView({ block: "start" });
+    } else if (stickRef.current) el.scrollTo({ top: el.scrollHeight });
+  }, [messages.length, lastId, lastText, lastHasCard, batchStart]);
   const modelReady = llm.status === "ready" || llm.status === "generating";
   const showUnsupported = llm.status === "unsupported" && explainOpen;
 
@@ -217,11 +353,28 @@ export function AssistantScreen() {
     router.replace(`/assistant?domain=${domain}`);
   }, [urlQuestion, analytics, chat, domain, router]);
 
-  const submit = (question: string) => {
+  const spokenRef = useRef(false);
+  const submit = (question: string, spoken = false) => {
     if (!question.trim() || chat.isBusy) return;
+    spokenRef.current = spoken;
     setDraft("");
+    speech.stop();
     void chat.ask(domain, question);
   };
+
+  // Voice: what is said is sent like typed text; replies are read aloud only after the person spoke.
+  const speech = useVoiceOutput();
+  const speakReplies = usePrefs((p) => p.aiSpeakReplies).data ?? true;
+  const voice = useVoiceInput({ onText: (text) => submit(text, true) });
+  const lastSpokenRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!speakReplies || !spokenRef.current) return;
+    const last = [...messages].reverse().find((m) => m.role === "assistant" && !m.streaming && m.content.trim());
+    if (!last || last.id === lastSpokenRef.current) return;
+    lastSpokenRef.current = last.id;
+    const plan = last.plan ? ` ${chat.describePlan(last.plan)}. Say yes to save it, or tell me what to change.` : "";
+    speech.speak(`${last.content}${plan}`);
+  }, [messages, speakReplies, speech, chat]);
 
   return (
     <div
@@ -229,19 +382,44 @@ export function AssistantScreen() {
       className={`flex h-full flex-col overflow-hidden px-4 pt-4 lg:px-6 lg:pt-6 ${isMobile ? "pb-dock" : ""}`}
       data-cy="assistant-page"
     >
-      <PageHeader title="Assistant" description="Ask about your data. It runs on your device; nothing leaves it." />
+      <PageHeader
+        title="Assistant"
+        description="Private answers from your own data"
+        className="mb-4 lg:mb-6"
+        action={
+          <div className="-my-1.5 flex shrink-0 items-center">
+            {voice.status !== "unavailable" && speech.canSpeak && (
+              <SpeakToggle on={speakReplies} speaking={speech.speaking} onToggle={() => updatePrefs.mutate({ aiSpeakReplies: !speakReplies })} />
+            )}
+            <Button variant="ghost" size="icon" className="size-11" aria-label="Chat history" data-cy="assistant-history" onClick={() => setHistoryOpen(true)}>
+              <History className="size-5" aria-hidden="true" />
+            </Button>
+            <Button variant="ghost" size="icon" className="size-11" aria-label="New chat" data-cy="assistant-new-chat" disabled={chat.isBusy || messages.length === 0} onClick={newChat}>
+              <SquarePen className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
+        }
+      />
 
       <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
-        <TabsList aria-label="Topic" className="w-full">
+        <TabsList aria-label="Topic" className="h-12 w-full p-1">
           {DOMAINS.map((d) => (
-            <TabsTrigger key={d} value={d} className="flex-1" data-cy={`assistant-tab-${d}`}>
+            <TabsTrigger key={d} value={d} className="h-full flex-1 text-sm" data-cy={`assistant-tab-${d}`}>
               {DOMAIN_CONFIG[d].label}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      <div className="mt-3 min-h-0 flex-1 space-y-4 overflow-y-auto pb-4" data-cy="assistant-body">
+      <div
+        ref={bodyRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+        }}
+        className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-4"
+        data-cy="assistant-body"
+      >
         {!config.enabled ? (
           <div className="rounded-xl border p-4 text-sm" data-cy="assistant-coming-next">
             <p className="font-medium">{config.label} questions are coming next.</p>
@@ -250,23 +428,45 @@ export function AssistantScreen() {
         ) : (
           <>
             {messages.length === 0 ? (
-              <div className="space-y-3" data-cy="assistant-empty">
-                <p className="text-sm text-muted-foreground">{config.description}. Try one of these:</p>
-                <div className="flex flex-wrap gap-2">
-                  {config.prompts.map((prompt) => (
-                    <Button
-                      key={prompt}
-                      size="sm"
-                      variant="outline"
-                      className="h-auto whitespace-normal py-1.5 text-left"
-                      data-cy="assistant-suggestion"
-                      onClick={() => submit(prompt)}
-                    >
-                      {prompt}
-                    </Button>
-                  ))}
+              !modelId && llm.status !== "unsupported" ? (
+                // No model chosen yet: only the model prompt, filling the screen. Suggestions come after.
+                <div className="h-full" data-cy="assistant-empty">
+                  <div className="h-full" data-cy="assistant-model-fallback">
+                    <EmptyState
+                      centered
+                      icon={Cpu}
+                      title="Choose a model to start"
+                      description="Pick the model that answers on your device. It downloads once."
+                      action={{
+                        label: "Choose a model",
+                        onClick: () => router.push("/settings#assistant-model"),
+                        dataCy: "assistant-choose-model",
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
+              ) : (
+                // A model is chosen: the greeting takes the open space, the suggestions loop underneath.
+                <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-4 md:gap-6" data-cy="assistant-empty">
+                  <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center md:gap-4 md:py-4">
+                    {/* A soft glow behind the icon, so the greeting has presence without a box around it */}
+                    <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-3xl" />
+                    <span className="icon-tile relative size-14 rounded-2xl text-primary-emphasis md:size-20 md:rounded-3xl" aria-hidden="true">
+                      <Sparkles className="size-7 md:size-9" strokeWidth={1.75} />
+                    </span>
+                    <div className="relative space-y-1.5">
+                      <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Ask about your {config.label.toLowerCase()}</h2>
+                      <p className="text-sm text-muted-foreground md:text-base">{config.description}</p>
+                    </div>
+                  </div>
+                  <SuggestionCarousel
+                    asks={config.prompts}
+                    creates={CREATE_HINTS[domain]}
+                    onAsk={(prompt) => submit(prompt)}
+                    onCreate={(hint) => setDraft(hint)}
+                  />
+                </div>
+              )
             ) : (
               <ChatThread
                 messages={messages}
@@ -283,6 +483,10 @@ export function AssistantScreen() {
                 onRuleChange={(id, r) => chat.changeRule(domain, id, r)}
                 onRuleSave={(id) => void chat.confirmRule(domain, id)}
                 onRuleDismiss={(id) => chat.dismissRule(domain, id)}
+                describePlan={chat.describePlan}
+                onPlanChange={(id, change) => chat.changePlan(domain, id, change)}
+                onPlanConfirm={(id) => void chat.confirmPlan(domain, id)}
+                onPlanCancel={(id) => chat.cancelPlan(domain, id)}
               />
             )}
 
@@ -304,14 +508,31 @@ export function AssistantScreen() {
       </div>
 
       {config.enabled && (
-        <div className="shrink-0 space-y-2 border-t bg-background py-3">
-          <div className="flex items-end gap-2">
+        <div className="shrink-0 space-y-2 pb-1 pt-2">
+          {voice.status !== "unavailable" && (
+            <VoiceStatusLine status={voice.status} model={voice.model} error={voice.error} progress={voice.progress} onDownload={() => void voice.downloadModel()} onNotNow={voice.cancel} />
+          )}
+          <div className="flex items-end gap-1 rounded-3xl border bg-card p-1.5 shadow-sm transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
+            {(domain === "finance" || domain === "health") && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-11 shrink-0 rounded-full"
+                aria-label={domain === "health" ? "Scan a prescription" : "Scan a bill"}
+                data-cy="assistant-scan"
+                data-cy-kind={domain === "health" ? "prescription" : "bill"}
+                disabled={chat.isBusy}
+                onClick={() => setScanKind(domain === "health" ? "prescription" : "bill")}
+              >
+                <Camera className="size-5" aria-hidden="true" />
+              </Button>
+            )}
             <Textarea
               data-cy="assistant-input"
               aria-label="Ask a question"
               value={draft}
               rows={1}
-              className="min-h-10 resize-none"
+              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-3 text-base shadow-none field-sizing-content focus-visible:ring-0 dark:bg-transparent md:text-sm"
               placeholder={`Ask about your ${config.label.toLowerCase()}`}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
@@ -321,45 +542,27 @@ export function AssistantScreen() {
                 }
               }}
             />
-            {domain === "finance" && (
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Scan a bill"
-                data-cy="assistant-scan"
-                disabled={chat.isBusy}
-                onClick={() => setScanOpen(true)}
-              >
-                <Camera className="size-5" aria-hidden="true" />
-              </Button>
-            )}
+            <VoiceButton status={voice.status} level={voice.level} disabled={chat.isBusy} onStart={() => void voice.start()} onStop={voice.stop} />
             {llm.status === "generating" ? (
-              <Button variant="outline" data-cy="assistant-stop" onClick={llm.abort}>
-                Stop
+              <Button size="icon" variant="outline" className="size-11 shrink-0 rounded-full" data-cy="assistant-stop" onClick={llm.abort}>
+                <Square className="size-4" aria-hidden="true" />
+                <span className="sr-only">Stop</span>
               </Button>
             ) : (
-              <Button data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
-                Send
+              <Button size="icon" className="size-11 shrink-0 rounded-full" data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
+                <ArrowUp className="size-5" aria-hidden="true" />
+                <span className="sr-only">Send</span>
               </Button>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 text-xs text-muted-foreground">
             <span data-cy="assistant-disclaimer">
-              Answers come from your own data and can be wrong. This is not financial, tax or medical advice.
+              AI can make mistakes. Not financial or medical advice.
             </span>
-            {!modelReady && llm.status !== "unsupported" && !modelId && (
-              <Link
-                href="/settings#assistant-model"
-                className="underline underline-offset-2"
-                data-cy="assistant-open-settings"
-              >
-                Choose a model in Settings
-              </Link>
-            )}
             {llm.status === "unsupported" && !showUnsupported && (
               <button
                 type="button"
-                className="underline underline-offset-2"
+                className="min-h-8 underline underline-offset-2"
                 data-cy="assistant-open-setup"
                 onClick={() => setExplainOpen(true)}
               >
@@ -369,7 +572,7 @@ export function AssistantScreen() {
             {modelReady && (
               <button
                 type="button"
-                className="underline underline-offset-2"
+                className="min-h-8 underline underline-offset-2"
                 data-cy="assistant-unload"
                 disabled={llm.status === "generating"}
                 onClick={() => void llm.unload()}
@@ -380,14 +583,28 @@ export function AssistantScreen() {
           </div>
         </div>
       )}
+      <ChatHistorySheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        chats={chats}
+        activeId={activeIds[domain] ?? null}
+        busy={chat.isBusy}
+        onOpen={openChat}
+        onNew={newChat}
+        onDelete={(id) => void removeChat(id)}
+        onClearAll={() => void removeAllChats()}
+      />
       <BillScanner
-        open={scanOpen}
-        tipsSeen={scanTipsSeen}
-        onTipsSeen={() => updatePrefs.mutate({ aiScanTipsSeen: true })}
-        onCancel={() => setScanOpen(false)}
+        kind={scanKind ?? "bill"}
+        open={scanKind !== null}
+        tipsSeen={scanKind === "prescription" ? rxTipsSeen : scanTipsSeen}
+        onTipsSeen={() => updatePrefs.mutate(scanKind === "prescription" ? { aiRxTipsSeen: true } : { aiScanTipsSeen: true })}
+        onCancel={() => setScanKind(null)}
         onCapture={(image, metrics) => {
-          setScanOpen(false);
-          void chat.scanBill("finance", image, metrics);
+          const kind = scanKind;
+          setScanKind(null);
+          if (kind === "prescription") void chat.scanPrescription("health", image, metrics);
+          else void chat.scanBill("finance", image, metrics);
         }}
       />
     </div>

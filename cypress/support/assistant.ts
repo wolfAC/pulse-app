@@ -1,5 +1,6 @@
 import { typedDb } from "../../src/db/dexie";
 import { installFakeCamera, installFakeOcr, type FakeCameraMode, type FakeOcrOptions } from "./scan";
+import { installFakeVoice, type FakeVoiceOptions } from "./voice";
 
 /** Shared helpers for the on-device assistant specs. */
 
@@ -59,8 +60,15 @@ export interface FakeEngineOptions {
   loadError?: string;
   /** Replies per chat() call, in order; the last one repeats. Default: "Hello there". */
   replies?: string[];
+  /**
+   * Replies chosen by what the prompt says (the first rule whose pattern matches the system message wins),
+   * before `replies` is consulted. Use it when background calls (dashboard summaries) would shift an ordered list.
+   */
+  replyWhen?: { system: RegExp; reply: string }[];
   /** Delay between streamed words. */
   tokenDelayMs?: number;
+  /** How long load() takes (a download). Default 50 ms. */
+  loadDelayMs?: number;
 }
 
 /**
@@ -76,7 +84,7 @@ export function installFakeEngine(win: Window, options: FakeEngineOptions = {}) 
       kind: "webllm",
       async load(id: string, onProgress?: (p: { progress: number; text: string }) => void) {
         onProgress?.({ progress: 0.5, text: "Fetching model" });
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, options.loadDelayMs ?? 50));
         if (options.loadError) throw new Error(options.loadError);
         w.__loadedModel = id;
       },
@@ -89,7 +97,9 @@ export function installFakeEngine(win: Window, options: FakeEngineOptions = {}) 
         const calls = ((w.__chatCalls as number | undefined) ?? 0) + 1;
         w.__chatCalls = calls;
         const replies = options.replies ?? ["Hello there"];
-        const reply = replies[Math.min(calls - 1, replies.length - 1)];
+        const systemText = String((messages as { role: string; content: string }[]).find((m) => m.role === "system")?.content ?? "");
+        const rule = options.replyWhen?.find((r) => r.system.test(systemText));
+        const reply = rule ? rule.reply : replies[Math.min(calls - 1, replies.length - 1)];
         for (const part of reply.split(/(?= )/)) {
           await new Promise((r) => setTimeout(r, options.tokenDelayMs ?? 150));
           if (aborted) return;
@@ -120,15 +130,29 @@ interface VisitOptions {
   camera?: FakeCameraMode;
   /** Replaces the text reader for bill photos with one that returns this text. Off by default (the real reader runs). */
   ocr?: FakeOcrOptions;
+  /** Installs a fake speech engine, microphone and voice (see support/voice.ts). Off by default. */
+  voice?: FakeVoiceOptions;
+  /** Marks the voice model as already downloaded. */
+  voiceModelReady?: boolean;
+  /** Marks the chosen assistant model as already on the device (the dashboard only offers to write summaries then). */
+  modelDownloaded?: boolean;
   /** Whether the bill-scanning tips count as already seen. Left as the app default when omitted. */
   scanTipsSeen?: boolean;
+  /** Whether the tips for photographing a printed prescription count as already seen. */
+  rxTipsSeen?: boolean;
 }
 
 /** Visits a page as a premium user with the fake engine and the chosen model saved in device prefs. */
 function visitWithAssistant(path: string, options: VisitOptions) {
-  const { engine = {}, premium = true, noGpu = false, model = DEFAULT_TEST_MODEL, camera, ocr, scanTipsSeen } = options;
+  const { engine = {}, premium = true, noGpu = false, model = DEFAULT_TEST_MODEL, camera, ocr, scanTipsSeen, rxTipsSeen, voice, voiceModelReady, modelDownloaded } = options;
   // Saved before the visit; the app is already loaded here (every spec logs in first).
-  patchPrefs({ aiModelId: model, ...(scanTipsSeen === undefined ? {} : { aiScanTipsSeen: scanTipsSeen }) });
+  patchPrefs({
+    aiModelId: model,
+    ...(modelDownloaded ? { aiDownloadedModelId: model } : {}),
+    ...(scanTipsSeen === undefined ? {} : { aiScanTipsSeen: scanTipsSeen }),
+    ...(rxTipsSeen === undefined ? {} : { aiRxTipsSeen: rxTipsSeen }),
+    ...(voiceModelReady ? { sttModelId: "whisper-tiny-en-q8", sttDownloadedIds: ["whisper-tiny-en-q8"] } : {}),
+  });
   cy.visit(path, {
     onBeforeLoad(win) {
       if (premium) win.localStorage.setItem(E2E_PREMIUM_KEY, "1");
@@ -136,6 +160,7 @@ function visitWithAssistant(path: string, options: VisitOptions) {
       if (noGpu) Object.defineProperty(win.navigator, "gpu", { value: undefined, configurable: true });
       if (camera) installFakeCamera(win, camera);
       if (ocr) installFakeOcr(win, ocr);
+      if (voice) installFakeVoice(win, voice);
     },
   });
 }
@@ -143,6 +168,11 @@ function visitWithAssistant(path: string, options: VisitOptions) {
 /** Visits the assistant as a premium user. */
 export function visitAssistant(query = "", options: VisitOptions = {}) {
   visitWithAssistant(`/assistant${query}`, options);
+}
+
+/** Visits the dashboard as a premium user with the fake engine and the chosen model saved in device prefs. */
+export function visitDashboardWithAssistant(options: VisitOptions = {}) {
+  visitWithAssistant("/", options);
 }
 
 /** Visits Settings at the assistant model section. No model is chosen unless the test says so. */
@@ -187,8 +217,8 @@ export function seedFinanceAnalytics(email: string, data: unknown = financeAnaly
   });
 }
 
-/** Same as seedFinanceAnalytics for another module (`hel` health, `per` performance). */
-export function seedModuleAnalytics(email: string, prefix: "hel" | "per", data: unknown) {
+/** Same as seedFinanceAnalytics for another module (`hel` health, `per` performance, `hab` habits, `gol` goals). */
+export function seedModuleAnalytics(email: string, prefix: "hel" | "per" | "hab" | "gol", data: unknown) {
   cy.wrap(null).then(async () => {
     const now = Date.now();
     await typedDb.analyticsCache.put({
@@ -227,3 +257,16 @@ export function patchPrefs(patch: Record<string, unknown>) {
 }
 
 export const assistantReplies = () => cy.get('[data-cy="chat-message"][data-cy-role="assistant"]');
+
+/** Closes any open toast. A "saved" toast sits over the right side of the message box for a few seconds. */
+export function dismissToasts() {
+  cy.get("body").then(($body) => {
+    $body.find("[toast-close]").each((_, el) => (el as HTMLElement).click());
+  });
+}
+
+/** Types a message into the assistant and sends it, after clearing toasts out of the way. */
+export function sayToAssistant(text: string) {
+  dismissToasts();
+  return cy.get('[data-cy="assistant-input"]').type(`${text}{enter}`);
+}

@@ -10,7 +10,7 @@ export interface ReviewNotes {
 }
 
 /** The analytics slices the assistant reads. Any slice may be missing until analytics have been computed. */
-export type AnalyticsInput = Partial<Pick<AnalyticsResult, "finance" | "health" | "performance">> & {
+export type AnalyticsInput = Partial<Pick<AnalyticsResult, "finance" | "health" | "performance" | "habits" | "goals">> & {
   reviewNotes?: ReviewNotes | null;
 };
 
@@ -339,4 +339,45 @@ export function buildCrossDomainContext(
     .filter((b) => b.ctx.hasData);
   const text = blocks.map((b) => `[${DOMAIN_TITLE[b.d]}]\n${b.ctx.text}`).join("\n\n");
   return { text, tokenEstimate: estimateTokens(text), hasData: blocks.length > 0, crossDomain: blocks.length > 1 };
+}
+
+/** Dashboard topics that get a written summary. Habits and goals have no chat tab, only a summary. */
+export type SummaryModule = "finance" | "health" | "performance" | "habits" | "goals";
+
+function habitsLines(a: NonNullable<AnalyticsInput["habits"]>): string[] {
+  const lines = [
+    `Active habits: ${a.totalActive}`,
+    `Done today: ${a.completedToday} of ${a.totalActive}`,
+    `Completion rate this week: ${num(a.completionRateThisWeek)}%`,
+    `Longest current streak: ${a.longestCurrentStreak} days`,
+  ];
+  if (a.atRiskHabits.length) lines.push(`Habits at risk of breaking: ${a.atRiskHabits.slice(0, 3).join(", ")}`);
+  return lines;
+}
+
+function goalsLines(a: NonNullable<AnalyticsInput["goals"]>): string[] {
+  const lines = [
+    `Goals: ${a.total} in total, ${a.completed} completed, ${a.inProgress} in progress`,
+    `Overdue goals: ${a.overdue}`,
+    `Completion rate: ${num(a.completionRate)}%`,
+  ];
+  if (a.nearingDeadline.length) lines.push(`Due soon: ${a.nearingDeadline.slice(0, 3).join(", ")}`);
+  return lines;
+}
+
+/**
+ * Grounded facts for a dashboard summary. Finance, health and performance reuse the chat context;
+ * habits and goals are built here from the same analytics.
+ */
+export function buildSummaryContext(module: SummaryModule, analytics: AnalyticsInput | null | undefined, currency?: string): DomainContext {
+  if (module === "habits" || module === "goals") {
+    const slice = module === "habits" ? analytics?.habits : analytics?.goals;
+    const has = module === "habits" ? (analytics?.habits?.totalActive ?? 0) > 0 : (analytics?.goals?.total ?? 0) > 0;
+    if (!analytics || !slice || !has) return { text: "", tokenEstimate: 0, hasData: false };
+    const lines = module === "habits" ? habitsLines(analytics.habits!) : goalsLines(analytics.goals!);
+    const insights = (slice.insights ?? []).filter(Boolean);
+    const text = [...lines, ...(insights.length ? ["App insights:", ...insights.map((i) => `- ${i}`)] : [])].join("\n");
+    return { text, tokenEstimate: estimateTokens(text), hasData: true };
+  }
+  return withCurrency(buildDomainContext(module, analytics), module, currency);
 }

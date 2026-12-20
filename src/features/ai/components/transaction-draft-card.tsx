@@ -2,6 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { CHAT_CARD_FIELDS } from "./chat-card-fields";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -46,7 +48,7 @@ export function TransactionDraftCard({ id, draft, status, error, scan, summary, 
   const note = SOURCE_NOTE[draft.categorySource];
 
   return (
-    <div className="space-y-2 rounded-xl border bg-background p-3" data-cy="draft-card">
+    <div className={cn("space-y-2 rounded-xl border bg-background p-3", CHAT_CARD_FIELDS)} data-cy="draft-card">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {draft.type === "income" ? "Income" : "Expense"}
       </p>

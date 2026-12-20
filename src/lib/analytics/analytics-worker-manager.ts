@@ -207,11 +207,11 @@ class AnalyticsWorkerManager {
           }
         }
 
-        // Keep the AI-written summaries (insightType "ai_narrative"); only rule-based rows are replaced.
+        // Keep the AI-written rows (insightType "ai_narrative", "ai_focus"); only rule-based rows are replaced.
         await typedDb.aiInsightsCache
           .where("userEmail")
           .equals(userEmail)
-          .filter((i) => i.insightType !== "ai_narrative")
+          .filter((i) => !i.insightType.startsWith("ai_"))
           .delete();
         await typedDb.aiInsightsCache.bulkPut(insights);
       }

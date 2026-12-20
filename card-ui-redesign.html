@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — Card redesign: pick one per card</title>
+<style>
+:root{
+  --bg:oklch(.967 .008 265);--card:#fff;--fg:oklch(.2 .03 265);--mute:oklch(.5 .03 265);
+  --line:oklch(.2 .03 265/.09);--soft:oklch(.2 .03 265/.05);--track:oklch(.2 .03 265/.09);
+  --primary:oklch(.53 .21 264);--on-primary:#fff;--primary-soft:oklch(.53 .21 264/.1);
+  --ok:oklch(.5 .12 165);--ok-soft:oklch(.5 .12 165/.12);
+  --warn:oklch(.53 .13 62);--warn-soft:oklch(.53 .13 62/.13);
+  --bad:oklch(.53 .2 24);--bad-soft:oklch(.53 .2 24/.1);
+  --info:oklch(.5 .13 232);--info-soft:oklch(.5 .13 232/.1);
+  --c3:oklch(.535 .15 55);--c4:oklch(.52 .2 305);
+  --shadow:0 1px 2px oklch(.2 .03 265/.06),0 4px 14px oklch(.2 .03 265/.05);
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+:root[data-theme=dark]{
+  --bg:oklch(.165 .03 265);--card:oklch(.21 .035 266);--fg:oklch(.965 .008 260);--mute:oklch(.72 .03 260);
+  --line:oklch(1 0 0/.08);--soft:oklch(1 0 0/.05);--track:oklch(1 0 0/.1);
+  --primary:oklch(.575 .2 264);--primary-soft:oklch(.68 .17 264/.16);
+  --ok:oklch(.74 .15 165);--ok-soft:oklch(.74 .15 165/.14);
+  --warn:oklch(.8 .15 75);--warn-soft:oklch(.8 .15 75/.14);
+  --bad:oklch(.72 .19 22);--bad-soft:oklch(.68 .19 22/.15);
+  --info:oklch(.75 .12 232);--info-soft:oklch(.75 .12 232/.14);
+  --c3:oklch(.8 .15 70);--c4:oklch(.7 .17 305);--shadow:0 1px 2px #0006;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1280px;margin:0 auto;padding:28px 20px 150px}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1{font-size:28px;letter-spacing:-.02em;margin:0 0 4px}.lead{color:var(--mute);max-width:75ch;margin:0}
+.top{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 4px}
+nav.toc a{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:13px;font-weight:600}
+nav.toc a.done{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+section.c{margin-top:44px;scroll-margin-top:16px}
+section.c>header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
+section.c h2{margin:0;font-size:20px;letter-spacing:-.01em}
+section.c header span{color:var(--mute);font-size:13px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:16px;align-items:stretch}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.tagrow{display:flex;gap:8px;align-items:center;min-height:28px}
+.lab{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.col.cur .stage{outline:2px dashed var(--line);outline-offset:6px;border-radius:20px}
+.issues{margin:0;padding:0;list-style:none;display:grid;gap:5px;font-size:13px;color:var(--mute)}
+.issues li{display:flex;gap:7px}.issues li::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bad);margin-top:7px;flex:none}
+.why{font-size:13px;color:var(--mute);margin:0}.why b{color:var(--fg)}
+.stage{flex:1}
+/* selectable option */
+.pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px;transition:border-color .15s,background .15s}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick .ltr{width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:800}
+.pick:hover{border-color:oklch(from var(--fg) l c h/.25)}
+.pick:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.pick:has(input:checked) .ltr{background:var(--primary);color:#fff}
+.pick:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+.pick .ck{margin-left:auto;opacity:0;color:var(--primary)}.pick:has(input:checked) .ck{opacity:1}
+.pick .ck svg{width:18px;height:18px;stroke-width:3}
+/* new card kit */
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:14px;position:relative;height:100%}
+.hd{display:flex;align-items:center;gap:10px}.hd h4{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;flex:1;min-width:0}
+.tile{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--soft)}.tile svg{width:19px;height:19px}
+.sub{font-size:13px;color:var(--mute)}.num{font-variant-numeric:tabular-nums}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:18px;height:18px}.ib:hover{background:var(--soft);color:var(--fg)}.ib.d:hover{background:var(--bad-soft);color:var(--bad)}
+.acts{display:flex;gap:4px;margin:-6px -8px -6px 0}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 14px/1 inherit;font-family:inherit;display:inline-flex;gap:8px;align-items:center;justify-content:center;cursor:pointer}
+.btn.pri{background:var(--primary);border-color:transparent;color:var(--on-primary)}.btn.ghost{border-color:transparent;background:var(--soft)}.btn svg{width:17px;height:17px}
+.btn:active,.chk:active{transform:scale(.97)}
+.b{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft)}.b svg{width:13px;height:13px}
+.b.ok{background:var(--ok-soft);color:var(--ok)}.b.warn{background:var(--warn-soft);color:var(--warn)}.b.bad{background:var(--bad-soft);color:var(--bad)}.b.info{background:var(--info-soft);color:var(--info)}.b.pri{background:var(--primary-soft);color:var(--primary)}
+.pg{height:8px;border-radius:99px;background:var(--track);overflow:hidden}.pg>i{display:block;height:100%;border-radius:99px;background:var(--primary)}
+.pg.ok>i{background:var(--ok)}.pg.warn>i{background:var(--warn)}.pg.bad>i{background:var(--bad)}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}
+.stat{display:grid;gap:2px}.stat small{font-size:12px;color:var(--mute)}.stat b{font-size:16px;font-weight:650}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}.stats .stat{background:var(--soft);border-radius:12px;padding:10px 12px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1}
+.note{font-size:13px;display:flex;gap:9px;padding:10px 12px;border-radius:12px;align-items:flex-start}.note svg{width:16px;height:16px;margin-top:2px}
+.note.bad{background:var(--bad-soft);color:var(--bad)}.note.ok{background:var(--ok-soft);color:var(--ok)}.note.info{background:var(--info-soft);color:var(--info)}.note.warn{background:var(--warn-soft);color:var(--warn)}.note span{color:var(--fg)}
+.chk{min-height:48px;border-radius:14px;border:2px solid var(--hc,var(--ok));background:transparent;color:var(--hc,var(--ok));font:700 15px/1 inherit;font-family:inherit;display:flex;gap:10px;align-items:center;justify-content:center;cursor:pointer;width:100%}
+.chk[aria-pressed=true]{background:var(--hc,var(--ok));color:#fff}.chk svg{width:19px;height:19px;stroke-width:2.6}
+.round{width:52px;height:52px;border-radius:50%;border:2px solid var(--hc,var(--ok));background:transparent;color:var(--hc,var(--ok));display:grid;place-items:center;cursor:pointer;flex:none}
+.round[aria-pressed=true]{background:var(--hc,var(--ok));color:#fff}.round svg{width:24px;height:24px;stroke-width:2.8}
+:where(.chk,.round,.btn,.ib):focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.day{display:grid;gap:4px;justify-items:center;font-size:12px;color:var(--mute)}
+.day i{width:100%;max-width:32px;aspect-ratio:1;border-radius:10px;background:var(--track);display:grid;place-items:center;color:#fff}.day i svg{width:14px;height:14px;stroke-width:3}
+.day.on i{background:var(--hc,var(--ok))}.day.today{color:var(--fg);font-weight:700}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}.heat i{aspect-ratio:1;border-radius:5px;background:var(--track)}.heat i.on{background:var(--ok)}.heat i.t{outline:2px solid var(--fg);outline-offset:1px}
+hr{border:0;border-top:1px solid var(--line);margin:0}
+.rail{position:relative;padding-left:20px}.rail::before{content:"";position:absolute;left:5px;top:6px;bottom:-30px;width:2px;background:var(--line)}.rail::after{content:"";position:absolute;left:0;top:6px;width:12px;height:12px;border-radius:50%;background:var(--primary);border:3px solid var(--card);box-shadow:0 0 0 1px var(--primary)}
+.strip{display:flex;height:14px;border-radius:99px;overflow:hidden;gap:2px}.strip i{display:block;height:100%}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}.leg span{display:inline-flex;gap:6px;align-items:center}.leg i{width:10px;height:10px;border-radius:3px}
+.sw{width:52px;height:32px;border-radius:99px;background:var(--track);border:0;position:relative;cursor:pointer;flex:none}.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s var(--ease)}
+.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+.bars{display:flex;gap:5px;align-items:flex-end;height:46px}.bars i{flex:1;background:var(--primary-soft);border-radius:5px;display:block}.bars i:last-child{background:var(--primary)}
+/* ---------- OLD card replica: today's classes ---------- */
+.old{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:12px;height:100%;font-size:14px}
+.old h4{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}
+.old .t11{font-size:11px;color:var(--mute)}.old .t12{font-size:12px;color:var(--mute)}.old .t13{font-size:13px;color:var(--mute)}
+.old .itile{width:48px;height:48px;border-radius:12px;background:var(--soft);display:grid;place-items:center}.old .itile svg{width:24px;height:24px}
+.old .ob{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center}.old .ob svg{width:14px;height:14px}
+.old .ob.s36{width:36px;height:36px}
+.old .opg{height:6px;border-radius:99px;background:var(--track);overflow:hidden}.old .opg>i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.old .ob2{display:inline-block;font-size:11px;padding:0 8px;height:20px;line-height:20px;border-radius:99px;background:var(--soft)}
+.old .row{gap:8px}.old .dot{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.old .tinydot{width:3px;height:3px;border-radius:50%;background:var(--mute);opacity:.6}
+.old .tabs{margin-left:auto;display:flex;gap:2px}
+.old .lnk{font-size:12px;font-weight:600;color:var(--primary)}
+.old .cell{background:var(--soft);border-radius:12px;padding:8px;display:grid;justify-items:center;gap:2px;text-align:center}.old .cell b{font-size:14px}.old .cell span{font-size:11px;color:var(--mute)}
+.old .vbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%}.old .vbar i{display:block;border-radius:3px;background:var(--track)}.old .vbar i.on{background:var(--ok)}
+.old .tagp{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
+/* sticky summary */
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px #0002;padding:10px 20px;z-index:20}
+.dock .in{max-width:1280px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dock .meter{flex:1;min-width:200px;font-size:14px}.dock .meter b{font-size:16px}
+.dock .pg{margin-top:6px;height:6px}
+#sum{white-space:pre-wrap;font:12.5px ui-monospace,Menlo,monospace;background:var(--soft);padding:12px;border-radius:12px;margin:12px auto 0;max-width:1280px;display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+ <symbol id="flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></symbol>
+ <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+ <symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3M17 14h2"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 010-8 5.5 5.5 0 0110.7 1A3.5 3.5 0 0117 18z"/></symbol>
+ <symbol id="sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 5v4h4M4 13a8 8 0 0014 4l2-2M20 19v-4h-4"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+ <symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+ <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></symbol>
+ <symbol id="zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4zM20 4h-6a3 3 0 00-3 3v13a2 2 0 012-2h7z"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+ <symbol id="dn" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="pill" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9 9l6 6"/></symbol>
+ <symbol id="run" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M6 21l3-6 3 2 2-5-3-2-3 2M13 11l4 2 3-2"/></symbol>
+ <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+ <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<div class="top">
+  <div>
+    <h1>Pulse — pick a design for each card</h1>
+    <p class="lead">Each section shows the <b>current</b> card (rebuilt from today's classes, with its problems listed) next to three alternatives. Choose <b>A</b>, <b>B</b>, <b>C</b>, or <b>Keep current</b>. Your picks are saved in this browser and the bar at the bottom produces a list to paste back to me. Every option follows ui-ux-pro-max rules: 44px targets, status in text and icon, skeleton/empty states, progressbar semantics.</p>
+  </div>
+  <button class="btn" id="theme" type="button"><svg><use href="#spark"/></svg><span>Toggle dark</span></button>
+</div>
+<nav class="toc" id="toc" aria-label="Jump to card"></nav>
+<main id="main"></main>
+</div>
+
+<div class="dock" role="region" aria-label="Your selections">
+  <div class="in">
+    <div class="meter"><b id="cnt">0 of 12</b> cards chosen<div class="pg" role="progressbar" aria-label="Cards chosen" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0" id="pgb"><i style="width:0"></i></div></div>
+    <button class="btn" id="show" type="button">Show list</button>
+    <button class="btn pri" id="copy" type="button">Copy my picks</button>
+    <button class="btn ghost" id="clear" type="button">Clear</button>
+    <span class="sr" role="status" aria-live="polite" id="live"></span>
+  </div>
+  <pre id="sum"></pre>
+</div>
+
+<script>
+const I=(n,s)=>`<svg ${s?`style="${s}"`:''}><use href="#${n}"/></svg>`;
+const pg=(v,c,l)=>`<div class="pg ${c||''}" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100" aria-label="${l}"><i style="width:${Math.min(v,100)}%"></i></div>`;
+const opg=v=>`<div class="opg"><i style="width:${v}%"></i></div>`;
+const ring=(v,color,size,txt,sub)=>`<div style="position:relative;width:${size}px;height:${size}px;flex:none" role="img" aria-label="${txt} ${sub||''}"><svg viewBox="0 0 36 36" style="width:100%;height:100%;transform:rotate(-90deg)"><circle cx="18" cy="18" r="15.9" pathLength="100" stroke="var(--track)" stroke-width="4"/><circle cx="18" cy="18" r="15.9" pathLength="100" stroke="${color}" stroke-width="4" stroke-dasharray="${Math.min(v,100)} 100"/></svg><div style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.1"><div><b class="num" style="font-size:${size>80?20:15}px">${txt}</b>${sub?`<div class="sub" style="font-size:11px">${sub}</div>`:''}</div></div></div>`;
+const edit=(w)=>`<div class="acts"><button class="ib" aria-label="Edit ${w}">${I('pen')}</button><button class="ib d" aria-label="Delete ${w}">${I('trash')}</button></div>`;
+const oldEdit=(s)=>`<div class="tabs"><span class="ob ${s||''}">${I('pen')}</span><span class="ob ${s||''}">${I('trash')}</span></div>`;
+
+const CARDS=[
+/* 1 ---------------------------------------------------------- */
+{id:'finance',title:'Finance score (dashboard)',file:'src/features/dashboard/components/finance-score-card.tsx',
+ issues:['Loading is the text “Loading...”; empty is “No data available.” with no action','Budget bar is 6px and colour-only, with no value or pace text','Four 11px labels in one row; breaks down on narrow screens','Trend badge is colour + arrow only'],
+ old:`<div class="old"><div class="row sp"><h4>Finance</h4>${I('wallet','width:20px;height:20px;color:var(--info)')}</div>
+  <div class="row sp"><span class="num" style="font-size:24px;font-weight:700">₹38,420</span><span class="ob2" style="background:var(--warn-soft);color:var(--warn)">${I('up','width:12px;height:12px;vertical-align:-2px')} 85%</span></div>
+  ${opg(85)}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><div><div class="t11">Income</div><b style="font-size:13px">₹72k</b></div><div><div class="t11">Spent</div><b style="font-size:13px">₹38k</b></div><div><div class="t11">Invested</div><b style="font-size:13px">₹10k</b></div><div><div class="t11">Saved</div><b style="font-size:13px">₹23k</b></div></div></div>`,
+ opts:[
+ {n:'Headline + pace',why:'<b>Smallest change.</b> Number first, “left” and pace as text, warning icon, 3 stat tiles.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--info);background:var(--info-soft)">${I('wallet')}</span><h4>Finance · Dec</h4><span class="b warn">${I('alert')}Near limit</span></div>
+  <div><div class="big num">₹38,420 <span class="sub" style="font-size:14px;font-weight:500">spent</span></div><div class="sub">₹6,580 left of ₹45,000 · 11 days to go</div></div>
+  <div>${pg(85,'warn','Budget used')}<div class="row sp sub" style="margin-top:6px"><span>85% of budget</span><span>Pace: 96% by month end</span></div></div>
+  <div class="stats"><div class="stat"><small>Income</small><b class="num">₹72,000</b></div><div class="stat"><small>Invested</small><b class="num">₹10,000</b></div><div class="stat"><small>Saved</small><b class="num">₹23,580</b></div></div></div>`},
+ {n:'Ring + quick action',why:'<b>Action-first.</b> Ring gauge with “left” in the middle and an Add transaction button.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--info);background:var(--info-soft)">${I('wallet')}</span><h4>Finance · Dec</h4></div>
+  <div class="row" style="gap:16px">${ring(85,'var(--warn)',104,'₹6.6k','left')}<div style="display:grid;gap:6px"><span class="b warn" style="width:fit-content">${I('alert')}85% used</span><div class="sub">₹38,420 of ₹45,000</div><div class="sub">Pace ends at 96%</div></div></div>
+  <div class="row"><button class="btn pri" style="flex:1">${I('plus')}Add transaction</button><button class="btn ghost">Details</button></div></div>`},
+ {n:'Where it went',why:'<b>Visual.</b> One stacked bar splits income into spent / invested / saved, with a legend in text.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--info);background:var(--info-soft)">${I('wallet')}</span><h4>Finance · Dec</h4><span class="b ok">${I('check')}Saving 33%</span></div>
+  <div><div class="sub">Income</div><div class="big num">₹72,000</div></div>
+  <div class="strip" role="img" aria-label="Spent 53 percent, invested 14 percent, saved 33 percent"><i style="width:53%;background:var(--warn)"></i><i style="width:14%;background:var(--info)"></i><i style="width:33%;background:var(--ok)"></i></div>
+  <div class="leg"><span><i style="background:var(--warn)"></i>Spent ₹38.4k</span><span><i style="background:var(--info)"></i>Invested ₹10k</span><span><i style="background:var(--ok)"></i>Saved ₹23.6k</span></div></div>`}]},
+
+/* 2 ---------------------------------------------------------- */
+{id:'goal',title:'Goal card',file:'src/features/goals/components/goal-card.tsx',
+ issues:['Edit/delete are 32px buttons next to a pressable card; easy mis-taps','Progress bar is 6px with no progressbar role','Priority is a dot + text (good) but 11.5px','No way to update progress from the card'],
+ old:`<div class="old"><div class="row" style="align-items:baseline"><h4 style="flex:1;font-size:15px">Emergency fund</h4><b class="num" style="font-size:15px">78%</b></div>
+  <div class="t13">Six months of expenses, parked in a liquid fund.</div>${opg(78)}
+  <div class="row" style="font-size:11.5px;color:var(--mute)"><span style="color:var(--warn);font-weight:600"><span class="dot" style="width:6px;height:6px"></span> High</span><span class="tinydot"></span><span class="num">Due 2 Jan</span>${oldEdit()}</div></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> 8px bar, priority as a labelled badge, 44px actions.',h:`<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><h4 style="font-size:16px;margin:0">Emergency fund</h4><div class="sub" style="margin-top:2px">Six months of expenses, parked in a liquid fund.</div></div><b class="num" style="font-size:20px">78%</b></div>${pg(78,'','Emergency fund progress')}
+  <div class="row sp" style="flex-wrap:wrap"><div class="row sub"><span class="b pri">High priority</span><span class="num">Due 2 Jan</span></div>${edit('goal')}</div></div>`},
+ {n:'Milestones',why:'<b>Motivating.</b> Ticks at 25/50/75, next milestone in text, actions tucked in a menu.',h:`<div class="card"><div class="hd"><h4 style="font-size:16px">Emergency fund</h4><span class="b pri">High</span><button class="ib" style="margin:-6px -8px -6px 0" aria-label="Goal actions">${I('dots')}</button></div>
+  <div style="position:relative;padding-top:2px">${pg(78,'','Emergency fund progress')}<div style="position:absolute;inset:2px 0 auto;height:8px;pointer-events:none">${[25,50,75].map(p=>`<i style="position:absolute;left:${p}%;top:0;bottom:0;width:2px;background:var(--card)"></i>`).join('')}</div></div>
+  <div class="row sp"><span class="num"><b>₹4.68L</b> <span class="sub">of ₹6L</span></span><b class="num">78%</b></div>
+  <div class="note ok">${I('check')}<span>Past the 75% milestone. ₹1.32L to go, due 2 Jan.</span></div></div>`},
+ {n:'Ring + quick add',why:'<b>Action-first.</b> Ring on the left, “+₹10k” quick update so users move progress without opening the dialog.',h:`<div class="card"><div class="row" style="gap:16px">${ring(78,'var(--primary)',84,'78%')}<div style="flex:1;min-width:0"><h4 style="font-size:16px;margin:0">Emergency fund</h4><div class="sub num">₹4.68L of ₹6L · due 2 Jan</div><span class="b pri" style="margin-top:6px">High priority</span></div></div>
+  <div class="row"><button class="btn pri" style="flex:1">${I('plus')}Add ₹10,000</button><button class="ib" aria-label="Edit goal" style="border:1px solid var(--line)">${I('pen')}</button></div></div>`}]},
+
+/* 3 ---------------------------------------------------------- */
+{id:'habit',title:'Habit card',file:'src/features/habits/components/habit-card.tsx',
+ issues:['7-day bars have no accessible name or day text','Edit/delete are 36px; no check-in on the card','Habit colour contrast is user-chosen and unchecked','Name is a text-link; bars are not tappable'],
+ old:`<div class="old"><div class="row sp"><div class="row"><span class="itile" style="width:36px;height:36px;background:var(--ok-soft);color:var(--ok)">${I('flame','width:16px;height:16px')}</span><div><h4 style="font-size:14px;text-decoration:underline">Morning run</h4><div class="t12">12 day streak</div></div></div><div class="tabs"><span class="ob s36">${I('pen')}</span><span class="ob s36">${I('trash')}</span></div></div>
+  <div style="display:flex;gap:6px;height:36px;align-items:end">${[1,1,0,1,1,0,0].map(d=>`<div class="vbar"><i class="${d?'on':''}" style="height:${d?'100%':'40%'}"></i></div>`).join('')}</div>
+  <div style="display:flex;justify-content:space-around" class="t11">${'MTWTFSS'.split('').map(x=>`<span>${x}</span>`).join('')}</div><hr style="border:0;border-top:1px solid var(--line);margin:0"><div class="row sp"><span class="t12">5 of 7 this week</span><span class="t12">86%</span></div></div>`,
+ opts:[
+ {n:'Check-in first',why:'<b>Smallest change that adds the key action.</b> Labelled days + a full-width Mark done button.',h:`<div class="card" style="--hc:var(--ok)"><div class="hd"><span class="tile" style="background:var(--ok-soft);color:var(--ok)">${I('flame')}</span><div style="flex:1;min-width:0"><h4 style="font-size:16px">Morning run</h4><div class="sub num">12-day streak · best 21</div></div>${edit('habit')}</div>
+  <div class="week" role="list" aria-label="Last 7 days, 5 of 7 done">${'MTWTFSS'.split('').map((d,i)=>{const on=[1,1,0,1,1,0,0][i];return `<div class="day ${on?'on':''} ${i==6?'today':''}" role="listitem" aria-label="${d}: ${on?'done':'not done'}"><i>${on?I('check'):''}</i><span aria-hidden="true">${d}</span></div>`}).join('')}</div>
+  <button class="chk" aria-pressed="false" data-toggle="Mark today done|Done today · tap to undo">${I('check')}<span>Mark today done</span></button></div>`},
+ {n:'Month heatmap',why:'<b>Pattern-oriented.</b> 14-day heat strip shows consistency; check-in stays one tap.',h:`<div class="card" style="--hc:var(--ok)"><div class="hd"><span class="tile" style="background:var(--ok-soft);color:var(--ok)">${I('flame')}</span><div style="flex:1;min-width:0"><h4 style="font-size:16px">Morning run</h4><div class="sub num">12-day streak</div></div><span class="b ok">86% this month</span></div>
+  <div class="heat" role="img" aria-label="Last 14 days: done on 12">${[1,1,1,0,1,1,1,1,1,0,1,1,1,0].map((d,i)=>`<i class="${d?'on':''} ${i==13?'t':''}"></i>`).join('')}</div>
+  <div class="row sp sub"><span>14 days ago</span><span>Today</span></div>
+  <div class="row"><button class="chk" aria-pressed="false" data-toggle="Check in|Done · undo" style="flex:1">${I('check')}<span>Check in</span></button><button class="ib" aria-label="Habit actions" style="border:1px solid var(--line)">${I('dots')}</button></div></div>`},
+ {n:'Compact row',why:'<b>Dense lists.</b> One row: big round check on the right, week as dots underneath. Best when you track 8+ habits.',h:`<div class="card" style="--hc:var(--ok);gap:10px"><div class="row"><span class="tile" style="background:var(--ok-soft);color:var(--ok)">${I('flame')}</span><div style="flex:1;min-width:0"><h4 style="font-size:16px;margin:0">Morning run</h4><div class="sub num">12-day streak · 5 of 7 this week</div></div><button class="round" aria-pressed="false" aria-label="Mark Morning run done today">${I('check')}</button></div>
+  <div class="row" style="gap:6px">${[1,1,0,1,1,0,0].map((d,i)=>`<span role="img" aria-label="${'MTWTFSS'[i]} ${d?'done':'not done'}" style="width:100%;height:6px;border-radius:99px;background:${d?'var(--ok)':'var(--track)'}"></span>`).join('')}</div></div>`}]},
+
+/* 4 ---------------------------------------------------------- */
+{id:'metric',title:'Health metric card',file:'src/features/health/components/metric-card.tsx',
+ issues:['Trend chip says up/down but not whether that is good','No way to log from the card','“Progress” row repeats what the bar shows','48px icon tile uses a lot of space for decoration'],
+ old:`<div class="old"><div class="row sp" style="align-items:flex-start"><span class="itile" style="color:var(--info)">${I('run')}</span><span class="ob2" style="background:var(--ok-soft);color:var(--ok)">${I('up','width:12px;height:12px;vertical-align:-2px')} 12%</span></div>
+  <div><div class="t12">Steps</div><div class="num" style="font-size:24px;font-weight:600">6,240</div><div class="t12">Target 10,000</div></div>
+  <div><div class="row sp t12"><span>Progress</span><b style="color:var(--fg)">62%</b></div><div class="opg" style="height:8px;margin-top:4px"><i style="width:62%"></i></div></div></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> Smaller tile, semantic trend (“good”), one progress line.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--info);background:var(--info-soft)">${I('run')}</span><h4>Steps</h4><span class="b ok">${I('up')}+12% · good</span></div><div><div class="big num">6,240</div><div class="sub">of 10,000 target</div></div>${pg(62,'','Steps 62%')}</div>`},
+ {n:'Sparkline',why:'<b>Trend-first.</b> 7-day bars show where today sits against the week.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--info);background:var(--info-soft)">${I('run')}</span><h4>Steps</h4><span class="sub">7 days</span></div><div class="row sp" style="align-items:flex-end"><div><div class="big num">6,240</div><div class="sub">Avg 7,100 · goal 10,000</div></div><div class="bars" style="width:120px" role="img" aria-label="Steps over 7 days, today lower than average">${[70,85,60,90,75,80,62].map(h=>`<i style="height:${h}%"></i>`).join('')}</div></div><span class="b warn" style="width:fit-content">${I('dn')}12% below your average</span></div>`},
+ {n:'Ring + log',why:'<b>Action-first.</b> Ring on the left, “Log” button right on the card.',h:`<div class="card"><div class="row" style="gap:16px">${ring(62,'var(--info)',88,'62%')}<div style="flex:1"><h4 style="margin:0">Steps</h4><div class="num"><b style="font-size:22px">6,240</b> <span class="sub">/ 10,000</span></div><span class="b ok" style="margin-top:6px">${I('up')}+12% · good</span></div></div><button class="btn ghost">${I('plus')}Log steps</button></div>`}]},
+
+/* 5 ---------------------------------------------------------- */
+{id:'workout',title:'Workout card',file:'src/features/health/components/workout-card.tsx',
+ issues:['“…” menu is 36px; other cards use inline buttons','Stat labels are 11px','48px tile + badge + 3 tiles: heavy for a list','No highlight for a personal best'],
+ old:`<div class="old"><div class="row sp" style="align-items:flex-start"><div class="row" style="gap:12px"><span class="itile" style="color:var(--c3)">${I('run')}</span><div><h4>Evening run</h4><div class="t12">Yesterday, 6:40 pm</div></div></div><span class="ob s36">${I('dots')}</span></div>
+  <span class="ob2" style="width:fit-content;height:22px;line-height:22px">Cardio</span>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px"><div class="cell"><b>42m</b><span>Duration</span></div><div class="cell"><b>410</b><span>Calories</span></div><div class="cell"><b>6.2km</b><span>Distance</span></div></div></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> 44px menu, 12px labels, PB chip.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--c3);background:var(--warn-soft)">${I('run')}</span><div style="flex:1"><h4>Evening run</h4><div class="sub">Yesterday, 6:40 pm</div></div><div class="acts"><button class="ib" aria-label="Workout actions">${I('dots')}</button></div></div>
+  <div class="row" style="gap:8px"><span class="b info">Cardio</span><span class="b ok">${I('up')}Fastest pace this month</span></div>
+  <div class="stats"><div class="stat"><small>Duration</small><b class="num">42 min</b></div><div class="stat"><small>Calories</small><b class="num">410</b></div><div class="stat"><small>Distance</small><b class="num">6.2 km</b></div></div></div>`},
+ {n:'Hero metric',why:'<b>Glanceable.</b> The headline stat is large; the others sit inline.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--c3);background:var(--warn-soft)">${I('run')}</span><div style="flex:1"><h4>Evening run</h4><div class="sub">Yesterday, 6:40 pm · Cardio</div></div><button class="ib" style="margin:-6px -8px -6px 0" aria-label="Workout actions">${I('dots')}</button></div>
+  <div class="big num">6.2 <span class="sub" style="font-size:16px;font-weight:600">km</span></div><div class="row sub num" style="gap:14px;flex-wrap:wrap"><span>${I('clock','width:14px;height:14px;vertical-align:-2px')} 42 min</span><span>410 kcal</span><span>6:46 /km</span></div><span class="b ok" style="width:fit-content">${I('up')}Personal best pace</span></div>`},
+ {n:'List row',why:'<b>Dense history.</b> One tappable row; details open in a sheet. Best for long workout lists.',h:`<div class="card" style="padding:12px 14px"><div class="row"><span class="tile" style="color:var(--c3);background:var(--warn-soft)">${I('run')}</span><div style="flex:1;min-width:0"><h4 style="margin:0">Evening run</h4><div class="sub num">42 min · 410 kcal · 6.2 km</div></div><div style="text-align:right"><div class="sub">Yesterday</div></div>${I('chev','width:18px;height:18px;color:var(--mute)')}</div></div>`}]},
+
+/* 6 ---------------------------------------------------------- */
+{id:'medicine',title:'Medicine card',file:'src/features/health/components/medicines-section.tsx',note:'Current design approximated from the file structure; confirm against the app.',
+ issues:['“Taken” is the core action but looks like a small secondary control','Due / missed shown mostly by colour','No stock or next-dose information','Hit area under 44px'],
+ old:`<div class="old"><div class="row sp"><div class="row"><span class="itile" style="width:36px;height:36px;color:var(--c4)">${I('pill','width:18px;height:18px')}</span><div><h4>Vitamin D</h4><div class="t12">1000 IU · after breakfast</div></div></div><span style="width:10px;height:10px;border-radius:50%;background:var(--warn)"></span></div>
+  <div class="row sp"><span class="t12">8:00 am</span><span class="ob2" style="height:28px;line-height:28px;border:1px solid var(--line);background:transparent">Taken</span></div></div>`,
+ opts:[
+ {n:'Big toggle',why:'<b>Core action first.</b> Full-width toggle with state text and a status badge.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--c4);background:oklch(from var(--c4) l c h/.12)">${I('pill')}</span><div style="flex:1"><h4>Vitamin D · 1000 IU</h4><div class="sub">After breakfast · 8:00 am</div></div><span class="b warn" data-badge>${I('clock')}Due now</span></div>
+  <button class="chk" aria-pressed="false" style="--hc:var(--c4)" data-toggle="Mark as taken|Taken · tap to undo" data-badgeok="1">${I('check')}<span>Mark as taken</span></button><div class="sub">12 tablets left · 7 of 7 taken this week</div></div>`},
+ {n:'Dose chips',why:'<b>Multi-dose.</b> Morning / noon / night chips for meds taken more than once a day.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--c4);background:oklch(from var(--c4) l c h/.12)">${I('pill')}</span><div style="flex:1"><h4>Metformin · 500 mg</h4><div class="sub">With food · 2 of 3 doses taken</div></div></div>
+  <div class="row" style="gap:8px">${[['Morning',1],['Noon',1],['Night',0]].map(([l,t])=>`<button class="btn ${t?'ghost':''}" style="flex:1;flex-direction:column;gap:3px;min-height:60px;${t?'color:var(--ok)':'border:2px solid var(--warn);color:var(--warn)'}" aria-pressed="${!!t}">${t?I('check'):I('clock')}<span style="font-size:12px">${l}${t?' · done':' · due'}</span></button>`).join('')}</div></div>`},
+ {n:'Checklist row',why:'<b>Daily list.</b> Checkbox-style row; the whole row toggles. Best for a “today” list of 5+ meds.',h:`<div class="card" style="padding:10px 12px"><button class="btn" aria-pressed="false" style="justify-content:flex-start;min-height:60px;border:0;background:transparent;width:100%;padding:0 4px;gap:14px;text-align:left"><span style="width:28px;height:28px;border-radius:9px;border:2px solid var(--c4);flex:none"></span><span style="flex:1"><b style="display:block">Vitamin D · 1000 IU</b><span class="sub" style="font-weight:400">8:00 am · after breakfast</span></span><span class="b warn">Due</span></button></div>`}]},
+
+/* 7 ---------------------------------------------------------- */
+{id:'event',title:'Event card',file:'src/features/events/components/event-card.tsx',
+ issues:['Date column 40px wide with an 11px month label','Six information layers: title, badge, date, description, tags, impact','Impact chip is 11px','Edit/delete not 44px'],
+ old:`<div class="old"><div class="row" style="align-items:flex-start;gap:12px"><div style="width:40px;text-align:center;flex:none"><div class="t11">DEC</div><div style="font-size:24px;font-weight:600;line-height:1">14</div><div style="width:1px;height:28px;background:var(--line);margin:8px auto 0"></div></div>
+  <div style="flex:1;min-width:0;display:grid;gap:8px"><div class="row sp"><h4 style="font-size:14px">Accepted the new job offer</h4>${oldEdit()}</div><div class="row"><span class="ob2">Career</span><span class="t11">${I('cal','width:12px;height:12px;vertical-align:-2px')} 14 Dec 2026</span></div>
+  <div class="t12">Starts in January with a 30% raise and a relocation plan.</div><div class="row"><span class="tagp">finance</span><span class="tagp">move</span><span class="ob2" style="margin-left:auto;background:var(--primary-soft);color:var(--primary)">High</span></div></div></div></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> Wider date block, impact as icon + text, tags capped with +N.',h:`<div class="card"><div class="row" style="align-items:flex-start;gap:14px"><div style="width:52px;text-align:center;flex:none;background:var(--soft);border-radius:14px;padding:8px 0"><div class="sub" style="font-weight:600">DEC</div><div class="num" style="font-size:24px;font-weight:700;line-height:1">14</div></div>
+  <div style="flex:1;min-width:0"><h4 style="margin:0;font-size:16px">Accepted the new job offer</h4><div class="sub" style="margin-top:2px">Starts in January with a 30% raise and a relocation plan.</div></div><div class="acts"><button class="ib" aria-label="Edit event">${I('pen')}</button></div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><span class="b pri">${I('up')}High impact</span><span class="b">Career</span><span class="b">Finance</span><span class="b">+2</span></div></div>`},
+ {n:'Timeline rail',why:'<b>Story view.</b> A dot on a vertical rail; impact shown by a labelled left rule.',h:`<div class="card" style="border-left:4px solid var(--primary)"><div class="rail"><div class="sub num" style="font-weight:600">14 Dec 2026 · ${'Career'}</div><h4 style="margin:2px 0 4px;font-size:16px">Accepted the new job offer</h4><div class="sub">Starts in January with a 30% raise and a relocation plan.</div></div>
+  <div class="row sp"><span class="b pri">${I('up')}High impact</span><div class="acts"><button class="ib" aria-label="Edit event">${I('pen')}</button><button class="ib d" aria-label="Delete event">${I('trash')}</button></div></div></div>`},
+ {n:'Poster header',why:'<b>Bold.</b> Colour band with large date; tags move behind the details sheet.',h:`<div class="card" style="padding:0;overflow:hidden;gap:0"><div class="row" style="background:var(--primary-soft);padding:14px 16px;gap:14px"><div class="num" style="font-size:38px;font-weight:800;line-height:1;color:var(--primary)">14</div><div><b style="color:var(--primary)">December 2026</b><div class="sub">Career · Finance +2</div></div><span class="b pri" style="margin-left:auto">${I('up')}High impact</span></div>
+  <div style="padding:14px 16px;display:grid;gap:6px"><h4 style="margin:0;font-size:16px">Accepted the new job offer</h4><div class="sub">Starts in January with a 30% raise and a relocation plan.</div><button class="btn ghost" style="width:fit-content;margin-top:6px">View details</button></div></div>`}]},
+
+/* 8 ---------------------------------------------------------- */
+{id:'review',title:'Performance review card',file:'src/features/performance/components/review-card.tsx',
+ issues:['Fixed 7rem label column truncates long labels on small screens','Expand link is small text with no aria-expanded confirmed','Every metric looks equal: no hint what to improve','Edit/delete 32px'],
+ old:`<div class="old"><div class="row sp"><div><h4>Week of 8 Dec</h4><div class="t13 num">Overall 74%</div></div>${oldEdit()}</div>
+  ${[['Focus',82],['Consistency',71],['Energy',49]].map(([l,v])=>`<div style="display:grid;grid-template-columns:6rem 1fr 2.5rem;gap:10px;align-items:center;font-size:13px"><span class="t13" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${l}</span>${opg(v)}<b class="num" style="text-align:right">${v}%</b></div>`).join('')}<span class="lnk">Show notes ⌄</span></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> Label above bar (no truncation), weakest metric flagged, 44px expander.',h:`<div class="card"><div class="row sp"><div><h4 style="margin:0;font-size:16px">Week of 8 Dec</h4><div class="sub">Overall 74% · up from 68%</div></div>${edit('review')}</div>
+  <div style="display:grid;gap:10px">${[['Focus',82,''],['Consistency',71,''],['Energy',49,'warn']].map(([l,v,c])=>`<div><div class="row sp sub"><span>${l}</span><span class="row" style="gap:6px">${c?'<span class="b warn">Focus next week</span>':''}<b class="num" style="color:var(--fg)">${v}%</b></span></div>${pg(v,c,l)}</div>`).join('')}</div><button class="btn ghost" aria-expanded="false">Show notes ${I('down')}</button></div>`},
+ {n:'Score + split',why:'<b>Summary-first.</b> One big score ring, metrics in two columns underneath.',h:`<div class="card"><div class="row sp"><div class="row" style="gap:14px">${ring(74,'var(--primary)',84,'74','overall')}<div><h4 style="margin:0;font-size:16px">Week of 8 Dec</h4><span class="b ok" style="margin-top:6px">${I('up')}+6 vs last week</span></div></div><button class="ib" aria-label="Review actions" style="margin:-6px -8px 0 0">${I('dots')}</button></div>
+  <div class="stats" style="grid-template-columns:1fr 1fr 1fr"><div class="stat"><small>Focus</small><b class="num">82%</b></div><div class="stat"><small>Consistency</small><b class="num">71%</b></div><div class="stat" style="background:var(--warn-soft)"><small style="color:var(--warn)">Energy ${I('alert','width:11px;height:11px;vertical-align:-1px')}</small><b class="num">49%</b></div></div></div>`},
+ {n:'Delta view',why:'<b>Change-focused.</b> Each metric shows its arrow and delta in text; no bars.',h:`<div class="card"><div class="row sp"><div><h4 style="margin:0;font-size:16px">Week of 8 Dec</h4><div class="sub">Compared with the week before</div></div>${edit('review')}</div>
+  <div style="display:grid;gap:2px">${[['Focus',82,'+9','ok','up'],['Consistency',71,'+4','ok','up'],['Energy',49,'−11','bad','dn']].map(([l,v,d,c,i])=>`<div class="row sp" style="min-height:48px;border-top:1px solid var(--line)"><span>${l}</span><span class="row" style="gap:10px"><b class="num">${v}%</b><span class="b ${c}" style="min-width:64px;justify-content:center">${I(i)}${d}</span></span></div>`).join('')}</div></div>`}]},
+
+/* 9 ---------------------------------------------------------- */
+{id:'notification',title:'Notification card',file:'src/features/notifications/components/notification-card.tsx',
+ issues:['Actions are 12px text links, far below a 44px target','Unread is only a small dot','Time is 11px','Same visual weight for every notification type'],
+ old:`<div class="old" style="position:relative"><div class="row" style="align-items:flex-start;gap:12px"><span class="itile" style="width:32px;height:32px;border-radius:50%;color:var(--warn)">${I('bell','width:16px;height:16px')}</span>
+  <div style="flex:1;min-width:0"><div class="row sp"><b style="font-size:13px">Dining budget 85% used</b><span class="t11">9:14 am</span></div><div class="t13" style="margin-top:4px">₹1,200 left with 11 days to go. At this pace you'll go over by 3 Jan.</div>
+  <div class="row" style="gap:16px;margin-top:8px"><span class="lnk">View</span><span class="lnk" style="color:var(--mute)">Mark read</span><span class="lnk" style="color:var(--mute)">Dismiss</span></div></div></div><span style="position:absolute;top:14px;left:14px;width:6px;height:6px;border-radius:50%;background:var(--primary)"></span></div>`,
+ opts:[
+ {n:'Refined',why:'<b>Smallest change.</b> “Unread” label, real 44px buttons, 12px time.',h:`<div class="card"><div class="row" style="align-items:flex-start;gap:12px"><span class="tile" style="color:var(--warn);background:var(--warn-soft);border-radius:50%">${I('bell')}</span><div style="flex:1;min-width:0"><div class="row sp"><b>Dining budget 85% used</b><span class="b pri">Unread</span></div><div class="sub num">Today, 9:14 am</div><div class="sub" style="margin-top:6px;color:var(--fg)">₹1,200 left with 11 days to go. At this pace you'll go over by 3 Jan.</div></div></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri">View budget</button><button class="btn ghost">Mark read</button><button class="btn ghost" style="color:var(--bad)">Dismiss</button></div></div>`},
+ {n:'Inbox row',why:'<b>Dense.</b> One line + a single primary action chip; the rest sit in a menu.',h:`<div class="card" style="padding:12px 14px"><div class="row" style="gap:12px"><span class="tile" style="color:var(--warn);background:var(--warn-soft);border-radius:50%">${I('bell')}</span><div style="flex:1;min-width:0"><div class="row" style="gap:8px"><b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Dining budget 85% used</b><span class="b pri">New</span></div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">₹1,200 left · 11 days to go · 9:14 am</div></div><button class="btn ghost" style="padding:0 12px">View</button><button class="ib" aria-label="More actions" style="margin-right:-8px">${I('dots')}</button></div></div>`},
+ {n:'Alert banner',why:'<b>Urgency by type.</b> Coloured strip and type label; full-width primary button. Good for budget/overdue alerts.',h:`<div class="card" style="padding:0;overflow:hidden;gap:0"><div class="row" style="background:var(--warn-soft);color:var(--warn);padding:10px 16px;font-weight:700;font-size:13px">${I('alert','width:16px;height:16px')}Budget alert<span style="margin-left:auto;font-weight:500" class="num">Today, 9:14 am</span></div>
+  <div style="padding:14px 16px;display:grid;gap:10px"><b style="font-size:16px">Dining budget 85% used</b><div class="sub" style="color:var(--fg)">₹1,200 left with 11 days to go. At this pace you'll go over by 3 Jan.</div><div class="row"><button class="btn pri" style="flex:1">View budget</button><button class="ib" aria-label="Dismiss" style="border:1px solid var(--line)">${I('trash')}</button></div></div></div>`}]},
+
+/* 10 --------------------------------------------------------- */
+{id:'budget',title:'Budget item',file:'src/features/finance/components/finance-overview.tsx',note:'Current design approximated from the file structure; confirm against the app.',
+ issues:['Over-limit is signalled mostly by bar colour','No projection: users learn about overspend after it happens','No remaining-per-day guidance','Progress bar has no label or value'],
+ old:`<div class="old"><div class="row sp"><h4>Dining</h4><span class="t12 num">₹8,300 / ₹8,000</span></div><div class="opg"><i style="width:100%;background:var(--bad)"></i></div><div class="row sp"><span class="t12">104%</span>${oldEdit()}</div></div>`,
+ opts:[
+ {n:'Status + pace',why:'<b>Smallest change.</b> Text status badge and a projection note.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--bad);background:var(--bad-soft)">${I('wallet')}</span><h4>Dining</h4><span class="b bad">${I('alert')}Over by ₹300</span></div><div class="row sp"><span class="num"><b style="font-size:22px">₹8,300</b> <span class="sub">of ₹8,000</span></span><span class="sub">104%</span></div>${pg(100,'bad','Dining budget used 104%')}<div class="note warn">${I('info')}<span>11 days left. At ₹300/day you'd end at ₹11,600.</span></div></div>`},
+ {n:'Remaining ring',why:'<b>Glanceable.</b> What is left in the centre, daily allowance beside it.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--ok);background:var(--ok-soft)">${I('wallet')}</span><h4>Groceries</h4><span class="b ok">${I('check')}On track</span></div><div class="row" style="gap:16px">${ring(58,'var(--ok)',96,'₹2.1k','left')}<div style="display:grid;gap:4px"><div class="num"><b style="font-size:20px">₹290</b> <span class="sub">/ day left</span></div><div class="sub num">₹2,900 of ₹5,000 spent</div><div class="sub">11 days remaining</div></div></div></div>`},
+ {n:'Daily allowance bar',why:'<b>Behaviour-led.</b> Bar with a “today” marker shows whether you are ahead of or behind the ideal pace.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--warn);background:var(--warn-soft)">${I('wallet')}</span><h4>Dining</h4><span class="b warn">${I('alert')}Ahead of pace</span></div><div class="num"><b style="font-size:22px">₹6,800</b> <span class="sub">of ₹8,000</span></div>
+  <div style="position:relative;padding-top:18px">${pg(85,'warn','Dining 85% used')}<div style="position:absolute;left:62%;top:0;bottom:0;width:2px;background:var(--fg)"></div><div style="position:absolute;left:62%;top:-2px;transform:translateX(-50%);font-size:11px;font-weight:700">Today 62%</div></div><div class="sub">You're 23 points ahead of an even spend. Aim for ₹180/day to finish within budget.</div></div>`}]},
+
+/* 11 --------------------------------------------------------- */
+{id:'debt',title:'Debt card',file:'src/features/finance/components/finance-debts.tsx',note:'Current design approximated from the file structure; confirm against the app.',
+ issues:['Direction (owed vs owing) relies on colour','Settle / remind are not available on the card','Edit and delete compete with the main action','No history of part-payments'],
+ old:`<div class="old"><div class="row sp"><div><h4>Rahul</h4><div class="t12">Dinner split</div></div><span class="ob2" style="background:var(--ok-soft);color:var(--ok)">Open</span></div><div class="row sp"><b class="num" style="font-size:20px;color:var(--ok)">₹1,850</b>${oldEdit()}</div></div>`,
+ opts:[
+ {n:'Settle & remind',why:'<b>Smallest change.</b> Direction badge in text; two actions right on the card.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--ok);background:var(--ok-soft)">${I('user')}</span><div style="flex:1"><h4>Rahul</h4><div class="sub">Dinner split · 3 weeks ago</div></div><span class="b ok">${I('dn')}Owes you</span></div><div class="big num" style="color:var(--ok)">₹1,850</div><div class="row"><button class="btn pri" style="flex:1">Mark settled</button><button class="btn ghost" style="flex:1">Remind</button></div></div>`},
+ {n:'Part-payments',why:'<b>Progress.</b> Shows how much has been paid back; adds a “Record payment” action.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--bad);background:var(--bad-soft)">${I('user')}</span><div style="flex:1"><h4>Priya</h4><div class="sub">Trip advance · due 5 Jan</div></div><span class="b bad">${I('up')}You owe</span></div>
+  <div class="row sp"><span class="num"><b style="font-size:22px">₹2,000</b> <span class="sub">left of ₹5,000</span></span><span class="sub">60% paid</span></div>${pg(60,'ok','Repaid 60%')}<button class="btn">${I('plus')}Record payment</button></div>`},
+ {n:'List row',why:'<b>Dense.</b> Amount on the right with direction in text; tap opens the detail sheet. Best with many people.',h:`<div class="card" style="padding:12px 14px"><div class="row"><span class="tile" style="color:var(--ok);background:var(--ok-soft);border-radius:50%">${I('user')}</span><div style="flex:1;min-width:0"><b>Rahul</b><div class="sub">Dinner split · 3 weeks ago</div></div><div style="text-align:right"><b class="num" style="color:var(--ok)">+₹1,850</b><div class="sub">Owes you</div></div>${I('chev','width:18px;height:18px;color:var(--mute)')}</div></div>`}]},
+
+/* 12 --------------------------------------------------------- */
+{id:'drive',title:'Drive connection card',file:'src/features/drive/components/drive-connection-card.tsx',
+ issues:['Connect, Sync and Restore are icon-only; meaning relies on tooltips/sr-only text','Status is a dot with text, but last-sync time is not prominent','Restore is destructive-adjacent without visible confirmation','Switch is small'],
+ old:`<div class="old"><div class="row sp"><div class="row"><span style="width:8px;height:8px;border-radius:50%;background:var(--ok)"></span><div><h4>Google Drive</h4><div class="t12">Connected</div></div></div></div>
+  <div class="row sp"><span class="t13">Auto-sync</span><span style="width:36px;height:20px;border-radius:99px;background:var(--ok);position:relative"><i style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff"></i></span></div>
+  <div class="row" style="gap:8px"><span class="ob s36" style="width:44px;height:44px;border:1px solid var(--line)">${I('down','width:16px;height:16px')}</span><span class="ob s36" style="width:44px;height:44px;border:1px solid var(--line)">${I('sync','width:16px;height:16px')}</span><span class="ob s36" style="width:44px;height:44px;border:1px solid var(--line)">${I('trash','width:16px;height:16px')}</span></div></div>`,
+ opts:[
+ {n:'Labelled buttons',why:'<b>Smallest change.</b> Text buttons, last-sync time, 52×32 switch.',h:`<div class="card"><div class="hd"><span class="tile" style="color:var(--ok);background:var(--ok-soft)">${I('cloud')}</span><div style="flex:1"><h4>Google Drive</h4><div class="sub">Last synced 2 min ago</div></div><span class="b ok">${I('check')}Connected</span></div>
+  <div class="row sp"><b>Auto-sync</b><button class="sw" role="switch" aria-checked="true" aria-label="Auto-sync" type="button"></button></div><div class="row"><button class="btn pri" style="flex:1">${I('sync')}Sync now</button><button class="btn" style="flex:1">${I('down')}Restore</button></div><button class="btn ghost" style="color:var(--bad)">Disconnect</button></div>`},
+ {n:'Status hero',why:'<b>Reassuring.</b> Large status block with one primary action; secondary actions are in an overflow menu.',h:`<div class="card" style="align-items:center;text-align:center;padding:24px 16px"><span class="tile" style="width:56px;height:56px;border-radius:18px;color:var(--ok);background:var(--ok-soft)">${I('cloud','width:28px;height:28px')}</span><div><b style="font-size:17px">Your data is backed up</b><div class="sub">Last synced 2 min ago · 14.2 MB</div></div><div class="row" style="width:100%"><button class="btn pri" style="flex:1">${I('sync')}Sync now</button><button class="ib" aria-label="More options" style="border:1px solid var(--line)">${I('dots')}</button></div></div>`},
+ {n:'Compact row',why:'<b>Settings list.</b> One row with status; opens a sheet with all actions. Keeps settings screens short.',h:`<div class="card" style="padding:12px 14px"><div class="row"><span class="tile" style="color:var(--ok);background:var(--ok-soft)">${I('cloud')}</span><div style="flex:1"><b>Google Drive</b><div class="sub">Connected · synced 2 min ago</div></div><button class="sw" role="switch" aria-checked="true" aria-label="Auto-sync" type="button"></button></div></div>`}]}
+];
+
+/* ---------- render ---------- */
+const main=document.getElementById('main'),toc=document.getElementById('toc');
+const KEY='pulse-card-picks-v1';
+let picks=JSON.parse(localStorage.getItem(KEY)||'{}');
+main.innerHTML=CARDS.map((c,ci)=>`<section class="c" id="s-${c.id}" aria-labelledby="h-${c.id}">
+ <header><h2 id="h-${c.id}">${ci+1}. ${c.title}</h2><span><code>${c.file}</code>${c.note?` · <i>${c.note}</i>`:''}</span></header>
+ <div class="cmp">
+  <div class="col cur"><div class="tagrow"><span class="lab">Current</span></div><div class="stage">${c.old}</div>
+   <ul class="issues">${c.issues.map(i=>`<li>${i}</li>`).join('')}</ul>
+   <label class="pick"><input type="radio" name="${c.id}" value="keep"><span class="ltr">–</span>Keep current<span class="ck">${I('check')}</span></label></div>
+  ${c.opts.map((o,i)=>{const L='ABC'[i];return `<div class="col"><div class="tagrow"><span class="lab">Option ${L} · ${o.n}</span></div><div class="stage">${o.h}</div><p class="why">${o.why}</p>
+   <label class="pick"><input type="radio" name="${c.id}" value="${L}"><span class="ltr">${L}</span>Use option ${L}<span class="ck">${I('check')}</span></label></div>`}).join('')}
+ </div></section>`).join('');
+toc.innerHTML=CARDS.map((c,i)=>`<a href="#s-${c.id}" data-id="${c.id}">${i+1}. ${c.title.replace(/ \(.*\)/,'').replace(' card','')}</a>`).join('');
+
+function label(c,v){if(v==='keep')return 'Keep current';const i='ABC'.indexOf(v);return `Option ${v} — ${c.opts[i].n}`}
+function sync(){
+  CARDS.forEach(c=>{const v=picks[c.id];document.querySelectorAll(`input[name="${c.id}"]`).forEach(r=>r.checked=r.value===v);
+    const a=toc.querySelector(`[data-id="${c.id}"]`);a.classList.toggle('done',!!v)});
+  const n=Object.keys(picks).length;document.getElementById('cnt').textContent=`${n} of ${CARDS.length}`;
+  const p=document.getElementById('pgb');p.setAttribute('aria-valuenow',n);p.firstElementChild.style.width=(n/CARDS.length*100)+'%';
+  document.getElementById('sum').textContent=text();
+}
+function text(){return 'Card design picks:\n'+CARDS.map(c=>`- ${c.title}: ${picks[c.id]?label(c,picks[c.id]):'(not chosen)'}`).join('\n')}
+main.addEventListener('change',e=>{if(e.target.type==='radio'){picks[e.target.name]=e.target.value;localStorage.setItem(KEY,JSON.stringify(picks));sync()}});
+const live=document.getElementById('live');
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());live.textContent='Copied';}catch{const s=document.getElementById('sum');s.style.display='block';live.textContent='Copy blocked, list shown instead'}};
+document.getElementById('show').onclick=()=>{const s=document.getElementById('sum');const o=s.style.display==='block';s.style.display=o?'none':'block';document.getElementById('show').textContent=o?'Show list':'Hide list'};
+document.getElementById('clear').onclick=()=>{picks={};localStorage.removeItem(KEY);sync()};
+sync();
+
+/* demo interactions inside option cards */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-toggle]');
+  if(t){const [a,b]=t.dataset.toggle.split('|');const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',on);t.lastElementChild.textContent=on?b:a;
+    const bd=t.closest('.card').querySelector('[data-badge]');if(bd){bd.className='b '+(on?'ok':'warn');bd.innerHTML=on?`${I('check')}Taken`:`${I('clock')}Due now`}}
+  const r=e.target.closest('.round');if(r){r.setAttribute('aria-pressed',r.getAttribute('aria-pressed')!=='true')}
+  const s=e.target.closest('.sw');if(s){s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true')}
+  const x=e.target.closest('button[aria-expanded]');if(x){x.setAttribute('aria-expanded',x.getAttribute('aria-expanded')!=='true')}
+});
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark';
+</script>
+</body>
+</html>

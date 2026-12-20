@@ -7,6 +7,7 @@ import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { prefsRepo } from "@/repositories/prefsRepo";
 
 import { errorMessage } from "../utils/error-message";
+import { isModelDownloadRunning } from "../utils/download-guard";
 
 /** Errors that say nothing about what the device can run (flaky network, user cancel). */
 export const NOT_THE_DEVICES_FAULT = /network|fetch|offline|timeout|abort|cancel/i;
@@ -29,6 +30,8 @@ export function useModelRecovery() {
   useEffect(() => {
     if (checkedRef.current || loadingId.isPending) return;
     checkedRef.current = true;
+    // A download that is still running (started on another screen) owns the marker; it is not a crash.
+    if (isModelDownloadRunning()) return;
     const crashed = loadingId.data;
     if (!crashed) return;
     updatePrefs.mutate({

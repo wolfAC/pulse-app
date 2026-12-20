@@ -1,6 +1,6 @@
 "use client";
 
-import { HandCoins, Link2, Plus, Trash2, Undo2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, HandCoins, Link2, Plus, Trash2, Undo2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import {
@@ -18,9 +18,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Progress } from "@/components/ui/progress";
+import { Ring } from "@/components/ui/ring";
 import type { Debt } from "@/db/types";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import {
   useDeleteDebt,
   useWriteOffDebt,
@@ -61,37 +62,89 @@ function DebtCard({
   const done = st.status === "settled" || st.status === "written_off";
 
   return (
-    <Card data-cy="debt-card" data-person={debt.person} data-status={st.status}>
-      <CardContent className="p-4 space-y-3">
+    <Card data-cy="debt-card" data-person={debt.person} data-status={st.status} className="card-tint gap-0 rounded-3xl py-0">
+      <CardContent className="space-y-4 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium truncate">{debt.person}</p>
-            <p className="text-xs text-muted-foreground truncate">{[debt.reason, debt.date].filter(Boolean).join(" · ")}</p>
+            <p className="truncate text-base font-medium">{debt.person}</p>
+            <p className="truncate text-xs text-muted-foreground">{[debt.reason, debt.date].filter(Boolean).join(" · ")}</p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {st.status === "written_off" && <Badge variant="secondary" data-cy="debt-status">Written off</Badge>}
-            {st.status === "settled" && <Badge variant="secondary" data-cy="debt-status">Settled</Badge>}
-            {!done && <Badge variant={owed ? "default" : "outline"} data-cy="debt-direction">{owed ? "Owes you" : "You owe"}</Badge>}
+          <div className="flex shrink-0 items-center gap-1">
+            {st.status === "written_off" && <Badge variant="neutral" data-cy="debt-status">Written off</Badge>}
+            {st.status === "settled" && (
+              <Badge variant="success" data-cy="debt-status">
+                <Check aria-hidden="true" />
+                Settled
+              </Badge>
+            )}
+            {!done &&
+              (owed ? (
+                <Badge variant="success" data-cy="debt-direction">
+                  <ArrowDown aria-hidden="true" />
+                  Owes you
+                </Badge>
+              ) : (
+                <Badge variant="danger" data-cy="debt-direction">
+                  <ArrowUp aria-hidden="true" />
+                  You owe
+                </Badge>
+              ))}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground hover:text-destructive"
+                  aria-label={`Delete record for ${debt.person}`}
+                  data-cy="debt-delete"
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this record for {debt.person}?</AlertDialogTitle>
+                  <AlertDialogDescription>The record is removed. Payments you already saved stay in your transactions.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => onDelete(debt)} data-cy="debt-delete-confirm">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <Progress value={st.percent} aria-label="Paid back" />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span data-cy="debt-paid">{money(st.settled)} of {money(debt.amount)} {owed ? "paid back" : "repaid"}</span>
-            <span data-cy="debt-remaining">{done ? "Nothing left" : `${money(st.remaining)} left`}</span>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <Ring value={st.percent} label={`${debt.person}, ${st.percent} percent ${owed ? "paid back" : "repaid"}`}>
+            <b className="text-xl font-medium tabular-nums">{st.percent}%</b>
+            <span className="text-xs text-muted-foreground">repaid</span>
+          </Ring>
+          <div className="min-w-0 flex-1 basis-32">
+            <p className="text-sm text-muted-foreground">{done ? "Still owed" : owed ? "Still owed to you" : "Still to pay"}</p>
+            <p
+              className={cn("text-2xl font-medium tabular-nums", done ? "text-muted-foreground" : owed ? "text-success" : "text-destructive")}
+              data-cy="debt-remaining"
+            >
+              {done ? "Nothing left" : `${money(st.remaining)} left`}
+            </p>
+            <p className="text-xs text-muted-foreground tabular-nums" data-cy="debt-paid">
+              {money(st.settled)} of {money(debt.amount)} {owed ? "paid back" : "repaid"}
+            </p>
+          </div>
+          <div className="ml-auto flex flex-wrap items-center gap-2 sm:flex-col sm:items-stretch">
+            {!done && (
+              <Button className="gap-2" onClick={() => onRecord(debt)} data-cy="debt-record">
+                <HandCoins aria-hidden="true" className="size-4" /> {owed ? "They paid" : "I paid"}
+              </Button>
+            )}
+            <Button variant="outline" className="gap-2" onClick={() => onLink(debt)} data-cy="debt-link">
+              <Link2 aria-hidden="true" className="size-4" /> Link payments
+            </Button>
           </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {!done && (
-            <Button size="sm" className="gap-2" onClick={() => onRecord(debt)} data-cy="debt-record">
-              <HandCoins aria-hidden="true" className="size-4" /> {owed ? "They paid" : "I paid"}
-            </Button>
-          )}
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => onLink(debt)} data-cy="debt-link">
-            <Link2 aria-hidden="true" className="size-4" /> Link payments
-          </Button>
           {!debt.originTxId && !debt.expenseId && (
             <Button size="sm" variant="outline" onClick={() => onLinkOrigin(debt)} data-cy="debt-link-origin">
               {owed ? "Link the payment I made" : "Link the payment I got"}
@@ -107,23 +160,6 @@ function DebtCard({
               <Undo2 aria-hidden="true" className="size-4" /> Undo write-off
             </Button>
           )}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button size="sm" variant="ghost" className="gap-2 text-destructive" data-cy="debt-delete">
-                <Trash2 aria-hidden="true" className="size-4" /> Delete
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete this record for {debt.person}?</AlertDialogTitle>
-                <AlertDialogDescription>The record is removed. Payments you already saved stay in your transactions.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={() => onDelete(debt)} data-cy="debt-delete-confirm">Delete</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
         </div>
       </CardContent>
     </Card>

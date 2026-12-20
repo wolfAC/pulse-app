@@ -89,18 +89,18 @@ pub struct DeviceInfo {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelSpec {
-    id: String,
-    url: String,
-    file_name: String,
-    sha256: String,
-    size_bytes: u64,
+    pub(crate) id: String,
+    pub(crate) url: String,
+    pub(crate) file_name: String,
+    pub(crate) sha256: String,
+    pub(crate) size_bytes: u64,
 }
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct LoadProgress {
-    progress: f32,
-    text: String,
+    pub(crate) progress: f32,
+    pub(crate) text: String,
 }
 
 #[derive(Deserialize)]
@@ -273,7 +273,7 @@ async fn download_attempt(
 }
 
 /// Downloads `spec` into `final_path`, resuming a partial file, and verifies its hash.
-async fn ensure_model_file(
+pub(crate) async fn ensure_model_file(
     spec: &ModelSpec,
     final_path: &Path,
     abort: &AtomicBool,

@@ -17,6 +17,7 @@ import {
   AnalyticsCache,
   AIInsight,
   AIMemoryEntry,
+  AIChatRecord,
   ImportDataset,
   AuditLog,
   Notification,
@@ -51,6 +52,7 @@ export interface PulseDatabase extends Dexie {
   analyticsCache: Table<AnalyticsCache, string>;
   aiInsightsCache: Table<AIInsight, string>;
   aiMemory: Table<AIMemoryEntry, string>;
+  aiChats: Table<AIChatRecord, string>;
   syncQueue: Table<SyncQueueItem, string>;
   imports: Table<ImportDataset, string>;
   notifications: Table<Notification, string>;
@@ -179,4 +181,10 @@ export const dbSchema = {
   auditHistory: "id, entityType, entityId, action, changeData, createdAt",
   appCache: "id, cacheKey, data, expiresAt",
   learningItems: "id, type, status, learningKey, deleted, context, *tags, userEmail",
+};
+
+/** Version 12 adds saved assistant conversations (device only, not synced). */
+export const dbSchemaV12 = {
+  ...dbSchema,
+  aiChats: "id, userEmail, domain, updatedAt",
 };

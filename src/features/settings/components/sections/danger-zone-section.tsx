@@ -39,11 +39,12 @@ export function DangerZoneSection({
       <SettingsRow label="Sign out" hint="Return to the login screen">
         <Button
           variant="outline"
-          size="sm"
-          className="shrink-0 gap-2"
+          size="icon"
+          className="size-11 shrink-0"
           onClick={() => setSignOutDialogOpen(true)}
         >
-          <LogOut className="size-3.5" aria-hidden="true" /> Sign Out
+          <LogOut className="size-4" aria-hidden="true" />
+          <span className="sr-only">Sign Out</span>
         </Button>
         <AlertDialog open={signOutDialogOpen} onOpenChange={setSignOutDialogOpen}>
           <AlertDialogContent>
@@ -65,11 +66,12 @@ export function DangerZoneSection({
       <SettingsRow label="Delete all data" hint="Permanently remove everything on this device">
         <Button
           variant="destructive"
-          size="sm"
-          className="shrink-0 gap-2"
+          size="icon"
+          className="size-11 shrink-0"
           onClick={() => setDeleteDialogOpen(true)}
         >
-          <Trash2 className="size-3.5" aria-hidden="true" /> Delete All Data
+          <Trash2 className="size-4" aria-hidden="true" />
+          <span className="sr-only">Delete All Data</span>
         </Button>
         <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
           <AlertDialogContent>

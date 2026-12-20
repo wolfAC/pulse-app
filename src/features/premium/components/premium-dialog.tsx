@@ -11,7 +11,10 @@ import {
   ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Check, WifiOff, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, Crown, ShieldCheck, WifiOff } from "lucide-react";
+import { useId, useState } from "react";
+import { cn } from "@/lib/utils";
+import type { PricingPlan } from "../types";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -110,138 +113,209 @@ export function PremiumDialog({
     );
   }
 
-  const isLifetimeOffer = lifetime.offerEnabled;
-  const lifetimeActual = lifetime.actualPrice;
-  const lifetimeOffer = lifetime.offerPrice;
+  return (
+    <PlansView
+      open={open}
+      onOpenChange={onOpenChange}
+      plans={[
+        { plan: lifetime, kind: "lifetime" },
+        { plan: yearly, kind: "yearly" },
+        { plan: monthly, kind: "monthly" },
+      ]}
+      onChoose={(id) => router.push(`/payments/upgrade?plan=${id}`)}
+    />
+  );
+}
+
+type PlanKind = "lifetime" | "yearly" | "monthly";
+
+const PLAN_COPY: Record<PlanKind, { tagline: string; cta: string; unit: string }> = {
+  lifetime: { tagline: "Pay once, own forever", cta: "Get lifetime access", unit: "" },
+  yearly: { tagline: "Best for consistent growth", cta: "Continue with yearly", unit: "/yr" },
+  monthly: { tagline: "Try it, cancel anytime", cta: "Continue with monthly", unit: "/mo" },
+};
+
+/** What a plan costs today: the lifetime plan can carry an offer price. */
+function priceOf(plan: PricingPlan, kind: PlanKind) {
+  return kind === "lifetime" && plan.offerEnabled && plan.offerPrice != null
+    ? plan.offerPrice
+    : plan.actualPrice;
+}
+
+function PlansView({
+  open,
+  onOpenChange,
+  plans,
+  onChoose,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  plans: { plan: PricingPlan; kind: PlanKind }[];
+  onChoose: (planId: string) => void;
+}) {
+  const groupId = useId();
+  const [selectedId, setSelectedId] = useState(plans[0].plan.id);
+  const selected = plans.find((p) => p.plan.id === selectedId) ?? plans[0];
+
+  // What the yearly plan saves against paying monthly for a year.
+  const monthly = plans.find((p) => p.kind === "monthly")?.plan;
+  const yearly = plans.find((p) => p.kind === "yearly")?.plan;
+  const yearlySaving =
+    monthly && yearly ? Math.round(monthly.actualPrice * 12 - yearly.actualPrice) : 0;
+  const yearlySavingPct =
+    monthly && yearlySaving > 0 ? Math.round((yearlySaving / (monthly.actualPrice * 12)) * 100) : 0;
 
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="sm:max-w-screen-2xl max-h-[90vh] md:max-h-[72vh] overflow-hidden rounded-3xl border-none bg-background p-0 flex flex-col">
-        <ResponsiveDialogHeader className="p-4 sm:p-6 text-center space-y-2 shrink-0">
-          <DialogTitle className="text-[1.75rem] font-bold leading-tight tracking-tight">
-            Unlock Pulse Premium
-          </DialogTitle>
-          <DialogDescription className="text-[0.9375rem] leading-relaxed">
-            Take control of your life with advanced analytics, cloud sync, and
-            AI insights.
-          </DialogDescription>
-        </ResponsiveDialogHeader>
+      <ResponsiveDialogContent
+        data-cy="premium-plans"
+        className="flex max-h-[92vh] flex-col gap-0 overflow-hidden rounded-3xl border-none bg-background p-0 sm:max-w-4xl md:max-h-[85vh]"
+      >
+        <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[0.9fr_1.1fr]">
+          {/* Pitch: what Premium is, and what the chosen plan includes (desktop) */}
+          <section className="relative shrink-0 overflow-hidden bg-primary/8 px-5 pt-6 pb-5 md:px-8 md:py-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-16 size-64 rounded-full bg-primary/15 blur-3xl"
+            />
+            <ResponsiveDialogHeader className="relative space-y-3 text-left">
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-float">
+                <Crown className="size-6" aria-hidden="true" />
+              </span>
+              <DialogTitle className="text-[1.75rem] leading-[1.15] font-bold tracking-tight">
+                Unlock Pulse Premium
+              </DialogTitle>
+              <DialogDescription className="text-[0.9375rem] leading-relaxed">
+                Go deeper on your money, health and goals.
+              </DialogDescription>
+            </ResponsiveDialogHeader>
 
-        <div className="overflow-y-auto flex-1">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 p-3 sm:p-6 pt-0">
-            {/* Yearly Plan */}
-            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-border bg-card shadow-surface space-y-4 sm:space-y-6">
-              <div className="space-y-1">
-                <h3 className="font-semibold text-lg tracking-[-0.01em]">{yearly.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  Best for consistent growth
-                </p>
-              </div>
-              <div className="text-3xl font-bold tabular-nums tracking-tight">
-                ₹{yearly.actualPrice}
-                <span className="text-sm font-normal tracking-normal text-muted-foreground">
-                  /yr
-                </span>
-              </div>
-              <ul className="space-y-3 flex-1">
-                {yearly.features.map((f) => (
-                  <FeatureItem key={f} text={f} />
-                ))}
-              </ul>
-              <Button
-                variant="outline"
-                className="w-full h-11"
-                onClick={() =>
-                  router.push("/payments/upgrade?plan=premium-yearly")
-                }
+            <div className="relative mt-8 hidden md:block">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Included in {selected.plan.name}
+              </p>
+              <FeatureList features={selected.plan.features} />
+            </div>
+          </section>
+
+          {/* Plans + the one action */}
+          <section className="flex min-h-0 flex-1 flex-col">
+            {/* md:pt-16 leaves a clear strip for the dialog's close button, so it never sits on a plan card */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 md:px-8 md:pt-16 md:pb-8">
+              <div
+                role="radiogroup"
+                aria-label="Choose a plan"
+                className="space-y-3"
               >
-                Upgrade
-              </Button>
+                {plans.map(({ plan, kind }) => {
+                  const checked = plan.id === selectedId;
+                  const price = priceOf(plan, kind);
+                  const badge =
+                    kind === "lifetime"
+                      ? plan.offerLabel || "Best value"
+                      : kind === "yearly" && yearlySavingPct > 0
+                        ? `Save ${yearlySavingPct}%`
+                        : null;
+                  return (
+                    <label
+                      key={plan.id}
+                      className={cn(
+                        "relative flex min-h-18 cursor-pointer items-center gap-3 rounded-2xl border bg-card p-4 transition-colors",
+                        "has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-background",
+                        checked
+                          ? "border-primary bg-primary/6 ring-1 ring-primary/30"
+                          : "border-border hover:border-foreground/25",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={groupId}
+                        value={plan.id}
+                        checked={checked}
+                        onChange={() => setSelectedId(plan.id)}
+                        data-cy={`premium-plan-${kind}`}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors",
+                          checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40",
+                        )}
+                      >
+                        {checked && <Check className="size-3" strokeWidth={3} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="font-semibold">{plan.name}</span>
+                          {badge && (
+                            <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                              {badge}
+                            </span>
+                          )}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted-foreground">
+                          {PLAN_COPY[kind].tagline}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        <span className="block text-xl font-bold tracking-tight tabular-nums">
+                          ₹{price}
+                          <span className="text-sm font-normal text-muted-foreground">{PLAN_COPY[kind].unit}</span>
+                        </span>
+                        {kind === "lifetime" && plan.offerEnabled && plan.offerPrice != null && (
+                          <span className="block text-xs text-muted-foreground line-through tabular-nums">
+                            ₹{plan.actualPrice}
+                          </span>
+                        )}
+                        {kind === "yearly" && yearlySaving > 0 && (
+                          <span className="block text-xs text-success tabular-nums">Save ₹{yearlySaving}</span>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+
+              {/* On phones the pitch panel is short, so the included list follows the plans */}
+              <div className="mt-6 md:hidden">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  Included in {selected.plan.name}
+                </p>
+                <FeatureList features={selected.plan.features} />
+              </div>
             </div>
 
-            {/* Lifetime Plan - Highlighted */}
-            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-primary ring-1 ring-primary/30 bg-card shadow-float relative lg:scale-105 z-10 space-y-4 sm:space-y-6">
-              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[11px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shadow-surface">
-                {lifetime.offerLabel || "Best Value"}
-              </div>
-              <div className="space-y-1">
-                <h3 className="font-semibold text-lg tracking-[-0.01em]">{lifetime.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  Pay once, own forever
-                </p>
-              </div>
-              <div className="flex items-baseline gap-2">
-                <div className="text-3xl font-bold tabular-nums tracking-tight text-primary-emphasis">
-                  ₹{lifetimeOffer}
-                </div>
-                {isLifetimeOffer && (
-                  <div className="text-sm text-muted-foreground line-through tabular-nums">
-                    ₹{lifetimeActual}
-                  </div>
-                )}
-              </div>
-              <ul className="space-y-3 flex-1">
-                {lifetime.features.map((f) => (
-                  <FeatureItem key={f} text={f} />
-                ))}
-              </ul>
+            <div className="shrink-0 border-t border-border bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-8 md:pb-6">
               <Button
-                className="w-full h-11"
-                onClick={() =>
-                  router.push("/payments/upgrade?plan=premium-lifetime")
-                }
+                className="h-12 w-full text-base font-semibold"
+                data-cy="premium-continue"
+                onClick={() => onChoose(selected.plan.id)}
               >
-                Get Lifetime Access
+                {PLAN_COPY[selected.kind].cta} · ₹{priceOf(selected.plan, selected.kind)}
               </Button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                Secure payment by Razorpay
+                {selected.kind !== "lifetime" && " · Cancel anytime"}
+              </p>
             </div>
-
-            {/* Monthly Plan */}
-            <div className="flex flex-col p-5 sm:p-6 rounded-2xl border border-border bg-card shadow-surface space-y-4 sm:space-y-6">
-              <div className="space-y-1">
-                <h3 className="font-semibold text-lg tracking-[-0.01em]">{monthly.name}</h3>
-                <p className="text-xs text-muted-foreground">
-                  Try it out risk-free
-                </p>
-              </div>
-              <div className="text-3xl font-bold tabular-nums tracking-tight">
-                ₹{monthly.actualPrice}
-                <span className="text-sm font-normal tracking-normal text-muted-foreground">
-                  /mo
-                </span>
-              </div>
-              <ul className="space-y-3 flex-1">
-                {monthly.features.map((f) => (
-                  <FeatureItem key={f} text={f} />
-                ))}
-              </ul>
-              <Button
-                variant="outline"
-                className="w-full h-11"
-                onClick={() =>
-                  router.push("/payments/upgrade?plan=premium-monthly")
-                }
-              >
-                Upgrade
-              </Button>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-6 border-t border-border text-center">
-            <p className="text-xs text-muted-foreground">
-              Secure payment processed by Razorpay. Cancel anytime.
-            </p>
-          </div>
+          </section>
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
 }
 
-function FeatureItem({ text }: { text: string }) {
+function FeatureList({ features }: { features: string[] }) {
   return (
-    <li className="flex items-start gap-2.5 text-sm text-muted-foreground">
-      <Check className="size-4 mt-0.5 shrink-0 text-success" aria-hidden="true" />
-      {text}
-    </li>
+    <ul className="mt-3 space-y-2.5">
+      {features.map((f) => (
+        <li key={f} className="flex items-start gap-2.5 text-sm">
+          <Check className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+          <span>{f}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

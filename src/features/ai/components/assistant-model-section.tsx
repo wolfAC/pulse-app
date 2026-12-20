@@ -1,5 +1,6 @@
 "use client";
 
+import { Cpu } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -18,10 +19,11 @@ import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
 import { LLM_MODELS } from "../constants";
-import { deleteOtherModels } from "../engines";
+import { deleteAllModels } from "../engines";
 import { useDeviceBenchmark } from "../hooks/use-device-benchmark";
 import { useLLM } from "../hooks/use-llm";
-import { NOT_THE_DEVICES_FAULT, useModelRecovery } from "../hooks/use-model-recovery";
+import { useModelRecovery } from "../hooks/use-model-recovery";
+import { useModelDownload } from "../hooks/use-model-download";
 import { useTransferSpeed } from "../hooks/use-transfer-speed";
 import { recommendModels } from "../utils/model-recommender";
 import { ModelSetupCard } from "./model-setup-card";
@@ -85,47 +87,41 @@ export function AssistantModelSection({ id }: { id?: string }) {
       .map((r) => r.modelId);
   };
 
-  // A download is a load followed by a release. If the chosen model cannot be downloaded, the next
-  // smaller one is tried. Whichever succeeds becomes the model in use and every other downloaded
-  // model is deleted, so only one stays on the device.
-  const [downloading, setDownloading] = useState(false);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const download = async (target: string | null = modelId) => {
+  // A download is a load followed by a release, and it runs in the background: leaving Settings does
+  // not stop it. If the chosen model cannot be downloaded, the next smaller one that fits is tried.
+  // Whichever succeeds becomes the model in use and every other downloaded model is deleted.
+  const modelDownload = useModelDownload();
+  const downloading = modelDownload.state.status === "downloading";
+  const downloadingId = modelDownload.state.modelId;
+  const download = (target: string | null = modelId) => {
     if (!target || downloading) return;
-    setDownloading(true);
-    setDownloadingId(target);
+    const candidates = [target];
+    for (let next = fallbackIds(target).find((id) => !candidates.some((c) => isSame(c, id))); next; ) {
+      candidates.push(next);
+      next = fallbackIds(next).find((id) => !candidates.some((c) => isSame(c, id)));
+    }
+    modelDownload.start({ candidates, labelOf });
+  };
+
+  // Delete the downloaded model from this device (asks first).
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const removeModel = async () => {
+    setDeleting(true);
     try {
-      const queue = [target];
-      let result = await llm.load(target);
-      while (!result.ok && !NOT_THE_DEVICES_FAULT.test(result.message)) {
-        const next = fallbackIds(queue[queue.length - 1]).find((id) => !queue.some((q) => isSame(q, id)));
-        if (!next) break;
-        queue.push(next);
-        toast({
-          title: `${labelOf(queue[queue.length - 2])} could not be downloaded`,
-          description: `Trying ${labelOf(next)} instead.`,
-        });
-        setDownloadingId(next);
-        result = await llm.load(next);
-      }
-      if (!result.ok) {
-        toast({ variant: "destructive", title: "Download failed", description: result.message });
-        return;
-      }
-      const used = queue[queue.length - 1];
-      if (used !== target) await updatePrefs.mutateAsync({ aiModelId: used });
-      await deleteOtherModels(used).catch(() => undefined);
-      await llm.unload();
+      await llm.unload().catch(() => undefined);
+      await deleteAllModels();
+      await updatePrefs.mutateAsync({ aiDownloadedModelId: null });
+      toast({ title: "Model deleted", description: "The space is free again. You can download a model any time." });
+      setConfirmDelete(false);
+    } catch (error) {
       toast({
-        title: used === target ? "Model downloaded" : `${labelOf(used)} downloaded`,
-        description:
-          used === target
-            ? "The assistant can use it now, even offline. Other models were removed."
-            : `${labelOf(target)} failed, so ${labelOf(used)} is now used. Other models were removed.`,
+        variant: "destructive",
+        title: "Couldn't delete the model",
+        description: error instanceof Error ? error.message : "Something went wrong.",
       });
     } finally {
-      setDownloading(false);
-      setDownloadingId(null);
+      setDeleting(false);
     }
   };
 
@@ -136,7 +132,7 @@ export function AssistantModelSection({ id }: { id?: string }) {
     : checking
       ? [...LLM_MODELS].sort((a, b) => a.paramsB - b.paramsB)[0].downloadMB
       : null;
-  const transfer = useTransferSpeed(checking ? device.progress : llm.status === "loading" ? llm.progress : null, sizeMB);
+  const transfer = useTransferSpeed(checking ? device.progress : downloading ? modelDownload.state.progress : null, sizeMB);
 
   return (
     <SettingsSection
@@ -156,19 +152,48 @@ export function AssistantModelSection({ id }: { id?: string }) {
           transfer={transfer}
           onCheckDevice={() => void device.run(LLM_MODELS)}
           checkError={device.error}
-          isLoading={downloading || llm.status === "loading"}
-          progress={llm.progress}
+          isLoading={downloading}
+          progress={modelDownload.state.progress}
           canLoad={canLoad}
           onLoad={() => void download()}
+          isDownloaded={!!modelId && isDownloaded(modelId)}
+          downloadedId={downloadedId}
+          onDelete={() => setConfirmDelete(true)}
+          isDeleting={deleting}
           onResetFailed={recovery.failedModelIds.length > 0
               ? () => {
                   recovery.clearFailed();
                   toast({ title: "Models unlocked", description: "You can choose any model that fits this device again." });
                 }
               : undefined}
-          loadError={llm.error}
+          loadError={modelDownload.state.error}
         />
       </div>
+      <AlertDialog open={confirmDelete} onOpenChange={(open) => !deleting && setConfirmDelete(open)}>
+        <AlertDialogContent data-cy="model-delete-confirm">
+          <AlertDialogHeader icon={Cpu}>
+            <AlertDialogTitle>Delete {modelId ? labelOf(modelId) : "the model"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It frees about {LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.downloadMB ?? "?"} MB. The assistant
+              can't answer open questions until you download a model again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting} data-cy="model-delete-cancel">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleting}
+              data-cy="model-delete-confirm-button"
+              onClick={(e) => {
+                e.preventDefault();
+                void removeModel();
+              }}
+            >
+              {deleting ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={confirmId !== null} onOpenChange={(open) => !open && setConfirmId(null)}>
         <AlertDialogContent data-cy="model-download-confirm">
           <AlertDialogHeader>

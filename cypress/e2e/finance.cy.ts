@@ -112,8 +112,11 @@ describe("Finance Management", () => {
     // Feedback: create success toast
     cy.contains("Budget added").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("contain", "Food & Dining");
-    // Clean card: "% used" headline, "left" meta, readable month (not "2026-10")
-    cy.get('[data-cy="budget-item"]').first().should("contain", "0%").and("contain", "left").and("not.contain", "% used");
+    // Ledger card: "% spent" ring, "On track" pill, "Left" figure, readable month (not "2026-10")
+    cy.get('[data-cy="budget-item"]').first().should("contain", "0%").and("contain", "Left").and("contain", "On track");
+    cy.get('[data-cy="budget-item"]').first().find('[role="img"][aria-label*="percent spent"]').should("exist");
+    cy.get('[data-cy="budget-item"]').first().find('[data-cy="budget-delete-button"]').should("have.attr", "aria-label", "Delete budget");
+    cy.get('[data-cy="budget-item"]').first().find('[data-cy="budget-daily"]').should("contain", "a day");
     cy.get('[data-cy="budget-item"]').first().invoke("text").should("not.match", /\d{4}-\d{2}/);
 
     // The create dialog's close is delayed (finance-dialog.tsx

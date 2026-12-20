@@ -10,10 +10,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Ring } from "@/components/ui/ring";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn, capitalizeFirst } from "@/lib/utils";
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Flag, Trash2 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { priorityConfig } from "../constants";
@@ -51,6 +53,8 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
   }, [pathname]);
 
   const progress = goal.progress ?? 0;
+  const milestoneTotal = goal.milestones?.length ?? 0;
+  const milestoneDone = goal.milestones?.filter((m) => m.completed).length ?? 0;
 
   return (
     <Card
@@ -58,7 +62,7 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
       role="button"
       tabIndex={0}
       aria-label={`Edit ${goal.title}`}
-      className="pressable cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      className="card-tint pressable cursor-pointer rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       onClick={() => {
         setEditLoading(true);
         onEdit(goal);
@@ -71,70 +75,87 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
         }
       }}
     >
-      <CardContent className="flex flex-col pt-4">
-        {/* Title + progress % */}
-        <div className="flex items-baseline gap-3">
+      <CardContent className="flex flex-col gap-4 pt-4">
+        {/* Header: title + delete */}
+        <div className="flex items-center gap-2">
+          <Flag className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <h3
             className={cn(
-              "min-w-0 flex-1 text-[0.9375rem] font-semibold tracking-tight leading-snug",
+              "min-w-0 flex-1 text-base font-medium leading-snug tracking-tight",
               !isActive && "text-foreground/75",
             )}
           >
             {capitalizeFirst(goal.title)}
           </h3>
-          <span className="shrink-0 text-[0.9375rem] font-semibold tabular-nums">
-            {progress}%
-          </span>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                data-cy="goal-delete-trigger"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
+                aria-label="Delete goal"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete goal?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  &quot;{goal.title}&quot; and all its milestones and tasks
+                  will be permanently deleted.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter className="flex-row justify-end">
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  data-cy="goal-confirm-delete"
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(goal.id);
+                  }}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
+
         {goal.description && (
-          <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">
             {capitalizeFirst(goal.description)}
           </p>
         )}
 
-        <div
-          role="progressbar"
-          aria-label="Goal progress"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="mt-4 h-1.5 overflow-hidden rounded-full bg-foreground/7"
-        >
+        {/* Ring + figure + action */}
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <div
-            className={cn(
-              "h-full rounded-full transition-[width] duration-500",
-              isCompleted ? "bg-success" : "bg-primary",
-            )}
-            style={{ width: `${Math.min(Math.max(progress, 0), 100)}%` }}
-          />
-        </div>
-
-        {/* Meta: status/priority · due date, then actions */}
-        <div className="mt-3.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
-          {isCompleted ? (
-            <span className="flex items-center gap-1 font-medium text-success">
-              <Check className="size-3" aria-hidden="true" />
-              Completed
-            </span>
-          ) : goal.status === "abandoned" ? (
-            <span className="font-medium">Abandoned</span>
-          ) : (
-            <span className={cn("flex items-center gap-1.5 font-medium", priority.className)}>
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-              {priority.label}
-            </span>
-          )}
-          <span aria-hidden="true" className="size-0.5 rounded-full bg-muted-foreground/60" />
-          <span className="tabular-nums">
-            {goal.dueDate ? "Due " : "Created "}
-            {formatCardDate(displayDate)}
-          </span>
-          <div className="ml-auto flex items-center gap-0.5">
+            role="progressbar"
+            aria-label="Goal progress"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <Ring value={progress} size={88} strokeWidth={10} label={`${progress} percent of the goal reached`}>
+              <b className="text-xl font-medium tabular-nums">{progress}%</b>
+            </Ring>
+          </div>
+          <div className="min-w-0">
+            <p className="text-2xl font-medium tabular-nums">
+              {milestoneTotal > 0 ? `${milestoneDone} of ${milestoneTotal}` : `${progress}%`}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {milestoneTotal > 0 ? "milestones done" : "complete"}
+            </p>
+          </div>
+          {isActive && (
             <Button
               data-cy="goal-edit-button"
-              variant="ghost"
-              size="icon"
-              className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
+              className="ml-auto"
               onClick={(e) => {
                 e.stopPropagation();
                 setEditLoading(true);
@@ -142,50 +163,28 @@ export function GoalCard({ goal, onEdit, onDelete }: GoalCardProps) {
               }}
               disabled={editLoading}
             >
-              {editLoading ? (
-                <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              ) : (
-                <Pencil className="size-3.5" />
-              )}
-              <span className="sr-only">Edit goal</span>
+              Update progress
             </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  data-cy="goal-delete-trigger"
-                  variant="ghost"
-                  size="icon"
-                  className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Trash2 className="size-3.5" />
-                  <span className="sr-only">Delete goal</span>
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete goal?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    &quot;{goal.title}&quot; and all its milestones and tasks
-                    will be permanently deleted.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter className="flex-row justify-end">
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    data-cy="goal-confirm-delete"
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(goal.id);
-                    }}
-                  >
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
+          )}
+        </div>
+
+        {/* Meta: status/priority pill + due date */}
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {isCompleted ? (
+            <Badge variant="success">
+              <Check aria-hidden="true" />
+              Completed
+            </Badge>
+          ) : goal.status === "abandoned" ? (
+            <Badge variant="neutral">Abandoned</Badge>
+          ) : (
+            <Badge variant={goal.priority === "high" ? "soft" : "neutral"}>{priority.label} priority</Badge>
+          )}
+          <span className="flex items-center gap-1 tabular-nums">
+            <CalendarDays className="size-3.5" aria-hidden="true" />
+            {goal.dueDate ? "Due " : "Created "}
+            {formatCardDate(displayDate)}
+          </span>
         </div>
       </CardContent>
     </Card>

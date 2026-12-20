@@ -31,6 +31,13 @@ sha2 = "0.11"
 [target.'cfg(not(target_os = "ios"))'.dependencies]
 llama-cpp-2 = "0.1.161"
 
+# Native speech-to-text (src/stt.rs): Whisper in pure Rust through candle. Not whisper.cpp: it bundles its own
+# ggml, which clashes with the one inside llama.cpp (duplicate symbols). Desktop and Android; iOS gets a stub.
+candle-core = "0.11"
+candle-nn = "0.11"
+candle-transformers = "0.11"
+tokenizers = "0.22"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 llama-cpp-2 = { version = "0.1.161", features = ["metal"] }
 

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — Card UI audit &amp; suggestions</title>
+<style>
+  :root{--bg:#f7f7f5;--surface:#fff;--ink:#18181b;--mute:#62626b;--line:#e4e4e0;--accent:#2f5de4;
+    --hi:#b42318;--hi-bg:#fee9e7;--md:#8a5a00;--md-bg:#fff1d6;--lo:#116149;--lo-bg:#dcf5ea;--code:#f0f0ec}
+  @media (prefers-color-scheme:dark){:root{--bg:#111113;--surface:#1a1a1d;--ink:#f1f1f3;--mute:#a1a1aa;--line:#2c2c31;
+    --accent:#8aa4ff;--hi:#ff9a8f;--hi-bg:#3a1b18;--md:#f3c46b;--md-bg:#3a2d12;--lo:#7fe0b8;--lo-bg:#12301f;--code:#242428}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+  h2{font-size:18px;margin:36px 0 12px;letter-spacing:-.01em}
+  p.lead{color:var(--mute);margin:0 0 20px;max-width:70ch}
+  code{background:var(--code);padding:1px 6px;border-radius:6px;font:12.5px ui-monospace,Menlo,monospace}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+  .cross{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}
+  .cross .panel h3{margin:0 0 4px;font-size:15px}
+  .cross .panel p{margin:0;color:var(--mute);font-size:14px}
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+  .chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+  .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .chip:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  input[type=search]{min-height:44px;flex:1;min-width:200px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:14px;margin-top:16px}
+  @media (max-width:560px){.grid{grid-template-columns:1fr}}
+  article.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+  article.card h3{margin:0;font-size:16px}
+  .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mute);font-size:12.5px}
+  .tag{border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .group{background:var(--code);color:var(--mute)}
+  .what{margin:0;color:var(--mute);font-size:14px}
+  ul.s{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+  ul.s li{display:flex;gap:9px;align-items:flex-start;font-size:14px}
+  .p{flex:none;margin-top:2px;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;min-width:44px;text-align:center}
+  .P1{background:var(--hi-bg);color:var(--hi)}.P2{background:var(--md-bg);color:var(--md)}.P3{background:var(--lo-bg);color:var(--lo)}
+  .empty{display:none;color:var(--mute);padding:30px 0;text-align:center}
+  footer{margin-top:40px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pulse — Card UI audit</h1>
+  <p class="lead">Every card-style surface in the app, what it does, and what to improve. Suggestions follow the ui-ux-pro-max rules (accessibility, touch, feedback, empty/loading states, consistency). Priority: <span class="tag P1">P1</span> fix soon · <span class="tag P2">P2</span> worthwhile · <span class="tag P3">P3</span> polish.</p>
+
+  <h2>Cross-cutting findings</h2>
+  <div class="cross">
+    <div class="panel"><h3>1 · Touch targets are 32–36px</h3><p>Edit/delete icon buttons are <code>size-8</code> (goal, learning, review, event) or <code>size-9</code> (habit, workout). Guidance is 44pt iOS / 48dp Android, with 8px between targets. Keep the 16px icon, grow the hit area (<code>size-11</code> on touch, or a <code>::after</code> inset), and use <code>gap-2</code>.</p></div>
+    <div class="panel"><h3>2 · Dashboard cards load as plain text</h3><p>Finance, productivity, health, goals, habits and learning cards show <code>Loading...</code> and <code>No data available.</code> with no action. Use a skeleton that matches the card's layout, <code>aria-busy</code>, and an empty state with a CTA ("Log your first transaction").</p></div>
+    <div class="panel"><h3>3 · Near-duplicate cards</h3><p>Goal and Learning cards share one structure (title + percent, meta line, 1.5px progress bar, actions). The six dashboard cards repeat one header (title + icon tile). Extract <code>ProgressCard</code> and <code>StatCardHeader</code> so fixes land once.</p></div>
+    <div class="panel"><h3>4 · Action pattern is inconsistent</h3><p>Most cards show inline pencil + trash. Workout uses a "…" menu. Pick one rule: inline for ≤2 actions on desktop, overflow menu on mobile, and swipe actions only as a shortcut, never the only path.</p></div>
+    <div class="panel"><h3>5 · 11px text is everywhere</h3><p><code>text-[11px]</code> carries meaning in event, habit, workout, stats and plan cards. Raise secondary labels to 12px minimum (13px for anything the user must read) and keep ≥4.5:1 contrast on <code>text-muted-foreground</code> over tinted backgrounds.</p></div>
+    <div class="panel"><h3>6 · Base Card spacing is overridden constantly</h3><p><code>Card</code> defaults to <code>gap-6 py-6</code>, yet many cards pass <code>gap-0 py-0</code> and re-pad inside. Add <code>size="sm|md"</code> (or <code>density</code>) variants so spacing is a token, not a per-card override.</p></div>
+    <div class="panel"><h3>7 · Colour-only meaning</h3><p>Progress colour, impact level, risk level and habit bars lean on hue. Pair every status colour with a label or icon (goal priority already does this well).</p></div>
+    <div class="panel"><h3>8 · Card press states</h3><p>Clickable cards (goal, learning) use <code>.pressable</code> with a focus ring, good. Review/event cards have hover only. Make every card that opens something share one pressed and focus style.</p></div>
+  </div>
+
+  <h2>All cards</h2>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Search cards…" aria-label="Search cards">
+    <span id="chips" role="group" aria-label="Filter by group" style="display:contents"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty">No cards match.</p>
+
+  <footer>Generated 2026-12-20 from <code>src/</code>. Primitives and the card files were read; larger screens (finance analytics, support) were skimmed by structure, so their notes are lighter. Nothing in the app was changed.</footer>
+</div>
+
+<script>
+const C = [
+// ---------- Primitives ----------
+{g:'Primitives',n:'Card / CardHeader / CardContent',f:'src/components/ui/card.tsx',w:'Base surface: rounded-2xl, 1px border, shadow-surface, gap-6, py-6. CardHeader is a container-query grid with an optional action slot.',
+ s:[[2,'Add <code>size</code> variants (sm/md) so the <code>gap-0 py-0</code> overrides used in event, goal, learning, review and settings cards become a token.'],
+    [2,'Add an <code>interactive</code> variant (hover border, pressed scale, focus ring) so clickable cards stop re-implementing <code>.pressable</code>.'],
+    [3,'CardTitle is a <code>div</code>. Allow <code>asChild</code> or an <code>as</code> prop so cards can have a real heading for screen-reader navigation.']]},
+{g:'Primitives',n:'FormCard',f:'src/components/ui/form-card.tsx',w:'Section wrapper for forms with a small primary accent bar beside the title.',
+ s:[[3,'The accent bar is decorative and correctly <code>aria-hidden</code>. Make it optional so dense dialogs can drop it.'],
+    [2,'Check that the title renders as a heading or labels its group (<code>role="group"</code> + <code>aria-labelledby</code>) so form sections are announced.']]},
+{g:'Primitives',n:'Item',f:'src/components/ui/item.tsx',w:'List row primitive (media, content, actions) used for dense rows.',
+ s:[[2,'Use for rows that are currently full Cards (recurring-row, due-row, budget-item): a bordered list reads faster than a stack of heavy cards.'],
+    [3,'Ensure the whole row is one hit target when it is navigable, with actions kept separate.']]},
+{g:'Primitives',n:'Settings section card',f:'src/features/settings/components/settings-ui.tsx',w:'Card with sr-only description, <code>gap-0 py-0</code>, rows inside.',
+ s:[[3,'Good: labelled section with a hidden description. Keep this pattern for every grouped card.'],
+    [2,'Show the description visibly under the title on first use of a setting; hidden-only help is missed by sighted users.']]},
+
+// ---------- Dashboard ----------
+{g:'Dashboard',n:'Finance score card',f:'src/features/dashboard/components/finance-score-card.tsx',w:'Wallet icon, trend badge, budget-utilisation progress, Income / Spent / Invested / Saved grid.',
+ s:[[1,'Replace <code>Loading...</code> / <code>No data available.</code> with a skeleton and an empty state that links to "Add transaction".'],
+    [2,'Budget progress is colour-driven. Add the number ("72% of budget") and a warning icon past 90%.'],
+    [2,'Four 11px labels in one row. Use a 2×2 grid below 360px and 12px labels.'],
+    [3,'Make the whole card a link to Finance with the shared pressed state.']]},
+{g:'Dashboard',n:'Productivity score card',f:'src/features/dashboard/components/productivity-score-card.tsx',w:'Zap icon, score badge, radial or bar score.',
+ s:[[1,'Same loading/empty text problem. Use a skeleton and explain how the score is computed.'],
+    [2,'Add a one-line "why" under the score (e.g. "Down 8 vs last week: 2 missed habits"). A bare score gives no next step.'],
+    [3,'Explain the score range through an info tooltip that also works on tap.']]},
+{g:'Dashboard',n:'Goals progress',f:'src/features/dashboard/components/goals-progress.tsx',w:'Target icon, list of goals with progress bar, badge and completed check.',
+ s:[[1,'Show at most 3 goals with a "View all" link. Long lists stretch the dashboard row and break the equal-height grid.'],
+    [2,'Completed state uses a green check only. Add "Done" text for colour-blind users.'],
+    [3,'Sort by nearest deadline so the top item is the most urgent.']]},
+{g:'Dashboard',n:'Habit streak summary',f:'src/features/dashboard/components/habit-streak-summary.tsx',w:'Flame icon, current streaks, 7-day check dots. Has three render branches (loading, empty, loaded).',
+ s:[[1,'Check dots are 10px icons inside tiny circles. Give each day an accessible name ("Mon: done") and a ≥24px target if tappable.'],
+    [2,'Empty branch should invite "Create your first habit", not just a header.'],
+    [3,'Celebrate milestones (7/30/100) with a one-time badge instead of continuous flame styling.']]},
+{g:'Dashboard',n:'Health summary',f:'src/features/dashboard/components/health-summary.tsx',w:'Heart icon, per-metric icon + value + 1.5px progress.',
+ s:[[1,'Skeleton and empty state with a "Log water / sleep" action.'],
+    [2,'1.5px progress bars are hard to see and have no text equivalent. Add <code>aria-valuenow</code> and a "x of y" caption.'],
+    [3,'Use one icon-tile treatment for every metric so the rows align.']]},
+{g:'Dashboard',n:'Learning snapshot',f:'src/features/dashboard/components/LearningSnapshot.tsx',w:'Graduation-cap icon, small metric rows. Empty branch present.',
+ s:[[2,'Show "continue where you left off" (latest in-progress item) rather than only counts.'],
+    [1,'Loading text → skeleton.'],
+    [3,'Link each metric to the filtered Learning list.']]},
+{g:'Dashboard',n:'Spending trend / Weekly activity chart cards',f:'src/features/dashboard/components/{spending-trend-chart,weekly-activity-chart}.tsx',w:'Card wrappers around charts.',
+ s:[[1,'Charts need a text alternative: a visually hidden table or summary ("Spent ₹12,400, up 8%"), plus legend and tooltip that work by keyboard and touch.'],
+    [2,'Reserve the chart height so the card does not shift when data arrives (CLS).'],
+    [3,'Respect <code>prefers-reduced-motion</code> for chart entry animation.']]},
+{g:'Dashboard',n:'Insights card',f:'src/features/insights/components/InsightsCard.tsx',w:'Per-module AI narrative + list of insights with action links. Has loading, empty and loaded states.',
+ s:[[3,'Best-structured card in the app: three explicit states with shimmer. Use it as the reference for the others.'],
+    [2,'Empty state says only "Not enough data yet". Say how much data is needed ("Log 3 more days") and link to the add action.'],
+    [2,'Action links are <code>min-h-8</code>; raise to 44px on touch.'],
+    [3,'Show the narrative source and freshness ("on-device · 2h ago") consistently.']]},
+
+// ---------- Finance ----------
+{g:'Finance',n:'Summary strip (transactions / overview)',f:'src/features/finance/components/finance-{overview,transaction}.tsx',w:'Single overflow-hidden card with 3–4 totals (Income, Expense, Balance).',
+ s:[[2,'Negative balance is signalled by colour. Add a sign and "overspent" text.'],
+    [2,'On narrow screens let totals scroll as snap cards or stack 2×2; avoid truncating currency amounts.'],
+    [3,'Animate number changes only when the filter changes, and skip it under reduced motion.']]},
+{g:'Finance',n:'Transaction row card',f:'src/features/finance/components/finance-transaction.tsx',w:'One Card per transaction in the list.',
+ s:[[1,'A full Card per row is heavy for long lists. Use <code>Item</code> rows grouped by date, and virtualise past ~100 rows.'],
+    [2,'Add swipe actions (edit/delete) as a shortcut, keeping visible buttons as the primary route.'],
+    [3,'Show category icon + text, never colour alone.']]},
+{g:'Finance',n:'Budget item',f:'src/features/finance/components/finance-overview.tsx',w:'Per-budget card with spent / limit progress.',
+ s:[[1,'Colour change near the limit needs a text cue ("₹1,200 left" → "Over by ₹300") and an icon.'],
+    [2,'Show pace ("on track to finish at 110%") so users act before the limit.'],
+    [3,'Expose progress as <code>role="progressbar"</code> with a label.']]},
+{g:'Finance',n:'Savings summary + goal card',f:'src/features/finance/components/finance-savings.tsx',w:'Overview strip plus a Card per savings goal.',
+ s:[[2,'Add "₹X/month to reach it by date" on each goal. Progress alone does not tell people what to do.'],
+    [2,'Goal-reached state: confirm with a distinct card style and text, not just a full bar.'],
+    [3,'"Add money" as the primary inline action on the card.']]},
+{g:'Finance',n:'Debt card',f:'src/features/finance/components/finance-debts.tsx',w:'<code>data-cy="debt-card"</code> with person, status (owed / owing) and amount.',
+ s:[[1,'Direction (you owe vs owed to you) must be text + icon, not green/red only.'],
+    [2,'Primary action "Settle" or "Remind" visible on the card; right now edits are tucked into dialogs.'],
+    [3,'Group by person if they have several entries.']]},
+{g:'Finance',n:'Loan card',f:'src/features/finance/components/loan-card.tsx',w:'Title, lender, progress, 2-column stats, next EMI line, actions; opens a schedule dialog with table.',
+ s:[[2,'Put "Next EMI: ₹x on date" first (it is the most actionable fact), then balance.'],
+    [2,'Schedule table: add <code>scope="col"</code> and a caption; keep the paid check with its aria-label (already good).'],
+    [3,'Show interest saved if prepaid. It is a motivating number.']]},
+{g:'Finance',n:'Forecast card ("What you still owe" / "Looking ahead")',f:'src/features/finance/components/forecast-card.tsx',w:'Two cards: debt totals + list, and a balance forecast with horizon radiogroup, shortfall/OK alerts, table.',
+ s:[[3,'Shortfall alert uses icon + text + <code>role="alert"</code>: a good pattern to reuse.'],
+    [2,'Add a mini sparkline above the table so trend reads at a glance; keep the table as the accessible fallback.'],
+    [2,'Horizon radio buttons should be ≥44px tall and show the selected state with more than a fill change.']]},
+{g:'Finance',n:'Recurring + Due row cards',f:'src/features/finance/components/finance-recurring.tsx',w:'Card per recurring item and per due item.',
+ s:[[2,'Convert to <code>Item</code> rows inside one card; two stacked lists of cards compete for attention.'],
+    [1,'Due items need a clear primary action ("Mark paid") and an overdue badge with text.'],
+    [3,'Show the next 3 dates as a hint of what is coming.']]},
+{g:'Finance',n:'Risk cards',f:'src/features/finance/components/finance-risk.tsx',w:'Cards per risk check with <code>data-level</code>.',
+ s:[[1,'Level (low/med/high) must be shown as a word + icon, not tint only.'],
+    [2,'Each risk needs one "What to do" line and a deep link to the fix.'],
+    [3,'Sort by severity; collapse low-risk items.']]},
+{g:'Finance',n:'Analytics cards (fixed commitments, shared, charts)',f:'src/features/finance/components/finance-analytics.tsx',w:'Seven cards: commitments, shared spending, category charts, wide chart.',
+ s:[[1,'Chart cards need a text summary and a table alternative.'],
+    [2,'Group into "Where it went" and "What is committed". Seven equal cards have no hierarchy.'],
+    [3,'Allow the wide chart card to become full-bleed on mobile.']]},
+
+// ---------- Health ----------
+{g:'Health',n:'Metric card',f:'src/features/health/components/metric-card.tsx',w:'Icon tile, trend chip (up/down/flat icon), value, target, progress with %.',
+ s:[[3,'Good: trend uses icon + number, progress has a visible %.'],
+    [2,'State whether "up" is good (steps ↑ good, resting HR ↑ not). Add a semantic tone, not just direction.'],
+    [3,'Tap to open a 7-day detail sheet.']]},
+{g:'Health',n:'Workout card',f:'src/features/health/components/workout-card.tsx',w:'Icon tile, name/date, "…" menu, type badge, 3-up stats (duration, calories, distance).',
+ s:[[2,'Menu trigger is <code>size-9</code>; raise to 44px. Align with other cards, which use inline edit/delete.'],
+    [2,'Stat tiles use 11px labels. Raise to 12px.'],
+    [3,'Add a pace or personal-best chip when relevant.']]},
+{g:'Health',n:'Medicine card',f:'src/features/health/components/medicines-section.tsx',w:'Card per medicine with intake tracking; summary strip above.',
+ s:[[1,'"Taken" is the core action. Make it one big, 44px+ toggle with undo toast, and show taken/missed in text as well as colour.'],
+    [2,'Show next dose time prominently and a "Due now" state.'],
+    [3,'Low-stock warning if stock is tracked.']]},
+{g:'Health',n:'Health overview cards',f:'src/features/health/components/health-overview.tsx',w:'Overview strip and a conditional card.',
+ s:[[2,'Order by what needs attention today (unlogged metrics first).'],
+    [3,'One-tap quick-log buttons on each card.']]},
+
+// ---------- Goals / Habits / Learning / Events / Performance ----------
+{g:'Goals & habits',n:'Goal card',f:'src/features/goals/components/goal-card.tsx',w:'Pressable card: title + %, description, 1.5px progress, priority dot + label, due, inline edit/delete with AlertDialog.',
+ s:[[1,'Edit/delete are <code>size-8</code> and sit beside a pressable card. Bigger targets and spacing prevent mis-taps that open the goal instead.'],
+    [2,'Progress bar is 6px, which is thin. Use 8px and expose <code>role="progressbar"</code>.'],
+    [2,'Share a base with Learning card (see cross-cutting #3).'],
+    [3,'Priority dot + text is a good non-colour cue. Keep it.']]},
+{g:'Goals & habits',n:'Habit card',f:'src/features/habits/components/habit-card.tsx',w:'Colour icon tile, name (click to open), streak, edit/delete, 7-day bars with letters, bottom row with completion.',
+ s:[[1,'7-day bars have no text alternative. Add <code>aria-label</code> per day and a summary ("5 of 7 days").'],
+    [1,'Name is a text-link button while the bar is not tappable. Let the user check in today from the card (largest control).'],
+    [2,'Habit colour is user-chosen; check contrast against the card in dark mode.'],
+    [3,'Show "best streak" next to current.']]},
+{g:'Goals & habits',n:'Habit stats tiles',f:'src/features/habits/components/habit-stats.tsx',w:'Four small centred stat cards (flame, trophy, target, %).',
+ s:[[2,'Label text is 11px. Increase it and ensure each tile reads as "value + label" in the accessibility tree.'],
+    [3,'Make the tiles filters (tap "Active" to filter the list).']]},
+{g:'Learning',n:'Learning card',f:'src/features/learning/components/learning-card.tsx',w:'Pressable card: title + %, type icon + source/author, progress, meta, inline edit/delete.',
+ s:[[1,'Same touch-target issue as Goal card (<code>size-8</code>).'],
+    [2,'Truncated source and author hide information. Add a tooltip or move to a second line.'],
+    [2,'Add "Continue" as a primary action for in-progress items.'],
+    [3,'Show remaining time (pages or minutes left).']]},
+{g:'Learning',n:'Learning stats',f:'src/features/learning/components/learning-stats.tsx',w:'Horizontal stat cards with icon tile.',
+ s:[[3,'Fine. Share one <code>StatTile</code> with Habit stats.']]},
+{g:'Events',n:'Event card',f:'src/features/events/components/event-card.tsx',w:'Date column with timeline rule, title, edit/delete, category badge, date, 2-line description, tags, impact-level chip.',
+ s:[[1,'Date column is 40px wide with an 11px month label. Hard to read; widen to 48px and use 12px.'],
+    [1,'Impact chip is colour + text (good) but 11px. Raise size.'],
+    [2,'Six information layers in one card. Move tags behind "Details" or show at most 2 plus "+N".'],
+    [3,'Group by month with sticky headers for the timeline feel.']]},
+{g:'Performance',n:'Review card',f:'src/features/performance/components/review-card.tsx',w:'Title/date, edit/delete, metric rows (label + bar + %), expandable notes/lists with chevron.',
+ s:[[2,'Expand toggle: add <code>aria-expanded</code> and <code>aria-controls</code> (verify), and a 44px hit area.'],
+    [2,'Metric rows use a fixed <code>7rem</code> label column; long labels truncate on small screens. Stack label above bar under 360px.'],
+    [3,'Highlight the lowest metric as the focus for next week.']]},
+
+// ---------- Notifications ----------
+{g:'Notifications',n:'Notification card',f:'src/features/notifications/components/notification-card.tsx',w:'Timeline item: icon, title, time, 2-line body, text-link actions, unread dot, confirm dialog.',
+ s:[[1,'Actions are small text links (<code>text-xs</code>). Make each a 44px-tall target with 8px spacing.'],
+    [2,'Unread dot is the only unread cue. Add a bold title or an "Unread" sr-only label.'],
+    [2,'Group by Today / Earlier, with "Mark all read".'],
+    [3,'Keep the timeline connector, it works well.']]},
+
+// ---------- AI ----------
+{g:'AI assistant',n:'Model setup card',f:'src/features/ai/components/model-setup-card.tsx',w:'Device check, model choice, load buttons (h-11), transfer progress with live region.',
+ s:[[3,'Strong: 44px buttons, <code>role="status"</code> + <code>aria-live</code> on progress, reduced-motion spinner.'],
+    [2,'Show download size and "works offline after this" before the user starts.'],
+    [2,'Offer cancel/pause on the transfer line, and resume after a lost connection.']]},
+{g:'AI assistant',n:'Model status card',f:'src/features/ai/components/model-status-card.tsx',w:'Three cards: unsupported, loading (progress), load error (retry / cancel).',
+ s:[[2,'Error card: say what to do ("Try a smaller model") next to Retry, not just the failure.'],
+    [2,'Unsupported card: link to the model recommender or a cloud fallback if one exists.'],
+    [3,'Keep progress with <code>aria-label</code> and percent text.']]},
+{g:'AI assistant',n:'Transaction draft card',f:'src/features/ai/components/transaction-draft-card.tsx',w:'Editable draft from chat with Confirm / Cancel; confirm disabled until a category is set.',
+ s:[[1,'When Confirm is disabled for a missing category, show why in text ("Pick a category"), not just a greyed button.'],
+    [2,'Highlight fields the model guessed, so users know what to check.'],
+    [2,'Buttons are <code>size="sm"</code>; make them 44px on touch.']]},
+{g:'AI assistant',n:'Plan card',f:'src/features/ai/components/plan-card.tsx',w:'Draft plan with editable steps, add/remove (44px), confirm/cancel, "Draft" pill, lock note.',
+ s:[[3,'Good touch sizes and labelled step inputs.'],
+    [2,'"Draft" pill is 11px and low contrast; use a clearer "Not saved yet" label.'],
+    [3,'Support drag handle or move-up/down for step order.']]},
+{g:'AI assistant',n:'Rule card',f:'src/features/ai/components/rule-card.tsx',w:'Learned categorisation rule with Save / Edit / Dismiss.',
+ s:[[2,'Phrase the rule in plain language ("Swiggy → Food") with an example transaction.'],
+    [2,'Small buttons: 44px on touch; add undo after Dismiss.']]},
+
+// ---------- Sync / Support ----------
+{g:'Sync & support',n:'Drive connection card',f:'src/features/drive/components/drive-connection-card.tsx',w:'Status dot, connect / sync / restore / disconnect icon buttons (44px, sr-only labels), auto-sync switch.',
+ s:[[1,'Icon-only Restore and Disconnect are destructive-adjacent. Show text labels at ≥sm, and confirm with a dialog (check for Restore).'],
+    [2,'Show "Last synced 2 min ago" and an error state in text. A status dot alone is colour-only.'],
+    [3,'Good 44px targets and sr-only labels. Keep them.']]},
+{g:'Sync & support',n:'Support cards',f:'src/features/support/components/support.tsx',w:'Four cards (contact, FAQ, etc.).',
+ s:[[2,'FAQ as an accordion with a search box, not a long card.'],
+    [3,'Put the primary contact method in the first card with a single large button.']]},
+{g:'Loading',n:'Tracker skeletons',f:'src/features/*/components/*-tracker-skeleton.tsx',w:'Skeletons for finance, goals, habits, health, events, learning, performance.',
+ s:[[3,'These show the right idea. Extend them to the dashboard cards (finding #2).'],
+    [2,'Add <code>aria-busy</code> on the container, and make shimmer respect reduced motion.']]}
+];
+
+const grid=document.getElementById('grid'), q=document.getElementById('q'), chips=document.getElementById('chips'), empty=document.getElementById('empty');
+const groups=['All',...new Set(C.map(c=>c.g))]; let cur='All';
+groups.forEach(g=>{const b=document.createElement('button');b.className='chip';b.textContent=g;b.setAttribute('aria-pressed',g==='All');
+  b.onclick=()=>{cur=g;[...chips.children].forEach(x=>x.setAttribute('aria-pressed',x===b));render()};chips.appendChild(b)});
+function render(){
+  const t=q.value.trim().toLowerCase();
+  const list=C.filter(c=>(cur==='All'||c.g===cur)&&(!t||(c.n+c.f+c.w+c.s.map(x=>x[1]).join(' ')).toLowerCase().includes(t)));
+  grid.innerHTML=list.map(c=>`<article class="card"><div class="meta"><span class="tag group">${c.g}</span><code>${c.f}</code></div>
+    <h3>${c.n}</h3><p class="what">${c.w}</p>
+    <ul class="s">${c.s.map(([p,s])=>`<li><span class="p P${p}">P${p}</span><span>${s}</span></li>`).join('')}</ul></article>`).join('');
+  empty.style.display=list.length?'none':'block';
+}
+q.addEventListener('input',render); render();
+</script>
+</body>
+</html>

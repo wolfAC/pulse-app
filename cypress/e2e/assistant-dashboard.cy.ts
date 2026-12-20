@@ -91,7 +91,7 @@ describe("Assistant: dashboard connection (in the app)", () => {
     visitDashboard();
     cy.get('[data-cy="insights-card-finance"] [data-cy="insight-narrative"]', { timeout: 20000 })
       .should("contain.text", "You spent 62000 this month")
-      .and("contain.text", "on-device assistant");
+      .and("contain.text", "Written on this device");
     // The dashboard never loads a model itself.
     cy.window().its("__loadedModel").should("be.undefined");
     narrativeRows().should("have.length", 1);
@@ -101,7 +101,14 @@ describe("Assistant: dashboard connection (in the app)", () => {
     warmUpModel(["Spending is shifting.", "You spent 99999 this month."]);
     cy.wait(4000);
     narrativeRows().should("have.length", 0);
-    cy.window().its("__chatCalls").should("equal", 2);
+    // Counting what the model was asked: the question, the finance summary, and (when there are more
+    // than three insights) the pick. Whatever the count, it must stop growing: no retry loop.
+    cy.window().then((win) => {
+      const calls = (win as unknown as { __chatCalls?: number }).__chatCalls ?? 0;
+      expect(calls).to.be.within(2, 3);
+      cy.wait(4000);
+      cy.window().its("__chatCalls").should("equal", calls);
+    });
   });
 
   it("links the dashboard to the assistant for premium users, and not for free users", () => {

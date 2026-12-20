@@ -356,4 +356,23 @@ describe("Goals Management", () => {
 
     cy.get('[data-cy="goal-card"]').should("contain", "Work Context Goal");
   });
+
+  it("should show the Ledger goal card: ring, priority pill, delete only", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/goals");
+
+    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goal-title-input"]').type("Ledger Goal");
+    selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
+    cy.get('[data-cy="goal-save-button"]').click();
+
+    cy.get('[data-cy="goal-card"]').within(() => {
+      cy.get('[role="img"][aria-label*="percent of the goal reached"]').should("exist");
+      cy.get('[role="progressbar"][aria-label="Goal progress"]').should("exist");
+      cy.contains("priority").should("be.visible");
+      cy.get('[aria-label="Delete goal"]').should("be.visible");
+      cy.contains("button", "Update progress").should("be.visible");
+      cy.get("svg.lucide-pencil").should("not.exist");
+    });
+  });
 });

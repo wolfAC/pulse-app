@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "pnpm typecheck && pnpm lint",
+    "tw:check": "node scripts/tailwind-canonical.mjs",
+    "tw:fix": "node scripts/tailwind-canonical.mjs --fix",
+    "check": "pnpm typecheck && pnpm lint && pnpm tw:check",
     "cypress": "cypress open",
     "cypress:run": "cypress run",
     "tauri": "tauri",
@@ -37,6 +39,7 @@
   "dependencies": {
     "@emailjs/browser": "^4.4.1",
     "@hookform/resolvers": "^3.9.1",
+    "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
     "@sentry/nextjs": "^10.57.0",
     "@serwist/next": "^9.5.11",

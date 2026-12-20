@@ -388,8 +388,9 @@ function computeHealth(payload: {
     : 0;
 
   const insights: string[] = [];
-  if (averages.sleep < 6) insights.push(`Averaging ${averages.sleep.toFixed(1)}h sleep — below 7h target`);
-  if (averages.steps < 5000) insights.push(`Averaging ${Math.round(averages.steps)} steps — below 8k daily target`);
+  // An average of nothing is 0, which is "below target". Only say so when something was logged.
+  if ((entriesByType.sleep?.length ?? 0) > 0 && averages.sleep < 6) insights.push(`Averaging ${averages.sleep.toFixed(1)}h sleep — below 7h target`);
+  if ((entriesByType.steps?.length ?? 0) > 0 && averages.steps < 5000) insights.push(`Averaging ${Math.round(averages.steps)} steps — below 8k daily target`);
   if (last7Days.length === 0) insights.push("No workouts logged this week");
   if (insights.length < 3 && last7Days.length > 0) insights.push(`${last7Days.length} workouts this week`);
 

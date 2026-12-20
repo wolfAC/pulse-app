@@ -57,6 +57,7 @@ Priorities:
 - use epoch milliseconds (`number`) for all system timestamps (`createdAt`, `updatedAt`, `deletedAt`) instead of ISO strings
 - get the signed-in email with `useCurrentEmail()` (a `select` over the `keys.auth.user` query). Device prefs come from `usePrefs()` / `useUpdatePrefs()`, theme from `next-themes`, shareable UI state from URL params, and transient UI state from local `useState`
 - use `useToast`/`toast` from `@/hooks/use-toast` for ALL user feedback. Do NOT use `sonner` (removed) or any other toast library. Call `toast({ title, description })` for success and `toast({ variant: "destructive", title, description })` for failure.
+- write Tailwind classes in their canonical form (the editor's `suggestCanonicalClasses` hint): `wrap-break-word` not `break-words`, `*:data-[slot=x]:` not `[&>[data-slot=x]]:`, `has-data-[state=checked]:` not `has-[[data-state=checked]]:`, `bg-background!` not `!bg-background`. Run `pnpm tw:check` (or `pnpm tw:fix` to rewrite them) before finishing; `pnpm check` includes it
 - every user action that persists or mutates data (create/update/delete/import/sync) MUST surface a success toast on completion and a destructive error toast on failure. The page/screen `onSave`/handler owns this feedback, not the dialog.
 
 ## Architecture

@@ -140,6 +140,24 @@ describe("Habits Management", () => {
     cy.contains("Habit Reminder", { timeout: 15000 }).scrollIntoView().should("be.visible");
     cy.contains('Time to check in on "Reminder Habit".').scrollIntoView().should("be.visible");
   });
+  it("should show the Ledger habit card: week strip, Mark done toggle, delete only", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Ledger Habit");
+    cy.get('[data-cy="habit-submit-button"]').click();
+
+    cy.get('[role="list"][aria-label^="Last 7 days"]').first().within(() => {
+      cy.get('[role="listitem"]').should("have.length", 7);
+    });
+    cy.get('[aria-label="Delete habit"]').should("be.visible");
+    cy.get("svg.lucide-pencil").should("not.exist");
+    cy.contains('[data-cy="habit-checkin-button"]', "Mark done").click();
+    // A checked-in habit leaves the Today tab, so the toggled state is read on Active.
+    cy.contains(/^Active/).click();
+    cy.contains('[data-cy="habit-checkin-button"]', "Done · undo").should("exist");
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -170,7 +188,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
     cy.contains(/^Active/).click();
-    cy.contains("1 day streak").should("exist");
+    cy.contains('[data-cy="habit-streak"]', "1 day").should("contain", "current streak");
   });
 
   it("seeding 3 consecutive IDB check-ins shows '3 day streak' on card", () => {
@@ -232,7 +250,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.visit("/habits");
     cy.contains(/^Active/).click();
     cy.contains("Seeded Streak Habit").should("exist");
-    cy.contains("3 day streak").should("exist");
+    cy.contains('[data-cy="habit-streak"]', "3 days").should("contain", "current streak");
   });
 
   it("weekCompletions reflects real check-ins: shows '1 this week' after checking in today", () => {
@@ -246,7 +264,7 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
     cy.contains(/^Active/).click();
-    cy.contains("1 this week").should("exist");
+    cy.contains("1 of 7 this week").should("exist");
   });
 });
 

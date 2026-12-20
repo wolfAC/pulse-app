@@ -42,6 +42,24 @@ export function WorkoutsSection({
   const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
   const totalDuration = workouts.reduce((sum, w) => sum + w.duration, 0);
 
+  // Distance and duration of the calendar week (Monday start) a workout falls in.
+  const weekTotalFor = (createdAt: number) => {
+    const start = new Date(createdAt);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const from = start.getTime();
+    const to = from + 7 * 86400000;
+    return allWorkouts
+      .filter((w) => w.createdAt >= from && w.createdAt < to)
+      .reduce(
+        (acc, w) => ({
+          distance: acc.distance + (w.distance ?? 0),
+          duration: acc.duration + w.duration,
+        }),
+        { distance: 0, duration: 0 },
+      );
+  };
+
   const handleEdit = (id: string) => {
     router.push(`/health/workout/edit/${id}`);
   };
@@ -150,6 +168,7 @@ export function WorkoutsSection({
               <WorkoutCard
                 key={workout.id}
                 workout={workout}
+                weekTotal={weekTotalFor(workout.createdAt)}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
               />

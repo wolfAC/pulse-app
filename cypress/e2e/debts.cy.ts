@@ -193,6 +193,19 @@ describe("Money owed to and by people", () => {
     card("Amrish").find('[data-cy="debt-remaining"]').should("have.text", "₹2,000 left");
   });
 
+  it("shows the ledger card: repaid ring, direction pill and a delete icon only", () => {
+    seedDebt({ id: "d-ledger", person: "Amrish", amount: 2000 });
+    seedTx([{ id: "pl", type: "income", amount: 1200, counterParty: "Amrish", debtId: "d-ledger" }]);
+    openCommitments();
+    card("Amrish").within(() => {
+      cy.get('[role="img"][aria-label*="60 percent"]').should("exist");
+      cy.get('[data-cy="debt-direction"]').should("have.text", "Owes you");
+      cy.get('[data-cy="debt-delete"]').should("have.attr", "aria-label", "Delete record for Amrish");
+      cy.get('[data-cy="debt-record"]').scrollIntoView().should("be.visible");
+      cy.get('[data-cy="debt-link"]').scrollIntoView().should("be.visible");
+    });
+  });
+
   it("deletes a record but keeps the payments already saved", () => {
     seedDebt({ id: "d6", person: "Amrish", amount: 2000 });
     seedTx([{ id: "p", type: "income", amount: 500, counterParty: "Amrish", debtId: "d6" }]);

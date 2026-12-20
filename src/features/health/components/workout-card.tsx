@@ -10,100 +10,102 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Ring } from "@/components/ui/ring";
 import { formatDuration, formatWorkoutDate } from "@/features/health/utils";
-import { cn, capitalizeFirst } from "@/lib/utils";
-import {
-  Clock,
-  Flame,
-  MoreHorizontal,
-  Pencil,
-  Route,
-  Trash2,
-} from "lucide-react";
+import { capitalizeFirst } from "@/lib/utils";
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { workoutConfig } from "../constants";
 import { WorkoutCardProps } from "../types";
 
-export function WorkoutCard({ workout, onEdit, onDelete }: WorkoutCardProps) {
+function formatPace(minutes: number, km: number) {
+  const perKm = minutes / km;
+  const mins = Math.floor(perKm);
+  const secs = Math.round((perKm - mins) * 60);
+  return secs === 60 ? `${mins + 1}:00 /km` : `${mins}:${String(secs).padStart(2, "0")} /km`;
+}
+
+export function WorkoutCard({ workout, weekTotal, onEdit, onDelete }: WorkoutCardProps) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const config = workoutConfig[workout.type];
   const Icon = config.icon;
+  const title = capitalizeFirst(workout.name);
+
+  const hasDistance = workout.distance !== undefined && workout.distance > 0;
+  const part = hasDistance ? (workout.distance ?? 0) : workout.duration;
+  const total = hasDistance ? weekTotal.distance : weekTotal.duration;
+  const share = total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0;
+  const unitLabel = hasDistance ? "km" : "min";
+  const round = (n: number) => Math.round(n * 10) / 10;
 
   return (
     <>
-      <Card className="overflow-hidden group">
-        <CardContent className="p-4">
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="icon-tile size-12 rounded-xl">
-                <Icon className={cn("size-6", config.color)} aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="text-[0.9375rem] font-semibold tracking-tight">{capitalizeFirst(workout.name)}</h3>
-                <p className="text-xs text-muted-foreground">{formatWorkoutDate(workout.createdAt)}</p>
-              </div>
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
-                >
-                  <MoreHorizontal className="size-4" aria-hidden="true" />
-                  <span className="sr-only">Workout actions</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => onEdit?.(workout.id)}>
-                  <Pencil className="size-4 mr-2" aria-hidden="true" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => setDeleteOpen(true)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="size-4 mr-2" aria-hidden="true" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+      <Card className="card-tint group overflow-hidden rounded-3xl" data-cy="workout-card">
+        <CardContent className="space-y-4 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="min-w-0 text-base font-medium tracking-tight">
+              <button
+                type="button"
+                onClick={() => onEdit?.(workout.id)}
+                aria-label={`Edit ${title}`}
+                className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-left"
+              >
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="truncate">{title}</span>
+              </button>
+            </h3>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+              aria-label={`Delete ${title}`}
+              onClick={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </Button>
           </div>
 
-          <Badge variant="secondary" className="mb-4">{config.label}</Badge>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <Ring value={share} size={104} strokeWidth={11} label={`${share} percent of this week's ${hasDistance ? "distance" : "duration"}`}>
+              <b className="text-xl font-medium tabular-nums">{share}%</b>
+              <span className="text-xs text-muted-foreground">of weekly</span>
+            </Ring>
+            <div className="min-w-36 flex-1 space-y-1">
+              <p className="text-xs text-muted-foreground">
+                {config.label} · {formatWorkoutDate(workout.createdAt)}
+              </p>
+              <div className="text-3xl font-medium tracking-tight tabular-nums">
+                {hasDistance ? `${workout.distance} km` : formatDuration(workout.duration)}
+              </div>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                This week: {round(part)} of {round(total)} {unitLabel}
+              </p>
+            </div>
+          </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
-              <Clock className="size-4 text-muted-foreground mb-1" aria-hidden="true" />
-              <span className="text-sm font-semibold tracking-tight tabular-nums">{formatDuration(workout.duration)}</span>
-              <span className="text-[11px] text-muted-foreground">Duration</span>
+          <dl className="grid grid-cols-3 gap-3">
+            <div>
+              <dt className="text-xs text-muted-foreground">Time</dt>
+              <dd className="text-sm font-medium tabular-nums">{formatDuration(workout.duration)}</dd>
             </div>
-            <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
-              <Flame className="size-4 text-chart-3 mb-1" aria-hidden="true" />
-              <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.caloriesBurned}</span>
-              <span className="text-[11px] text-muted-foreground">Calories</span>
-            </div>
-            {workout.distance !== undefined && (
-              <div className="flex flex-col items-center p-2 rounded-xl bg-foreground/4">
-                <Route className="size-4 text-info mb-1" aria-hidden="true" />
-                <span className="text-sm font-semibold tracking-tight tabular-nums">{workout.distance}km</span>
-                <span className="text-[11px] text-muted-foreground">Distance</span>
+            {hasDistance && workout.duration > 0 && (
+              <div>
+                <dt className="text-xs text-muted-foreground">Pace</dt>
+                <dd className="text-sm font-medium tabular-nums">
+                  {formatPace(workout.duration, workout.distance ?? 1)}
+                </dd>
               </div>
             )}
-          </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Energy</dt>
+              <dd className="text-sm font-medium tabular-nums">{workout.caloriesBurned} kcal</dd>
+            </div>
+          </dl>
 
           {workout.notes && (
-            <p className="mt-3 text-xs text-muted-foreground border-t border-border pt-3">
+            <p className="border-t border-border pt-3 text-xs text-muted-foreground">
               {capitalizeFirst(workout.notes)}
             </p>
           )}

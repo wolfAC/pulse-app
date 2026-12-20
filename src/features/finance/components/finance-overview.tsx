@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,6 +24,7 @@ import {
 import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
+import { Ring } from "@/components/ui/ring";
 import {
   Select,
   SelectContent,
@@ -38,6 +40,7 @@ import { toast } from "@/hooks/use-toast";
 import { useDeleteBudget } from "@/features/finance/hooks/mutations";
 import {
   AlertTriangle,
+  Check,
   CreditCard,
   Pencil,
   PiggyBank,
@@ -54,6 +57,18 @@ function formatBudgetMonth(monthKey: string): string {
   const [y, m] = monthKey.split("-").map(Number);
   if (!y || !m) return monthKey;
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+}
+
+// Days still to spend in a budget's month, today included. 0 once the month is over, the whole month while it is ahead.
+function daysLeftInBudgetMonth(monthKey: string, now = new Date()): number {
+  const [y, m] = monthKey.split("-").map(Number);
+  if (!y || !m) return 0;
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const nowIndex = now.getFullYear() * 12 + now.getMonth();
+  const monthIndex = y * 12 + (m - 1);
+  if (monthIndex < nowIndex) return 0;
+  if (monthIndex > nowIndex) return daysInMonth;
+  return daysInMonth - now.getDate() + 1;
 }
 
 // ─── Summary strip ────────────────────────────────────────────────────────────
@@ -472,111 +487,142 @@ export function BudgetsOverview({
               const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
               const over = pct > 100;
               const remaining = b.limit - b.spent;
-              const { icon: CategoryIcon, color: categoryColor } = getCategoryIcon(b.category);
+              const { icon: CategoryIcon } = getCategoryIcon(b.category);
+              const daysLeft = daysLeftInBudgetMonth(b.month);
               return (
-                <Card key={b.id} data-cy="budget-item">
-                  <CardContent className="flex flex-col pt-4">
-                    {/* Category + % used */}
+                <Card key={b.id} data-cy="budget-item" className="card-tint rounded-3xl">
+                  <CardContent className="flex flex-col gap-4 pt-4">
+                    {/* Title + status pill */}
                     <div className="flex items-center gap-2">
-                      <CategoryIcon aria-hidden="true" className={cn("size-4 shrink-0", categoryColor)} />
-                      <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tracking-tight">
-                        {b.category}
-                      </h3>
-                      <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", over && "text-destructive")}>
-                        {pct.toFixed(0)}%
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-                      {fmt(b.spent)} of {fmt(b.limit)}
-                    </p>
-
-                    <Progress
-                      value={Math.min(pct, 100)}
-                      className={cn(
-                        "mt-4 h-1.5",
-                        over
-                          ? "[&>div]:bg-destructive"
-                          : pct >= 80
-                            ? "[&>div]:bg-warning"
-                            : "[&>div]:bg-primary",
-                      )}
-                    />
-
-                    {/* Meta: left/over · month, then actions */}
-                    <div className="mt-3.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
-                      <span className={cn("font-medium tabular-nums", over && "text-destructive")}>
-                        {fmt(Math.abs(remaining))} {over ? "over" : "left"}
-                      </span>
-                      <span aria-hidden="true" className="size-0.5 rounded-full bg-muted-foreground/60" />
-                      <span>{formatBudgetMonth(b.month)}</span>
-                      <div className="ml-auto flex shrink-0 gap-0.5">
-                        <Button
-                          variant="ghost"
-                          size="icon"
+                      <CategoryIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                      <h3 className="min-w-0 flex-1 text-base font-medium">
+                        <button
+                          type="button"
                           data-cy="budget-edit-button"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
-                          onClick={() => {
-                            navigate(`/finance/budget/edit/${b.id}`);
-                          }}
+                          aria-label={`Edit ${b.category} budget`}
+                          className="max-w-full cursor-pointer truncate rounded-md text-left outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                          onClick={() => navigate(`/finance/budget/edit/${b.id}`)}
                           disabled={isLoading}
                         >
-                          {isLoading ? (
-                            <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                          ) : (
-                            <Pencil className="size-3.5" />
-                          )}
-                          <span className="sr-only">Edit budget</span>
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              data-cy="budget-delete-button"
-                              className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
+                          {b.category}
+                        </button>
+                      </h3>
+                      {over ? (
+                        <Badge variant="danger" data-cy="budget-status">
+                          <AlertTriangle aria-hidden="true" />
+                          Over by {fmt(Math.abs(remaining))}
+                        </Badge>
+                      ) : pct >= 80 ? (
+                        <Badge variant="warning" data-cy="budget-status">
+                          <AlertTriangle aria-hidden="true" />
+                          Near limit
+                        </Badge>
+                      ) : (
+                        <Badge variant="success" data-cy="budget-status">
+                          <Check aria-hidden="true" />
+                          On track
+                        </Badge>
+                      )}
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            data-cy="budget-delete-button"
+                            aria-label="Delete budget"
+                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete budget?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This budget will be permanently deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="flex-row justify-end">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction
+                              data-cy="budget-confirm-delete"
+                              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              onClick={async () => {
+                                try {
+                                  await deleteBudget.mutateAsync(String(b.id));
+                                  toast({
+                                    title: "Budget deleted",
+                                    description: "The budget has been removed.",
+                                  });
+                                } catch (error) {
+                                  toast({
+                                    variant: "destructive",
+                                    title: "Failed to delete budget",
+                                    description:
+                                      error instanceof Error
+                                        ? error.message
+                                        : "Something went wrong while deleting the budget.",
+                                  });
+                                }
+                              }}
                             >
-                              <Trash2 className="size-3.5" />
-                              <span className="sr-only">Delete budget</span>
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete budget?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This budget will be permanently deleted.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter className="flex-row justify-end">
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                data-cy="budget-confirm-delete"
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                onClick={async () => {
-                                  try {
-                                    await deleteBudget.mutateAsync(String(b.id));
-                                    toast({
-                                      title: "Budget deleted",
-                                      description: "The budget has been removed.",
-                                    });
-                                  } catch (error) {
-                                    toast({
-                                      variant: "destructive",
-                                      title: "Failed to delete budget",
-                                      description:
-                                        error instanceof Error
-                                          ? error.message
-                                          : "Something went wrong while deleting the budget.",
-                                    });
-                                  }
-                                }}
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+
+                    {/* Ring + daily allowance */}
+                    <div className="flex items-center gap-4">
+                      <Ring
+                        value={Math.min(pct, 100)}
+                        label={`${b.category} budget, ${pct.toFixed(0)} percent spent`}
+                      >
+                        <b className="text-xl font-medium tabular-nums">{pct.toFixed(0)}%</b>
+                        <span className="text-xs text-muted-foreground">spent</span>
+                      </Ring>
+                      <div className="min-w-0 flex-1" data-cy="budget-daily">
+                        {over ? (
+                          <>
+                            <p className="text-xl font-medium tabular-nums text-destructive">{fmt(Math.abs(remaining))}</p>
+                            <p className="text-sm text-muted-foreground">over this budget</p>
+                          </>
+                        ) : daysLeft > 0 ? (
+                          <>
+                            <p className="text-sm text-muted-foreground">You can spend</p>
+                            <p className="text-xl font-medium tabular-nums">{fmt(remaining / daysLeft)} a day</p>
+                            <p className="text-sm text-muted-foreground">
+                              for {daysLeft} {daysLeft === 1 ? "day" : "days"}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-xl font-medium tabular-nums">{fmt(remaining)}</p>
+                            <p className="text-sm text-muted-foreground">left when {formatBudgetMonth(b.month)} ended</p>
+                          </>
+                        )}
                       </div>
                     </div>
+
+                    {/* Budget / Spent / Left */}
+                    <dl className="grid grid-cols-3 gap-2 border-t border-border pt-3">
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Budget</dt>
+                        <dd className="text-sm font-medium tabular-nums">{fmt(b.limit)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">Spent</dt>
+                        <dd className="text-sm font-medium tabular-nums">{fmt(b.spent)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-muted-foreground">{over ? "Over" : "Left"}</dt>
+                        <dd className={cn("text-sm font-medium tabular-nums", over && "text-destructive")}>
+                          {fmt(Math.abs(remaining))}
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="text-xs text-muted-foreground">{formatBudgetMonth(b.month)}</p>
                   </CardContent>
                 </Card>
               );

@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { localQueryOptions } from "@/lib/query/client";
 import { keys } from "@/lib/query/keys";
-import { aiInsightsRepo } from "@/repositories/aiInsightsRepo";
+import { aiChatsRepo } from "@/repositories/aiChatsRepo";
+import { aiInsightsRepo, type FocusPick } from "@/repositories/aiInsightsRepo";
 import { aiMemoryRepo } from "@/repositories/aiMemoryRepo";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 
@@ -18,6 +19,28 @@ export function useAIMemory(userEmail: string | undefined) {
     ...localQueryOptions,
   });
   return { entries: query.data ?? [], isLoading: query.isPending && !!userEmail };
+}
+
+/** Saved conversations, newest first. */
+export function useAIChats(userEmail: string | undefined) {
+  const query = useQuery({
+    queryKey: keys.ai.chats(userEmail ?? ""),
+    queryFn: () => aiChatsRepo.getAll(userEmail as string),
+    enabled: !!userEmail,
+    ...localQueryOptions,
+  });
+  return { chats: query.data ?? [], isLoading: query.isPending && !!userEmail };
+}
+
+/** The model's pick of today's most important insights, when it has made one. */
+export function useAIFocus(userEmail: string | undefined) {
+  const query = useQuery({
+    queryKey: keys.ai.focus(userEmail ?? ""),
+    queryFn: () => aiInsightsRepo.getFocus(userEmail as string),
+    enabled: !!userEmail,
+    ...localQueryOptions,
+  });
+  return { focus: (query.data ?? null) as FocusPick | null, isLoading: query.isPending && !!userEmail };
 }
 
 export interface NarrativeEntry {

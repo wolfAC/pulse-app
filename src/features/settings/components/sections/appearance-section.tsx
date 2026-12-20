@@ -1,14 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, ChevronUp, CircleDollarSign, Pin } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ChevronDown, ChevronUp, CircleDollarSign, Monitor, Moon, Pin, Sun } from "lucide-react";
+
+
 import { Switch } from "@/components/ui/switch";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 import {
@@ -56,10 +51,18 @@ const UI_SCALE_OPTIONS = [
 type ColorContext = "all" | "work" | "personal";
 
 
+// Each theme with its own icon.
+const THEME_OPTIONS: PickerOption<string>[] = [
+  { value: "light", label: "Light", icon: Sun, group: "Theme" },
+  { value: "dark", label: "Dark", icon: Moon, group: "Theme" },
+  { value: "system", label: "System", icon: Monitor, group: "Theme" },
+];
+
 // Each currency with its own symbol as the icon (a generic coin for the rest).
 const CURRENCY_OPTIONS: PickerOption<string>[] = currencies.map((c) => ({
   value: c.value,
-  label: c.label,
+  // The icon already shows the symbol, so the name is enough ("Indian Rupee", not "Indian Rupee (₹)").
+  label: c.label.replace(/\s*\(.*\)$/, ""),
   icon: CURRENCY_ICONS[c.value] ?? CircleDollarSign,
   group: "Currency",
 }));
@@ -139,16 +142,16 @@ export function AppearanceSection({
       id={id}
     >
       <SettingsRow label="Theme" controlId={themeId}>
-        <Select value={theme} onValueChange={(v) => onThemeChange(v as Theme)}>
-          <SelectTrigger id={themeId} className="h-9! w-36">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="light">Light</SelectItem>
-            <SelectItem value="dark">Dark</SelectItem>
-            <SelectItem value="system">System</SelectItem>
-          </SelectContent>
-        </Select>
+        <OptionPicker
+          id={themeId}
+          value={theme}
+          onChange={(v) => onThemeChange(v as Theme)}
+          options={THEME_OPTIONS}
+          groups={["Theme"]}
+          title="Theme"
+          description="Light, dark, or follow your device."
+          className="h-9 w-52"
+        />
       </SettingsRow>
 
       <SettingsRow label="Currency" controlId={currencyId}>
@@ -161,7 +164,7 @@ export function AppearanceSection({
           title="Currency"
           description="Amounts across the app use this currency."
           searchPlaceholder="Search currencies…"
-          className="h-9 w-44"
+          className="h-9 w-52"
         />
       </SettingsRow>
 

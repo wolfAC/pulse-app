@@ -26,6 +26,8 @@ export interface MetricConfig {
 
 export interface WorkoutCardProps {
   workout: Workout;
+  /** Totals of the calendar week this workout falls in (all workouts, not only the filtered month). */
+  weekTotal: { distance: number; duration: number };
   onEdit?: (id: string) => void;
   onDelete?: (id: string) => void;
 }
@@ -47,12 +49,20 @@ export interface AddEntryDialogProps {
 
 export interface MetricCardProps {
   title: string;
+  /** Latest logged value, already formatted ("—" when nothing is logged). */
   value: string;
+  /** Daily goal text, e.g. "8h daily goal". */
   target: string;
-  progress: number;
-  trend: number;
   icon: LucideIcon;
   color: string;
+  /** Last 7 calendar days, oldest first, today last. `null` = nothing logged that day. */
+  history?: (number | null)[];
+  /** Narrow weekday initials for `history`, same length. */
+  dayLabels?: string[];
+  /** Formats a raw value for captions and the chart description. */
+  format?: (value: number) => string;
+  /** true: a rise is good; false: a rise is bad; undefined: no judgement (neutral colour). */
+  higherIsBetter?: boolean;
 }
 
 export interface HealthFormData {

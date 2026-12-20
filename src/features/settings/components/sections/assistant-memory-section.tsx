@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Pencil, Trash2, X } from "lucide-react";
+import { Check, Download, Eraser, Eye, Pencil, Trash2, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 
 import {
@@ -163,14 +163,17 @@ export function AssistantMemorySection({
 
       <SettingsRow label="Rules as text" hint="View, copy, save or import your rules as a markdown file">
         <div className="flex shrink-0 gap-2">
-          <Button size="sm" variant="outline" data-cy="rules-view" onClick={() => setMarkdownOpen(true)}>
-            View
+          <Button size="icon" variant="outline" className="size-11" title="View" data-cy="rules-view" onClick={() => setMarkdownOpen(true)}>
+            <Eye className="size-4" aria-hidden="true" />
+            <span className="sr-only">View</span>
           </Button>
-          <Button size="sm" variant="outline" data-cy="rules-export" onClick={() => onExport(markdown)}>
-            Export
+          <Button size="icon" variant="outline" className="size-11" title="Export" data-cy="rules-export" onClick={() => onExport(markdown)}>
+            <Upload className="size-4" aria-hidden="true" />
+            <span className="sr-only">Export</span>
           </Button>
-          <Button size="sm" variant="outline" data-cy="rules-import" onClick={() => fileRef.current?.click()}>
-            Import
+          <Button size="icon" variant="outline" className="size-11" title="Import" data-cy="rules-import" onClick={() => fileRef.current?.click()}>
+            <Download className="size-4" aria-hidden="true" />
+            <span className="sr-only">Import</span>
           </Button>
           <input
             ref={fileRef}
@@ -188,13 +191,15 @@ export function AssistantMemorySection({
 
       <SettingsRow label="Clear memory" hint="Forget everything the assistant has learned, on all your devices">
         <Button
-          size="sm"
+          size="icon"
           variant="outline"
-          className="shrink-0"
+          className="size-11 shrink-0"
+          title="Clear memory"
           data-cy="memory-clear"
           onClick={() => setClearOpen(true)}
         >
-          Clear
+          <Eraser className="size-4" aria-hidden="true" />
+          <span className="sr-only">Clear</span>
         </Button>
       </SettingsRow>
 

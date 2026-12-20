@@ -29,6 +29,14 @@ describe("Dashboard", () => {
     cy.get('[data-cy="spending-trend-chart"]').should("exist");
   });
 
+  it("shows the spending card with a prompt to set a budget when none exists", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/");
+    cy.get('[data-cy="finance-score-card"]', { timeout: 15000 }).should("contain", "Spending ·");
+    cy.get('[data-cy="finance-score-card"]').should("contain", "Income").and("contain", "Spent").and("contain", "Saved");
+    cy.get('[data-cy="finance-score-card"]').contains("a", "Set a budget").should("have.attr", "href", "/finance/budget/add");
+  });
+
   it("should handle empty state on dashboard", () => {
     createAndLoginUser(testUser);
     cy.visit("/");

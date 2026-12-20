@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse — Ring card designs (polished)</title>
+<style>
+:root{
+  --bg:oklch(.962 .01 265);--card:#fff;--fg:oklch(.2 .03 265);--mute:oklch(.48 .03 265);
+  --line:oklch(.2 .03 265/.08);--soft:oklch(.2 .03 265/.05);--track:oklch(.2 .03 265/.08);
+  --primary:oklch(.53 .21 264);--primary-soft:oklch(.53 .21 264/.1);
+  --ok:oklch(.5 .12 165);--ok-soft:oklch(.5 .12 165/.12);--warn:oklch(.5 .13 62);--warn-soft:oklch(.5 .13 62/.13);
+  --bad:oklch(.53 .2 24);--bad-soft:oklch(.53 .2 24/.1);--info:oklch(.5 .13 232);--info-soft:oklch(.5 .13 232/.1);
+  --sh1:0 1px 2px oklch(.2 .03 265/.06);--sh2:0 1px 2px oklch(.2 .03 265/.05),0 8px 24px oklch(.2 .03 265/.07);
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+:root[data-theme=dark]{
+  --bg:oklch(.165 .03 265);--card:oklch(.21 .035 266);--fg:oklch(.965 .008 260);--mute:oklch(.74 .03 260);
+  --line:oklch(1 0 0/.08);--soft:oklch(1 0 0/.06);--track:oklch(1 0 0/.1);
+  --primary:oklch(.62 .2 264);--primary-soft:oklch(.68 .17 264/.16);
+  --ok:oklch(.76 .15 165);--ok-soft:oklch(.74 .15 165/.14);--warn:oklch(.8 .15 75);--warn-soft:oklch(.8 .15 75/.14);
+  --bad:oklch(.74 .19 22);--bad-soft:oklch(.68 .19 22/.15);--info:oklch(.76 .12 232);--info-soft:oklch(.75 .12 232/.14);
+  --sh1:0 1px 2px #0006;--sh2:0 1px 2px #0006,0 10px 28px #0005;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 150px}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+code{font:12px ui-monospace,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+h1{font-size:28px;letter-spacing:-.02em;margin:0 0 4px}.lead{color:var(--mute);max-width:78ch;margin:0}
+.top{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;align-items:flex-start}
+h2.s{font-size:12.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:40px 0 12px}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 0}
+nav.toc a{min-height:36px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:13px;font-weight:600}
+nav.toc a.done{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+section.c{margin-top:40px;scroll-margin-top:16px}
+section.c>header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:12px}
+section.c h2{margin:0;font-size:20px;letter-spacing:-.01em}section.c header span{color:var(--mute);font-size:13px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lab{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.why{font-size:13px;color:var(--mute);margin:0}.why b{color:var(--fg)}
+.pick{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px}
+.pick input{position:absolute;opacity:0;pointer-events:none}
+.pick .ltr{width:26px;height:26px;border-radius:8px;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:800}
+.pick:hover{border-color:oklch(from var(--fg) l c h/.25)}
+.pick:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.pick:has(input:checked) .ltr{background:var(--primary);color:#fff}
+.pick:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px}
+.pick .ck{margin-left:auto;opacity:0;color:var(--primary)}.pick:has(input:checked) .ck{opacity:1}.pick .ck svg{width:18px;height:18px;stroke-width:3}
+
+/* ================= polished card surfaces ================= */
+.k{--a:oklch(.55 .2 264);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:16px;position:relative;height:100%;isolation:isolate}
+.k.tint{background:radial-gradient(120% 90% at 0% 0%,color-mix(in oklch,var(--a) 13%,transparent),transparent 58%),var(--card);border:1px solid var(--line);box-shadow:var(--sh2)}
+.k.bold{background:linear-gradient(150deg,var(--b1),var(--b2));color:#fff;box-shadow:var(--sh2);border:1px solid oklch(1 0 0/.12)}
+.k.bold::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90% 70% at 100% 0%,oklch(1 0 0/.18),transparent 60%);z-index:-1;pointer-events:none}
+.hd{display:flex;align-items:center;gap:10px}.hd h4{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em;flex:1;min-width:0}
+.ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;background:color-mix(in oklch,var(--a) 15%,transparent);color:var(--a)}.ic svg{width:19px;height:19px}
+.bold .ic{background:oklch(1 0 0/.18);color:#fff}
+.sub{font-size:13px;color:var(--mute)}.bold .sub{color:oklch(1 0 0/.82)}.num{font-variant-numeric:tabular-nums}
+.big{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.05}.mid{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.row{display:flex;align-items:center;gap:10px}.sp{justify-content:space-between}.col2{display:flex;flex-direction:column;gap:6px;min-width:0}
+.b{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:650;background:var(--soft);width:fit-content}.b svg{width:13px;height:13px}
+.b.ok{background:var(--ok-soft);color:var(--ok)}.b.warn{background:var(--warn-soft);color:var(--warn)}.b.bad{background:var(--bad-soft);color:var(--bad)}.b.info{background:var(--info-soft);color:var(--info)}.b.pri{background:var(--primary-soft);color:var(--primary)}
+.bold .b{background:oklch(1 0 0/.2);color:#fff}
+.btn{min-height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:650 14px/1 inherit;font-family:inherit;display:inline-flex;gap:8px;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s var(--ease)}
+.btn svg{width:17px;height:17px}.btn:active,.round:active{transform:scale(.96)}
+.btn.pri{background:linear-gradient(180deg,color-mix(in oklch,var(--a) 82%,#000),color-mix(in oklch,var(--a) 70%,#000));border-color:transparent;color:#fff;box-shadow:0 4px 12px color-mix(in oklch,var(--a) 35%,transparent)}
+.btn.ghost{border-color:transparent;background:var(--soft)}
+.bold .btn{background:#fff;color:var(--b1);border-color:transparent}.bold .btn.g{background:oklch(1 0 0/.18);color:#fff}
+.ib{width:44px;height:44px;border-radius:14px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer}.ib svg{width:18px;height:18px}.ib:hover{background:var(--soft);color:var(--fg)}
+.bold .ib{color:#fff}.bold .ib:hover{background:oklch(1 0 0/.18)}
+:where(.btn,.ib,.round,.chk,.sw):focus-visible{outline:2px solid var(--primary);outline-offset:2px}.bold :where(.btn,.ib,.round):focus-visible{outline-color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:grid;gap:1px;padding:8px 12px;border-radius:14px;background:var(--soft);min-width:84px}.chip small{font-size:12px;color:var(--mute)}.chip b{font-size:15px;font-weight:650}
+.bold .chip{background:oklch(1 0 0/.16)}.bold .chip small{color:oklch(1 0 0/.82)}
+.leg{display:grid;gap:8px;font-size:13px}.leg div{display:flex;align-items:center;gap:8px}.leg i{width:10px;height:10px;border-radius:4px;flex:none}.leg b{margin-left:auto;font-weight:650}
+.note{font-size:13px;display:flex;gap:9px;padding:10px 12px;border-radius:14px;align-items:flex-start;background:var(--warn-soft)}.note svg{width:16px;height:16px;margin-top:2px;color:var(--warn)}
+/* rings */
+.rg{position:relative;flex:none;display:grid;place-items:center}
+.rg svg.r{width:100%;height:100%;filter:drop-shadow(0 3px 8px color-mix(in oklch,var(--glow,var(--a)) 30%,transparent))}
+.bold .rg svg.r{filter:drop-shadow(0 2px 6px #0003)}
+.rg .arc{animation:draw 1s var(--ease) both}
+@keyframes draw{from{stroke-dasharray:0 var(--c)}}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1;gap:2px}
+.ctr b{font-size:var(--fs,22px);font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.ctr span{font-size:12px;color:var(--mute)}.bold .ctr span{color:oklch(1 0 0/.85)}
+.ctr svg{width:22px;height:22px;margin:0 auto 2px}
+.round{width:52px;height:52px;border-radius:50%;border:2px solid currentColor;background:transparent;color:var(--a);display:grid;place-items:center;cursor:pointer;flex:none;transition:background .2s,color .2s,transform .15s var(--ease)}
+.round svg{width:24px;height:24px;stroke-width:2.8}.round[aria-pressed=true]{background:var(--a);color:#fff;border-color:var(--a)}
+.bold .round{color:#fff}.bold .round[aria-pressed=true]{background:#fff;color:var(--b1);border-color:#fff}
+.sw{width:52px;height:32px;border-radius:99px;background:var(--track);border:0;position:relative;cursor:pointer}.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s var(--ease)}.sw[aria-checked=true]{background:var(--ok)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+/* kit */
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.kit .k{align-items:center;text-align:center;gap:10px}
+/* dock */
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 24px #0002;padding:10px 20px;z-index:20}
+.dock .in{max-width:1180px;margin:0 auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.dock .meter{flex:1;min-width:200px;font-size:14px}.dock .meter b{font-size:16px}
+.dock .bar{height:6px;border-radius:99px;background:var(--track);margin-top:6px;overflow:hidden}.dock .bar i{display:block;height:100%;background:var(--primary);width:0;transition:width .3s}
+#sum{white-space:pre-wrap;font:12.5px ui-monospace,Menlo,monospace;background:var(--soft);padding:12px;border-radius:12px;margin:12px auto 0;max-width:1180px;display:none}
+.dbtn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 14px inherit;font-family:inherit;cursor:pointer}.dbtn.p{background:var(--primary);color:#fff;border-color:transparent}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+ <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+ <symbol id="flame" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/></symbol>
+ <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+ <symbol id="wallet" viewBox="0 0 24 24"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M3 7l12-3v3M17 14h2"/></symbol>
+ <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 010-8 5.5 5.5 0 0110.7 1A3.5 3.5 0 0117 18z"/></symbol>
+ <symbol id="sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 00-14-4L4 9M4 5v4h4M4 13a8 8 0 0014 4l2-2M20 19v-4h-4"/></symbol>
+ <symbol id="alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+ <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+ <symbol id="up" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+ <symbol id="dn" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="pill" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9 9l6 6"/></symbol>
+ <symbol id="run" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M6 21l3-6 3 2 2-5-3-2-3 2M13 11l4 2 3-2"/></symbol>
+ <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></symbol>
+ <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+<div class="top"><div>
+  <h1>Pulse — polished ring cards</h1>
+  <p class="lead">Ring designs taken further. Following the ui-ux-pro-max gauge guidance: one KPI per ring, the number and target <b>in text beside the ring</b>, status in words not just colour. Every card has two looks: <b>A · Soft tint</b> (light surface with an accent glow) and <b>B · Bold</b> (solid gradient hero). Rings draw in once on load and are static under reduced motion. Pick one per card; picks are saved and can be copied.</p>
+</div><button class="dbtn" id="theme" type="button">Toggle dark</button></div>
+
+<h2 class="s">Ring kit (used across the cards)</h2>
+<div class="kit" id="kit"></div>
+
+<nav class="toc" id="toc" aria-label="Jump to card"></nav>
+<main id="main"></main>
+</div>
+
+<div class="dock" role="region" aria-label="Your selections"><div class="in">
+  <div class="meter"><b id="cnt">0 of 12</b> cards chosen<div class="bar"><i id="pgb"></i></div></div>
+  <button class="dbtn" id="show" type="button">Show list</button><button class="dbtn p" id="copy" type="button">Copy my picks</button><button class="dbtn" id="clear" type="button">Clear</button>
+  <span class="sr" role="status" aria-live="polite" id="live"></span></div><pre id="sum"></pre></div>
+
+<script>
+const I=(n,s)=>`<svg ${s?`style="${s}"`:''}><use href="#${n}"/></svg>`;
+let gid=0;
+/* ---------- palettes ---------- */
+const P={
+ blue:{a:'oklch(.56 .2 264)',c:['oklch(.66 .18 250)','oklch(.52 .24 290)'],b:['oklch(.5 .2 264)','oklch(.4 .2 290)']},
+ green:{a:'oklch(.55 .13 165)',c:['oklch(.78 .15 160)','oklch(.55 .13 190)'],b:['oklch(.46 .12 165)','oklch(.36 .1 200)']},
+ amber:{a:'oklch(.62 .15 62)',c:['oklch(.82 .15 85)','oklch(.62 .18 40)'],b:['oklch(.52 .14 52)','oklch(.44 .17 28)']},
+ purple:{a:'oklch(.55 .2 300)',c:['oklch(.72 .17 320)','oklch(.52 .22 280)'],b:['oklch(.48 .2 300)','oklch(.38 .2 270)']},
+ sky:{a:'oklch(.58 .13 232)',c:['oklch(.78 .12 220)','oklch(.55 .17 258)'],b:['oklch(.5 .13 232)','oklch(.4 .15 255)']},
+ red:{a:'oklch(.58 .2 24)',c:['oklch(.74 .17 30)','oklch(.55 .23 10)'],b:['oklch(.5 .2 24)','oklch(.4 .18 5)']}
+};
+const WHITE=['#fff','oklch(.93 .04 250)'];
+const K=(kind,p,inner)=>`<article class="k ${kind}" style="--a:${p.a};--glow:${p.c[1]};--b1:${p.b[0]};--b2:${p.b[1]}">${inner}</article>`;
+const H=(ic,t,right)=>`<div class="hd"><span class="ic">${I(ic)}</span><h4>${t}</h4>${right||''}</div>`;
+const edit=w=>`<button class="ib" style="margin:-6px -8px -6px 0" aria-label="${w} actions">${I('dots')}</button>`;
+
+/* ---------- ring builders ---------- */
+function ring({v,size=112,sw=12,col,track,dot=true,ticks,center='',fs,label}){
+  const id='g'+(++gid),r=(size-sw)/2,C=2*Math.PI*r,d=C*v/100,cx=size/2;
+  const ang=(-90+v*3.6)*Math.PI/180,ex=cx+r*Math.cos(ang),ey=cx+r*Math.sin(ang);
+  const tk=(ticks||[]).map(t=>{const a=(-90+t*3.6)*Math.PI/180;return `<line x1="${cx+(r-sw/2-1)*Math.cos(a)}" y1="${cx+(r-sw/2-1)*Math.sin(a)}" x2="${cx+(r+sw/2+1)*Math.cos(a)}" y2="${cx+(r+sw/2+1)*Math.sin(a)}" stroke="var(--card)" stroke-width="2.5"/>`}).join('');
+  return `<div class="rg" style="width:${size}px;height:${size}px;${fs?`--fs:${fs}px`:''}" role="img" aria-label="${label}"><svg class="r" viewBox="0 0 ${size} ${size}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${size}" y2="${size}"><stop offset="0" stop-color="${col[0]}"/><stop offset="1" stop-color="${col[1]}"/></linearGradient></defs>
+  <circle cx="${cx}" cy="${cx}" r="${r}" stroke="${track||'var(--track)'}" stroke-width="${sw}"/>
+  <circle class="arc" cx="${cx}" cy="${cx}" r="${r}" stroke="url(#${id})" stroke-width="${sw}" stroke-dasharray="${d} ${C}" transform="rotate(-90 ${cx} ${cx})" style="--c:${C}"/>
+  ${dot&&v>3&&v<100?`<circle cx="${ex}" cy="${ey}" r="${Math.max(sw*.2,2)}" fill="#fff" stroke="none" opacity=".95"/>`:''}${tk}</svg><div class="ctr">${center}</div></div>`;
+}
+function multi({rings,size=132,sw=11,gap=5,center='',fs,label}){
+  const cx=size/2;let out='';
+  rings.forEach((g,i)=>{const r=(size-sw)/2-i*(sw+gap),C=2*Math.PI*r,d=C*g.v/100,id='g'+(++gid);
+    out+=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${size}" y2="${size}"><stop offset="0" stop-color="${g.col[0]}"/><stop offset="1" stop-color="${g.col[1]}"/></linearGradient></defs>
+    <circle cx="${cx}" cy="${cx}" r="${r}" stroke="${g.track||'var(--track)'}" stroke-width="${sw}"/><circle class="arc" cx="${cx}" cy="${cx}" r="${r}" stroke="url(#${id})" stroke-width="${sw}" stroke-dasharray="${d} ${C}" transform="rotate(-90 ${cx} ${cx})" style="--c:${C}"/>`});
+  return `<div class="rg" style="width:${size}px;height:${size}px;${fs?`--fs:${fs}px`:''}" role="img" aria-label="${label}"><svg class="r" viewBox="0 0 ${size} ${size}">${out}</svg><div class="ctr">${center}</div></div>`;
+}
+function seg({n,on,size=112,sw=11,col,track,center='',label}){
+  const cx=size/2,r=(size-sw)/2,C=2*Math.PI*r,gapU=(sw+6)/C*100,sU=100/n,id='g'+(++gid);let arcs='';
+  for(let i=0;i<n;i++){arcs+=`<circle cx="${cx}" cy="${cx}" r="${r}" pathLength="100" stroke="${i<on?`url(#${id})`:(track||'var(--track)')}" stroke-width="${sw}" stroke-dasharray="${Math.max(sU-gapU,.5)} 100" stroke-dashoffset="${-(i*sU+gapU/2)}" transform="rotate(-90 ${cx} ${cx})"/>`}
+  return `<div class="rg" style="width:${size}px;height:${size}px" role="img" aria-label="${label}"><svg class="r" viewBox="0 0 ${size} ${size}"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${size}" y2="${size}"><stop offset="0" stop-color="${col[0]}"/><stop offset="1" stop-color="${col[1]}"/></linearGradient></defs>${arcs}</svg><div class="ctr">${center}</div></div>`;
+}
+function gauge({v,size=200,sw=14,col,track,mark,center='',label}){
+  const id='g'+(++gid),r=(size-sw)/2,cx=size/2,cy=size/2,h=size/2+sw/2+4;
+  const path=`M ${sw/2} ${cy} A ${r} ${r} 0 0 1 ${size-sw/2} ${cy}`;
+  let m='';if(mark!=null){const a=Math.PI*(1-mark/100),x1=cx+(r-sw/2-4)*Math.cos(a),y1=cy-(r-sw/2-4)*Math.sin(a),x2=cx+(r+sw/2+4)*Math.cos(a),y2=cy-(r+sw/2+4)*Math.sin(a);m=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="3"/>`}
+  return `<div class="rg" style="width:${size}px;height:${h}px" role="img" aria-label="${label}"><svg class="r" viewBox="0 0 ${size} ${h}" style="overflow:visible"><defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${size}" y2="0"><stop offset="0" stop-color="${col[0]}"/><stop offset="1" stop-color="${col[1]}"/></linearGradient></defs>
+  <path d="${path}" pathLength="100" stroke="${track||'var(--track)'}" stroke-width="${sw}"/><path class="arc" d="${path}" pathLength="100" stroke="url(#${id})" stroke-width="${sw}" stroke-dasharray="${v} 100" style="--c:100"/>${m}</svg><div class="ctr" style="place-content:end center;padding-bottom:2px">${center}</div></div>`;
+}
+const T=(b,s)=>`<b>${b}</b>${s?`<span>${s}</span>`:''}`;
+const TRK='oklch(1 0 0/.22)';
+
+/* ---------- cards ---------- */
+const CARDS=[
+{id:'finance',title:'Finance score (dashboard)',file:'src/features/dashboard/components/finance-score-card.tsx',
+ A:{n:'Soft tint · budget ring',why:'<b>Glanceable.</b> Amber ring says “near limit” in words, remaining money beside it, three stat chips.',h:K('tint',P.amber,`${H('wallet','Finance · Dec','<span class="b warn">'+I('alert')+'Near limit</span>')}
+ <div class="row" style="gap:18px">${ring({v:85,size:118,sw:13,col:P.amber.c,ticks:[25,50,75],center:T('85%','used'),label:'85 percent of budget used'})}<div class="col2"><div class="sub">Left this month</div><div class="big num">₹6,580</div><div class="sub num">of ₹45,000 · 11 days to go</div></div></div>
+ <div class="chips"><div class="chip"><small>Income</small><b class="num">₹72k</b></div><div class="chip"><small>Invested</small><b class="num">₹10k</b></div><div class="chip"><small>Saved</small><b class="num">₹23.6k</b></div></div>`)},
+ B:{n:'Bold · where it went',why:'<b>Visual.</b> Three concentric rings split income into spent / invested / saved, with the values in a text legend.',h:K('bold',P.blue,`${H('wallet','Where ₹72,000 went','<span class="b">Saving 33%</span>')}
+ <div class="row" style="gap:18px">${multi({size:128,sw:11,gap:5,label:'Spent 53 percent, invested 14 percent, saved 33 percent of income',rings:[{v:53,col:WHITE,track:TRK},{v:14,col:['oklch(.9 .08 250)','oklch(.8 .1 250)'],track:TRK},{v:33,col:['oklch(.92 .1 165)','oklch(.8 .12 165)'],track:TRK}],center:''})}
+ <div class="leg" style="flex:1"><div><i style="background:#fff"></i>Spent<b class="num">₹38.4k</b></div><div><i style="background:oklch(.85 .09 250)"></i>Invested<b class="num">₹10k</b></div><div><i style="background:oklch(.86 .11 165)"></i>Saved<b class="num">₹23.6k</b></div></div></div>
+ <button class="btn">${I('plus')}Add transaction</button>`)}},
+
+{id:'goal',title:'Goal card',file:'src/features/goals/components/goal-card.tsx',
+ A:{n:'Soft tint · milestone ring',why:'<b>Motivating.</b> Ticks at 25 / 50 / 75, end-cap dot, quick “Add ₹10,000” action.',h:K('tint',P.blue,`${H('target','Emergency fund',edit('Goal'))}
+ <div class="row" style="gap:18px">${ring({v:78,size:112,sw:13,col:P.blue.c,ticks:[25,50,75],center:T('78%'),label:'Goal 78 percent complete'})}<div class="col2"><div class="mid num">₹4.68L</div><div class="sub num">of ₹6L · ₹1.32L to go</div><span class="b pri">High priority</span><div class="sub num">Due 2 Jan · 12 days</div></div></div>
+ <button class="btn pri">${I('plus')}Add ₹10,000</button>`)},
+ B:{n:'Bold · gauge',why:'<b>Hero.</b> Semicircle gauge with the 75% milestone marked and named in text.',h:K('bold',P.purple,`${H('target','Emergency fund',edit('Goal'))}
+ <div style="display:grid;place-items:center">${gauge({v:78,size:236,sw:16,col:WHITE,track:TRK,mark:75,center:T('78%','₹4.68L of ₹6L'),label:'Goal 78 percent, milestone at 75 percent'})}</div>
+ <div class="row sp"><span class="b">${I('check')}Passed 75% milestone</span><span class="sub num">Due 2 Jan</span></div><button class="btn">${I('plus')}Add ₹10,000</button>`)}},
+
+{id:'habit',title:'Habit card',file:'src/features/habits/components/habit-card.tsx',
+ A:{n:'Soft tint · week segments',why:'<b>Weekly rhythm.</b> Seven segments = seven days (5 filled); streak in the centre; big check-in below.',h:K('tint',P.green,`${H('flame','Morning run',edit('Habit'))}
+ <div class="row" style="gap:18px">${seg({n:7,on:5,size:116,sw:12,col:P.green.c,center:`${I('flame','color:var(--a)')}${T('12','day streak')}`,label:'5 of 7 days done this week'})}<div class="col2"><div class="mid num">5 of 7</div><div class="sub">days this week</div><span class="b ok">${I('up')}Best streak 21</span></div></div>
+ <div class="row sp" style="gap:12px"><div class="sub" style="flex:1">Today not done yet</div><button class="round" aria-pressed="false" aria-label="Mark Morning run done today">${I('check')}</button></div>`)},
+ B:{n:'Bold · month ring',why:'<b>Consistency.</b> 86% month ring with a round check-in button right on the card.',h:K('bold',P.green,`${H('flame','Morning run',edit('Habit'))}
+ <div class="row" style="gap:18px">${ring({v:86,size:116,sw:13,col:WHITE,track:TRK,center:T('86%','this month'),label:'86 percent this month'})}<div class="col2"><div class="mid num">12 days</div><div class="sub">current streak</div><span class="b">${I('check')}5 of 7 this week</span></div></div>
+ <div class="row" style="gap:12px"><button class="round" aria-pressed="false" aria-label="Mark Morning run done today">${I('check')}</button><div><b>Check in today</b><div class="sub">Keep the streak alive</div></div></div>`)}},
+
+{id:'metric',title:'Health metric card',file:'src/features/health/components/metric-card.tsx',
+ A:{n:'Soft tint · icon ring',why:'<b>Clean.</b> Icon inside the ring; value, target and a “good / bad” trend beside it.',h:K('tint',P.sky,`${H('run','Steps','<span class="b ok">'+I('up')+'+12% · good</span>')}
+ <div class="row" style="gap:18px">${ring({v:62,size:112,sw:13,col:P.sky.c,center:`${I('run','color:var(--a)')}${T('62%')}`,label:'Steps 62 percent of target'})}<div class="col2"><div class="big num">6,240</div><div class="sub">of 10,000 target</div><div class="sub num">3,760 to go</div></div></div>
+ <button class="btn ghost">${I('plus')}Log steps</button>`)},
+ B:{n:'Bold · activity rings',why:'<b>Rich.</b> Three concentric rings (steps / active minutes / calories) with a text legend.',h:K('bold',P.sky,`${H('run','Today’s activity','<span class="b">3 goals</span>')}
+ <div class="row" style="gap:18px">${multi({size:128,sw:11,gap:5,label:'Steps 62 percent, active minutes 80 percent, calories 45 percent',rings:[{v:62,col:WHITE,track:TRK},{v:80,col:['oklch(.92 .1 165)','oklch(.8 .12 165)'],track:TRK},{v:45,col:['oklch(.93 .09 85)','oklch(.82 .13 60)'],track:TRK}],center:''})}
+ <div class="leg" style="flex:1"><div><i style="background:#fff"></i>Steps<b class="num">6,240</b></div><div><i style="background:oklch(.86 .11 165)"></i>Active<b class="num">48 / 60 min</b></div><div><i style="background:oklch(.88 .11 75)"></i>Calories<b class="num">410 / 900</b></div></div></div>`)}},
+
+{id:'workout',title:'Workout card',file:'src/features/health/components/workout-card.tsx',
+ A:{n:'Soft tint · weekly goal ring',why:'<b>Context.</b> Ring shows how this run moved the weekly distance goal.',h:K('tint',P.amber,`${H('run','Evening run',edit('Workout'))}
+ <div class="row" style="gap:18px">${ring({v:74,size:108,sw:12,col:P.amber.c,center:T('74%','of weekly'),label:'Weekly distance goal 74 percent'})}<div class="col2"><div class="sub">Yesterday, 6:40 pm</div><div class="mid num">6.2 km</div><span class="b ok">${I('up')}Fastest pace this month</span></div></div>
+ <div class="chips"><div class="chip"><small>Duration</small><b class="num">42 min</b></div><div class="chip"><small>Calories</small><b class="num">410</b></div><div class="chip"><small>Pace</small><b class="num">6:46/km</b></div></div>`)},
+ B:{n:'Bold · distance hero',why:'<b>Celebratory.</b> The distance lives inside the ring; time and calories as chips.',h:K('bold',P.amber,`${H('run','Evening run',edit('Workout'))}
+ <div style="display:grid;place-items:center">${ring({v:74,size:150,sw:15,col:WHITE,track:TRK,fs:32,center:T('6.2','km'),label:'6.2 kilometres, 74 percent of weekly goal'})}</div>
+ <div class="row sp"><div class="chips"><div class="chip"><small>Time</small><b class="num">42 min</b></div><div class="chip"><small>Calories</small><b class="num">410</b></div></div><span class="b">${I('up')}Personal best</span></div>`)}},
+
+{id:'medicine',title:'Medicine card',file:'src/features/health/components/medicines-section.tsx',
+ A:{n:'Soft tint · dose segments',why:'<b>Clear.</b> One segment per dose; the next due dose is named in text with a big action.',h:K('tint',P.purple,`${H('pill','Metformin · 500 mg','<span class="b warn">'+I('clock')+'Night due</span>')}
+ <div class="row" style="gap:18px">${seg({n:3,on:2,size:108,sw:12,col:P.purple.c,center:T('2/3','doses'),label:'2 of 3 doses taken today'})}<div class="col2"><div class="sub">Next dose</div><div class="mid num">9:00 pm</div><div class="sub">With food · 12 tablets left</div></div></div>
+ <button class="btn pri">${I('check')}Mark night dose taken</button>`)},
+ B:{n:'Bold · countdown ring',why:'<b>Timely.</b> Ring drains toward the next dose; “Take now” is the single action.',h:K('bold',P.purple,`${H('pill','Vitamin D · 1000 IU','<span class="b">Due soon</span>')}
+ <div class="row" style="gap:18px">${ring({v:70,size:116,sw:13,col:WHITE,track:TRK,center:T('42','min left'),label:'42 minutes until next dose'})}<div class="col2"><div class="sub">Next dose</div><div class="mid num">8:00 am</div><div class="sub">After breakfast</div></div></div>
+ <button class="btn">${I('check')}Take now</button>`)}},
+
+{id:'event',title:'Event card',file:'src/features/events/components/event-card.tsx',
+ A:{n:'Soft tint · impact gauge',why:'<b>Meaningful.</b> Semicircle gauge turns “impact” into something you can read at a glance, labelled High.',h:K('tint',P.blue,`<div class="row" style="align-items:flex-start;gap:14px"><div style="width:56px;text-align:center;flex:none;background:var(--soft);border-radius:16px;padding:8px 0"><div class="sub" style="font-weight:700;color:var(--a)">DEC</div><div class="num mid" style="font-size:26px">14</div></div><div class="col2" style="flex:1"><h4 style="margin:0;font-size:16px">Accepted the new job offer</h4><div class="sub">Starts in January with a 30% raise and a relocation plan.</div></div>${edit('Event')}</div>
+ <div style="display:grid;place-items:center;margin-top:-4px">${gauge({v:80,size:180,sw:13,col:P.blue.c,center:T('High','impact'),label:'Impact: high'})}</div>
+ <div class="chips" style="gap:6px"><span class="b">Career</span><span class="b">Finance</span><span class="b">+2</span></div>`)},
+ B:{n:'Bold · impact segments',why:'<b>Punchy.</b> Five-segment ring (4 filled) with “High impact” in text and the date as the headline.',h:K('bold',P.blue,`<div class="hd"><span class="ic">${I('cal')}</span><h4>14 Dec 2026</h4>${edit('Event')}</div>
+ <div class="row" style="gap:18px">${seg({n:5,on:4,size:108,sw:12,col:WHITE,track:TRK,center:T('High','impact'),fs:18,label:'Impact 4 of 5'})}<div class="col2"><h4 style="margin:0;font-size:17px;font-weight:700">Accepted the new job offer</h4><div class="sub">30% raise, relocation plan.</div></div></div>
+ <div class="chips" style="gap:6px"><span class="b">Career</span><span class="b">Finance</span><span class="b">+2</span></div>`)}},
+
+{id:'review',title:'Performance review card',file:'src/features/performance/components/review-card.tsx',
+ A:{n:'Soft tint · overall + mini rings',why:'<b>Summary first.</b> One overall ring, three mini rings for the metrics; the weakest one is named.',h:K('tint',P.blue,`${H('chart','Week of 8 Dec',edit('Review'))}
+ <div class="row" style="gap:18px">${ring({v:74,size:112,sw:13,col:P.blue.c,center:T('74','overall'),label:'Overall 74 percent'})}<div class="col2"><span class="b ok">${I('up')}+6 vs last week</span><div class="sub">Best: Focus 82%</div><span class="b warn">${I('alert')}Focus next: Energy</span></div></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">${[['Focus',82,P.blue.c],['Consistency',71,P.green.c],['Energy',49,P.amber.c]].map(([l,v,c])=>`<div style="display:grid;gap:4px;justify-items:center">${ring({v,size:60,sw:8,col:c,dot:false,fs:14,center:T(v+'%'),label:l+' '+v+' percent'})}<span class="sub">${l}</span></div>`).join('')}</div>`)},
+ B:{n:'Bold · concentric',why:'<b>Compact.</b> Three concentric rings with deltas in text.',h:K('bold',P.blue,`${H('chart','Week of 8 Dec',edit('Review'))}
+ <div class="row" style="gap:18px">${multi({size:128,sw:11,gap:5,label:'Focus 82, Consistency 71, Energy 49 percent',rings:[{v:82,col:WHITE,track:TRK},{v:71,col:['oklch(.9 .08 250)','oklch(.8 .1 250)'],track:TRK},{v:49,col:['oklch(.93 .09 85)','oklch(.82 .13 60)'],track:TRK}],center:T('74'),fs:17})}
+ <div class="leg" style="flex:1"><div><i style="background:#fff"></i>Focus<b class="num">82% ▲9</b></div><div><i style="background:oklch(.85 .09 250)"></i>Consistency<b class="num">71% ▲4</b></div><div><i style="background:oklch(.88 .11 75)"></i>Energy<b class="num">49% ▼11</b></div></div></div>`)}},
+
+{id:'notification',title:'Notification card',file:'src/features/notifications/components/notification-card.tsx',
+ A:{n:'Soft tint · mini ring',why:'<b>Informative.</b> The ring is the icon, so the alert shows its own number. “Unread” in text.',h:K('tint',P.amber,`<div class="row" style="align-items:flex-start;gap:14px">${ring({v:85,size:64,sw:8,col:P.amber.c,dot:false,fs:15,center:T('85%'),label:'Budget 85 percent used'})}<div class="col2" style="flex:1"><div class="row sp"><b>Dining budget</b><span class="b pri">Unread</span></div><div class="sub num">Today, 9:14 am</div></div></div>
+ <div style="color:var(--fg)">₹1,200 left with 11 days to go. At this pace you'll go over by 3 Jan.</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri">View budget</button><button class="btn ghost">Mark read</button></div>`)},
+ B:{n:'Bold · alert gauge',why:'<b>Urgent.</b> Gauge makes the threshold obvious; use for budget and overdue alerts.',h:K('bold',P.red,`${H('bell','Budget alert','<span class="b">Today, 9:14 am</span>')}
+ <div style="display:grid;place-items:center">${gauge({v:85,size:200,sw:14,col:WHITE,track:TRK,mark:100,center:T('85%','of dining budget'),label:'85 percent of dining budget used'})}</div>
+ <div style="font-size:14px">₹1,200 left with 11 days to go. You'd go over by 3 Jan.</div><div class="row"><button class="btn" style="flex:1">View budget</button><button class="ib" aria-label="Dismiss">${I('x')}</button></div>`)}},
+
+{id:'budget',title:'Budget item',file:'src/features/finance/components/finance-overview.tsx',
+ A:{n:'Soft tint · remaining ring',why:'<b>Useful.</b> Ring shows what is left; the daily allowance is the headline.',h:K('tint',P.green,`${H('wallet','Groceries','<span class="b ok">'+I('check')+'On track</span>')}
+ <div class="row" style="gap:18px">${ring({v:58,size:112,sw:13,col:P.green.c,center:T('₹2.1k','left'),fs:20,label:'₹2,100 left of ₹5,000'})}<div class="col2"><div class="sub">You can spend</div><div class="big num">₹290</div><div class="sub">per day · 11 days left</div></div></div>
+ <div class="sub num">₹2,900 of ₹5,000 spent</div>`)},
+ B:{n:'Bold · pace gauge',why:'<b>Behavioural.</b> Gauge with a “today” marker shows ahead-of / behind pace in words.',h:K('bold',P.amber,`${H('wallet','Dining','<span class="b">'+I('alert')+'Ahead of pace</span>')}
+ <div style="display:grid;place-items:center">${gauge({v:85,size:220,sw:15,col:WHITE,track:TRK,mark:62,center:T('₹6,800','of ₹8,000'),label:'85 percent spent; even pace is 62 percent'})}</div>
+ <div class="sub" style="text-align:center">Marker = even pace (62%). You're 23 points ahead. Aim for ₹180/day.</div>`)}},
+
+{id:'debt',title:'Debt card',file:'src/features/finance/components/finance-debts.tsx',
+ A:{n:'Soft tint · repaid ring',why:'<b>Personal.</b> Initials in the ring, repaid share beside it, two actions on the card.',h:K('tint',P.green,`${H('wallet','Rahul','<span class="b ok">'+I('dn')+'Owes you</span>')}
+ <div class="row" style="gap:18px">${ring({v:60,size:104,sw:12,col:P.green.c,center:T('RK'),fs:24,label:'60 percent repaid'})}<div class="col2"><div class="sub">Still owes</div><div class="big num">₹1,850</div><div class="sub">60% of ₹4,600 repaid · dinner split</div></div></div>
+ <div class="row"><button class="btn pri" style="flex:1">Mark settled</button><button class="btn ghost" style="flex:1">Remind</button></div>`)},
+ B:{n:'Bold · you owe',why:'<b>Clear stakes.</b> Red bold card for money you owe; one “Record payment” action.',h:K('bold',P.red,`${H('wallet','Priya','<span class="b">'+I('up')+'You owe</span>')}
+ <div class="row" style="gap:18px">${ring({v:40,size:108,sw:13,col:WHITE,track:TRK,center:T('40%','repaid'),label:'40 percent repaid'})}<div class="col2"><div class="sub">Left to pay</div><div class="big num">₹3,000</div><div class="sub">Trip advance · due 5 Jan</div></div></div>
+ <button class="btn">${I('plus')}Record payment</button>`)}},
+
+{id:'drive',title:'Drive connection card',file:'src/features/drive/components/drive-connection-card.tsx',
+ A:{n:'Soft tint · backed-up ring',why:'<b>Reassuring.</b> Full ring with a check says “backed up”; last-sync in text; labelled buttons.',h:K('tint',P.green,`${H('cloud','Google Drive','<span class="b ok">'+I('check')+'Connected</span>')}
+ <div class="row" style="gap:18px">${ring({v:100,size:100,sw:12,col:P.green.c,center:I('check','color:var(--a);width:34px;height:34px;stroke-width:3'),label:'Backup complete'})}<div class="col2"><b style="font-size:17px">Your data is backed up</b><div class="sub">Last synced 2 min ago · 14.2 MB</div><div class="row" style="gap:10px;margin-top:4px"><span class="sub">Auto-sync</span><button class="sw" role="switch" aria-checked="true" aria-label="Auto-sync" type="button"></button></div></div></div>
+ <div class="row"><button class="btn pri" style="flex:1">${I('sync')}Sync now</button><button class="btn ghost" style="flex:1">Restore</button></div>`)},
+ B:{n:'Bold · syncing ring',why:'<b>Live.</b> Shows progress with size and time in text; Cancel always available.',h:K('bold',P.blue,`${H('cloud','Syncing to Drive','<span class="b">'+I('sync')+'In progress</span>')}
+ <div class="row" style="gap:18px">${ring({v:68,size:108,sw:13,col:WHITE,track:TRK,center:T('68%'),label:'Sync 68 percent'})}<div class="col2"><div class="mid num">9.6 MB</div><div class="sub num">of 14.2 MB · about 20 s</div></div></div>
+ <button class="btn g">${I('x')}Cancel</button>`)}}
+];
+
+/* ---------- kit ---------- */
+document.getElementById('kit').innerHTML=[
+ ['Gradient ring',K('tint',P.blue,ring({v:72,size:104,sw:12,col:P.blue.c,ticks:[25,50,75],center:T('72%'),label:'Example ring'})+'<span class="sub">Rounded caps, end dot, milestone ticks</span>')],
+ ['Concentric',K('tint',P.green,multi({size:116,sw:10,gap:4,label:'Example concentric rings',rings:[{v:80,col:P.blue.c},{v:60,col:P.green.c},{v:40,col:P.amber.c}]})+'<span class="sub">2–3 related values</span>')],
+ ['Segmented',K('tint',P.purple,seg({n:7,on:5,size:104,sw:11,col:P.purple.c,center:T('5/7'),label:'Example segmented ring'})+'<span class="sub">Countable steps: days, doses</span>')],
+ ['Gauge',K('tint',P.amber,gauge({v:70,size:170,sw:13,col:P.amber.c,mark:60,center:T('70%'),label:'Example gauge'})+'<span class="sub">Target marker, thresholds</span>')]
+].map(([t,h])=>`<div><div class="lab" style="margin-bottom:8px">${t}</div>${h}</div>`).join('');
+
+/* ---------- render ---------- */
+const main=document.getElementById('main'),toc=document.getElementById('toc'),KEY='pulse-ring-picks-v1';let picks=JSON.parse(localStorage.getItem(KEY)||'{}');
+main.innerHTML=CARDS.map((c,ci)=>`<section class="c" id="s-${c.id}" aria-labelledby="h-${c.id}"><header><h2 id="h-${c.id}">${ci+1}. ${c.title}</h2><span><code>${c.file}</code></span></header>
+<div class="cmp">${['A','B'].map(L=>{const o=c[L];return `<div class="col"><div class="lab">Option ${L} · ${o.n}</div>${o.h}<p class="why">${o.why}</p><label class="pick"><input type="radio" name="${c.id}" value="${L}"><span class="ltr">${L}</span>Use option ${L}<span class="ck">${I('check')}</span></label></div>`}).join('')}</div></section>`).join('');
+toc.innerHTML=CARDS.map((c,i)=>`<a href="#s-${c.id}" data-id="${c.id}">${i+1}. ${c.title.replace(/ \(.*\)/,'').replace(' card','')}</a>`).join('');
+const text=()=>'Ring card picks:\n'+CARDS.map(c=>`- ${c.title}: ${picks[c.id]?`Option ${picks[c.id]} — ${c[picks[c.id]].n}`:'(not chosen)'}`).join('\n');
+function sync(){CARDS.forEach(c=>{document.querySelectorAll(`input[name="${c.id}"]`).forEach(r=>r.checked=r.value===picks[c.id]);toc.querySelector(`[data-id="${c.id}"]`).classList.toggle('done',!!picks[c.id])});
+ const n=Object.keys(picks).length;document.getElementById('cnt').textContent=`${n} of ${CARDS.length}`;document.getElementById('pgb').style.width=(n/CARDS.length*100)+'%';document.getElementById('sum').textContent=text()}
+main.addEventListener('change',e=>{if(e.target.type==='radio'){picks[e.target.name]=e.target.value;localStorage.setItem(KEY,JSON.stringify(picks));sync()}});
+const live=document.getElementById('live');
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(text());live.textContent='Copied'}catch{document.getElementById('sum').style.display='block';live.textContent='Copy blocked, list shown'}};
+document.getElementById('show').onclick=()=>{const s=document.getElementById('sum'),o=s.style.display==='block';s.style.display=o?'none':'block';document.getElementById('show').textContent=o?'Show list':'Hide list'};
+document.getElementById('clear').onclick=()=>{picks={};localStorage.removeItem(KEY);sync()};sync();
+document.addEventListener('click',e=>{const r=e.target.closest('.round');if(r)r.setAttribute('aria-pressed',r.getAttribute('aria-pressed')!=='true');const s=e.target.closest('.sw');if(s)s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true')});
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'};
+if(matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.dataset.theme='dark';
+</script>
+</body>
+</html>

@@ -62,6 +62,143 @@ export const DEFAULT_LLM_MODEL_ID = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 
 /** Window key the E2E tests use to inject a fake engine (never set in production). */
 export const TEST_ENGINE_KEY = "__PULSE_AI_TEST_ENGINE__";
+/** E2E tests inject a fake speech engine here. */
+export const STT_TEST_ENGINE_KEY = "__PULSE_STT_TEST_ENGINE__";
+
+export interface SttFile {
+  url: string;
+  fileName: string;
+  sha256: string;
+  sizeBytes: number;
+}
+
+/** How big a voice model is, as the person picks it: small is quick, big is the most accurate. */
+export type SttTier = "small" | "medium" | "big";
+
+export interface SttModelOption {
+  id: string;
+  label: string;
+  tier: SttTier;
+  downloadMB: number;
+  /** One line for Settings: what the person gets and what it costs. */
+  note: string;
+  /**
+   * For the desktop and Android apps (Whisper through candle): the quantized weights, the model settings
+   * and the vocabulary, each checked by SHA-256 after download. A model without them is browser only.
+   */
+  model?: SttFile;
+  config?: SttFile;
+  tokenizer?: SttFile;
+  /** For browsers: the Hugging Face id of the model in ONNX form. A model without one is app only. */
+  webModelId?: string;
+}
+
+/** What each runtime can run: the apps need the native files, a browser needs the ONNX id. */
+export const sttModelsFor = (kind: "native" | "web" | undefined): SttModelOption[] =>
+  kind === "web" ? STT_MODELS.filter((m) => m.webModelId) : kind === "native" ? STT_MODELS.filter((m) => m.model) : STT_MODELS;
+
+const WHISPER_REPO = "https://huggingface.co/lmz/candle-whisper/resolve/main";
+
+const DEMONTHOS = "https://huggingface.co/Demonthos";
+
+/**
+ * Speech models, English. The first is the default. The apps run tiny, distil-medium and large-v3-turbo
+ * (small, medium, big); a browser runs tiny, base and small (small, medium, big).
+ */
+export const STT_MODELS: SttModelOption[] = [
+  {
+    id: "whisper-tiny-en-q8",
+    webModelId: "onnx-community/whisper-tiny.en",
+    label: "Whisper tiny (English)",
+    tier: "small",
+    downloadMB: 45,
+    note: "Instant (under a second a phrase). Good for short commands; may mishear numbers, units and names.",
+    model: {
+      url: `${WHISPER_REPO}/model-tiny-en-q80.gguf`,
+      fileName: "model-tiny-en-q80.gguf",
+      sha256: "07997efe0b8d3577fc45d9b307ef578a01346f4088a5da4bd92377aaa3f72986",
+      sizeBytes: 41841216,
+    },
+    config: {
+      url: `${WHISPER_REPO}/config-tiny-en.json`,
+      fileName: "config-tiny-en.json",
+      sha256: "b5366317df280f79e6cc366f259f379674f81a8721d458acf2e00680ccb10b1d",
+      sizeBytes: 1937,
+    },
+    tokenizer: {
+      url: `${WHISPER_REPO}/tokenizer-tiny-en.json`,
+      fileName: "tokenizer-tiny-en.json",
+      sha256: "5eb60cec1e77aeeb6869a2bb5a8e01a84c3fe5d072d75369343021fe6f5310d0",
+      sizeBytes: 2405679,
+    },
+  },
+  {
+    id: "whisper-base-en",
+    webModelId: "onnx-community/whisper-base.en",
+    label: "Whisper base (English)",
+    tier: "medium",
+    downloadMB: 80,
+    note: "Hears numbers and names better than tiny. A second or two a phrase in the browser.",
+  },
+  {
+    id: "whisper-small-en",
+    webModelId: "onnx-community/whisper-small.en",
+    label: "Whisper small (English)",
+    tier: "big",
+    downloadMB: 250,
+    note: "The most accurate in a browser, with numbers, units and names. Several seconds a phrase and about 1 GB of memory.",
+  },
+  {
+    id: "whisper-distil-medium-en",
+    label: "Whisper distil-medium (English)",
+    tier: "medium",
+    downloadMB: 430,
+    note: "Much more accurate, including numbers and units. Takes a few seconds a phrase and about 1 GB of memory; best on a recent computer.",
+    model: {
+      url: "https://huggingface.co/Demonthos/candle-quantized-whisper-medium-distil/resolve/main/model.gguf",
+      fileName: "distil-medium-en-model.gguf",
+      sha256: "71cee22268d12057ff07ac2b279ab5661b9c309995751b591c4ea55ed7986a13",
+      sizeBytes: 430005504,
+    },
+    config: {
+      url: "https://huggingface.co/Demonthos/candle-quantized-whisper-medium-distil/resolve/main/config.json",
+      fileName: "distil-medium-en-config.json",
+      sha256: "cb33648304b0ecc2d627a49e56759da8f2f73b9ab6b2071854ec81c1eeea705c",
+      sizeBytes: 2264,
+    },
+    tokenizer: {
+      url: "https://huggingface.co/Demonthos/candle-quantized-whisper-medium-distil/resolve/main/tokenizer.json",
+      fileName: "distil-medium-en-tokenizer.json",
+      sha256: "79eb6cded9fd5d31cc83def0bc5fc9b3afa4973df1da4c7fbc89c44adfa8fe32",
+      sizeBytes: 2405678,
+    },
+  },
+  {
+    id: "whisper-large-v3-turbo",
+    label: "Whisper large-v3-turbo",
+    tier: "big",
+    downloadMB: 476,
+    note: "The most accurate: it even gets medicine and other names right. About 6 seconds a phrase on a laptop and heavy on memory; best on a recent computer. It is told to write English.",
+    model: {
+      url: `${DEMONTHOS}/candle-quantized-whisper-large-v3-turbo/resolve/main/model.gguf`,
+      fileName: "large-v3-turbo-model.gguf",
+      sha256: "3d8dcbabe5bf0a31c17731adaacedc2da4bdf8c85add73ba52dc4a2d608477ec",
+      sizeBytes: 475640800,
+    },
+    config: {
+      url: `${DEMONTHOS}/candle-quantized-whisper-large-v3-turbo/resolve/main/config.json`,
+      fileName: "large-v3-turbo-config.json",
+      sha256: "c5b526b3e3cd64cd8940dabb45e8ba726629e22d8ed389c29b552f9140daf04a",
+      sizeBytes: 1256,
+    },
+    tokenizer: {
+      url: `${DEMONTHOS}/candle-quantized-whisper-large-v3-turbo/resolve/main/tokenizer.json`,
+      fileName: "large-v3-turbo-tokenizer.json",
+      sha256: "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+      sizeBytes: 2710337,
+    },
+  },
+];
 
 /**
  * Recommendation thresholds. PROVISIONAL: they are starting points and must be tuned from
@@ -115,7 +252,6 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "How much did I spend this month?",
       "Which budgets am I over?",
       "What is my savings rate?",
-      "Why is my spending changing?",
     ],
   },
   health: {
@@ -126,7 +262,6 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "What is my average sleep?",
       "How many workouts did I do this week?",
       "How is my sleep trending?",
-      "Does my sleep move with my spending?",
     ],
   },
   performance: {
@@ -137,7 +272,6 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "What is my latest score?",
       "What is my weakest metric?",
       "What were my blockers?",
-      "Why did my score change?",
     ],
   },
 };

@@ -189,7 +189,7 @@ function StepsCard({
                     <Flag className="size-3.5 shrink-0" aria-hidden="true" />
                   )
                 )}
-                <span className={cn("break-words", item.completed && "line-through")}>
+                <span className={cn("wrap-break-word", item.completed && "line-through")}>
                   {item.title}
                 </span>
                 {item.kind === "milestone" && <span className="sr-only">(milestone)</span>}
@@ -603,7 +603,7 @@ function GoalDialogInner({
                       />
                     </div>
                   </div>
-                  <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-background px-4 text-sm transition-colors has-[[data-state=checked]]:border-primary/40 has-[[data-state=checked]]:bg-primary/8 md:w-72 md:shrink-0">
+                  <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-background px-4 text-sm transition-colors has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/8 md:w-72 md:shrink-0">
                     <span className="flex-1">
                       <span className="block font-medium">Mark goal as complete</span>
                       <span className="block text-xs text-muted-foreground">

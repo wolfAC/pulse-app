@@ -19,7 +19,8 @@ import { StepHeader } from "./step-header";
 
 const CURRENCY_OPTIONS: PickerOption<string>[] = currencies.map((c) => ({
   value: c.value,
-  label: c.label,
+  // The icon already shows the symbol, so the name is enough ("Indian Rupee", not "Indian Rupee (₹)").
+  label: c.label.replace(/\s*\(.*\)$/, ""),
   icon: CURRENCY_ICONS[c.value] ?? CircleDollarSign,
   group: "Currency",
 }));

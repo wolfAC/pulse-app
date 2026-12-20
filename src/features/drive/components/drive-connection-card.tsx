@@ -11,13 +11,15 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Ring } from "@/components/ui/ring";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "@/hooks/use-toast";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
-import { SettingsRow } from "@/features/settings/components/settings-ui";
 import { useDrive } from "../hooks/useDrive";
 import { useAuth } from "@/providers/AuthProvider";
 import { ConflictDialog } from "./conflict-dialog";
@@ -25,6 +27,7 @@ import {
   Cloud,
   Loader2,
   ArrowDownCircle,
+  Check,
   RefreshCw,
   Unplug,
 } from "lucide-react";
@@ -66,82 +69,112 @@ export function DriveConnectionCard() {
 
   if (!user?.id) return null;
 
+  const synced = syncSummary !== null;
+
   return (
     <>
-      {!isConnected ? (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="size-2 rounded-full bg-muted-foreground/40" aria-hidden="true" />
-            <span className="text-sm text-muted-foreground">Not connected</span>
-          </div>
+      <div className="card-tint rounded-3xl border bg-card p-5 text-card-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-base font-medium">
+            <Cloud className="size-4 text-muted-foreground" aria-hidden="true" />
+            Google Drive
+          </h3>
+          {isConnected ? (
+            <Badge variant="success" data-cy="drive-status">
+              <Check aria-hidden="true" />
+              Connected
+            </Badge>
+          ) : (
+            <Badge variant="neutral" data-cy="drive-status">
+              Not connected
+            </Badge>
+          )}
+        </div>
 
-          <Separator />
-
-          <SettingsRow label="Connect Google Drive" hint="Enable backup and sync across devices">
-            <Button size="sm" className="gap-2 shrink-0" onClick={connectDrive} disabled={isConnecting}>
-              {isConnecting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Cloud className="size-4" aria-hidden="true" />}
+        {!isConnected ? (
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+              Enable backup and sync across devices.
+            </p>
+            <Button className="ml-auto" onClick={connectDrive} disabled={isConnecting}>
+              {isConnecting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Cloud aria-hidden="true" />}
               {isConnecting ? "Connecting…" : "Connect"}
             </Button>
-          </SettingsRow>
-        </>
-      ) : (
-        <>
-          <div className="flex items-center gap-2">
-            <div className="size-2 rounded-full bg-success" aria-hidden="true" />
-            <span className="text-sm text-muted-foreground">Connected to Google Drive</span>
           </div>
+        ) : (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-4">
+              <Ring
+                value={synced ? 100 : 0}
+                size={88}
+                strokeWidth={9}
+                label={synced ? "Backup complete" : "Not synced yet in this session"}
+              >
+                {synced ? (
+                  <Check className="mx-auto size-6 text-success" aria-hidden="true" />
+                ) : (
+                  <Cloud className="mx-auto size-6 text-muted-foreground" aria-hidden="true" />
+                )}
+              </Ring>
 
-          <Separator />
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="text-base font-medium">{synced ? "Backed up" : "Ready to sync"}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {isSyncing
+                    ? "Syncing…"
+                    : synced
+                      ? "Last sync completed this session"
+                      : "Tap Sync now to back up your data"}
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <Switch id="drive-auto-sync" checked={autoSync} onCheckedChange={onAutoSyncChange} data-cy="drive-auto-sync" />
+                  <Label htmlFor="drive-auto-sync" className="text-sm font-medium">Auto sync</Label>
+                </div>
+              </div>
 
-          <SettingsRow
-            label="Auto sync"
-            hint="Back up to Drive automatically a few seconds after you make changes"
-            controlId="drive-auto-sync"
-          >
-            <Switch id="drive-auto-sync" checked={autoSync} onCheckedChange={onAutoSyncChange} data-cy="drive-auto-sync" />
-          </SettingsRow>
+              <div className="ml-auto flex flex-col gap-2">
+                <Button onClick={() => syncNow(user.id)} disabled={isSyncing || isDisconnecting}>
+                  {isSyncing ? <Loader2 className="animate-spin" aria-hidden="true" /> : <RefreshCw aria-hidden="true" />}
+                  {isSyncing ? "Syncing…" : "Sync now"}
+                </Button>
+                <Button variant="outline" onClick={() => restoreNow(user.id)} disabled={isSyncing || isDisconnecting}>
+                  <ArrowDownCircle aria-hidden="true" />
+                  Restore
+                </Button>
+              </div>
+            </div>
 
-          <Separator />
+            {syncSummary && (
+              <>
+                <Separator className="my-4" />
+                <div className="space-y-1.5">
+                  <p className="text-xs font-medium text-muted-foreground">Last Sync</p>
+                  {(
+                    [
+                      ["Inserted", syncSummary.inserted],
+                      ["Updated", syncSummary.updated],
+                      ["Duplicates removed", syncSummary.duplicatesRemoved],
+                      ["Conflicts resolved", syncSummary.conflictsFound],
+                    ] as const
+                  ).map(([label, value]) => (
+                    <div key={label} className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">{label}</span>
+                      <span className="font-medium tabular-nums">{value}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
 
-          <SettingsRow label="Restore" hint="Pull the latest backup from Drive">
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-2 shrink-0"
-              onClick={() => restoreNow(user.id)}
-              disabled={isSyncing || isDisconnecting}
-            >
-              <ArrowDownCircle className="size-3.5" aria-hidden="true" />
-              Restore
-            </Button>
-          </SettingsRow>
-
-          <Separator />
-
-          <SettingsRow label="Sync" hint="Merge data across all your devices">
-            <Button
-              size="sm"
-              className="gap-2 shrink-0"
-              onClick={() => syncNow(user.id)}
-              disabled={isSyncing || isDisconnecting}
-            >
-              {isSyncing ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-3.5" aria-hidden="true" />}
-              {isSyncing ? "Syncing…" : "Sync Now"}
-            </Button>
-          </SettingsRow>
-
-          <Separator />
-
-          <SettingsRow label="Disconnect" hint="Remove Google Drive access from this app">
+            <Separator className="my-4" />
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 shrink-0 border-destructive/40 text-destructive"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive"
                   disabled={isDisconnecting || isSyncing}
                 >
-                  {isDisconnecting ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Unplug className="size-3.5" aria-hidden="true" />}
+                  {isDisconnecting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Unplug aria-hidden="true" />}
                   {isDisconnecting ? "Disconnecting…" : "Disconnect"}
                 </Button>
               </AlertDialogTrigger>
@@ -165,31 +198,9 @@ export function DriveConnectionCard() {
                 </AlertDialogFooter>
               </AlertDialogContent>
             </AlertDialog>
-          </SettingsRow>
-
-          {syncSummary && (
-            <>
-              <Separator />
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-muted-foreground">Last Sync</p>
-                {(
-                  [
-                    ["Inserted", syncSummary.inserted],
-                    ["Updated", syncSummary.updated],
-                    ["Duplicates removed", syncSummary.duplicatesRemoved],
-                    ["Conflicts resolved", syncSummary.conflictsFound],
-                  ] as const
-                ).map(([label, value]) => (
-                  <div key={label} className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">{label}</span>
-                    <span className="font-medium tabular-nums">{value}</span>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
+          </>
+        )}
+      </div>
 
       {activeConflict && (
         <ConflictDialog

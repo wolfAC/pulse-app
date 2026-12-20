@@ -9,10 +9,13 @@ import {
   buildWeeklyData,
   getHealthOverviewMetrics,
   getLatestByType,
+  getMetricHistory,
 } from "@/features/health/utils";
+import { MetricCard } from "./metric-card";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 import { cn } from "@/lib/utils";
 import { Activity, Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import {
   Area,
@@ -24,7 +27,8 @@ import {
 } from "recharts";
 import { HealthOverviewProps } from "../types";
 
-export function HealthOverview({ userEmail }: HealthOverviewProps) {
+export function HealthOverview({ userEmail, isLoading }: HealthOverviewProps) {
+  const router = useRouter();
   const { entries } = useHealth({ userEmail });
   // With no entries at all there is nothing to filter or summarise.
   const hasData = entries.length > 0;
@@ -91,43 +95,46 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
 
   const isEmpty = monthEntries.length === 0;
 
+  const metricKeys = ["sleep", "steps", "calories", "water"] as const;
+  // Calories are neither good nor bad on their own, so they get no judgement colour.
+  const higherIsBetter = { sleep: true, steps: true, calories: undefined, water: true } as const;
+  const metricCards = getHealthOverviewMetrics(latest).map((m, i) => {
+    const key = metricKeys[i];
+    const { values, labels } = getMetricHistory(entries, key);
+    const suffix = key === "sleep" ? "h" : key === "water" ? "L" : "";
+    return {
+      ...m,
+      key,
+      history: values,
+      dayLabels: labels,
+      higherIsBetter: higherIsBetter[key],
+      format: (v: number) => `${suffix ? v : v.toLocaleString()}${suffix}`,
+    };
+  });
+
+  // Nothing logged yet: the same full-height fallback the other Health tabs show.
+  if (!hasData) {
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex-1 overflow-y-auto no-scrollbar">
+          <EmptyState
+            icon={Activity}
+            isLoading={isLoading}
+            centered
+            title="No health data"
+            description="Log a vital or workout to see your weekly trends."
+            action={{ label: "Add Entry", onClick: () => router.push("/health/vital/add") }}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col">
       {/* Fixed header */}
       {hasData && (
       <div className="shrink-0 space-y-6">
-        {/* Metrics strip */}
-        <Card className="overflow-hidden">
-          <CardContent className="p-0">
-            <div className="grid grid-cols-4">
-              {getHealthOverviewMetrics(latest).map(
-                ({ title, value, icon: Icon, color }, index) => (
-                  <div
-                    key={title}
-                    className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-                  >
-                    {index > 0 && (
-                      <span
-                        aria-hidden
-                        className="absolute inset-y-[22%] left-0 w-px bg-border"
-                      />
-                    )}
-                    <div className="flex items-baseline justify-center gap-1.5">
-                      <Icon className={cn("size-3.5", color)} aria-hidden="true" />
-                      <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
-                        {value}
-                      </span>
-                    </div>
-                    <p className="text-[11px] font-medium text-muted-foreground">
-                      {title}
-                    </p>
-                  </div>
-                ),
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Filters */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <DateFilter
@@ -146,6 +153,22 @@ export function HealthOverview({ userEmail }: HealthOverviewProps) {
 
       {/* Weekly Trends */}
       <div className={cn("flex-1 flex flex-col overflow-y-auto no-scrollbar pb-4", hasData && "mt-6")}>
+        <div className="mb-6 grid gap-4 sm:grid-cols-2" data-cy="metric-cards">
+          {metricCards.map(({ key, title, value, target, icon, color, history, dayLabels, higherIsBetter: hib, format }) => (
+            <MetricCard
+              key={key}
+              title={title}
+              value={value}
+              target={target}
+              icon={icon}
+              color={color}
+              history={history}
+              dayLabels={dayLabels}
+              higherIsBetter={hib}
+              format={format}
+            />
+          ))}
+        </div>
         <Card
           className={cn(
             "flex flex-col",

@@ -2,6 +2,7 @@ allowBuilds:
   '@firebase/util': true
   '@sentry/cli': true
   cypress: false
+  onnxruntime-node: false
   protobufjs: true
   sharp: false
   tesseract.js: false

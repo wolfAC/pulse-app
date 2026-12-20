@@ -31,6 +31,26 @@ export function createEngine(): LLMEngine {
   return preferredKind === "native" ? new NativeEngine() : new WebLLMEngine();
 }
 
+/** Deletes every downloaded model from this device. */
+export async function deleteAllModels(): Promise<void> {
+  if (hasTestEngine()) return;
+  if (preferredKind === "native") {
+    const { deleteNativeModels } = await import("./native-engine");
+    await deleteNativeModels();
+    return;
+  }
+  const { deleteModelAllInfoInCache } = await import("@mlc-ai/web-llm");
+  for (const model of LLM_MODELS) {
+    for (const id of [model.id, model.f32Id]) {
+      try {
+        await deleteModelAllInfoInCache(id);
+      } catch {
+        // Not downloaded, or the cache is unavailable: nothing to free.
+      }
+    }
+  }
+}
+
 /**
  * Frees the space used by every downloaded model except `keepModelId`, so only the model in
  * use stays on the device. Returns how many models were removed.

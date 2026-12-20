@@ -1,10 +1,13 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Wallet, Heart, Zap, Target, Activity } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AskAiLink } from "@/features/ai/components/ask-ai-link";
+import { isWarning } from "../utils/focus";
+import { insightAction } from "../utils/insight-actions";
 
 interface InsightsCardProps {
   module: "finance" | "health" | "habits" | "goals" | "performance";
@@ -12,6 +15,16 @@ interface InsightsCardProps {
   isLoading: boolean;
   /** AI-written summary from the on-device assistant. Absent until the assistant has written one today. */
   narrative?: string | null;
+  /** When the summary was written (epoch ms), shown next to it. */
+  narrativeAt?: number;
+}
+
+/** "9:12 pm" for today, otherwise the date. */
+function writtenAt(at: number | undefined): string {
+  if (!at) return "";
+  const d = new Date(at);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  return sameDay ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 /** Starter question for the "Ask AI" link, for the modules the assistant covers. */
@@ -49,18 +62,8 @@ const MODULE_CONFIG = {
   },
 };
 
-const WARNING_KEYWORDS = [
-  "over budget",
-  "negative",
-  "at risk",
-  "overdue",
-  "below",
-  "missed",
-  "no workouts",
-  "down",
-];
 
-export function InsightsCard({ module, insights, isLoading, narrative }: InsightsCardProps) {
+export function InsightsCard({ module, insights, isLoading, narrative, narrativeAt }: InsightsCardProps) {
   const config = MODULE_CONFIG[module];
   const Icon = config.icon;
   const ask = ASK_AI[module];
@@ -104,7 +107,9 @@ export function InsightsCard({ module, insights, isLoading, narrative }: Insight
         {narrative && (
           <div className="space-y-1" data-cy="insight-narrative">
             <p className="text-sm leading-snug">{narrative}</p>
-            <p className="text-xs text-muted-foreground">Written by the on-device assistant.</p>
+            <p className="text-xs text-muted-foreground" data-cy="insight-narrative-source">
+              Written on this device{narrativeAt ? ` · ${writtenAt(narrativeAt)}` : ""}.
+            </p>
           </div>
         )}
         <div className="flex flex-col gap-3">
@@ -112,20 +117,30 @@ export function InsightsCard({ module, insights, isLoading, narrative }: Insight
             // Defensive: tolerate a stale/malformed cache entry that isn't a
             // plain string so one bad insight can't crash the dashboard.
             const text = String(insight ?? "");
-            const isWarning = WARNING_KEYWORDS.some((kw) =>
-              text.toLowerCase().includes(kw)
-            );
+            const warning = isWarning(text);
+            const action = insightAction(module, text);
             return (
               <div key={idx} data-cy="insight-item" className="flex items-start gap-2 text-sm">
                 <div
                   data-cy="insight-dot"
-                  data-cy-warning={`${isWarning}`}
+                  data-cy-warning={`${warning}`}
                   className={cn(
                     "mt-1.5 size-1.5 shrink-0 rounded-full",
-                    isWarning ? "bg-warning" : "bg-success"
+                    warning ? "bg-warning" : "bg-success"
                   )}
                 />
-                <p className="text-muted-foreground leading-snug">{text}</p>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-muted-foreground leading-snug">{text}</p>
+                  {action && (
+                    <Link
+                      href={action.href}
+                      data-cy="insight-action"
+                      className="inline-flex min-h-8 items-center text-xs font-medium text-primary underline-offset-2 hover:underline"
+                    >
+                      {action.label}
+                    </Link>
+                  )}
+                </div>
               </div>
             );
           })}

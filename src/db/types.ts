@@ -169,6 +169,26 @@ export interface AIMemoryEntry extends SyncableEntity {
   expiresAt?: number;
 }
 
+/** One message of a saved assistant conversation. Extra fields (cards, source, timings) ride along as data. */
+export interface StoredChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  [field: string]: unknown;
+}
+
+/** A saved assistant conversation. Kept on this device only: it is never synced or exported. */
+export interface AIChatRecord {
+  id: string;
+  userEmail: string;
+  /** The assistant tab it belongs to (finance, health, performance). */
+  domain: string;
+  title: string;
+  messages: StoredChatMessage[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface UserPreference {
   theme: "light" | "dark" | "system";
   locale: string;

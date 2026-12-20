@@ -8,7 +8,7 @@ import {
   validateDraft,
   type TransactionDraft,
 } from "../../src/features/ai/utils/transaction-draft";
-import { assistantReplies, visitAssistant } from "../support/assistant";
+import { assistantReplies, visitAssistant, sayToAssistant } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 const NOW = new Date(2026, 5, 15, 10, 0, 0); // 15 June 2026, local time
@@ -109,7 +109,7 @@ describe("Assistant: add a transaction by chat (in the app)", () => {
   const testUser = { email: "assistant-tx@example.com", name: "Tx Tester", pin: "123456" };
 
   const rows = () => cy.wrap(null).then(() => typedDb.transactions.where("userEmail").equals(testUser.email).filter((t) => !t.deleted).toArray());
-  const ask = (text: string) => cy.get('[data-cy="assistant-input"]').type(`${text}{enter}`);
+  const ask = (text: string) => sayToAssistant(text);
 
   beforeEach(() => {
     const denied = { statusCode: 403, body: { error: { message: "PERMISSION_DENIED", status: "PERMISSION_DENIED" } } };

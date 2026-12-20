@@ -111,7 +111,6 @@ describe("Assistant: chat and on-device model", () => {
       assistantReplies().last().should("have.attr", "data-cy-source", "no_model");
       assistantReplies().last().should("contain.text", "No model is selected");
       cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings#assistant-model");
-      cy.get('[data-cy="assistant-open-settings"]').should("exist");
       cy.window().should((win) => expect((win as unknown as Record<string, unknown>).__loadedModel).to.equal(undefined));
       // Questions that need no model still work.
       cy.get('[data-cy="assistant-input"]').type("What is my savings rate?{enter}");
@@ -213,7 +212,9 @@ describe("Assistant: chat and on-device model", () => {
     it("recommends a model, saves the choice, and downloads it", () => {
       openSetup();
       cy.get('[data-cy="assistant-no-model-hint"]').should("exist");
-      cy.get('[data-cy="assistant-load"]').should("be.disabled");
+      // One action at a time: the device check comes first, so there is no download button yet.
+      cy.get('[data-cy="check-device"]').scrollIntoView().should("be.visible");
+      cy.get('[data-cy="assistant-load"]').should("not.exist");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 10000 })
         .should("have.attr", "data-cy-label", "recommended")
         .and("not.be.checked")
@@ -223,6 +224,11 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="model-download-confirm-button"]').click();
       cy.contains("Model downloaded", { timeout: 10000 }).should("exist");
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
+      // Downloaded: no check or download button, only the delete option.
+      cy.get('[data-cy="model-status"][data-cy-downloaded="true"]').should("have.length", 1).and("contain.text", "Downloaded");
+      cy.get('[data-cy="assistant-delete-model"]').should("be.visible");
+      cy.get('[data-cy="check-device"]').should("not.exist");
+      cy.get('[data-cy="assistant-load"]').should("not.exist");
       // The choice survives a reload.
       visitModelSettings({ model: FIFTEEN_B });
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 15000 }).should("be.checked");
@@ -237,24 +243,50 @@ describe("Assistant: chat and on-device model", () => {
       cy.window().its("__loadedModel").should("not.exist");
     });
 
-    it("shows the two buttons side by side, even on a phone, with no explanation under them and no 'About' before the size", () => {
+    it("shows one button at a time, with no explanation under it and no 'About' before the size", () => {
       cy.viewport(390, 844);
       openSetup();
       cy.get('[data-cy="check-device"]').scrollIntoView().should("be.visible");
-      cy.get('[data-cy="assistant-load"]').should("be.visible");
-      cy.get('[data-cy="check-device"]').then(($check) => {
-        cy.get('[data-cy="assistant-load"]').then(($load) => {
-          const a = $check[0].getBoundingClientRect();
-          const b = $load[0].getBoundingClientRect();
-          expect(Math.abs(a.top - b.top), "same row").to.be.lessThan(2);
-          expect(a.right, "check button is left of download").to.be.at.most(b.left);
-        });
-      });
-      // the row has nothing underneath but the real warnings
+      cy.get('[data-cy="assistant-load"]').should("not.exist");
+      cy.get('[data-cy="assistant-delete-model"]').should("not.exist");
+      // the button has nothing underneath but the real warnings
       cy.get('[data-cy="assistant-load-card"]').should("not.contain.text", "Downloads the smallest model");
       cy.get('[data-cy="assistant-load-card"]').should("not.contain.text", "Times are based on a speed check");
-      // the size is still shown on each model, without "About"
-      cy.get('[data-cy="model-option"]').first().closest("label").should("contain.text", "MB download").and("not.contain.text", "About");
+      // the size is shown once per model, without "About"
+      cy.get('[data-cy="model-option"]').first().closest("label").should("contain.text", " MB").and("not.contain.text", "About");
+    });
+
+    it("keeps downloading when you open another screen, and does not mark the model as failed", () => {
+      openSetup({ engine: { loadDelayMs: 4000 } });
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 10000 }).check();
+      cy.get('[data-cy="model-download-confirm-button"]').click();
+      cy.get('[data-cy="assistant-progress"]').should("be.visible");
+      // Leave Settings while it downloads (a client-side move, so the page and its worker stay alive).
+      cy.get('a[href="/goals"]').first().click({ force: true });
+      cy.location("pathname").should("eq", "/goals");
+      cy.contains("Model downloaded", { timeout: 15000 }).should("exist");
+      cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
+      // Back in Settings the model is on the device, and was not recorded as a crash.
+      cy.get('a[href="/settings"]').first().click({ force: true });
+      cy.get('[data-cy="model-status"][data-cy-downloaded="true"]', { timeout: 15000 }).should("have.length", 1);
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("not.have.attr", "data-cy-label", "unavailable");
+    });
+
+    it("deletes the downloaded model after asking", () => {
+      openSetup();
+      cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`, { timeout: 10000 }).check();
+      cy.get('[data-cy="model-download-confirm-button"]').click();
+      cy.get('[data-cy="assistant-delete-model"]', { timeout: 10000 }).click();
+      cy.get('[data-cy="model-delete-cancel"]').click();
+      // Let the closing dialog finish before opening it again.
+      cy.get('[data-cy="model-delete-confirm"]').should("not.exist");
+      cy.get('[data-slot="dialog-overlay"]').should("not.exist");
+      cy.get('[data-cy="assistant-delete-model"]').scrollIntoView().should("be.visible").click();
+      cy.get('[data-cy="model-delete-confirm-button"]').click();
+      cy.contains("Model deleted", { timeout: 10000 }).should("exist");
+      cy.get('[data-cy="model-status"][data-cy-downloaded="true"]').should("not.exist");
+      // Back to the first step.
+      cy.get('[data-cy="check-device"]').should("be.visible");
     });
 
     it("measures the device and shows time estimates and updated labels", () => {
@@ -266,7 +298,9 @@ describe("Assistant: chat and on-device model", () => {
       cy.get(`[data-cy="model-option"][data-cy-model="${THREE_B}"]`).should("have.attr", "data-cy-label", "not_recommended");
       cy.get('[data-cy="model-estimate"]').should("have.length", 3);
       cy.get('[data-cy="model-estimate"]').first().should("contain.text", "First words in");
-      cy.get('[data-cy="check-device"]').should("contain.text", "Check again");
+      // After the check the one button is Download.
+      cy.get('[data-cy="check-device"]').should("not.exist");
+      cy.get('[data-cy="assistant-load"]').should("be.visible");
 
       // The speed check is saved, so it survives a reload.
       openSetup();
@@ -297,7 +331,8 @@ describe("Assistant: chat and on-device model", () => {
 
     it("reports a network failure without blaming the device", () => {
       openSetup({ engine: { loadError: "Network request failed" }, model: FIFTEEN_B });
-      cy.get('[data-cy="assistant-load"]').click();
+      cy.get('[data-cy="check-device"]', { timeout: 10000 }).click();
+      cy.get('[data-cy="assistant-load"]', { timeout: 10000 }).click();
       cy.get('[data-cy="assistant-error"]').should("contain.text", "Network");
       cy.contains("Download failed").should("exist");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("have.attr", "data-cy-label", "recommended");
@@ -305,7 +340,8 @@ describe("Assistant: chat and on-device model", () => {
 
     it("records a load failure that points at the device", () => {
       openSetup({ engine: { loadError: "Out of memory: GPU device lost" }, model: FIFTEEN_B });
-      cy.get('[data-cy="assistant-load"]').click();
+      cy.get('[data-cy="check-device"]', { timeout: 10000 }).click();
+      cy.get('[data-cy="assistant-load"]', { timeout: 10000 }).click();
       cy.get('[data-cy="assistant-error"]').should("contain.text", "Out of memory");
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("have.attr", "data-cy-label", "unavailable");
     });

@@ -18,9 +18,9 @@ function FormCard({
       className={cn(
         "space-y-4 rounded-xl bg-foreground/4 p-4",
         // Every control in a card shares one background (inputs, selects, dates).
-        "[&_[data-slot=input]]:bg-background [&_[data-slot=textarea]]:bg-background [&_[data-slot=select-trigger]]:bg-background [&_[data-slot=date-trigger]]:bg-background",
+        "**:data-[slot=input]:bg-background! **:data-[slot=textarea]:bg-background! **:data-[slot=select-trigger]:bg-background! **:data-[slot=date-trigger]:bg-background!",
         // Field labels sit a step below the card title: smaller, muted.
-        "[&_[data-slot=label]]:text-[0.8125rem] [&_[data-slot=label]]:font-medium [&_[data-slot=label]]:text-muted-foreground",
+        "**:data-[slot=label]:text-[0.8125rem] **:data-[slot=label]:font-medium **:data-[slot=label]:text-muted-foreground",
         className,
       )}
       {...props}

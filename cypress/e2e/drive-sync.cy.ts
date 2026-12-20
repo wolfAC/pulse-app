@@ -315,7 +315,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("uploadBackup");
 
     cy.visit("/settings");
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
     // Backup is automatic now — the manual button is gone.
     cy.contains("button", "Backup").should("not.exist");
 
@@ -372,7 +372,7 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     // Wait for the Drive section to show connected state before clicking
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
     // Payment dialog may leave scroll-lock on body after client-side nav; force click
     cy.get('button').contains("Restore").click({ force: true });
 
@@ -414,7 +414,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("driveUpload");
 
     cy.visit("/settings", { onBeforeLoad: stubWindowDesktop });
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
     cy.contains("button", "Backup").should("not.exist");
 
     // window.desktop must be re-stubbed on this second full navigation.
@@ -469,7 +469,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("driveGet");
 
     cy.visit("/settings", { onBeforeLoad: stubWindowDesktop });
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
     cy.get("button").contains("Restore").click({ force: true });
 
     // Two GET calls: list files + download content
@@ -494,7 +494,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("revokeToken");
 
     cy.visit("/settings");
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
 
     // Fixed: Disconnect used to fire immediately on click, unlike every other
     // destructive action in the app. Cancelling the confirmation must leave
@@ -503,7 +503,7 @@ describe("Google Drive Sync Flow", () => {
     cy.contains("Disconnect Google Drive?").should("be.visible");
     cy.contains("button", "Cancel").click();
     cy.contains("Disconnect Google Drive?").should("not.exist");
-    cy.contains("Connected to Google Drive").should("exist");
+    cy.get('[data-cy="drive-status"]').should("contain", "Connected");
 
     // Confirming actually disconnects.
     cy.get("button").contains("Disconnect").click({ force: true });
@@ -512,6 +512,21 @@ describe("Google Drive Sync Flow", () => {
 
     cy.wait("@revokeToken");
     cy.contains("Drive disconnected").should("be.visible");
+  });
+
+  it("shows the Ledger connection card with status pill, ring and side-by-side actions", () => {
+    cy.intercept("GET", "**/api/drive/access-token", {
+      statusCode: 200,
+      body: { accessToken: "mock_access_token", expiry: 3600 },
+    }).as("checkConnection");
+
+    cy.visit("/settings");
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[role="img"][aria-label*="sync" i], [role="img"][aria-label="Backup complete"]').should("exist");
+    cy.contains("button", "Sync now").should("be.visible").and("not.be.disabled");
+    cy.contains("button", "Restore").should("be.visible");
+    cy.contains("button", "Disconnect").should("be.visible");
+    cy.get('[data-cy="drive-auto-sync"]').should("exist");
   });
 
   // ── Sync conflict dialog ─────────────────────────────────────────────────
@@ -572,8 +587,8 @@ describe("Google Drive Sync Flow", () => {
     seedConflictingGoal();
 
     cy.visit("/settings");
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
-    cy.get("button").contains("Sync Now").click({ force: true });
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get("button").contains("Sync now").click({ force: true });
 
     cy.wait("@downloadBackup");
 
@@ -591,8 +606,8 @@ describe("Google Drive Sync Flow", () => {
     cy.contains("Sync Conflict: goals").should("not.exist");
     cy.contains("Sync left unresolved").should("be.visible");
 
-    // Recovery: Sync Now must still be usable, not stuck disabled forever.
-    cy.get("button").contains("Sync Now").should("not.be.disabled");
+    // Recovery: Sync now must still be usable, not stuck disabled forever.
+    cy.get("button").contains("Sync now").should("not.be.disabled");
   });
 
   it("should genuinely merge per-field instead of always letting remote win", () => {
@@ -645,8 +660,8 @@ describe("Google Drive Sync Flow", () => {
     seedConflictingGoal();
 
     cy.visit("/settings");
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
-    cy.get("button").contains("Sync Now").click({ force: true });
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get("button").contains("Sync now").click({ force: true });
 
     cy.wait("@downloadBackup");
     cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
@@ -740,8 +755,8 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.viewport(390, 844);
-    cy.contains("Connected to Google Drive", { timeout: 10000 }).should("exist");
-    cy.get("button").contains("Sync Now").click({ force: true });
+    cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get("button").contains("Sync now").click({ force: true });
 
     cy.wait("@downloadBackup");
 

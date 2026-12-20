@@ -3,7 +3,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import {
   Dialog,
   DialogClose,
@@ -166,8 +166,8 @@ export function ResponsiveDialogContent({
           // Every integrated form shares the same gutters and footer: 16px
           // padding on phones, 24px on desktop; the primary button sits at the
           // right on desktop. (See .claude/contexts/ui/form-pages.md.)
-          "max-md:[&>[data-slot=dialog-footer]]:px-4",
-          "md:[&>[data-slot=dialog-footer]]:justify-end md:[&>[data-slot=dialog-footer]_button]:min-w-44 md:[&>[data-slot=dialog-footer]_button]:flex-none",
+          "max-md:*:data-[slot=dialog-footer]:px-4",
+          "md:*:data-[slot=dialog-footer]:justify-end md:[&>[data-slot=dialog-footer]_button]:min-w-44 md:[&>[data-slot=dialog-footer]_button]:flex-none",
           // Phones: the dock is hidden, so only clear the home indicator.
           "max-md:pb-[env(safe-area-inset-bottom)]",
         )}
@@ -236,13 +236,14 @@ export function ResponsiveDialogHeader({
   const integrated = React.useContext(ResponsiveDialogIntegratedContext);
 
   if (asPage && integrated) {
-    // Same title block as the list pages (see PageHeader), with a back arrow.
+    // Same title block as the list pages (see PageHeader). Wide screens get a back arrow at the start;
+    // phones get a close (X) at the end instead, so the title starts at the left edge.
     return (
       <div className="flex shrink-0 items-start gap-3 px-4 pt-4 pb-4 md:px-6 md:pt-6">
         <DialogClose
           aria-label="Back"
           data-cy="dialog-back-button"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none max-md:hidden"
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
         </DialogClose>
@@ -251,6 +252,13 @@ export function ResponsiveDialogHeader({
           {...props}
         />
         {actions && <div className="shrink-0 self-center">{actions}</div>}
+        <DialogClose
+          aria-label="Close"
+          data-cy="dialog-close-button"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:hidden"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </DialogClose>
       </div>
     );
   }

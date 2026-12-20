@@ -29,12 +29,12 @@ import { AppearanceSection } from "./sections/appearance-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
 import { DataManagementSection } from "./sections/data-management-section";
 import { NotificationsSection } from "./sections/notifications-section";
-import { PlanSection } from "./sections/plan-section";
 import { ProfileSection } from "./sections/profile-section";
 import { SecuritySection } from "./sections/security-section";
 import { AppInfoSection } from "./sections/app-info-section";
 import { AssistantMemorySection } from "./sections/assistant-memory-section";
 import { AssistantModelSection } from "@/features/ai/components/assistant-model-section";
+import { VoiceModelSection } from "@/features/ai/components/voice-model-section";
 import { useAIMemory } from "@/features/ai/hooks/queries";
 import type { RuleInput } from "@/features/ai/utils/rules";
 import {
@@ -558,13 +558,9 @@ export function SettingsPage() {
             onNameChange={setName}
             onSave={handleSaveProfile}
             canSave={!!currentEmail && isProfileDirty}
-            id="profile"
-          />
-
-          <PlanSection
             premiumStatus={premiumStatus}
             onUpgrade={openPremiumModal}
-            id="plan"
+            id="profile"
           />
 
           <AppearanceSection
@@ -616,6 +612,7 @@ export function SettingsPage() {
           />
 
           {hasAssistant && <AssistantModelSection id="assistant-model" />}
+          {hasAssistant && <VoiceModelSection id="voice-model" />}
 
           {(hasAssistant || memoryEntries.length > 0) && (
             <AssistantMemorySection

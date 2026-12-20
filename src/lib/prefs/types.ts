@@ -32,8 +32,18 @@ export interface Prefs {
   aiModelId: string | null;
   /** On-device assistant: the model whose files are on this device (null until one has been downloaded). */
   aiDownloadedModelId: string | null;
+  /** On-device assistant: the voice (speech-to-text) model the person chose in Settings. */
+  sttModelId: string | null;
+  /** On-device assistant: voice models whose files are on this device. */
+  sttDownloadedIds: string[];
+  /** Milliseconds each voice model took to read a 3 second test clip on this device (see Settings, Check my device). */
+  sttBenchmarks: Record<string, number>;
+  /** On-device assistant: read replies aloud after the person spoke to it. */
+  aiSpeakReplies: boolean;
   /** On-device assistant: the bill-scanning tips have been shown once. */
   aiScanTipsSeen: boolean;
+  /** True once the person has seen the tips for photographing a printed prescription. */
+  aiRxTipsSeen: boolean;
   /** On-device assistant: model ids that failed to load on this device. */
   aiFailedModels: string[];
   /** On-device assistant: model being loaded right now; still set after a crash. */
@@ -96,6 +106,11 @@ export const DEFAULT_PREFS: Prefs = {
   aiModelId: null,
   aiDownloadedModelId: null,
   aiScanTipsSeen: false,
+  aiRxTipsSeen: false,
+  sttModelId: null,
+  sttDownloadedIds: [],
+  sttBenchmarks: {},
+  aiSpeakReplies: true,
   aiFailedModels: [],
   aiLoadingModelId: null,
   driveAutoSync: true,

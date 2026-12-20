@@ -50,9 +50,13 @@ describe("Notifications Center", () => {
     cy.contains('[data-cy="notification-card"]', "Test Notification").within(() => {
       cy.get("time").should("be.visible").and("contain", "ago");
       cy.get('[data-cy="mark-as-read-button"]').should("contain", "Mark read");
-      // Neutral icon tile: no same-hue tint behind the coloured icon
-      cy.get(".icon-tile").should("exist").and("not.have.class", "bg-info/12");
+      // Ledger alert row: soft "Unread" pill and real 44px buttons
+      cy.get('[data-cy="notification-unread"]').should("contain", "Unread");
+      // h-11 = 44px; the app UI scale (95% by default) renders it at ~41.8px.
+      cy.get('[data-cy="mark-as-read-button"]').invoke("outerHeight").should("be.gte", 40);
+      cy.get('[data-cy="delete-notification-button"]').should("contain", "Dismiss");
     });
+    cy.get('[data-cy="notification-unread"]').should("have.length.at.least", 1);
 
     // The sticky date header is frosted glass over the scrolling list
     cy.get('[data-cy="notification-card"]').first().parent().prev().should("have.class", "glass");
@@ -61,6 +65,9 @@ describe("Notifications Center", () => {
     cy.get('[data-cy="mark-as-read-button"]').first().click();
 
     // After marking as read, the mark-as-read button should no longer be visible
+    cy.contains('[data-cy="notification-card"]', "Test Notification")
+      .find('[data-cy="notification-unread"]')
+      .should("not.exist");
     // and the unread badge should disappear
     cy.get('[data-cy="mark-as-read-button"]').should("not.exist");
     cy.contains(/\d+ unread/).should("not.exist");
@@ -68,7 +75,7 @@ describe("Notifications Center", () => {
     // Test delete — scope to the specific card to avoid hitting analytics notifications
     cy.contains('[data-cy="notification-card"]', "Test Notification")
       .find('[data-cy="delete-notification-button"]')
-      .should("have.attr", "aria-label", "Delete notification")
+      .should("have.attr", "aria-label", "Dismiss notification")
       .click();
 
     // Delete requires confirmation via the shared AlertDialog — card should still exist until confirmed

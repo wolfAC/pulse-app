@@ -17,6 +17,13 @@ const badgeVariants = cva(
           'border-transparent bg-destructive text-destructive-foreground [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
         outline:
           'border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        // Status pills: tinted background, coloured text, optional leading icon.
+        success: 'h-6.5 gap-1.5 border-transparent bg-success/12 px-2.5 font-semibold text-success',
+        warning: 'h-6.5 gap-1.5 border-transparent bg-warning/13 px-2.5 font-semibold text-warning',
+        danger: 'h-6.5 gap-1.5 border-transparent bg-destructive/10 px-2.5 font-semibold text-destructive',
+        info: 'h-6.5 gap-1.5 border-transparent bg-info/10 px-2.5 font-semibold text-info',
+        soft: 'h-6.5 gap-1.5 border-transparent bg-primary/10 px-2.5 font-semibold text-primary-emphasis',
+        neutral: 'h-6.5 gap-1.5 border-transparent bg-foreground/6 px-2.5 font-semibold text-foreground',
       },
     },
     defaultVariants: {

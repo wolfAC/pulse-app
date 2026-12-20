@@ -1,5 +1,7 @@
 "use client";
 
+import { Loader2, Trash2 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 
@@ -27,6 +29,12 @@ interface ModelSetupCardProps {
   canLoad: boolean;
   onLoad: () => void;
   loadError: string | null;
+  /** The chosen model is already on this device. */
+  isDownloaded: boolean;
+  /** The model that is on this device, if any (may differ from the chosen one). */
+  downloadedId?: string | null;
+  onDelete: () => void;
+  isDeleting: boolean;
   /** Set when a model is locked because it failed before; clears that so it can be tried again. */
   onResetFailed?: () => void;
 }
@@ -48,8 +56,16 @@ export function ModelSetupCard({
   canLoad,
   onLoad,
   loadError,
+  isDownloaded,
+  downloadedId,
+  onDelete,
+  isDeleting,
   onResetFailed,
 }: ModelSetupCardProps) {
+  const downloading = recommendations.find((r) => r.modelId === selectedId || r.model.id === selectedId)?.model;
+  const downloadLabel = downloading?.label ?? null;
+  const downloadMB = downloading?.downloadMB ?? null;
+
   if (unsupportedReason) {
     return (
       <div className="space-y-1 text-sm" data-cy="assistant-unsupported">
@@ -65,32 +81,40 @@ export function ModelSetupCard({
     <div className="space-y-3" data-cy="assistant-load-card">
       <p className="text-xs text-muted-foreground">
         Open questions need a small AI model that runs on your device. Choose one, then download it. It downloads once
-        and then works offline. Your data never leaves this device.
+        and then works offline, so use Wi-Fi. Your data never leaves this device.
       </p>
 
       <ModelPicker
         recommendations={recommendations}
         selectedId={selectedId}
         onSelect={onSelect}
+        downloadedId={downloadedId}
         disabled={isLoading}
       />
 
-      {/* The two actions sit side by side, on phones too */}
-      <div className="flex flex-row gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          className="flex-1 sm:flex-none"
-          disabled={isChecking || isLoading}
-          data-cy="check-device"
-          onClick={onCheckDevice}
-        >
-          {isChecking ? "Checking…" : hasBenchmark ? "Check again" : "Check my device"}
+      {/* One action at a time: check the device, then download, then (once it is on the device) delete. */}
+      {!isChecking && !isLoading && isDownloaded && (
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 w-full bg-destructive text-white hover:bg-destructive/90"
+            disabled={isDeleting}
+            data-cy="assistant-delete-model"
+            onClick={onDelete}
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            {isDeleting ? "Deleting…" : "Delete model"}
+          </Button>
+      )}
+      {!isChecking && !isLoading && !isDownloaded && (!hasBenchmark && !checkError ? (
+        <Button type="button" className="h-11 w-full" data-cy="check-device" onClick={onCheckDevice}>
+          Check my device
         </Button>
-        <Button className="flex-1 sm:flex-none" data-cy="assistant-load" disabled={isLoading || !canLoad || isChecking} onClick={onLoad}>
-          {isLoading ? "Downloading…" : "Download model"}
+      ) : (
+        <Button type="button" className="h-11 w-full" data-cy="assistant-load" disabled={!canLoad} onClick={onLoad}>
+          Download model
         </Button>
-      </div>
+      ))}
       {checkError && (
         <p className="text-xs text-destructive" data-cy="check-device-error">
           {checkError}
@@ -110,16 +134,20 @@ export function ModelSetupCard({
       )}
 
       {isChecking && (
-        <div className="space-y-1" data-cy="check-progress">
-          <Progress value={Math.round((checkProgress?.progress ?? 0) * 100)} />
-          <TransferLine label="Checking your device" progress={checkProgress ?? null} transfer={transfer ?? null} />
+        <div data-cy="check-progress">
+          <TransferPanel title="Checking your device" hint="This runs once and takes a moment." progress={checkProgress ?? null} transfer={transfer ?? null} />
         </div>
       )}
 
       {isLoading && (
-        <div className="space-y-1" data-cy="assistant-progress">
-          <Progress value={Math.round((progress?.progress ?? 0) * 100)} />
-          <TransferLine label="Downloading" progress={progress} transfer={transfer ?? null} />
+        <div data-cy="assistant-progress">
+          <TransferPanel
+            title={`Downloading ${downloadLabel ?? "model"}`}
+            hint="Keep this screen open until it finishes."
+            progress={progress}
+            transfer={transfer ?? null}
+            totalMB={downloadMB}
+          />
         </div>
       )}
 
@@ -138,23 +166,46 @@ export function ModelSetupCard({
   );
 }
 
-/** One line under a progress bar: percent, network speed and time left, then the engine's own text. */
-function TransferLine({
-  label,
+/**
+ * One panel for a running check or download: what is happening, the percent,
+ * a bar, then size and speed. The engine's own status text is jargon
+ * ("Fetching param cache[17/30]"), so it is left out.
+ */
+export function TransferPanel({
+  title,
+  hint,
   progress,
   transfer,
+  totalMB,
 }: {
-  label: string;
+  title: string;
+  hint: string;
   progress: LLMLoadProgress | null;
   transfer: TransferStats | null;
+  totalMB?: number | null;
 }) {
-  const parts = [`${label} ${transfer?.percent ?? Math.round((progress?.progress ?? 0) * 100)}%`];
-  if (transfer?.mbPerSec != null) parts.push(formatSpeed(transfer.mbPerSec));
-  if (transfer?.etaSec != null) parts.push(formatEta(transfer.etaSec));
+  const percent = transfer?.percent ?? Math.round((progress?.progress ?? 0) * 100);
+  const doneMB = totalMB != null ? Math.min(totalMB, Math.round((totalMB * percent) / 100)) : null;
+  const pace = [transfer?.mbPerSec != null ? formatSpeed(transfer.mbPerSec) : null, transfer?.etaSec != null ? formatEta(transfer.etaSec) : null]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className="space-y-0.5 text-xs text-muted-foreground" data-cy="transfer-line" aria-live="polite">
-      <p className="font-medium text-foreground">{parts.join(" · ")}</p>
-      {progress?.text && <p className="truncate">{progress.text}</p>}
+    <div className="space-y-3 rounded-2xl bg-foreground/4 p-4" role="status" aria-live="polite" data-cy="transfer-line">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary-emphasis">
+          <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{title}</p>
+          <p className="text-xs text-muted-foreground">{hint}</p>
+        </div>
+        <span className="text-2xl font-bold tracking-tight tabular-nums">{percent}%</span>
+      </div>
+      <Progress className="h-2.5" value={percent} aria-label={title} />
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+        <span>{doneMB != null && totalMB != null ? `${doneMB} MB of ${totalMB} MB` : ""}</span>
+        {pace && <span>{pace}</span>}
+      </div>
     </div>
   );
 }

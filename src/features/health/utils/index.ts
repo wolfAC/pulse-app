@@ -156,3 +156,21 @@ export function formatValue(entry: HealthEntry) {
 export function formatWorkoutDate(dateValue: number) {
   return formatDate(dateValue, { includeWeekday: true });
 }
+
+/** Last 7 calendar days (oldest first, today last) of one metric: the day's latest entry, or null. */
+export function getMetricHistory(entries: HealthEntry[], type: string) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return d;
+  });
+  const values = days.map((day) => {
+    const key = toDateKey(day.getTime());
+    const latest = entries
+      .filter((e) => e.type === type && toDateKey(e.createdAt) === key)
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    return latest ? latest.value : null;
+  });
+  const labels = days.map((day) => day.toLocaleDateString("en-US", { weekday: "narrow" }));
+  return { values, labels };
+}

@@ -17,8 +17,7 @@ import {
   clearAnalytics,
   seedFinanceAnalytics,
   visitAssistant,
-  waitForAnalytics,
-} from "../support/assistant";
+  waitForAnalytics, sayToAssistant } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 describe("Rule learning: what is recognised", () => {
@@ -176,7 +175,7 @@ describe("Rule learning: in the chat", () => {
     cy.wait(800);
   };
 
-  const say = (text: string) => cy.get('[data-cy="assistant-input"]').type(`${text}{enter}`);
+  const say = (text: string) => sayToAssistant(text);
   const rows = () => cy.wrap(null).then(() => aiMemoryRepo.getAll(testUser.email));
   const chatCalls = () => cy.window().then((win) => (win as unknown as { __chatCalls?: number }).__chatCalls ?? 0);
 

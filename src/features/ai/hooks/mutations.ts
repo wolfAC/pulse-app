@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { AIChatRecord } from "@/db/types";
 import { keys } from "@/lib/query/keys";
+import { aiChatsRepo } from "@/repositories/aiChatsRepo";
 import { aiInsightsRepo, type NarrativeModule } from "@/repositories/aiInsightsRepo";
 import { type AIMemoryInput, aiMemoryRepo } from "@/repositories/aiMemoryRepo";
 import type { RuleInput } from "../utils/rules";
@@ -61,6 +63,38 @@ export function useSaveAINarrative() {
   return useMutation({
     mutationFn: (input: { userEmail: string; module: NarrativeModule; content: string }) =>
       aiInsightsRepo.saveNarrative(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSaveAIChat() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (record: AIChatRecord) => aiChatsRepo.save(record),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteAIChat() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (id: string) => aiChatsRepo.remove(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useClearAIChats() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (userEmail: string) => aiChatsRepo.clear(userEmail),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSaveAIFocus() {
+  const invalidate = useInvalidateAI();
+  return useMutation({
+    mutationFn: (input: { userEmail: string; signature: string; texts: string[] }) => aiInsightsRepo.saveFocus(input),
     onSuccess: invalidate,
   });
 }

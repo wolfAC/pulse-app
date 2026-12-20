@@ -25,7 +25,41 @@ export const SCAN_TIPS: { title: string; detail: string }[] = [
   { title: "Faded receipt?", detail: "Use good light and do not point a flash straight at it." },
 ];
 
+/** What is being photographed: it changes the tips and the wording, nothing else. */
+export type ScannerKind = "bill" | "prescription";
+
+export const PRESCRIPTION_TIPS: { title: string; detail: string }[] = [
+  { title: "Printed prescriptions only", detail: "Handwriting can't be read reliably, so it isn't supported. Ask the clinic or pharmacy for a printed copy." },
+  { title: "Lay it flat", detail: "Use a plain, darker surface and smooth out any folds." },
+  { title: "Use bright, even light", detail: "Avoid your own shadow and shiny reflections on the paper." },
+  { title: "Show the medicine lines", detail: "Fit the medicine names, doses and how often to take them inside the outline." },
+  { title: "Hold the phone parallel", detail: "Keep the text running straight, left to right, not at an angle." },
+  { title: "Keep still", detail: "Hold steady until the outline turns green. It takes the photo for you." },
+  { title: "One page at a time", detail: "For a longer prescription, photograph each page separately." },
+];
+
+const COPY: Record<ScannerKind, { label: string; tipsTitle: string; tips: { title: string; detail: string }[]; aim: string; noCamera: string; alt: string }> = {
+  bill: {
+    label: "Scan a bill",
+    tipsTitle: "How to take a good photo of a bill",
+    tips: SCAN_TIPS,
+    aim: "Aim at the bill.",
+    noCamera: "You can still add a photo of the bill with one of the options below.",
+    alt: "The photo of the bill",
+  },
+  prescription: {
+    label: "Scan a prescription",
+    tipsTitle: "How to take a good photo of a printed prescription",
+    tips: PRESCRIPTION_TIPS,
+    aim: "Aim at the printed prescription.",
+    noCamera: "You can still add a photo of the prescription with one of the options below.",
+    alt: "The photo of the prescription",
+  },
+};
+
 interface BillScannerProps {
+  /** Bills by default. */
+  kind?: ScannerKind;
   open: boolean;
   /** True once the person has seen the tips; they are shown first otherwise. */
   tipsSeen: boolean;
@@ -49,7 +83,8 @@ export function BillScanner(props: BillScannerProps) {
   return createPortal(<ScannerScreen {...props} />, document.body);
 }
 
-function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScannerProps) {
+function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCapture }: BillScannerProps) {
+  const copy = COPY[kind];
   const [step, setStep] = useState<Step>(tipsSeen ? "camera" : "tips");
   const [autoCapture, setAutoCapture] = useState(true);
   const [photo, setPhoto] = useState<{ blob: Blob; url: string; metrics: FrameMetrics | null } | null>(null);
@@ -120,8 +155,9 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label="Scan a bill"
+      aria-label={copy.label}
       data-cy="bill-scanner"
+      data-cy-kind={kind}
       data-cy-step={step}
       className="fixed inset-0 z-100 flex flex-col bg-black text-white outline-none"
     >
@@ -129,7 +165,7 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
         <Button variant="ghost" size="icon" aria-label="Close scanner" data-cy="scan-close" onClick={onCancel}>
           <X className="size-5" aria-hidden="true" />
         </Button>
-        <h2 className="text-sm font-medium">Scan a bill</h2>
+        <h2 className="text-sm font-medium">{copy.label}</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -145,9 +181,9 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
       {step === "tips" && (
         <div className="flex min-h-0 flex-1 flex-col" data-cy="scan-tips">
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-3">
-            <p className="text-lg font-semibold">How to take a good photo of a bill</p>
+            <p className="text-lg font-semibold">{copy.tipsTitle}</p>
             <ol className="space-y-3">
-              {SCAN_TIPS.map((tip, i) => (
+              {copy.tips.map((tip, i) => (
                 <li key={tip.title} className="flex gap-3" data-cy="scan-tip">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
                     {i + 1}
@@ -211,13 +247,18 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
                 <p className="text-sm text-white/70">
                   {status === "denied"
                     ? "You can allow camera access in your device settings, or use one of the options below."
-                    : "You can still add a photo of the bill with one of the options below."}
+                    : copy.noCamera}
                 </p>
               </div>
             )}
           </div>
 
           <div className="shrink-0 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+            {kind === "prescription" && (
+              <p className="rounded-lg bg-white/10 px-3 py-2 text-center text-xs text-white/80" data-cy="scan-printed-only">
+                Printed prescriptions only. Handwriting can&apos;t be read.
+              </p>
+            )}
             {status === "ready" && (
               <div className="space-y-1.5">
                 <p
@@ -226,7 +267,7 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
                   aria-live="polite"
                   data-cy="scan-hint"
                 >
-                  {hint?.message ?? "Aim at the bill."}
+                  {hint?.message ?? copy.aim}
                 </p>
                 <div className="mx-auto h-1 w-40 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
                   <div
@@ -277,7 +318,7 @@ function ScannerScreen({ tipsSeen, onTipsSeen, onCancel, onCapture }: BillScanne
         <div className="flex min-h-0 flex-1 flex-col" data-cy="scan-review">
           <div className="relative min-h-0 flex-1 bg-black">
             {/* A local blob preview, never optimised or uploaded. */}
-            <img src={photo.url} alt="The photo of the bill" className="absolute inset-0 size-full object-contain" data-cy="scan-preview" />
+            <img src={photo.url} alt={copy.alt} className="absolute inset-0 size-full object-contain" data-cy="scan-preview" />
           </div>
           <div className="shrink-0 space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
             <p className="text-center text-xs text-white/70">Can you read the shop, the date and the Total? If not, retake it.</p>

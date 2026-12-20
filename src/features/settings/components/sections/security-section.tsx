@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SettingsSection, SettingsRow } from "../settings-ui";
@@ -72,8 +73,9 @@ export function SecuritySection({
       {/* Only offered once a new PIN is being typed */}
       {newPin && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={onUpdatePin} disabled={!canSubmit}>
-            Update PIN
+          <Button size="icon" className="size-11" title="Update PIN" onClick={onUpdatePin} disabled={!canSubmit}>
+            <Check className="size-4" aria-hidden="true" />
+            <span className="sr-only">Update PIN</span>
           </Button>
         </div>
       )}

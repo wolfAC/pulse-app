@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { CHAT_CARD_FIELDS } from "./chat-card-fields";
 import { Label } from "@/components/ui/label";
 
 import type { RuleStatus } from "../hooks/use-assistant-chat";
@@ -41,7 +43,7 @@ export function RuleCard({ id, rule, status, error, summary, existing, onChange,
   const same = existing !== undefined && existing.toLowerCase() === rule.content.trim().toLowerCase();
 
   return (
-    <div className="space-y-2 rounded-xl border bg-background p-3" data-cy="rule-card">
+    <div className={cn("space-y-2 rounded-xl border bg-background p-3", CHAT_CARD_FIELDS)} data-cy="rule-card">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{ruleKindLabel(rule.kind)}</p>
       {editing ? (
         <div className="grid grid-cols-1 gap-2">

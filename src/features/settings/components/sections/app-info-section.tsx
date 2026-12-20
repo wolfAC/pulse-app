@@ -9,7 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Info } from "lucide-react";
+import { Eraser, Info, Loader2, RefreshCw } from "lucide-react";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 
 interface AppInfoSectionProps {
@@ -60,13 +60,16 @@ export function AppInfoSection({
         }
       >
         <Button
-          size="sm"
+          size="icon"
           variant="outline"
           onClick={onCheckUpdate}
           disabled={isChecking}
+          className="size-11 shrink-0"
           data-cy="check-update-button"
+          title="Check now"
         >
-          {isChecking ? "Checking..." : "Check now"}
+          {isChecking ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
+          <span className="sr-only">{isChecking ? "Checking..." : "Check now"}</span>
         </Button>
       </SettingsRow>
 
@@ -75,13 +78,16 @@ export function AppInfoSection({
         hint="Remove downloaded app files. Your data is kept."
       >
         <Button
-          size="sm"
+          size="icon"
           variant="outline"
           onClick={() => setClearDialogOpen(true)}
           disabled={isClearing}
+          className="size-11 shrink-0"
           data-cy="clear-cache-button"
+          title="Clear cache"
         >
-          {isClearing ? "Clearing..." : "Clear cache"}
+          {isClearing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Eraser className="size-4" aria-hidden="true" />}
+          <span className="sr-only">{isClearing ? "Clearing..." : "Clear cache"}</span>
         </Button>
       </SettingsRow>
 

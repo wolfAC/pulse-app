@@ -196,4 +196,20 @@ describe("Events Management", () => {
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     cy.contains("Abandoned Event").should("not.exist");
   });
+
+  it("should show the Ledger event card: neutral pills, impact pill, delete only", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/events");
+
+    cy.contains("Add Event").click();
+    cy.get('[data-cy="event-title-input"]').type("Ledger Event");
+    setDateInput("event-start-date-input", "2027-05-01");
+    cy.get('[data-cy="event-save-button"]').click();
+
+    cy.contains("Ledger Event").should("exist");
+    cy.contains("impact").should("be.visible");
+    cy.get('[aria-label="Delete event"]').should("be.visible");
+    cy.get('[data-cy="event-edit-trigger"]').first().should("have.attr", "aria-label", "Edit Ledger Event");
+    cy.get("svg.lucide-pencil").should("not.exist");
+  });
 });

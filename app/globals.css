@@ -239,6 +239,12 @@
   }
 }
 
+/* The thin line under the active suggestion tab: fills while the carousel waits to move on. */
+@keyframes carousel-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
@@ -578,4 +584,31 @@ html.is-splash body {
       inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
       0 12px 32px -14px rgba(0, 0, 0, 0.35);
   }
+}
+
+/* ── Ledger card kit ──────────────────────────────────────────────────────────
+   Gradient ring colours (Ring / SegmentRing in components/ui/ring.tsx) and the
+   soft corner glow used on data cards (.card-tint). Only background-image is set,
+   so the desktop glass background-color above keeps working underneath. */
+:root {
+  --ring-from: oklch(0.66 0.18 250);
+  --ring-to: oklch(0.52 0.24 290);
+  --card-tint: 13%;
+}
+.dark {
+  --ring-from: oklch(0.76 0.14 250);
+  --ring-to: oklch(0.66 0.2 290);
+  --card-tint: 20%;
+}
+.card-tint {
+  background-image:
+    radial-gradient(130% 95% at 0% 0%, color-mix(in oklch, var(--ring-from) var(--card-tint), transparent), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in oklch, var(--ring-to) calc(var(--card-tint) * 0.6), transparent), transparent 65%);
+}
+@keyframes ring-draw {
+  from { stroke-dasharray: 0 var(--ring-c) }
+}
+.ring-arc { animation: ring-draw 0.9s var(--ease-ios) both }
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc { animation: none }
 }

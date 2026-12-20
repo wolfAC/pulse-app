@@ -1,6 +1,9 @@
+import { Check, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PremiumBadge } from "@/features/premium/components/feature-gate";
+import type { PremiumStatus } from "@/lib/premium";
 import { SettingsSection, SettingsRow } from "../settings-ui";
 
 interface ProfileSectionProps {
@@ -9,6 +12,8 @@ interface ProfileSectionProps {
   onNameChange: (name: string) => void;
   onSave: () => Promise<void>;
   canSave: boolean;
+  premiumStatus: PremiumStatus;
+  onUpgrade: () => void;
   id?: string;
 }
 
@@ -18,10 +23,16 @@ export function ProfileSection({
   onNameChange,
   onSave,
   canSave,
+  premiumStatus,
+  onUpgrade,
   id,
 }: ProfileSectionProps) {
+  const { isPremium, plan, expiresAt } = premiumStatus;
+  const expiresAtMs = expiresAt != null ? Number(expiresAt) : null;
+  const planLabel = plan ? plan.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Premium";
+
   return (
-    <SettingsSection title="Profile" description="Your personal information" id={id}>
+    <SettingsSection title="Profile" description="Your account and plan" id={id}>
       <SettingsRow label="Name" controlId="name">
         <Input
           id="name"
@@ -52,11 +63,32 @@ export function ProfileSection({
       {/* Only offered once there is something to save */}
       {canSave && (
         <div className="flex justify-end">
-          <Button size="sm" onClick={onSave}>
-            Save Changes
+          <Button size="icon" className="size-11" title="Save changes" onClick={onSave}>
+            <Check className="size-4" aria-hidden="true" />
+            <span className="sr-only">Save Changes</span>
           </Button>
         </div>
       )}
+      {/* The subscription belongs with the account, so it is a row here, not a section of its own */}
+      <div id="plan">
+        <SettingsRow
+          label={isPremium ? `${planLabel} plan` : "Free plan"}
+          hint={
+            isPremium && expiresAtMs && !Number.isNaN(expiresAtMs)
+              ? `Renews ${new Date(expiresAtMs).toLocaleDateString()}`
+              : "Upgrade for more features"
+          }
+        >
+          {isPremium ? (
+            <PremiumBadge />
+          ) : (
+            <Button size="icon" className="size-11 shrink-0" title="Upgrade" onClick={onUpgrade}>
+              <Sparkles className="size-4" aria-hidden="true" />
+              <span className="sr-only">Upgrade</span>
+            </Button>
+          )}
+        </SettingsRow>
+      </div>
     </SettingsSection>
   );
 }

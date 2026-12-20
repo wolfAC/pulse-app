@@ -104,7 +104,7 @@ export function OptionPicker<T extends string>({
         <ResponsiveDialogContent className={cn("sm:max-w-sm", PICKER_CONTENT_CLASS)}>
           <PickerHeader title={title} description={description} />
 
-          <div className="relative mt-5">
+          <div className="relative mt-4">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -129,7 +129,8 @@ export function OptionPicker<T extends string>({
           <div
             role="listbox"
             aria-label={title}
-            className="mt-3 max-h-[50dvh] space-y-3 overflow-y-auto overscroll-contain"
+            // -mx-1/px-1 keep the rows' focus rings from being clipped by the scroll area
+            className="-mx-1 mt-4 max-h-[min(50dvh,24rem)] space-y-4 overflow-y-auto overscroll-contain px-1 pb-1"
           >
             {visible.length === 0 && (
               <p className="px-1 py-6 text-center text-sm text-muted-foreground">No matches.</p>
@@ -139,9 +140,12 @@ export function OptionPicker<T extends string>({
               if (items.length === 0) return null;
               return (
                 <div key={group} role="group" aria-label={group} className="space-y-1">
-                  <p className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    {group}
-                  </p>
+                  {/* With a single group the heading only repeats the title, so leave it out */}
+                  {groups.length > 1 && (
+                    <p className="px-2.5 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      {group}
+                    </p>
+                  )}
                   {items.map((o) => {
                     const isSelected = o.value === value;
                     const Icon = o.icon;

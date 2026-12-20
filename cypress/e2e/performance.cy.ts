@@ -164,4 +164,20 @@ describe("Performance Review Management", () => {
         expect($empty.outerHeight()).to.be.closeTo(panelHeight, 1);
       });
   });
+
+  it("should show the Ledger review card: overall ring, lowest pill, metric bars, delete only", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/performance");
+
+    cy.get('[data-cy="performance-add-button"]').click();
+    cy.get('[data-cy="review-save-button"]').click();
+
+    cy.get('[data-cy="review-card"]').first().within(() => {
+      cy.get('[role="img"][aria-label^="Overall score"]').should("exist");
+      cy.contains("Lowest:").should("be.visible");
+      cy.get('[role="progressbar"][aria-label$="out of 100"]').should("have.length.gte", 1);
+      cy.get('[aria-label="Delete review"]').should("be.visible");
+      cy.get("svg.lucide-pencil").should("not.exist");
+    });
+  });
 });

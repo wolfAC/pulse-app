@@ -144,10 +144,10 @@ describe("model recommender: with a speed check", () => {
     expect(byParams(recs, 1.5).estimate).to.equal(null);
   });
 
-  it("warns about Wi-Fi on mobile and low battery", () => {
+  it("warns about low battery", () => {
     const recs = recommendModels({ ...flagshipPhone, batteryLevel: 0.1, charging: false }, null, LLM_MODELS);
     const reasons = byParams(recs, 1.5).reasons.join(" ");
-    expect(reasons).to.contain("Wi-Fi").and.to.contain("Battery");
+    expect(reasons).to.contain("Battery").and.not.to.contain("Wi-Fi");
   });
 });
 

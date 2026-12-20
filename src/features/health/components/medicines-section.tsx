@@ -22,7 +22,8 @@ import { useHealth } from "@/features/health/hooks/queries";
 import { cn, capitalizeFirst } from "@/lib/utils";
 import { useDeleteMedicine, useLogMedicine, useUnlogMedicine } from "@/features/health/hooks/mutations";
 import { DateFilter } from "@/components/ui/date-filter";
-import { Check, Pencil, Pill, Trash2, X } from "lucide-react";
+import { SegmentRing } from "@/components/ui/ring";
+import { Check, Clock, Pill, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "@/hooks/use-toast";
@@ -30,105 +31,127 @@ import { toast } from "@/hooks/use-toast";
 interface MedicineCardProps {
   medicine: Medicine;
   taken: boolean;
+  /** The selected day is today. */
+  isToday: boolean;
+  /** Weekly medicines are only due on the weekday they were set up. */
+  dueOnDate: boolean;
   onToggle: (medicine: Medicine) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
 }
 
+const DOSES_PER_DAY: Record<Medicine["frequency"], number> = {
+  daily: 1,
+  twice_daily: 2,
+  weekly: 1,
+};
+
 function MedicineCard({
   medicine,
   taken,
+  isToday,
+  dueOnDate,
   onToggle,
   onEdit,
   onDelete,
 }: MedicineCardProps) {
-  return (
-    <Card
-      data-glass="off"
-      className={cn(
-        "transition-colors duration-200 ease-ios",
-        taken && "border-success/30 bg-success/6",
-      )}
-    >
-      <CardContent className="flex items-center gap-3 p-3">
-        <button
-          type="button"
-          onClick={() => onToggle(medicine)}
-          className={cn(
-            "pressable relative size-8 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors duration-150 ease-ios after:absolute after:-inset-1.5 after:content-['']",
-            taken
-              ? "bg-success border-success text-success-foreground"
-              : "border-muted-foreground/40 hover:border-success hover:bg-success/12",
-          )}
-          aria-label={taken ? "Mark as not taken" : "Mark as taken"}
-        >
-          {taken && <Check className="size-4" strokeWidth={3} aria-hidden="true" />}
-        </button>
+  const title = `${capitalizeFirst(medicine.name)} · ${medicine.dose} ${medicine.unit}`;
+  const segments = DOSES_PER_DAY[medicine.frequency];
+  // Intake is logged once per medicine per day, so a taken day fills every dose.
+  const filled = taken ? segments : 0;
+  const schedule = FREQUENCY_LABELS[medicine.frequency as keyof typeof FREQUENCY_LABELS];
+  const dosesLabel = `${filled} of ${segments} ${segments === 1 ? "dose" : "doses"}`;
 
-        <div className="flex-1 min-w-0">
-          <p className={cn("text-sm font-medium tracking-tight", taken && "text-muted-foreground")}>
-            {capitalizeFirst(medicine.name)}
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {medicine.dose} {medicine.unit} ·{" "}
-            {FREQUENCY_LABELS[medicine.frequency as keyof typeof FREQUENCY_LABELS]}
-          </p>
-          {medicine.notes && (
-            <p className="text-xs text-muted-foreground mt-0.5 italic">
-              {capitalizeFirst(medicine.notes)}
-            </p>
-          )}
+  return (
+    <Card data-glass="off" className="card-tint rounded-3xl" data-cy="medicine-card">
+      <CardContent className="space-y-4 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="min-w-0 text-base font-medium tracking-tight">
+            <button
+              type="button"
+              onClick={() => onEdit(medicine.id)}
+              aria-label={`Edit ${medicine.name}`}
+              className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-lg text-left"
+            >
+              <Pill className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="truncate">{title}</span>
+            </button>
+          </h3>
+          <div className="flex shrink-0 items-center gap-1">
+            {taken ? (
+              <Badge variant="success">
+                <Check aria-hidden="true" />
+                {isToday ? "All taken today" : "All taken"}
+              </Badge>
+            ) : dueOnDate ? (
+              <Badge variant="warning">
+                <Clock aria-hidden="true" />
+                {isToday ? "Dose due" : "Not taken"}
+              </Badge>
+            ) : (
+              <Badge variant="neutral">Not due today</Badge>
+            )}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={`Delete ${medicine.name}`}
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete medicine?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    &quot;{medicine.name}&quot; will be permanently removed from your medicine list.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="flex-row justify-end">
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    onClick={() => onDelete(medicine.id)}
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
 
-        {taken && (
-          <Badge
-            variant="secondary"
-            className="text-xs bg-success/12 text-success shrink-0"
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <SegmentRing
+            segments={segments}
+            filled={filled}
+            size={100}
+            strokeWidth={11}
+            label={`${dosesLabel} taken${isToday ? " today" : ""}`}
           >
-            Taken
-          </Badge>
-        )}
-
-        <div className="flex items-center gap-1 shrink-0">
+            <b className="text-xl font-medium tabular-nums">{filled} of {segments}</b>
+            <span className="text-xs text-muted-foreground">{segments === 1 ? "dose" : "doses"}</span>
+          </SegmentRing>
+          <div className="min-w-36 flex-1 space-y-1">
+            <span className="text-xs text-muted-foreground">Schedule</span>
+            <div className="text-xl font-medium tracking-tight">{schedule}</div>
+            {medicine.notes && (
+              <span className="block text-xs text-muted-foreground">{capitalizeFirst(medicine.notes)}</span>
+            )}
+          </div>
           <Button
-            variant="ghost"
-            size="icon"
-            className="size-9 rounded-lg text-muted-foreground hover:text-foreground"
-            onClick={() => onEdit(medicine.id)}
+            type="button"
+            variant={taken ? "outline" : "default"}
+            className="ml-auto"
+            aria-pressed={taken}
+            data-cy="medicine-toggle"
+            onClick={() => onToggle(medicine)}
           >
-            <Pencil className="size-3.5" aria-hidden="true" />
-            <span className="sr-only">Edit medicine</span>
+            <Check aria-hidden="true" />
+            {taken ? "Taken · undo" : "Mark taken"}
           </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Trash2 className="size-3.5" aria-hidden="true" />
-                <span className="sr-only">Delete medicine</span>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete medicine?</AlertDialogTitle>
-                <AlertDialogDescription>
-                  &quot;{medicine.name}&quot; will be permanently removed from your medicine list.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter className="flex-row justify-end">
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  onClick={() => onDelete(medicine.id)}
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
         </div>
       </CardContent>
     </Card>
@@ -146,10 +169,11 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
   const unlogMedicine = useUnlogMedicine();
   const deleteMedicine = useDeleteMedicine();
 
-  const [selectedDate, setSelectedDate] = useState(() => {
+  const [todayStr] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   });
+  const [selectedDate, setSelectedDate] = useState(todayStr);
   // ── Derived data ─────────────────────────────────────────────────────────────
   const dateLogMap = useMemo(
     () => getDateLogMap(medicineLogs, selectedDate),
@@ -206,6 +230,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
 
       {/* Scrollable medicine cards */}
       <div className={cn("flex-1 overflow-y-auto no-scrollbar", hasData && "mt-4")}>
+        {hasData && (
         <div className="space-y-4 pb-4">
         {/* Summary strip */}
         {hasData && (
@@ -333,6 +358,7 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
           </Card>
         )}
         </div>
+        )}
         {medicines.length === 0 ? (
           <EmptyState
             icon={Pill}
@@ -352,6 +378,11 @@ export function MedicinesSection({ userEmail, isLoading }: MedicinesSectionProps
                 key={medicine.id}
                 medicine={medicine}
                 taken={dateLogMap.get(medicine.id) ?? false}
+                isToday={selectedDate === todayStr}
+                dueOnDate={
+                  medicine.frequency !== "weekly" ||
+                  new Date(`${selectedDate}T12:00:00`).getDay() === new Date(medicine.createdAt).getDay()
+                }
                 onToggle={handleToggle}
                 onEdit={(id) => router.push(`/health/medicine/edit/${id}`)}
                 onDelete={handleDelete}
