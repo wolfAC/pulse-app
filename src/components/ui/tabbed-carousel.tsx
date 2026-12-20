@@ -51,22 +51,71 @@ export function TabbedCarousel<T extends string>({
     onValueChangeRef.current = onValueChange;
   });
 
-  // When our scroll animation window ends, make sure the panel really is where it should be:
-  // something else (focus or scroll-into-view of an element inside a panel, a layout change) can
-  // interrupt a smooth scroll and leave the tab and the panel out of step.
-  const settle = React.useCallback(() => {
-    programmatic.current = false;
+  // True while the user is dragging or flinging the panels (a touch that has moved sideways, or a
+  // horizontal wheel). Only then may a scroll change the tab: anything else that moves the scroller
+  // (scroll-into-view of a button, focus returning from a sheet, a layout change) is not a swipe.
+  const userMoving = React.useRef(false);
+  const userTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const alignTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Put the current panel back where it belongs.
+  const realign = React.useCallback((behavior: ScrollBehavior = "instant") => {
     const el = scrollerRef.current;
-    if (!el || el.clientWidth === 0) return;
+    if (!el || programmatic.current || userMoving.current || el.clientWidth === 0) return;
     const target = indexRef.current * el.clientWidth;
-    if (Math.abs(el.scrollLeft - target) > 2) el.scrollTo({ left: target, behavior: "instant" });
+    if (Math.abs(el.scrollLeft - target) > 2) el.scrollTo({ left: target, behavior });
   }, []);
 
-  // A touch takes over from any scroll we started.
-  const onTouchStart = React.useCallback(() => {
+  // When our scroll animation window ends, make sure the panel really is where it should be.
+  const settle = React.useCallback(() => {
+    programmatic.current = false;
+    realign();
+  }, [realign]);
+
+  const startUser = React.useCallback(() => {
+    userMoving.current = true;
+    programmatic.current = false;
+    clearTimeout(userTimer.current);
+    clearTimeout(settleTimer.current);
+    clearTimeout(alignTimer.current);
+  }, []);
+  // The user lets go: momentum and the snap to a panel still take a moment.
+  const endUser = React.useCallback(
+    (after = 500) => {
+      clearTimeout(userTimer.current);
+      userTimer.current = setTimeout(() => {
+        userMoving.current = false;
+        realign("smooth");
+      }, after);
+    },
+    [realign],
+  );
+
+  // A touch counts as a swipe only once the finger has moved sideways, so a tap on a button inside
+  // a panel never makes the carousel treat the scrolling that follows as a swipe.
+  const touchStartX = React.useRef(0);
+  const onTouchStart = React.useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0]?.clientX ?? 0;
     programmatic.current = false;
     clearTimeout(settleTimer.current);
   }, []);
+  const onTouchMove = React.useCallback(
+    (e: React.TouchEvent) => {
+      if (!userMoving.current && Math.abs((e.touches[0]?.clientX ?? 0) - touchStartX.current) > 8) startUser();
+    },
+    [startUser],
+  );
+  const onTouchEnd = React.useCallback(() => {
+    if (userMoving.current) endUser();
+  }, [endUser]);
+  const onWheel = React.useCallback(
+    (e: React.WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      startUser();
+      endUser(400);
+    },
+    [startUser, endUser],
+  );
 
   // State -> scroll position: bring the chosen panel into view.
   React.useEffect(() => {
@@ -94,13 +143,20 @@ export function TabbedCarousel<T extends string>({
   const onScroll = React.useCallback(() => {
     const el = scrollerRef.current;
     if (!el || programmatic.current || el.clientWidth === 0) return;
+    if (!userMoving.current) {
+      // Not the user: leave it alone while something (scroll-into-view) is working, and put the
+      // panel back once things have been quiet for a while.
+      clearTimeout(alignTimer.current);
+      alignTimer.current = setTimeout(() => realign(), 1500);
+      return;
+    }
     const next = Math.round(el.scrollLeft / el.clientWidth);
     const tab = tabsRef.current[next];
     if (tab && next !== indexRef.current) {
       swipedTo.current = next;
       React.startTransition(() => onValueChangeRef.current(tab.value));
     }
-  }, []);
+  }, [realign]);
 
   // Keep the current panel aligned when the width changes (desktop window resize).
   React.useLayoutEffect(() => {
@@ -114,6 +170,8 @@ export function TabbedCarousel<T extends string>({
     return () => {
       observer.disconnect();
       clearTimeout(settleTimer.current);
+      clearTimeout(userTimer.current);
+      clearTimeout(alignTimer.current);
     };
   }, []);
 
@@ -122,9 +180,13 @@ export function TabbedCarousel<T extends string>({
       ref={scrollerRef}
       onScroll={onScroll}
       onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
+      onWheel={onWheel}
       data-slot="tabbed-carousel"
       className={cn(
-        "no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain",
+        "no-scrollbar pointer-coarse:snap-mandatory flex h-full snap-x overflow-x-auto overflow-y-hidden overscroll-x-contain",
         (!swipeable || tabs.length < 2) && "overflow-x-hidden",
         className,
       )}

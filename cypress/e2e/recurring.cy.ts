@@ -177,7 +177,9 @@ describe("Recurring payments", () => {
     cy.contains("Recurring payment updated").should("exist");
     recurringRows().then((rows) => expect(rows[0].amount).to.equal(11000));
 
-    cy.get('[data-cy="recurring-row"][data-title="Car EMI"] [data-cy="recurring-delete"]').click();
+    // The tab panels sit side by side in one horizontal scroller, so Cypress's own scroll-into-view (which drags the
+    // panel sideways to line the button up) leaves it half way between two panels. Click without scrolling.
+    cy.get('[data-cy="recurring-row"][data-title="Car EMI"] [data-cy="recurring-delete"]').click({ force: true });
     cy.get('[data-cy="recurring-delete-confirm"]').click();
     cy.contains("Recurring payment deleted").should("exist");
     cy.get('[data-cy="recurring-row"]').should("not.exist");

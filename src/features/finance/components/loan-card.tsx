@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Link2, ListOrdered, Trash2 } from "lucide-react";
+import { CalendarClock, Check, Landmark, Link2, ListOrdered, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import {
@@ -23,6 +23,7 @@ import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } fro
 import type { Loan } from "@/db/types";
 import { buildSchedule, dueDateOf, loanProgress, type LoanShape } from "../utils/loan";
 import { formatMoney } from "../utils/money";
+import { IconTile, StatTile } from "./commitments-ui";
 
 interface LoanCardProps {
   loan: Loan;
@@ -34,15 +35,6 @@ interface LoanCardProps {
 }
 
 export const shapeOf = (loan: Loan): LoanShape => loan;
-
-function Stat({ label, value, cy }: { label: string; value: string; cy: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="text-sm font-semibold truncate" data-cy={cy}>{value}</p>
-    </div>
-  );
-}
 
 export function ScheduleDialog({ loan, paidCount, currency, open, onOpenChange }: { loan: Loan; paidCount: number; currency: string; open: boolean; onOpenChange: (o: boolean) => void }) {
   const rows = useMemo(() => {
@@ -94,62 +86,22 @@ export function LoanCard({ loan, paid, currency, onDelete, onLinkPayments }: Loa
   const money = (n: number) => formatMoney(n, currency);
 
   return (
-    <Card data-cy="loan-card" data-loan-title={loan.title}>
-      <CardContent className="p-4 space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="font-semibold truncate">{loan.title}</h3>
-            <p className="text-xs text-muted-foreground truncate">
+    <Card data-cy="loan-card" data-loan-title={loan.title} className="card-tint gap-0 rounded-3xl py-0">
+      <CardContent className="space-y-5 p-5">
+        <div className="flex items-start gap-3">
+          <IconTile icon={Landmark} />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-base font-semibold tracking-tight">{loan.title}</h3>
+            <p className="truncate text-xs text-muted-foreground">
               {[loan.lender, loan.mode === "quick" ? null : `${loan.annualRatePct}% ${loan.rateType === "flat" ? "flat" : "reducing"}`, `${loan.tenureMonths} months`].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <Badge variant={p.closed ? "secondary" : "default"} data-cy="loan-status">{p.closed ? "Closed" : "Active"}</Badge>
-        </div>
-
-        <div className="space-y-1.5">
-          <Progress value={p.percentDone} aria-label="Loan progress" data-cy="loan-progress" />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span data-cy="loan-count">{p.paidCount} of {loan.tenureMonths} EMIs paid</span>
-            <span data-cy="loan-percent">{p.percentDone}% done</span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Stat label="Paid so far" value={money(p.paidAmount)} cy="loan-paid" />
-          <Stat label="Remaining" value={money(p.remainingAmount)} cy="loan-remaining" />
-          <Stat label="Total payable" value={money(p.totalPayable)} cy="loan-total" />
-          <Stat label="EMI" value={money(loan.emiAmount)} cy="loan-emi" />
-          {quick ? (
-            <>
-              <Stat label="Instalments left" value={String(p.remainingInstalments)} cy="loan-left" />
-              <Stat label="Last EMI" value={p.payoffDate} cy="loan-last" />
-            </>
-          ) : (
-            <>
-              <Stat label="Interest (paid / total)" value={`${money(p.interestPaid)} / ${money(p.totalInterest)}`} cy="loan-interest" />
-              <Stat label="Still owed (est.)" value={money(p.outstandingPrincipal)} cy="loan-outstanding" />
-            </>
-          )}
-        </div>
-
-        <p className="text-xs text-muted-foreground" data-cy="loan-next">
-          {p.closed ? `Fully paid. Last EMI was due ${p.payoffDate}.` : `Next EMI ${p.nextEmiDate} · last EMI ${p.payoffDate}`}
-          {p.extraPaid > 0 && ` · ${money(p.extraPaid)} paid beyond the schedule`}
-        </p>
-
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => router.push(`/finance/loan/schedule/${loan.id}`)} data-cy="loan-schedule-open">
-            <ListOrdered aria-hidden="true" className="size-4" /> Instalments
-          </Button>
-          {onLinkPayments && !loan.customSchedule?.length && !p.closed && (
-            <Button variant="outline" size="sm" className="gap-2" onClick={() => onLinkPayments(loan)} data-cy="loan-link-open">
-              <Link2 aria-hidden="true" className="size-4" /> Link past payments
-            </Button>
-          )}
+          <Badge variant={p.closed ? "neutral" : "soft"} data-cy="loan-status">{p.closed ? "Closed" : "Active"}</Badge>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2 text-destructive" data-cy="loan-delete">
-                <Trash2 aria-hidden="true" className="size-4" /> Delete
+              <Button variant="ghost" size="icon-sm" className="-mr-1.5 rounded-lg text-muted-foreground hover:text-destructive" data-cy="loan-delete">
+                <Trash2 aria-hidden="true" className="size-4" />
+                <span className="sr-only">Delete</span>
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
@@ -165,6 +117,60 @@ export function LoanCard({ loan, paid, currency, onDelete, onLinkPayments }: Loa
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        </div>
+
+        <div className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">Remaining</p>
+            <p className="mt-0.5 truncate text-2xl font-semibold tabular-nums tracking-tight" data-cy="loan-remaining">{money(p.remainingAmount)}</p>
+          </div>
+          <div className="min-w-0 text-right">
+            <p className="text-sm text-muted-foreground">EMI</p>
+            <p className="mt-0.5 truncate text-lg font-semibold tabular-nums" data-cy="loan-emi">{money(loan.emiAmount)}</p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Progress value={p.percentDone} aria-label="Loan progress" data-cy="loan-progress" className="h-2" />
+          <div className="flex justify-between text-xs text-muted-foreground">
+            <span data-cy="loan-count">{p.paidCount} of {loan.tenureMonths} EMIs paid</span>
+            <span data-cy="loan-percent">{p.percentDone}% done</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <StatTile label="Paid so far" value={money(p.paidAmount)} cy="loan-paid" />
+          <StatTile label="Total payable" value={money(p.totalPayable)} cy="loan-total" />
+          {quick ? (
+            <>
+              <StatTile label="Instalments left" value={String(p.remainingInstalments)} cy="loan-left" />
+              <StatTile label="Last EMI" value={p.payoffDate} cy="loan-last" />
+            </>
+          ) : (
+            <>
+              <StatTile label="Interest (paid / total)" value={`${money(p.interestPaid)} / ${money(p.totalInterest)}`} cy="loan-interest" />
+              <StatTile label="Still owed (est.)" value={money(p.outstandingPrincipal)} cy="loan-outstanding" />
+            </>
+          )}
+        </div>
+
+        <p className="flex items-start gap-2 text-xs text-muted-foreground" data-cy="loan-next">
+          <CalendarClock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+          <span>
+            {p.closed ? `Fully paid. Last EMI was due ${p.payoffDate}.` : `Next EMI ${p.nextEmiDate} · last EMI ${p.payoffDate}`}
+            {p.extraPaid > 0 && ` · ${money(p.extraPaid)} paid beyond the schedule`}
+          </span>
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={() => router.push(`/finance/loan/schedule/${loan.id}`)} data-cy="loan-schedule-open">
+            <ListOrdered aria-hidden="true" className="size-4" /> Instalments
+          </Button>
+          {onLinkPayments && !loan.customSchedule?.length && !p.closed && (
+            <Button variant="outline" size="sm" className="gap-2" onClick={() => onLinkPayments(loan)} data-cy="loan-link-open">
+              <Link2 aria-hidden="true" className="size-4" /> Link past payments
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>

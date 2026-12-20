@@ -14,93 +14,28 @@ import {
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CurrencyInput } from "@/components/ui/currency-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Progress } from "@/components/ui/progress";
+import { Ring } from "@/components/ui/ring";
 import { ICON_MAP } from "@/features/finance/constants";
 import { fmt, fmtCompact, fmtDate } from "@/features/finance/utils";
 import { useSavingsGoals } from "@/features/goals/hooks/queries";
 import { cn, capitalizeFirst } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { useDeleteSavingsGoal, useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
-import { Pencil, PiggyBank, Plus, Target, Trash2, Trophy } from "lucide-react";
+import { CalendarClock, Check, Pencil, PiggyBank, Plus, Target, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { SavingsSectionProps } from "../types";
+import { SectionHeader } from "./commitments-ui";
 
-// ─── Summary strip (mobile) ───────────────────────────────────────────────────
-
-function SummaryStrip({
-  totalSaved,
-  totalTarget,
-  completed,
-  total,
-}: {
-  totalSaved: number;
-  totalTarget: number;
-  completed: number;
-  total: number;
-}) {
-  const cells = [
-    {
-      icon: PiggyBank,
-      label: "Saved",
-      value: fmtCompact(totalSaved),
-      iconColor: "text-success",
-    },
-    {
-      icon: Target,
-      label: "Target",
-      value: fmtCompact(totalTarget),
-      iconColor: "text-chart-1",
-    },
-    {
-      icon: Trophy,
-      label: "Done",
-      value: `${completed}/${total}`,
-      iconColor: "text-primary",
-    },
-  ];
-
-  return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className="grid grid-cols-3">
-          {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
-            <div
-              key={label}
-              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-            >
-              {index > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-border"
-                />
-              )}
-              <div className="flex items-baseline justify-center gap-1.5">
-                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
-                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
-                  {value}
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "in-progress", label: "In progress" },
+  { value: "completed", label: "Completed" },
+] as const;
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -132,13 +67,11 @@ export function SavingsSection({
   }, [goals, statusFilter]);
 
   const stats = useMemo(() => {
-    const totalTarget = filteredGoals.reduce((s, g) => s + g.targetAmount, 0);
-    const totalSaved = filteredGoals.reduce((s, g) => s + g.currentAmount, 0);
-    const completed = filteredGoals.filter(
-      (g) => g.currentAmount >= g.targetAmount,
-    ).length;
-    return { totalTarget, totalSaved, completed, total: filteredGoals.length };
-  }, [filteredGoals]);
+    const totalTarget = goals.reduce((sum, g) => sum + g.targetAmount, 0);
+    const totalSaved = goals.reduce((sum, g) => sum + g.currentAmount, 0);
+    const completed = goals.filter((g) => g.currentAmount >= g.targetAmount).length;
+    return { totalTarget, totalSaved, completed, total: goals.length };
+  }, [goals]);
 
   const handleContribution = async (goalId: string) => {
     if (contributionAmount <= 0) return;
@@ -174,28 +107,35 @@ export function SavingsSection({
 
   return (
     <section aria-label="Savings goals" className="space-y-4" data-cy="savings-section">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold">Savings goals</h2>
-        <Button size="sm" variant="outline" className="gap-2" onClick={onAddSavingsGoal} data-cy="savings-add">
+      <SectionHeader
+        title="Savings goals"
+        meta={goals.length > 0 ? `${fmtCompact(stats.totalSaved)} saved of ${fmtCompact(stats.totalTarget)} · ${stats.completed} of ${stats.total} done` : undefined}
+        metaCy="savings-summary"
+      >
+        <Button size="sm" variant="outline" className="gap-1.5" onClick={onAddSavingsGoal} data-cy="savings-add">
           <Plus aria-hidden="true" className="size-4" /> Savings goal
         </Button>
-      </div>
-      {/* ── Summary and filter (only once there is a savings goal) ───────── */}
-      {goals.length > 0 && (
-      <div className="space-y-4">
-        <SummaryStrip {...stats} />
+      </SectionHeader>
 
-        <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}>
-          <SelectTrigger aria-label="Filter by goal status" data-active={statusFilter !== "all"} className="h-8 data-[size=default]:h-9 w-full text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Goals</SelectItem>
-            <SelectItem value="in-progress">In Progress</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      {goals.length > 0 && (
+        <div role="radiogroup" aria-label="Filter by goal status" className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              role="radio"
+              aria-checked={statusFilter === f.value}
+              onClick={() => setStatusFilter(f.value)}
+              data-cy={`savings-filter-${f.value}`}
+              className={cn(
+                "h-9 rounded-full px-4 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                statusFilter === f.value ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 dark:bg-primary/28" : "bg-foreground/6 text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
       )}
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
@@ -210,7 +150,7 @@ export function SavingsSection({
         ) : (
           <div
             className={cn(
-              "gap-4",
+              "gap-3",
               isGrid ? "grid md:grid-cols-2 lg:grid-cols-3" : "flex flex-col",
             )}
           >
@@ -223,61 +163,62 @@ export function SavingsSection({
               const remaining = goal.targetAmount - goal.currentAmount;
               const Icon = ICON_MAP[goal.icon ?? "Target"] ?? Target;
 
+              const title = capitalizeFirst(goal.title);
+              const pctShown = Math.round(Math.min(pct, 100));
+
               return (
-                <Card key={goal.id}>
-                  <CardContent className="flex flex-col pt-4">
-                    {/* Goal icon + title + % saved */}
-                    <div className="flex items-center gap-2">
-                      <Icon
-                        aria-hidden="true"
-                        className={cn("size-4 shrink-0", isCompleted ? "text-success" : "text-primary-emphasis")}
-                      />
-                      <h3 className="min-w-0 flex-1 truncate text-[0.9375rem] font-semibold tracking-tight">
-                        {capitalizeFirst(goal.title)}
-                      </h3>
-                      <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", isCompleted && "text-success")}>
-                        {Math.min(pct, 100).toFixed(0)}%
-                      </span>
+                <Card key={goal.id} data-cy="savings-card" className="card-tint gap-0 rounded-3xl py-0">
+                  <CardContent className="space-y-4 p-5">
+                    <div className="flex items-center gap-4">
+                      <Ring value={Math.min(pct, 100)} size={76} strokeWidth={9} label={`${title}, ${pctShown} percent saved`}>
+                        <b className={cn("text-lg font-semibold tabular-nums", isCompleted && "text-success")}>{pctShown}%</b>
+                      </Ring>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Icon aria-hidden="true" className={cn("size-4 shrink-0", isCompleted ? "text-success" : "text-primary-emphasis")} />
+                          <h3 className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight">{title}</h3>
+                        </div>
+                        <p className="mt-1 text-sm tabular-nums text-muted-foreground">
+                          <span className="font-semibold text-foreground">{fmt(goal.currentAmount)}</span> of {fmt(goal.targetAmount)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                          {isCompleted ? (
+                            <Badge variant="success">
+                              <Check aria-hidden="true" />
+                              Goal achieved
+                            </Badge>
+                          ) : (
+                            <Badge variant="soft" className="tabular-nums">
+                              {fmt(remaining)} to go
+                            </Badge>
+                          )}
+                          {goal.deadline && (
+                            <Badge variant="neutral" className="font-medium">
+                              <CalendarClock aria-hidden="true" />
+                              Due {fmtDate(goal.deadline)}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-                      {fmt(goal.currentAmount)} of {fmt(goal.targetAmount)}
-                    </p>
 
-                    <Progress
-                      value={Math.min(pct, 100)}
-                      className={cn("mt-4 h-1.5", isCompleted ? "[&>div]:bg-success" : "[&>div]:bg-primary")}
-                    />
-
-                    {/* Meta: to go / achieved · due date, then actions */}
-                    <div className="mt-3.5 flex items-center gap-2 text-[11.5px] text-muted-foreground">
-                      {isCompleted ? (
-                        <span className="font-medium text-success">Goal achieved</span>
-                      ) : (
-                        <span className="font-medium tabular-nums">{fmt(remaining)} to go</span>
+                    <div className="flex items-center gap-2">
+                      {!isCompleted && contributionGoalId !== String(goal.id) && (
+                        <Button
+                          size="sm"
+                          className="gap-1.5"
+                          data-cy="savings-open-contribution-button"
+                          onClick={() => setContributionGoalId(String(goal.id))}
+                        >
+                          <Plus aria-hidden="true" className="size-4" />
+                          Add money
+                        </Button>
                       )}
-                      {goal.deadline && (
-                        <>
-                          <span aria-hidden="true" className="size-0.5 rounded-full bg-muted-foreground/60" />
-                          <span className="truncate">Due {fmtDate(goal.deadline)}</span>
-                        </>
-                      )}
-                      <div className="ml-auto flex shrink-0 items-center gap-0.5">
-                        {!isCompleted && contributionGoalId !== String(goal.id) && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 gap-1 px-2 text-xs text-primary-emphasis hover:bg-primary/10"
-                            data-cy="savings-open-contribution-button"
-                            onClick={() => setContributionGoalId(String(goal.id))}
-                          >
-                            <Plus aria-hidden="true" className="size-3.5" />
-                            Add
-                          </Button>
-                        )}
+                      <div className="ml-auto flex shrink-0 items-center gap-1">
                         <Button
                           variant="ghost"
-                          size="icon"
-                          className="size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/6!"
+                          size="icon-sm"
+                          className="rounded-lg text-muted-foreground hover:text-foreground"
                           data-cy="savings-edit-button"
                           onClick={() => {
                             navigate(`/finance/savings/edit/${goal.id}`);
@@ -287,7 +228,7 @@ export function SavingsSection({
                           {isLoading ? (
                             <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />
                           ) : (
-                            <Pencil className="size-3.5" />
+                            <Pencil aria-hidden="true" className="size-4" />
                           )}
                           <span className="sr-only">Edit savings goal</span>
                         </Button>
@@ -295,11 +236,11 @@ export function SavingsSection({
                           <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
-                              size="icon"
-                              className="size-8 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
+                              size="icon-sm"
+                              className="rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10!"
                               data-cy="savings-delete-button"
                             >
-                              <Trash2 className="size-3.5" />
+                              <Trash2 aria-hidden="true" className="size-4" />
                               <span className="sr-only">Delete savings goal</span>
                             </Button>
                           </AlertDialogTrigger>
@@ -320,8 +261,7 @@ export function SavingsSection({
                                     await deleteSavingsGoal.mutateAsync(goal.id);
                                     toast({
                                       title: "Savings goal deleted",
-                                      description:
-                                        "The savings goal has been removed.",
+                                      description: "The savings goal has been removed.",
                                     });
                                   } catch (error) {
                                     toast({
@@ -345,7 +285,7 @@ export function SavingsSection({
 
                     {/* Inline contribution entry */}
                     {!isCompleted && contributionGoalId === String(goal.id) && (
-                      <div className="mt-3 flex gap-2">
+                      <div className="flex gap-2">
                         <CurrencyInput
                           data-cy="savings-contribution-input"
                           value={contributionAmount}

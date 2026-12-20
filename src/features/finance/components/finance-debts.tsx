@@ -29,6 +29,7 @@ import {
 import { useDebts } from "../hooks/queries";
 import { debtState } from "../utils/debts";
 import { formatMoney } from "../utils/money";
+import { GroupLabel, SectionHeader } from "./commitments-ui";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -231,25 +232,20 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
   );
 
   return (
-    <section aria-label="Money owed" className="space-y-3" data-cy="debts-section">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold">Money owed</h2>
-          {/* With nothing recorded the empty state below explains it instead. */}
-          {debts.length > 0 && (
-            <p className="text-xs text-muted-foreground" data-cy="debts-summary">
-              {`Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}`}
-            </p>
-          )}
-        </div>
-        <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
-            <Plus aria-hidden="true" className="size-4" /> They owe me
-          </Button>
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
-            <Plus aria-hidden="true" className="size-4" /> I owe them
-          </Button>
-        </div>
+    <section aria-label="Money owed" className="space-y-4" data-cy="debts-section">
+      <SectionHeader
+        title="Money owed"
+        // With nothing recorded the empty state below explains it instead.
+        meta={debts.length > 0 ? `Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}` : undefined}
+        metaCy="debts-summary"
+      />
+      <div className="grid grid-cols-2 gap-2.5">
+        <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
+          <Plus aria-hidden="true" className="size-4 shrink-0" /> They owe me
+        </Button>
+        <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
+          <Plus aria-hidden="true" className="size-4 shrink-0" /> I owe them
+        </Button>
       </div>
 
       {debts.length === 0 && (
@@ -263,13 +259,13 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
 
       {owedToMe.length > 0 && (
         <div className="space-y-2" data-cy="owed-to-me">
-          <h3 className="text-xs font-medium text-muted-foreground">Owed to you</h3>
+          <GroupLabel>Owed to you</GroupLabel>
           <div className="grid gap-3 md:grid-cols-2">{order(owedToMe).map(card)}</div>
         </div>
       )}
       {iOwe.length > 0 && (
         <div className="space-y-2" data-cy="i-owe">
-          <h3 className="text-xs font-medium text-muted-foreground">You owe</h3>
+          <GroupLabel>You owe</GroupLabel>
           <div className="grid gap-3 md:grid-cols-2">{order(iOwe).map(card)}</div>
         </div>
       )}

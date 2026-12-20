@@ -67,7 +67,7 @@ describe("Savings and commitments on one tab", () => {
     cy.get('[data-cy="recurring-dialog"]').should("be.visible");
   });
 
-  it("lists loans and recurring payments together, with the two add buttons on one line", () => {
+  it("lists loans and recurring payments together, with the two add buttons side by side under the title", () => {
     cy.viewport(390, 844);
     openCommitments();
     cy.get('[data-cy="recurring-add"]').then(($a) => {
@@ -78,13 +78,13 @@ describe("Savings and commitments on one tab", () => {
         expect(a.right).to.be.at.most(b.left);
       });
     });
-    // level with the "Commitments" title, and on its right
+    // under the "Commitments" title, side by side, each taking half the row
     cy.get('[data-cy="recurring-section"] h2').first().should("contain.text", "Commitments").then(($h) => {
       const title = $h[0].getBoundingClientRect();
       cy.get('[data-cy="recurring-add"]').then(($a) => {
         const btn = $a[0].getBoundingClientRect();
-        expect(Math.abs((title.top + title.bottom) / 2 - (btn.top + btn.bottom) / 2), "same line as the title").to.be.lessThan(8);
-        expect(btn.left, "buttons right of the title").to.be.greaterThan(title.right - 1);
+        expect(btn.top, "buttons below the title").to.be.greaterThan(title.bottom - 1);
+        expect(btn.width, "half the row").to.be.greaterThan(140);
       });
       cy.get('[data-cy="loan-add"]').then(($b) => {
         expect(390 - $b[0].getBoundingClientRect().right, "right edge gap").to.be.lessThan(40);
