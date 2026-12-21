@@ -58,6 +58,7 @@ describe("Savings and commitments on one tab", () => {
   it("opens Recurring payment and Loan as one full page with a switch between them", () => {
     cy.viewport(1280, 800);
     openCommitments();
+    cy.get('[data-cy="commitments-add"]').click();
     cy.get('[data-cy="recurring-add"]').click();
     // A page inside the app (top bar and sidebar stay), not a modal.
     cy.get('#app-content [data-cy="recurring-dialog"]').should("be.visible");
@@ -67,30 +68,23 @@ describe("Savings and commitments on one tab", () => {
     cy.get('[data-cy="recurring-dialog"]').should("be.visible");
   });
 
-  it("lists loans and recurring payments together, with the two add buttons side by side under the title", () => {
+  it("lists loans and recurring payments together, with one Add button that offers both", () => {
     cy.viewport(390, 844);
     openCommitments();
-    cy.get('[data-cy="recurring-add"]').then(($a) => {
-      cy.get('[data-cy="loan-add"]').then(($b) => {
-        const a = $a[0].getBoundingClientRect();
-        const b = $b[0].getBoundingClientRect();
-        expect(Math.abs(a.top - b.top), "same line").to.be.lessThan(2);
-        expect(a.right).to.be.at.most(b.left);
-      });
-    });
-    // under the "Commitments" title, side by side, each taking half the row
+    // level with the "Commitments" title, and on its right
     cy.get('[data-cy="recurring-section"] h2').first().should("contain.text", "Commitments").then(($h) => {
       const title = $h[0].getBoundingClientRect();
-      cy.get('[data-cy="recurring-add"]').then(($a) => {
+      cy.get('[data-cy="commitments-add"]').then(($a) => {
         const btn = $a[0].getBoundingClientRect();
-        expect(btn.top, "buttons below the title").to.be.greaterThan(title.bottom - 1);
-        expect(btn.width, "half the row").to.be.greaterThan(140);
-      });
-      cy.get('[data-cy="loan-add"]').then(($b) => {
-        expect(390 - $b[0].getBoundingClientRect().right, "right edge gap").to.be.lessThan(40);
+        expect(Math.abs((title.top + title.bottom) / 2 - (btn.top + btn.bottom) / 2), "same line as the title").to.be.lessThan(14);
+        expect(btn.left, "button right of the title").to.be.greaterThan(title.right - 1);
+        expect(390 - btn.right, "right edge gap").to.be.lessThan(40);
       });
     });
-    cy.get('[data-cy="loan-add"]').click();
+    // the menu holds both choices
+    cy.get('[data-cy="commitments-add"]').click();
+    cy.get('[data-cy="recurring-add"]').should("be.visible");
+    cy.get('[data-cy="loan-add"]').should("be.visible").click();
     cy.get('[data-cy="loan-dialog"]').should("be.visible");
     cy.get("body").type("{esc}");
   });

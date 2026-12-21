@@ -77,6 +77,7 @@ describe("Money owed to and by people", () => {
 
   it("adds money someone owes you", () => {
     openCommitments();
+    cy.get('[data-cy="debt-add"]').click();
     cy.get('[data-cy="debt-add-owed"]').click();
     cy.get('[data-cy="debt-save"]').should("be.disabled");
     cy.get('[data-cy="debt-person"]').type("Amrish");
@@ -99,6 +100,7 @@ describe("Money owed to and by people", () => {
 
   it("adds money you owe, in its own list", () => {
     openCommitments();
+    cy.get('[data-cy="debt-add"]').click();
     cy.get('[data-cy="debt-add-owe"]').click();
     cy.get('[data-cy="debt-direction-i_owe"]').should("have.attr", "aria-checked", "true");
     cy.get('[data-cy="debt-person"]').type("Aditya");

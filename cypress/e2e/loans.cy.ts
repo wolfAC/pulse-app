@@ -24,6 +24,7 @@ const openRecurringTab = () => {
 
 /** Fills the Add loan form. Numbers are typed before any select is used (a closing select takes focus back for a moment). */
 const fillLoan = (v: { title: string; principal: string; rate: string; tenure: string; lender?: string }) => {
+  cy.get('[data-cy="commitments-add"]').click();
   cy.get('[data-cy="loan-add"]').click();
   cy.get('[data-cy="loan-title"]').type(v.title);
   if (v.lender) cy.get("#loan-lender").type(v.lender);
@@ -74,6 +75,7 @@ describe("Loans", () => {
 
   it("works out the EMI, total interest and total payable as you type", () => {
     openRecurringTab();
+    cy.get('[data-cy="commitments-add"]').click();
     cy.get('[data-cy="loan-add"]').click();
     cy.get('[data-cy="loan-save"]').should("be.disabled");
     cy.get('[data-cy="loan-preview"]').should("contain", "Fill in the amount");
@@ -212,6 +214,7 @@ describe("Loans: entered as EMI and months left", () => {
 
   /** Opens the loan dialog on its "EMI and months left" tab and fills the plain-number fields. */
   const fillQuick = (v: { title: string; emi?: string; left?: string; paid?: string }) => {
+    cy.get('[data-cy="commitments-add"]').click();
     cy.get('[data-cy="loan-add"]').click();
     cy.get('[data-cy="loan-mode-quick"]').click();
     cy.get('[data-cy="quick-title"]').type(v.title);

@@ -66,6 +66,7 @@ describe("Recurring payments", () => {
 
   it("adds a recurring payment, which is due straight away when it starts today", () => {
     openRecurringTab();
+    cy.get('[data-cy="commitments-add"]').click();
     cy.get('[data-cy="recurring-add"]').click();
     cy.get('[data-cy="recurring-save"]').should("be.disabled");
     cy.get('[data-cy="recurring-title"]').type("Home EMI");

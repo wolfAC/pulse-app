@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Ring } from "@/components/ui/ring";
 import type { Debt } from "@/db/types";
@@ -238,15 +239,23 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
         // With nothing recorded the empty state below explains it instead.
         meta={debts.length > 0 ? `Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}` : undefined}
         metaCy="debts-summary"
-      />
-      <div className="grid grid-cols-2 gap-2.5">
-        <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
-          <Plus aria-hidden="true" className="size-4 shrink-0" /> They owe me
-        </Button>
-        <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
-          <Plus aria-hidden="true" className="size-4 shrink-0" /> I owe them
-        </Button>
-      </div>
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" className="gap-1.5" data-cy="debt-add">
+              <Plus aria-hidden="true" className="size-4" /> Add
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
+              <ArrowDown aria-hidden="true" /> They owe me
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
+              <ArrowUp aria-hidden="true" /> I owe them
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SectionHeader>
 
       {debts.length === 0 && (
         <EmptyState

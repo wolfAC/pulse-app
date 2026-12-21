@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -124,17 +125,23 @@ export function RecurringSection({ currentEmail }: RecurringSectionProps) {
 
   return (
     <div className="space-y-8" data-cy="recurring-section">
-      <div className="space-y-3">
-        <SectionHeader title="Commitments" meta={!nothing ? `${upcoming.length + due.length} recurring · ${loans.length} ${loans.length === 1 ? "loan" : "loans"}` : undefined} />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
-            <Plus aria-hidden="true" className="size-4 shrink-0" /> Recurring payment
-          </Button>
-          <Button variant="outline" className="gap-2 whitespace-nowrap" onClick={() => router.push("/finance/loan/add")} data-cy="loan-add">
-            <Landmark aria-hidden="true" className="size-4 shrink-0" /> Loan
-          </Button>
-        </div>
-      </div>
+      <SectionHeader title="Commitments" meta={!nothing ? `${upcoming.length + due.length} recurring · ${loans.length} ${loans.length === 1 ? "loan" : "loans"}` : undefined}>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" className="gap-1.5" data-cy="commitments-add">
+              <Plus aria-hidden="true" className="size-4" /> Add
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
+              <Repeat aria-hidden="true" /> Recurring payment
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/finance/loan/add")} data-cy="loan-add">
+              <Landmark aria-hidden="true" /> Loan
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SectionHeader>
 
       {nothing && (
         <EmptyState
