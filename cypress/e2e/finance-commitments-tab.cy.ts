@@ -40,7 +40,7 @@ describe("Savings and commitments on one tab", () => {
     openCommitments();
     cy.contains("h3", "Emergency Fund").should("exist");
     cy.get('[data-cy="savings-section"]').then(($savings) => {
-      cy.get('[data-cy="recurring-section"]').then(($commitments) => {
+      cy.get('[data-cy="upcoming-section"]').then(($commitments) => {
         // the savings section comes before the commitments in the page
         expect($savings[0].compareDocumentPosition($commitments[0]) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.greaterThan(0);
       });
@@ -68,17 +68,17 @@ describe("Savings and commitments on one tab", () => {
     cy.get('[data-cy="recurring-dialog"]').should("be.visible");
   });
 
-  it("lists loans and recurring payments together, with one Add button that offers both", () => {
+  it("keeps loans and recurring payments in one section, with one Add button in its header that offers both", () => {
     cy.viewport(390, 844);
     openCommitments();
-    // level with the "Commitments" title, and on its right
-    cy.get('[data-cy="recurring-section"] h2').first().should("contain.text", "Commitments").then(($h) => {
-      const title = $h[0].getBoundingClientRect();
+    // the Add button sits in the section's own header row, to the right and before the chevron
+    cy.get('[data-cy="acc-trigger-recurring"]').then(($row) => {
+      const row = $row[0].getBoundingClientRect();
       cy.get('[data-cy="commitments-add"]').then(($a) => {
         const btn = $a[0].getBoundingClientRect();
-        expect(Math.abs((title.top + title.bottom) / 2 - (btn.top + btn.bottom) / 2), "same line as the title").to.be.lessThan(14);
-        expect(btn.left, "button right of the title").to.be.greaterThan(title.right - 1);
-        expect(390 - btn.right, "right edge gap").to.be.lessThan(40);
+        expect(Math.abs((row.top + row.bottom) / 2 - (btn.top + btn.bottom) / 2), "same row").to.be.lessThan(8);
+        expect(btn.left, "right half of the row").to.be.greaterThan(row.left + row.width / 2);
+        expect(btn.right, "before the chevron").to.be.at.most(row.right - 20);
       });
     });
     // the menu holds both choices
@@ -87,6 +87,17 @@ describe("Savings and commitments on one tab", () => {
     cy.get('[data-cy="loan-add"]').should("be.visible").click();
     cy.get('[data-cy="loan-dialog"]').should("be.visible");
     cy.get("body").type("{esc}");
+  });
+
+  it("starts with every section closed, and opens one at a time", () => {
+    cy.viewport(390, 844);
+    openCommitments();
+    cy.get('[data-cy^="acc-trigger-"]').each(($t) => expect($t).to.have.attr("aria-expanded", "false"));
+    cy.get('[data-cy="acc-trigger-savings"]').click().should("have.attr", "aria-expanded", "true");
+    cy.get('[data-cy="acc-trigger-debts"]').click().should("have.attr", "aria-expanded", "true");
+    cy.get('[data-cy="acc-trigger-savings"]').should("have.attr", "aria-expanded", "false");
+    // tapping the open one closes it again
+    cy.get('[data-cy="acc-trigger-debts"]').click().should("have.attr", "aria-expanded", "false");
   });
 
   it("asks what to add, and goes to the right place", () => {

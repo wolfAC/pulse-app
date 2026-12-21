@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Info, Landmark, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Landmark } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,23 +16,41 @@ import { IconTile, StatTile } from "./commitments-ui";
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
 
+/** Whether there is anything to show in the "what you still owe" section. */
+export const hasDebtOverview = (outlook: Outlook) => outlook.debt.items.length > 0 || outlook.debt.monthlyCommitments > 0;
+
+/** The share of a typical month's income that the fixed payments take, or null without an income. */
+export function fixedShareOfIncome(outlook: Outlook): number | null {
+  const income = outlook.months.find((m) => m.income > 0)?.income ?? 0;
+  return income > 0 ? Math.min(100, Math.round((outlook.debt.monthlyCommitments / income) * 100)) : null;
+}
+
+/** The one line for the "what you still owe" header. */
+export function debtOverviewSummary(outlook: Outlook, money: (n: number) => string): string {
+  const share = fixedShareOfIncome(outlook);
+  const left = `${money(outlook.debt.totalLeft)} left to pay`;
+  return share !== null ? `${left} · ${share}% of income` : left;
+}
+
+/** The one line for the "looking ahead" header, and whether it needs attention. */
+export function forecastSummary(outlook: Outlook, horizon: number, money: (n: number) => string): { text: string; tone: "default" | "danger" } {
+  if (outlook.firstShortfall) return { text: `May fall short on ${day(outlook.firstShortfall.date)} by ${money(outlook.firstShortfall.shortBy)}`, tone: "danger" };
+  if (outlook.lowestBalance) return { text: `Next ${horizon} months · stays above zero`, tone: "default" };
+  return { text: `Next ${horizon} months`, tone: "default" };
+}
+
 /** Everything still owed, in one place: how much, what goes out each month, and when it ends. */
 export function DebtOverviewCard({ outlook, currency }: { outlook: Outlook; currency: string }) {
   const { debt } = outlook;
   const money = (n: number) => formatMoney(n, currency);
-  if (debt.items.length === 0 && debt.monthlyCommitments === 0) return null;
+  if (!hasDebtOverview(outlook)) return null;
   const perDayMonth = outlook.months.find((m) => m.leftPerDay !== null);
   // How much of a typical month's income the fixed payments take. Without an income there is nothing to compare with.
-  const income = outlook.months.find((m) => m.income > 0)?.income ?? 0;
-  const share = income > 0 ? Math.min(100, Math.round((debt.monthlyCommitments / income) * 100)) : null;
+  const share = fixedShareOfIncome(outlook);
 
   return (
     <Card data-cy="debt-overview" className="card-tint gap-0 rounded-3xl py-0">
       <CardContent className="space-y-5 p-5">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <Landmark aria-hidden="true" className="size-4 text-primary-emphasis" /> What you still owe
-        </div>
-
         <div className="flex items-center gap-4">
           {share !== null ? (
             <Ring value={share} size={92} strokeWidth={10} label={`${share} percent of your monthly income goes to fixed payments`}>
@@ -132,13 +150,7 @@ export function ForecastCard({ outlook, currency, horizon, onHorizonChange, bala
   return (
     <Card data-cy="forecast-card" className="gap-0 rounded-3xl py-0">
       <CardContent className="space-y-5 p-5">
-        <div className="flex items-start gap-3">
-          <IconTile icon={TrendingUp} />
-          <div className="min-w-0">
-            <h3 className="text-base font-semibold tracking-tight">Looking ahead</h3>
-            <p className="text-xs text-muted-foreground">An estimate from your recurring payments, loans and recent spending</p>
-          </div>
-        </div>
+        <p className="text-xs text-muted-foreground">An estimate from your recurring payments, loans and recent spending</p>
 
         <div role="radiogroup" aria-label="How far ahead" className="grid grid-cols-3 gap-1 rounded-xl bg-foreground/6 p-1">
           {[3, 6, 12].map((m) => (

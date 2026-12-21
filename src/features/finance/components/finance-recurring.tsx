@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowDownLeft, CalendarClock, Landmark, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowDownLeft, CalendarClock, Landmark, LineChart, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -31,21 +31,27 @@ import {
   useSetCashBalance,
   useSkipRecurring,
 } from "../hooks/mutations";
-import { useDebts, useLoans, useOutlook, useRecurring } from "../hooks/queries";
+import { useDebts, useLoans, useRecurring } from "../hooks/queries";
 import { dueItems, dueLabel, FREQUENCY_LABELS, missedCount, todayLocal } from "../utils/recurrence";
 import { formatMoney } from "../utils/money";
 import { LoanCard } from "./loan-card";
 import { DebtsSection } from "./finance-debts";
-import { DebtOverviewCard, ForecastCard } from "./forecast-card";
-import { GroupLabel, IconTile, SectionHeader } from "./commitments-ui";
+import { DebtOverviewCard, debtOverviewSummary, ForecastCard, forecastSummary, hasDebtOverview } from "./forecast-card";
+import type { Outlook } from "../utils/forecast";
+import { AccordionSection } from "./commitments-accordion";
+import { GroupLabel, IconTile } from "./commitments-ui";
 
 interface RecurringSectionProps {
   currentEmail: string;
+  /** The forecast, worked out once by the screen (it also needs it to know which sections exist). */
+  outlook: Outlook;
+  horizon: number;
+  onHorizonChange: (months: number) => void;
 }
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
-export function RecurringSection({ currentEmail }: RecurringSectionProps) {
+export function RecurringSection({ currentEmail, outlook, horizon, onHorizonChange }: RecurringSectionProps) {
   const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
   const money = (n: number) => formatMoney(n, currency);
 
@@ -58,8 +64,6 @@ export function RecurringSection({ currentEmail }: RecurringSectionProps) {
   const deleteLoan = useDeleteLoan();
   const setCashBalance = useSetCashBalance();
   const cashBalance = usePrefs((p) => p.cashBalance).data ?? null;
-  const [horizon, setHorizon] = useState(6);
-  const outlook = useOutlook(currentEmail, horizon);
 
   const router = useRouter();
 
@@ -123,38 +127,21 @@ export function RecurringSection({ currentEmail }: RecurringSectionProps) {
 
   const nothing = recurring.length === 0 && loans.length === 0 && debts.length === 0;
 
+  const dueTotal = due.reduce((sum, d) => sum + d.amount, 0);
+  const forecast = forecastSummary(outlook, horizon, money);
+
   return (
-    <div className="space-y-8" data-cy="recurring-section">
-      <SectionHeader title="Commitments" meta={!nothing ? `${upcoming.length + due.length} recurring · ${loans.length} ${loans.length === 1 ? "loan" : "loans"}` : undefined}>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5" data-cy="commitments-add">
-              <Plus aria-hidden="true" className="size-4" /> Add
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
-              <Repeat aria-hidden="true" /> Recurring payment
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push("/finance/loan/add")} data-cy="loan-add">
-              <Landmark aria-hidden="true" /> Loan
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </SectionHeader>
-
-      {nothing && (
-        <EmptyState
-          icon={Repeat}
-          title="No recurring payments or loans yet"
-          description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
-          action={{ label: "Add a recurring payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
-        />
-      )}
-
+    <>
       {due.length > 0 && (
-        <section aria-label="Due now" className="space-y-3" data-cy="due-section">
-          <SectionHeader title="Due now" meta={`${due.length} ${due.length === 1 ? "payment needs" : "payments need"} you`} />
+        <AccordionSection
+          id="due"
+          dataCy="due-section"
+          icon={CalendarClock}
+          tone="warning"
+          title="Due now"
+          summary={`${due.length} ${due.length === 1 ? "payment" : "payments"} · ${money(dueTotal)}`}
+          summaryTone="warning"
+        >
           {due.map((item) => {
             const missed = missedCount(item, today);
             return (
@@ -186,84 +173,120 @@ export function RecurringSection({ currentEmail }: RecurringSectionProps) {
               </Card>
             );
           })}
-        </section>
+        </AccordionSection>
       )}
 
-      {!nothing && <DebtOverviewCard outlook={outlook} currency={currency} />}
       {!nothing && (
-        <ForecastCard
-          outlook={outlook}
-          currency={currency}
-          horizon={horizon}
-          onHorizonChange={setHorizon}
-          balance={cashBalance}
-          onSaveBalance={handleSaveBalance}
-        />
+        <AccordionSection
+          id="outlook"
+          dataCy="outlook-section"
+          icon={LineChart}
+          tone={forecast.tone === "danger" ? "danger" : "primary"}
+          title="Outlook"
+          // A shortfall comes first; otherwise what is still owed; otherwise just the horizon.
+          summary={forecast.tone === "danger" || !hasDebtOverview(outlook) ? forecast.text : debtOverviewSummary(outlook, money)}
+          summaryTone={forecast.tone}
+        >
+          {hasDebtOverview(outlook) && <DebtOverviewCard outlook={outlook} currency={currency} />}
+          <ForecastCard outlook={outlook} currency={currency} horizon={horizon} onHorizonChange={onHorizonChange} balance={cashBalance} onSaveBalance={handleSaveBalance} />
+        </AccordionSection>
       )}
 
       <DebtsSection currentEmail={currentEmail} currency={currency} />
 
-      {(upcoming.length > 0 || loans.length > 0) && (
-        <section aria-label="Recurring payments and loans" className="space-y-4" data-cy="upcoming-section">
-          <SectionHeader title="Recurring payments & loans" />
-          {loans.length > 0 && (
-            <div className="space-y-2" data-cy="loans-wrap">
-              <GroupLabel>Loans</GroupLabel>
-              <div className="grid gap-3 md:grid-cols-2" data-cy="loans-section">
-                {loans.map((loan) => (
-                  <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={(l) => router.push(`/finance/loan/link/${l.id}`)} />
-                ))}
-              </div>
+      <AccordionSection
+        id="recurring"
+        dataCy="upcoming-section"
+        icon={Repeat}
+        tone="primary"
+        title="Recurring payments & loans"
+        summary={nothing ? "Nothing set up yet" : `${upcoming.length + due.length} recurring · ${loans.length} ${loans.length === 1 ? "loan" : "loans"}`}
+        action={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="icon-sm" variant="outline" className="rounded-full" data-cy="commitments-add">
+                <Plus aria-hidden="true" className="size-4" />
+                <span className="sr-only">Add recurring payment or loan</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
+                <Repeat aria-hidden="true" /> Recurring payment
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => router.push("/finance/loan/add")} data-cy="loan-add">
+                <Landmark aria-hidden="true" /> Loan
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      >
+        {nothing && (
+          <EmptyState
+            className="min-h-72 flex-1 py-6"
+            icon={Repeat}
+            title="No recurring payments or loans yet"
+            description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
+            action={{ label: "Add a recurring payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
+          />
+        )}
+
+        {loans.length > 0 && (
+          <div className="space-y-2" data-cy="loans-wrap">
+            <GroupLabel>Loans</GroupLabel>
+            <div className="grid gap-3 md:grid-cols-2" data-cy="loans-section">
+              {loans.map((loan) => (
+                <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={(l) => router.push(`/finance/loan/link/${l.id}`)} />
+              ))}
             </div>
-          )}
-          {upcoming.length > 0 && (
-            <div className="space-y-2">
-              <GroupLabel>Payments</GroupLabel>
-              <ul className="divide-y divide-border/60 overflow-hidden rounded-3xl border border-border bg-card/60 shadow-surface">
-                {upcoming.map((item) => (
-                  <li key={item.id} className="flex items-center gap-3 px-4 py-3.5" data-cy="recurring-row" data-title={item.title}>
-                    <IconTile icon={item.type === "income" ? ArrowDownLeft : Repeat} tone={item.type === "income" ? "success" : "primary"} />
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 font-medium">
-                        <span className="truncate">{item.title}</span>
-                        {!item.isActive && <Badge variant="neutral">Ended</Badge>}
-                        {loanRecurringIds.has(item.id) && <Badge variant="soft">Loan EMI</Badge>}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        <span data-cy="recurring-next">{item.isActive ? `${dueLabel(item.nextDueDate, today)} · ${item.nextDueDate}` : "No more payments"}</span>
-                        <span> · {FREQUENCY_LABELS[item.frequency]}</span>
-                      </p>
-                    </div>
-                    <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", item.type === "income" && "text-success")}>{money(item.amount)}</span>
-                    <div className="flex shrink-0 items-center">
-                      <Button size="icon-sm" variant="ghost" className="rounded-lg text-muted-foreground hover:text-foreground" aria-label={`Edit ${item.title}`} onClick={() => router.push(`/finance/recurring/edit/${item.id}`)} data-cy="recurring-edit">
-                        <Pencil aria-hidden="true" className="size-4" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button size="icon-sm" variant="ghost" aria-label={`Delete ${item.title}`} className="rounded-lg text-muted-foreground hover:text-destructive" data-cy="recurring-delete">
-                            <Trash2 aria-hidden="true" className="size-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete {item.title}?</AlertDialogTitle>
-                            <AlertDialogDescription>No more reminders. Payments you already recorded stay in your transactions.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => void handleDeleteRecurring(item)} data-cy="recurring-delete-confirm">Delete</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-    </div>
+          </div>
+        )}
+        {upcoming.length > 0 && (
+          <div className="space-y-2">
+            <GroupLabel>Payments</GroupLabel>
+            <ul className="divide-y divide-border/60 overflow-hidden rounded-3xl border border-border bg-card/60 shadow-surface">
+              {upcoming.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 px-4 py-3.5" data-cy="recurring-row" data-title={item.title}>
+                  <IconTile icon={item.type === "income" ? ArrowDownLeft : Repeat} tone={item.type === "income" ? "success" : "primary"} />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 font-medium">
+                      <span className="truncate">{item.title}</span>
+                      {!item.isActive && <Badge variant="neutral">Ended</Badge>}
+                      {loanRecurringIds.has(item.id) && <Badge variant="soft">Loan EMI</Badge>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      <span data-cy="recurring-next">{item.isActive ? `${dueLabel(item.nextDueDate, today)} · ${item.nextDueDate}` : "No more payments"}</span>
+                      <span> · {FREQUENCY_LABELS[item.frequency]}</span>
+                    </p>
+                  </div>
+                  <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", item.type === "income" && "text-success")}>{money(item.amount)}</span>
+                  <div className="flex shrink-0 items-center">
+                    <Button size="icon-sm" variant="ghost" className="rounded-lg text-muted-foreground hover:text-foreground" aria-label={`Edit ${item.title}`} onClick={() => router.push(`/finance/recurring/edit/${item.id}`)} data-cy="recurring-edit">
+                      <Pencil aria-hidden="true" className="size-4" />
+                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button size="icon-sm" variant="ghost" aria-label={`Delete ${item.title}`} className="rounded-lg text-muted-foreground hover:text-destructive" data-cy="recurring-delete">
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete {item.title}?</AlertDialogTitle>
+                          <AlertDialogDescription>No more reminders. Payments you already recorded stay in your transactions.</AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => void handleDeleteRecurring(item)} data-cy="recurring-delete-confirm">Delete</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </AccordionSection>
+    </>
   );
 }

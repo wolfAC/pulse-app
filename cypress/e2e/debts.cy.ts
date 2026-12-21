@@ -199,6 +199,7 @@ describe("Money owed to and by people", () => {
     seedDebt({ id: "d-ledger", person: "Amrish", amount: 2000 });
     seedTx([{ id: "pl", type: "income", amount: 1200, counterParty: "Amrish", debtId: "d-ledger" }]);
     openCommitments();
+    cy.get('[data-cy="acc-trigger-debts"]').click();
     card("Amrish").within(() => {
       cy.get('[role="img"][aria-label*="60 percent"]').should("exist");
       cy.get('[data-cy="debt-direction"]').should("have.text", "Owes you");

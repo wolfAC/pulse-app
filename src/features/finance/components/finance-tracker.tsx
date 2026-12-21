@@ -12,12 +12,11 @@ import { useState, useTransition } from "react";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { BudgetsOverview } from "./finance-overview";
-import { SavingsSection } from "./finance-savings";
 import { TransactionsSection } from "./finance-transaction";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import BudgetAnalytics from "./finance-analytics";
 import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
-import { RecurringSection } from "./finance-recurring";
+import { CommitmentsScreen } from "./finance-commitments";
 import { RiskSection } from "./finance-risk";
 import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
 
@@ -29,6 +28,8 @@ export function FinanceTracker() {
   const [isLoading, startNavigation] = useTransition();
 
   const [activeTab, setActiveTab] = useState("overview");
+  // The floating add button is not needed on Analytics (read-only) or Commitments (each section has its own add control).
+  const hideFab = activeTab === "analytics" || activeTab === "recurring";
   const { due } = useDueRecurring(currentEmail);
 
   const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
@@ -136,13 +137,8 @@ export function FinanceTracker() {
               onAddTransaction={handleAdd}
             />
           </div>
-          <div className="size-full overflow-y-auto no-scrollbar pb-6 space-y-8">
-            <SavingsSection
-              viewMode="grid"
-              currentEmail={currentEmail}
-              onAddSavingsGoal={() => router.push("/finance/savings/add")}
-            />
-            <RecurringSection currentEmail={currentEmail} />
+          <div className="size-full">
+            <CommitmentsScreen currentEmail={currentEmail} onAddSavingsGoal={() => router.push("/finance/savings/add")} />
           </div>
           <div className="size-full overflow-y-auto no-scrollbar space-y-4">
             <RiskSection currentEmail={currentEmail} />
@@ -159,12 +155,12 @@ export function FinanceTracker() {
       {isMobile === true && !hasEmptyState && (
         <Button
           onClick={handleAdd}
-          disabled={isLoading || activeTab === "analytics"}
+          disabled={isLoading || hideFab}
           size="icon"
           data-cy="finance-fab-button"
-          aria-hidden={activeTab === "analytics"}
-          tabIndex={activeTab === "analytics" ? -1 : undefined}
-          className={`fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6 transition-opacity duration-200 ${activeTab === "analytics" ? "pointer-events-none opacity-0 disabled:opacity-0" : ""}`}
+          aria-hidden={hideFab}
+          tabIndex={hideFab ? -1 : undefined}
+          className={`fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6 transition-opacity duration-200 ${hideFab ? "pointer-events-none opacity-0 disabled:opacity-0" : ""}`}
           aria-label="Add goal"
         >
           {isLoading ? (

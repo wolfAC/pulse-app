@@ -29,12 +29,12 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { SavingsSectionProps } from "../types";
-import { SectionHeader } from "./commitments-ui";
+import { AccordionSection } from "./commitments-accordion";
 
 const FILTERS = [
   { value: "all", label: "All" },
   { value: "in-progress", label: "In progress" },
-  { value: "completed", label: "Completed" },
+  { value: "completed", label: "Done" },
 ] as const;
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -106,17 +106,21 @@ export function SavingsSection({
   const isGrid = viewMode === "grid";
 
   return (
-    <section aria-label="Savings goals" className="space-y-4" data-cy="savings-section">
-      <SectionHeader
-        title="Savings goals"
-        meta={goals.length > 0 ? `${fmtCompact(stats.totalSaved)} saved of ${fmtCompact(stats.totalTarget)} · ${stats.completed} of ${stats.total} done` : undefined}
-        metaCy="savings-summary"
-      >
-        <Button size="sm" variant="outline" className="gap-1.5" onClick={onAddSavingsGoal} data-cy="savings-add">
-          <Plus aria-hidden="true" className="size-4" /> Savings goal
+    <AccordionSection
+      id="savings"
+      dataCy="savings-section"
+      icon={PiggyBank}
+      tone="success"
+      title="Savings goals"
+      summary={goals.length > 0 ? `${fmtCompact(stats.totalSaved)} saved of ${fmtCompact(stats.totalTarget)} · ${stats.completed} of ${stats.total} done` : "No goals yet"}
+      summaryCy="savings-summary"
+      action={
+        <Button size="icon-sm" variant="outline" className="rounded-full" onClick={onAddSavingsGoal} data-cy="savings-add">
+          <Plus aria-hidden="true" className="size-4" />
+          <span className="sr-only">Add savings goal</span>
         </Button>
-      </SectionHeader>
-
+      }
+    >
       {goals.length > 0 && (
         <div role="radiogroup" aria-label="Filter by goal status" className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -128,7 +132,7 @@ export function SavingsSection({
               onClick={() => setStatusFilter(f.value)}
               data-cy={`savings-filter-${f.value}`}
               className={cn(
-                "h-9 rounded-full px-4 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                "h-9 rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                 statusFilter === f.value ? "bg-primary/18 text-primary-emphasis ring-1 ring-inset ring-primary/25 dark:bg-primary/28" : "bg-foreground/6 text-muted-foreground hover:text-foreground",
               )}
             >
@@ -139,9 +143,10 @@ export function SavingsSection({
       )}
 
       {/* ── Goals list ────────────────────────────────────────────────────── */}
-      <div>
+      <div className="flex flex-1 flex-col">
         {filteredGoals.length === 0 ? (
           <EmptyState
+            className="min-h-72 flex-1 py-6"
             icon={PiggyBank}
             title={statusFilter === "all" ? "No savings goals yet" : "No goals found"}
             description={statusFilter === "all" ? "Add a savings goal to start saving for your future and track your progress." : "No goals match the current filter."}
@@ -321,6 +326,6 @@ export function SavingsSection({
           </div>
         )}
       </div>
-    </section>
+    </AccordionSection>
   );
 }

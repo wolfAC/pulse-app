@@ -30,7 +30,8 @@ import {
 import { useDebts } from "../hooks/queries";
 import { debtState } from "../utils/debts";
 import { formatMoney } from "../utils/money";
-import { GroupLabel, SectionHeader } from "./commitments-ui";
+import { AccordionSection } from "./commitments-accordion";
+import { GroupLabel } from "./commitments-ui";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -233,17 +234,21 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
   );
 
   return (
-    <section aria-label="Money owed" className="space-y-4" data-cy="debts-section">
-      <SectionHeader
-        title="Money owed"
-        // With nothing recorded the empty state below explains it instead.
-        meta={debts.length > 0 ? `Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}` : undefined}
-        metaCy="debts-summary"
-      >
+    <AccordionSection
+      id="debts"
+      dataCy="debts-section"
+      icon={HandCoins}
+      tone="primary"
+      title="Money owed"
+      // With nothing recorded the empty state below explains it instead.
+      summary={debts.length > 0 ? `Owed to you ${money(summary.owedToMe)} · You owe ${money(summary.iOwe)}` : "Nothing lent or borrowed"}
+      summaryCy={debts.length > 0 ? "debts-summary" : undefined}
+      action={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" className="gap-1.5" data-cy="debt-add">
-              <Plus aria-hidden="true" className="size-4" /> Add
+            <Button size="icon-sm" variant="outline" className="rounded-full" data-cy="debt-add">
+              <Plus aria-hidden="true" className="size-4" />
+              <span className="sr-only">Add money owed</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -255,10 +260,11 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </SectionHeader>
-
+      }
+    >
       {debts.length === 0 && (
         <EmptyState
+          className="min-h-72 flex-1 py-6"
           icon={HandCoins}
           title="No money owed yet"
           description="Track money you lent or borrowed, and friends' shares of things you paid for. Payments you link to it count it down."
@@ -278,6 +284,6 @@ export function DebtsSection({ currentEmail, currency }: DebtsSectionProps) {
           <div className="grid gap-3 md:grid-cols-2">{order(iOwe).map(card)}</div>
         </div>
       )}
-    </section>
+    </AccordionSection>
   );
 }
