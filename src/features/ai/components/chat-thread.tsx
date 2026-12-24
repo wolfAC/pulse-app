@@ -144,7 +144,7 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   )}
                   {message.source === "no_model" && (
                     <Link
-                      href="/settings#assistant-model"
+                      href="/settings/assistant?tab=model"
                       className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline underline-offset-2"
                       data-cy="open-model-settings"
                     >

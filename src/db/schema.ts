@@ -30,6 +30,7 @@ import {
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
 import { LearningItem } from "@/features/learning/types";
+import { LearningPlan } from "@/features/learning/types/plan";
 
 /**
  * Dexie Database Tables Definition
@@ -67,6 +68,7 @@ export interface PulseDatabase extends Dexie {
   auditHistory: Table<AuditLog, string>;
   appCache: Table<unknown, string>;
   learningItems: Table<LearningItem, string>;
+  learningPlans: Table<LearningPlan, string>;
 }
 
 /**
@@ -187,4 +189,10 @@ export const dbSchema = {
 export const dbSchemaV12 = {
   ...dbSchema,
   aiChats: "id, userEmail, domain, updatedAt",
+};
+
+/** Version 13 adds learning plans (phases and steps live inside the plan record; synced through Drive). */
+export const dbSchemaV13 = {
+  ...dbSchemaV12,
+  learningPlans: "id, userEmail, status, planKey, deleted, updatedAt",
 };

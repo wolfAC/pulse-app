@@ -27,3 +27,26 @@ export function useImportAppData() {
       ),
   });
 }
+
+// Desktop background settings. No toasts here: the settings screen owns the feedback.
+
+function useInvalidateBackground() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: keys.desktopBackground });
+}
+
+export function useSetTrayEnabled() {
+  const invalidate = useInvalidateBackground();
+  return useMutation({
+    mutationFn: (enabled: boolean) => window.desktop!.setTrayEnabled!(enabled),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetAutostart() {
+  const invalidate = useInvalidateBackground();
+  return useMutation({
+    mutationFn: (enabled: boolean) => window.desktop!.setAutostart!(enabled),
+    onSuccess: invalidate,
+  });
+}

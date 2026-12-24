@@ -38,19 +38,20 @@ import type { AIDomain } from "../types";
 import type { AnalyticsInput } from "../utils/ai-context";
 import type { TransactionDraft } from "../utils/transaction-draft";
 import { BillScanner, type ScannerKind } from "./bill-scanner";
-import { ChatHistorySheet } from "./chat-history-sheet";
+import { ChatHistoryScreen } from "./chat-history-screen";
 import { ChatThread } from "./chat-thread";
 import { SpeakToggle, VoiceButton, VoiceStatusLine } from "./voice-button";
 import { ModelStatusCard } from "./model-status-card";
+import { useFreshAnalytics } from "../hooks/use-fresh-analytics";
 import { SuggestionCarousel } from "./suggestion-carousel";
 
 const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
 
 /** Starter phrases for creating things by chat. Tapping one fills the box; nothing is sent until the person sends it. */
 const CREATE_HINTS: Record<AIDomain, string[]> = {
-  finance: ["Add expense 450 lunch", "Save 50,000 for a bike by June", "Set a budget for food"],
-  health: ["I ran 5 km in 28 minutes", "Add medicine", "Log my weight 72 kg"],
-  performance: ["Create a goal to learn guitar by next month", "Start a habit to meditate", "Add an event: got promoted"],
+  finance: ["Add expense 450 lunch", "Save 50,000 for a bike by June", "Set a budget for food", "Add income 85,000 salary"],
+  health: ["I ran 5 km in 28 minutes", "Add medicine", "Log my weight 72 kg", "I slept 7 hours last night"],
+  performance: ["Create a goal to learn guitar by next month", "Start a habit to meditate", "Add an event: got promoted", "Add a review for this week"],
 };
 
 /**
@@ -66,6 +67,7 @@ export function AssistantScreen() {
   const config = DOMAIN_CONFIG[domain];
 
   const email = useCurrentEmail();
+  useFreshAnalytics(email);
   const { result: baseAnalytics } = useAnalytics(email ?? undefined);
   const { reviews } = usePerformance({ userEmail: email ?? undefined });
   const analytics = useMemo<(AnalyticsResult & Pick<AnalyticsInput, "reviewNotes">) | null | undefined>(() => {
@@ -86,7 +88,15 @@ export function AssistantScreen() {
     onLoadSuccess: recovery.onLoadSuccess,
     onLoadError: recovery.onLoadError,
   });
-  const modelId = usePrefs((p) => p.aiModelId).data ?? null;
+  const chosenModelId = usePrefs((p) => p.aiModelId).data ?? null;
+  const downloadedModelId = usePrefs((p) => p.aiDownloadedModelId).data ?? null;
+  // Settings counts the f16 and f32 builds of a model as one download, but they are cached under
+  // different ids. Load the build that is on the device, or the model is downloaded a second time.
+  const modelId = useMemo(() => {
+    const family = (id: string | null) => LLM_MODELS.find((m) => m.id === id || m.f32Id === id);
+    const chosen = family(chosenModelId);
+    return chosen && family(downloadedModelId) === chosen ? downloadedModelId : chosenModelId;
+  }, [chosenModelId, downloadedModelId]);
   const scanTipsSeen = usePrefs((p) => p.aiScanTipsSeen).data ?? false;
   const rxTipsSeen = usePrefs((p) => p.aiRxTipsSeen).data ?? false;
   const updatePrefs = useUpdatePrefs();
@@ -376,6 +386,21 @@ export function AssistantScreen() {
     speech.speak(`${last.content}${plan}`);
   }, [messages, speakReplies, speech, chat]);
 
+  if (historyOpen) {
+    return (
+      <ChatHistoryScreen
+        onBack={() => setHistoryOpen(false)}
+        chats={chats}
+        activeId={activeIds[domain] ?? null}
+        busy={chat.isBusy}
+        onOpen={openChat}
+        onNew={newChat}
+        onDelete={(id) => void removeChat(id)}
+        onClearAll={() => void removeAllChats()}
+      />
+    );
+  }
+
   return (
     <div
       // On phones the floating bottom bar sits over the page, so reserve room for it (like other screens).
@@ -439,7 +464,7 @@ export function AssistantScreen() {
                       description="Pick the model that answers on your device. It downloads once."
                       action={{
                         label: "Choose a model",
-                        onClick: () => router.push("/settings#assistant-model"),
+                        onClick: () => router.push("/settings/assistant?tab=model"),
                         dataCy: "assistant-choose-model",
                       }}
                     />
@@ -447,7 +472,7 @@ export function AssistantScreen() {
                 </div>
               ) : (
                 // A model is chosen: the greeting takes the open space, the suggestions loop underneath.
-                <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-4 md:gap-6" data-cy="assistant-empty">
+                <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-4 md:gap-6 lg:max-w-4xl" data-cy="assistant-empty">
                   <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center md:gap-4 md:py-4">
                     {/* A soft glow behind the icon, so the greeting has presence without a box around it */}
                     <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-3xl" />
@@ -583,17 +608,6 @@ export function AssistantScreen() {
           </div>
         </div>
       )}
-      <ChatHistorySheet
-        open={historyOpen}
-        onOpenChange={setHistoryOpen}
-        chats={chats}
-        activeId={activeIds[domain] ?? null}
-        busy={chat.isBusy}
-        onOpen={openChat}
-        onNew={newChat}
-        onDelete={(id) => void removeChat(id)}
-        onClearAll={() => void removeAllChats()}
-      />
       <BillScanner
         kind={scanKind ?? "bill"}
         open={scanKind !== null}

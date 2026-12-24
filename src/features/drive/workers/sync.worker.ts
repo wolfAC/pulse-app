@@ -126,3 +126,17 @@ export const syncWorker = {
     };
   },
 };
+
+/**
+ * Settles every conflict in favour of the version edited last, so a background sync never has to ask.
+ * (The manual Sync button still lets the person choose.)
+ */
+export function resolveConflictsNewest(result: SyncResult): void {
+  for (const conflict of result.conflicts) {
+    const rows = result.mergedData[conflict.entityType] as SyncableEntity[] | undefined;
+    const record = rows?.find((r) => r.id === conflict.entityId);
+    if (!record) continue;
+    Object.assign(record, conflict.local.updatedAt > conflict.remote.updatedAt ? conflict.local : conflict.remote);
+  }
+  result.conflicts = [];
+}

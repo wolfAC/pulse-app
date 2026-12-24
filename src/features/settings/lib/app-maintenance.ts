@@ -1,11 +1,12 @@
 import { version } from "@/package.json";
+import type { UpdateProgress } from "@/types/global";
 
 /** Version of this build, from package.json. */
 export const APP_VERSION: string = version;
 
 export type UpdateCheckResult =
   // `manual`: the user finishes the install themselves (Android downloads an APK).
-  | { status: "available"; version?: string; manual?: boolean; apply: () => Promise<void> }
+  | { status: "available"; version?: string; notes?: string; manual?: boolean; apply: (onProgress?: (p: UpdateProgress) => void) => Promise<void> }
   | { status: "up-to-date" }
   | { status: "unsupported" };
 
@@ -42,13 +43,14 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
   if (desktop?.checkForUpdates) {
     const res = await desktop.checkForUpdates();
     if (res.status === "available") {
-      const info = res.result as { version?: string; manual?: boolean } | undefined;
+      const info = res.result as { version?: string; notes?: string; manual?: boolean } | undefined;
       return {
         status: "available",
         version: info?.version,
+        notes: info?.notes,
         manual: info?.manual === true,
-        apply: async () => {
-          await desktop.installUpdate?.();
+        apply: async (onProgress) => {
+          await desktop.installUpdate?.(onProgress);
         },
       };
     }

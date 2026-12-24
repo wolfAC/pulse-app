@@ -201,7 +201,7 @@ describe("Assistant rules: settings screen", () => {
   });
 
   const visitSettings = () =>
-    cy.visit("/settings", { onBeforeLoad: (win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1") });
+    cy.visit("/settings/assistant?tab=rules", { onBeforeLoad: (win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1") });
 
   const seed = () =>
     cy.wrap(null).then(async () => {
@@ -215,9 +215,10 @@ describe("Assistant rules: settings screen", () => {
     visitSettings();
     cy.contains("h2", "Assistant rules").should("exist");
     cy.get('[data-cy="rules-group"]').then(($groups) => {
-      expect([...$groups].map((g) => g.getAttribute("data-cy-kind"))).to.deep.equal(["alias", "category_rule", "fact"]);
+      expect([...$groups].map((g) => g.getAttribute("data-cy-kind"))).to.deep.equal(["alias", "fact"]);
     });
-    cy.get('[data-cy="memory-entry"]').should("have.length", 3);
+    cy.get('[data-cy="memory-entry"]').should("have.length", 2);
+    cy.get('[data-cy="rules-category-count"]').should("contain", "1 merchant");
   });
 
   it("is available to assistant users before anything has been learned", () => {
@@ -240,7 +241,7 @@ describe("Assistant rules: settings screen", () => {
   it("exports the markdown as a file", () => {
     seed();
     visitSettings();
-    cy.get('[data-cy="memory-entry"]').should("have.length", 3);
+    cy.get('[data-cy="memory-entry"]').should("have.length", 2);
     cy.window().then((win) => {
       cy.stub(win.URL, "createObjectURL").callsFake((blob: Blob) => {
         (win as unknown as { __exported: Blob }).__exported = blob;

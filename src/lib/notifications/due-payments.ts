@@ -36,7 +36,7 @@ async function check(userEmail: string, now: Date): Promise<number> {
   for (const item of due) {
     const title = `Payment due: ${item.title}`;
     const message = `${formatMoney(item.amount, currency)} · ${dueLabel(item.nextDueDate, today)}. Open Finance > Commitments to record or skip it.`;
-    await notificationsRepo.createNotification({
+    const { created } = await notificationsRepo.createNotificationIfNew({
       userEmail,
       title,
       message,
@@ -47,7 +47,7 @@ async function check(userEmail: string, now: Date): Promise<number> {
       sourceId: `recurring:${item.id}:${item.nextDueDate}`,
       actionUrl: "/finance",
     });
-    BrowserNotifications.send(title, { body: message, icon: "/favicon.ico" });
+    if (created) BrowserNotifications.send(title, { body: message, icon: "/favicon.ico" });
   }
   return due.length;
 }
@@ -82,7 +82,7 @@ async function warnAboutShortfall(userEmail: string, today: string, currency: st
     gap.causeAmount > 0
       ? `${gap.cause} (${formatMoney(gap.causeAmount, currency)}) is due and your balance may not cover it: short by ${formatMoney(gap.shortBy, currency)}.`
       : `Everyday spending may take your balance below zero: short by ${formatMoney(gap.shortBy, currency)}.`;
-  await notificationsRepo.createNotification({
+  const { created } = await notificationsRepo.createNotificationIfNew({
     userEmail,
     title,
     message,
@@ -93,5 +93,5 @@ async function warnAboutShortfall(userEmail: string, today: string, currency: st
     sourceId: `shortfall:${gap.date}`,
     actionUrl: "/finance",
   });
-  BrowserNotifications.send(title, { body: message, icon: "/favicon.ico" });
+  if (created) BrowserNotifications.send(title, { body: message, icon: "/favicon.ico" });
 }

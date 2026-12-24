@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Download, Eraser, Eye, Pencil, Trash2, Upload, X } from "lucide-react";
+import { Check, ChevronRight, Download, Eraser, Eye, Pencil, Trash2, Upload, X } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import {
@@ -30,9 +31,12 @@ import { AI_MEMORY_MAX_CONTENT } from "@/repositories/aiMemoryRepo";
 
 import { SettingsRow, SettingsSection } from "../settings-ui";
 
+/** Category rules have their own screen, so they are left out of the groups listed here. */
+const MENU_KINDS: readonly string[] = ["category_rule"];
+
 /** Groups entries by type in a fixed order; kinds this version does not know come last. */
 function groupByKind(entries: AIMemoryEntry[]): { kind: string; items: AIMemoryEntry[] }[] {
-  const known = RULE_KIND_ORDER.map((kind) => ({ kind: kind as string, items: entries.filter((e) => e.kind === kind) }));
+  const known = RULE_KIND_ORDER.filter((kind) => !MENU_KINDS.includes(kind)).map((kind) => ({ kind: kind as string, items: entries.filter((e) => e.kind === kind) }));
   const other = entries.filter((e) => !RULE_KIND_ORDER.includes(e.kind));
   return [...known, { kind: "other", items: other }].filter((g) => g.items.length > 0);
 }
@@ -67,6 +71,7 @@ export function AssistantMemorySection({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const markdown = renderRules(entries);
+  const categoryCount = entries.filter((e) => e.kind === "category_rule").length;
 
   const readFile = async (file: File | undefined) => {
     if (!file) return;
@@ -89,6 +94,22 @@ export function AssistantMemorySection({
       description="Rules the on-device assistant follows. They stay on your devices and in your own backup."
       id={id}
     >
+      <Link
+        href="/settings/assistant-rules/categories"
+        className="flex min-h-11 items-center justify-between gap-4 rounded-md transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-cy="rules-category-menu"
+      >
+        <span className="min-w-0">
+          <span className="block text-sm font-medium">Category rules</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground" data-cy="rules-category-count">
+            {categoryCount === 0
+              ? "Merchants the assistant files under a category"
+              : `${categoryCount} merchant${categoryCount === 1 ? "" : "s"} filed under a category`}
+          </span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Link>
+
       {groupByKind(entries).map((group) => (
         <div key={group.kind} className="space-y-3" data-cy="rules-group" data-cy-kind={group.kind}>
           <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

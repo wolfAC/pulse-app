@@ -11,10 +11,10 @@ const BEAT_MS = 840;
 const REVEAL_MS = 1280;
 
 /**
- * Branded launch screen for the Tauri shells (desktop + mobile). A navy plate
+ * Branded launch screen for the Tauri shells (desktop + mobile). A plate (navy in the dark theme, light in the light theme)
  * holds the Pulse "P" while its three parts pulse in turn; once the app has
  * rendered, the P's silhouette opens as a hole that grows to uncover the UI.
- * Matches the native Android splash (navy + P) so the hand-off has no flash.
+ * Matches the native Android splash (system day/night) so the hand-off has no flash.
  * Renders nothing in the browser/PWA.
  */
 export function SplashScreen() {
@@ -33,7 +33,7 @@ export function SplashScreen() {
 
     const teardown = () => {
       root.hidden = true;
-      html.classList.remove("is-splash", "is-revealing");
+      html.classList.remove("is-splash", "is-revealing", "splash-light");
     };
     const reveal = () => {
       html.classList.add("is-revealing");
@@ -74,11 +74,11 @@ export function SplashScreen() {
       >
         <div data-splash-mark>
           <svg viewBox="0 49 52 77" style={{ height: 62 }} className="w-auto" fill="none">
-            <path className="splash-part-a" d="M0 50H10V100H0Z" fill="#fff" />
+            <path className="splash-part-a" d="M0 50H10V100H0Z" fill="var(--splash-fg)" />
             <path
               className="splash-part-b"
               d="M5 75A21 21 0 1 1 5 75.04"
-              stroke="#fff"
+              stroke="var(--splash-fg)"
               strokeWidth="10"
             />
             <path className="splash-part-c" d="M0 100H10V116L0 126Z" fill="#5B6BFF" />

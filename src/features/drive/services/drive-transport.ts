@@ -2,13 +2,18 @@
 // Electron stores tokens directly in Firestore; these helpers read them back
 // and call Google Drive's REST API directly, the same way connect does.
 
-import { requestGoogleToken } from "@/lib/desktop/google-token";
+import { requestGoogleToken, requestPublicGoogleToken } from "@/lib/desktop/google-token";
+import { getIOSClientId } from "@/lib/firebase/auth-ios";
+import { isIOS } from "@/lib/desktop/tauri-bridge";
+import { pickRefreshClient } from "./refresh-client";
 
 interface ElectronDriveIntegration {
   accessToken: string;
   refreshToken: string;
   expiry: number;
   connected: boolean;
+  /** OAuth client that issued the refresh token. Missing on older documents: the desktop client. */
+  clientId?: string;
 }
 
 /** The saved Drive authorisation was rejected for good; the user must connect again. */
@@ -31,10 +36,17 @@ export async function getElectronDriveToken(forceRefresh = false): Promise<strin
   if (!data.connected) throw new Error("Drive not connected");
 
   if (forceRefresh || data.expiry - Date.now() < 60_000) {
-    const res = await requestGoogleToken({
-      refresh_token: data.refreshToken,
-      grant_type: "refresh_token",
-    });
+    // A refresh token only works with the client that issued it. iOS-issued tokens (public client,
+    // no secret) refresh from any device; desktop-issued ones need the desktop secret, which an iOS
+    // build does not carry: ask to reconnect there, without marking Drive disconnected for the
+    // devices that can still refresh it.
+    const client = pickRefreshClient(data.clientId, getIOSClientId(), isIOS());
+    if (client.kind === "reconnect") throw new DriveReconnectError();
+    const refreshParams = { refresh_token: data.refreshToken, grant_type: "refresh_token" };
+    const res =
+      client.kind === "public"
+        ? await requestPublicGoogleToken(client.clientId, refreshParams)
+        : await requestGoogleToken(refreshParams);
     if (!res.ok) {
       // 400/401 (invalid_grant, invalid_client, unauthorized_client) means this
       // refresh token cannot be used with this app's OAuth client, e.g. it was issued

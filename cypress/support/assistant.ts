@@ -175,9 +175,9 @@ export function visitDashboardWithAssistant(options: VisitOptions = {}) {
   visitWithAssistant("/", options);
 }
 
-/** Visits Settings at the assistant model section. No model is chosen unless the test says so. */
+/** Visits Settings → Assistant (the Voice tab when a voice engine is faked, else Model). No model is chosen unless the test says so. */
 export function visitModelSettings(options: VisitOptions = {}) {
-  visitWithAssistant("/settings#assistant-model", { model: null, ...options });
+  visitWithAssistant(`/settings/assistant?tab=${options.voice ? "voice" : "model"}`, { model: null, ...options });
 }
 
 /** Drops the cached analytics so the next page load's own run is the one waitForAnalytics sees. */

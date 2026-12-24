@@ -40,7 +40,12 @@ class ReminderWorkerManager {
 
       if (type === "REMINDERS_READY") {
         for (const n of payload.notifications) {
-          await notificationsRepo.createNotification(n);
+          const { created } = await notificationsRepo.createNotificationIfNew(n);
+          // Already recorded (the check runs every minute): the OS alert went out the first time.
+          if (!created) continue;
+          // In the Tauri app the native scheduler already shows the OS notification for an event
+          // reminder at its exact time; here it is only recorded in the notification center.
+          if (process.env.NEXT_PUBLIC_TARGET === "tauri" && n.sourceId?.startsWith("event:")) continue;
           BrowserNotifications.send(n.title, { body: n.message, icon: "/favicon.ico" });
         }
       } else if (type === "CHECK_ERROR") {
@@ -68,7 +73,7 @@ class ReminderWorkerManager {
 
     const items = [
       ...goals.map((g) => ({ id: g.id, title: g.title, dueDate: g.dueDate, status: g.status, kind: "goal" as const })),
-      ...events.map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, kind: "event" as const })),
+      ...events.map((ev) => ({ id: ev.id, title: ev.title, startDate: ev.startDate, startTime: ev.startTime, reminders: ev.reminders, kind: "event" as const })),
       ...habits
         .filter((h) => !h.isArchived && h.reminderTime)
         .map((h) => ({

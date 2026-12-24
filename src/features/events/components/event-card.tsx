@@ -13,12 +13,12 @@ import { capitalizeFirst } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowUp, Calendar, Trash2 } from "lucide-react";
+import { ArrowUp, Bell, Calendar, Clock, Trash2 } from "lucide-react";
 import { parseISO } from "date-fns";
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { EVENT_CATEGORIES, IMPACT_LEVEL_CONFIG } from "../constants";
-import { formatEventRange } from "../lib/event-utils";
+import { formatClock, formatEventRange } from "../lib/event-utils";
 import { Event } from "../types";
 
 interface EventCardProps {
@@ -116,6 +116,22 @@ export const EventCard = React.memo(function EventCard({
               <Calendar className="size-3 shrink-0" aria-hidden="true" />
               {formatEventRange(event.startDate, event.endDate)}
             </span>
+            {event.startTime && (
+              <span className="text-xs text-muted-foreground flex items-center gap-1" data-cy="event-card-time">
+                <Clock className="size-3 shrink-0" aria-hidden="true" />
+                {formatClock(event.startTime)}
+              </span>
+            )}
+            {(event.reminders?.length ?? 0) > 0 && (
+              <span
+                className="text-xs text-muted-foreground flex items-center gap-1"
+                data-cy="event-card-reminders"
+                aria-label={`${event.reminders?.length} ${event.reminders?.length === 1 ? "reminder" : "reminders"}`}
+              >
+                <Bell className="size-3 shrink-0" aria-hidden="true" />
+                {event.reminders?.length}
+              </span>
+            )}
           </div>
 
           {/* Row 3: description */}

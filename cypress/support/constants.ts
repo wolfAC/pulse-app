@@ -1,5 +1,10 @@
 /** Marks the premium popup as dismissed in prefsRepo storage (idb-keyval "pulse-prefs"). */
 export function dismissPremiumPopup() {
+  patchPrefs({ premiumPopupDismissedAt: Date.now() });
+}
+
+/** Merges values into the device prefs (idb-keyval "pulse-prefs"). */
+export function patchPrefs(patch: Record<string, unknown>) {
   cy.window().then((win) => {
     return new Cypress.Promise<void>((resolve) => {
       const req = win.indexedDB.open("keyval-store");
@@ -9,7 +14,7 @@ export function dismissPremiumPopup() {
         const store = db.transaction("keyval", "readwrite").objectStore("keyval");
         const get = store.get("pulse-prefs");
         get.onsuccess = () => {
-          store.put({ ...(get.result || {}), premiumPopupDismissedAt: Date.now() }, "pulse-prefs");
+          store.put({ ...(get.result || {}), ...patch }, "pulse-prefs");
           store.transaction.oncomplete = () => { db.close(); resolve(); };
         };
       };

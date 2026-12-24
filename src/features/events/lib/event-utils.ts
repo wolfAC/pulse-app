@@ -8,6 +8,12 @@ const toDDMMYYYY = (dateStr: string) => {
   return `${dd}-${mm}-${d.getFullYear()}`;
 };
 
+/** "14:30" -> "2:30 PM". */
+export const formatClock = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+};
+
 export const formatEventDate = (date: string) => toDDMMYYYY(date);
 
 export const formatEventRange = (start: string, end?: string) => {

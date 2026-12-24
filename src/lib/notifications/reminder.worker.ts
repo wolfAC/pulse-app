@@ -1,10 +1,14 @@
 import { Notification } from "@/db/types";
+import { dueReminders, reminderMessage } from "@/features/events/lib/reminders";
+import type { EventReminder } from "@/features/events/types";
 
 type ReminderInput = {
   id: string;
   title: string;
   dueDate?: string;       // for goals
   startDate?: string;     // for events
+  startTime?: string;     // for events, "HH:mm"
+  reminders?: EventReminder[]; // for events
   status?: string;        // for goals
   reminderTime?: string;  // for habits, "HH:mm"
   checkedInToday?: boolean; // for habits
@@ -43,18 +47,36 @@ self.onmessage = (e: MessageEvent) => {
       }
 
       if (item.kind === "event" && item.startDate) {
-        const start = new Date(item.startDate);
-        if (start <= tomorrow && start >= now) {
-          notifications.push({
-            userEmail,
-            title: "Upcoming Event",
-            message: `Don't forget about "${item.title}" starting soon.`,
-            category: "events",
-            type: "reminder",
-            priority: "medium",
-            sourceId: item.id,
-            read: false,
-          });
+        if (item.reminders && item.reminders.length > 0) {
+          // The event's own reminders: one notification per reminder whose time has come.
+          for (const fire of dueReminders({ id: item.id, title: item.title, startDate: item.startDate, startTime: item.startTime, reminders: item.reminders }, now.getTime())) {
+            notifications.push({
+              userEmail,
+              title: "Event reminder",
+              message: reminderMessage(item.title, fire),
+              category: "events",
+              type: "reminder",
+              priority: "medium",
+              sourceId: `event:${item.id}:${fire.offsetMin}`,
+              actionUrl: "/events",
+              read: false,
+            });
+          }
+        } else {
+          // Events saved before reminders existed keep the old heads-up inside 24h.
+          const start = new Date(item.startDate);
+          if (start <= tomorrow && start >= now) {
+            notifications.push({
+              userEmail,
+              title: "Upcoming Event",
+              message: `Don't forget about "${item.title}" starting soon.`,
+              category: "events",
+              type: "reminder",
+              priority: "medium",
+              sourceId: item.id,
+              read: false,
+            });
+          }
         }
       }
 

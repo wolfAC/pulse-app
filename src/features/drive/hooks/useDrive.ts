@@ -3,25 +3,23 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { keys } from "@/lib/query/keys";
-import { syncRepo } from "@/repositories/syncRepo";
 import { SyncableEntity } from "@/src/db/base/syncable";
 import { useAuth } from "@/src/providers/AuthProvider";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { driveService } from "../services/drive.service";
-import { API_BASE } from "@/lib/api";
-import { electronFetch } from "@/lib/electron-fetch";
 import { requestGoogleToken } from "@/lib/desktop/google-token";
 import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
+import { authorizeWithGoogleIOS } from "@/lib/firebase/auth-ios";
+import { isIOS } from "@/lib/desktop/tauri-bridge";
 import { DriveToken } from "../types";
-import { BackupData, BackupFile, backupWorker } from "../workers/backup.worker";
-import { importWorker } from "../workers/import.worker";
-import { SyncConflict, SyncResult, syncWorker } from "../workers/sync.worker";
+import { BackupData } from "../workers/backup.worker";
+import { SyncConflict, SyncResult } from "../workers/sync.worker";
 import { FieldChoices } from "../types";
 import { performBackup } from "../services/backup.service";
+import { nextConflict } from "../services/conflict-queue";
+import { commitSync, prepareSync, type SyncContext } from "../services/drive-sync.service";
 import {
-  driveDownloadDirect,
-  driveUploadDirect,
   DriveReconnectError,
   getElectronDriveToken,
 } from "../services/drive-transport";
@@ -167,6 +165,7 @@ export function useDrive() {
             {
               accessToken: access_token,
               refreshToken: refresh_token,
+              clientId,
               expiry: Date.now() + expires_in * 1000,
               connected: true,
               updatedAt: Date.now(),
@@ -184,6 +183,44 @@ export function useDrive() {
         }
       });
     });
+  };
+
+  // iOS: the system's in-app sign-in sheet with the iOS client (public, no secret). The loopback flow
+  // above can't run there because iOS suspends the app while the browser is in front. The refresh
+  // token is tagged with this client so any device refreshes it with the right one.
+  const connectDriveIOS = async (): Promise<void> => {
+    const { clientId, tokens } = await authorizeWithGoogleIOS({
+      scope: "https://www.googleapis.com/auth/drive.appdata",
+      prompt: "consent",
+      offline: true,
+    });
+    const { access_token, refresh_token, expires_in } = tokens;
+    if (!access_token || !expires_in) throw new Error("Token exchange returned no access token");
+    if (!refresh_token) {
+      throw new Error(
+        "No refresh token returned. If you previously connected Drive, disconnect it from your Google account at myaccount.google.com/permissions and try again.",
+      );
+    }
+
+    const { auth, db } = await import("@/lib/firebase/firebase");
+    const { doc, setDoc } = await import("firebase/firestore");
+    const uid = auth.currentUser?.uid;
+    if (!uid) throw new Error("User must be signed in");
+    await setDoc(
+      doc(db, "users", uid, "integrations", "googleDrive"),
+      {
+        accessToken: access_token,
+        refreshToken: refresh_token,
+        clientId,
+        expiry: Date.now() + expires_in * 1000,
+        connected: true,
+        updatedAt: Date.now(),
+      },
+      { merge: true },
+    );
+
+    setConnected(true);
+    toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
   };
 
   // Web / TWA: opens a small popup window so the user never navigates away.
@@ -242,7 +279,9 @@ export function useDrive() {
   const connectDrive = async () => {
     setIsConnecting(true);
     try {
-      if (typeof window !== "undefined" && typeof window.desktop?.startOAuthServer === "function") {
+      if (typeof window !== "undefined" && window.desktop && isIOS()) {
+        await connectDriveIOS();
+      } else if (typeof window !== "undefined" && typeof window.desktop?.startOAuthServer === "function") {
         // Electron: PKCE loopback + in-app BrowserWindow popup.
         await connectDriveElectron();
       } else {
@@ -258,7 +297,10 @@ export function useDrive() {
           title: "Google sign-in required",
           description: "Sign in with your Google account to enable Drive Sync.",
         });
-      } else if (message !== "Drive connection cancelled") {
+      } else if (
+        message !== "Drive connection cancelled" &&
+        (error as { code?: string }).code !== "auth/popup-closed-by-user"
+      ) {
         toast({ variant: "destructive", title: "Drive connection failed", description: message });
       }
     } finally {
@@ -328,101 +370,21 @@ export function useDrive() {
     }
   };
 
-  const restoreMutation = useMutation({
-    mutationFn: async (uid: string) => {
-      let content: string;
-      if (window.desktop) {
-        let token = await getElectronDriveToken();
-        try {
-          content = await driveDownloadDirect(token);
-        } catch (err) {
-          if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
-            token = await getElectronDriveToken(true);
-            content = await driveDownloadDirect(token);
-          } else throw err;
-        }
-      } else {
-        const authToken = await driveService.getAuthToken();
-        const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
-          headers: { "Authorization": `Bearer ${authToken}` },
-        });
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error ?? `Download failed (${response.status})`);
-        }
-        ({ content } = await response.json());
-      }
-      const backup: BackupFile = JSON.parse(content);
-
-      const result = await importWorker.restoreBackup(backup);
-      await syncRepo.updateSyncState(uid, {
-        lastSyncAt: backup.metadata.lastSyncAt,
-      });
-      return result;
-    },
-  });
-
-  const restoreNow = async (uid: string) => {
-    try {
-      const result = await restoreMutation.mutateAsync(uid);
-      toast({ title: "Restore complete", description: `Restored ${result.count} records from Drive backup!` });
-    } catch (error) {
-      console.error("Restore failed:", error);
-      if (error instanceof DriveReconnectError) setConnected(false);
-      toast({ variant: "destructive", title: "Restore failed", description: error instanceof Error ? error.message : "Restore failed" });
-    }
-  };
+  // Held between finding conflicts and the person resolving them (see resolveConflict).
+  const pendingContext = useRef<SyncContext | null>(null);
 
   const syncMutation = useMutation({
     mutationFn: async (uid: string) => {
-      const state = await syncRepo.getSyncState(uid);
-      const lastSyncAt = state?.lastSyncAt || 0;
-      const deviceId = await syncRepo.getDeviceId();
-
-      // 1. Get remote data
-      let remoteContent: string;
-      if (window.desktop) {
-        let token = await getElectronDriveToken();
-        try {
-          remoteContent = await driveDownloadDirect(token);
-        } catch (err) {
-          if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
-            token = await getElectronDriveToken(true);
-            remoteContent = await driveDownloadDirect(token);
-          } else throw err;
-        }
-      } else {
-        const authToken = await driveService.getAuthToken();
-        const response = await electronFetch(`${API_BASE}/api/drive/download-backup`, {
-          headers: { "Authorization": `Bearer ${authToken}` },
-        });
-        if (!response.ok) {
-          const body = await response.json().catch(() => ({}));
-          throw new Error(body.error ?? `Download failed (${response.status})`);
-        }
-        ({ content: remoteContent } = await response.json());
-      }
-      const remoteBackup: BackupFile = JSON.parse(remoteContent);
-      const remoteData = remoteBackup.data;
-
-      // 2. Get local data
-      const localBackup = await backupWorker.createBackup(deviceId, lastSyncAt);
-      const localData = localBackup.data;
-
-      // 3. Run merge algorithm
-      const result = await syncWorker.mergeSync(
-        localData,
-        remoteData,
-        lastSyncAt,
-      );
+      const { result, context } = await prepareSync();
 
       if (result.conflicts.length > 0) {
         setActiveConflict(result.conflicts[0]);
         window.pendingSyncResult = result;
+        pendingContext.current = context;
         return CONFLICT;
       }
 
-      await applySyncResult(result, uid);
+      await applySyncResult(result, context, uid);
     },
   });
 
@@ -472,12 +434,13 @@ export function useDrive() {
     }
 
     setActiveConflict(null);
-    const nextConflict = result.conflicts.find((c) => c !== conflict);
+    const upNext = nextConflict(result.conflicts, conflict);
 
-    if (nextConflict) {
-      setActiveConflict(nextConflict);
+    if (upNext) {
+      setActiveConflict(upNext);
     } else {
-      await applySyncResult(result, uid);
+      if (!pendingContext.current) return;
+      await applySyncResult(result, pendingContext.current, uid);
       toast({ title: "Sync complete", description: "All conflicts resolved. Sync completed!" });
     }
   };
@@ -497,39 +460,10 @@ export function useDrive() {
     });
   };
 
-  const applySyncResult = async (result: SyncResult, uid: string) => {
-    const { mergedData } = result;
-
-    await syncRepo.applyMergedData(mergedData);
-
-    const deviceId = await syncRepo.getDeviceId();
-    const state = await syncRepo.getSyncState(uid);
-    const finalBackup = await backupWorker.createBackup(
-      deviceId,
-      state?.lastSyncAt || 0,
-    );
-
-    if (window.desktop) {
-      let token = await getElectronDriveToken();
-      try {
-        await driveUploadDirect(token, JSON.stringify(finalBackup));
-      } catch (err) {
-        if (err instanceof Error && /401|403|invalid.?token|auth/i.test(err.message)) {
-          token = await getElectronDriveToken(true);
-          await driveUploadDirect(token, JSON.stringify(finalBackup));
-        } else throw err;
-      }
-    } else {
-      const authToken = await driveService.getAuthToken();
-      await electronFetch(`${API_BASE}/api/drive/upload-backup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${authToken}` },
-        body: JSON.stringify({ content: JSON.stringify(finalBackup) }),
-      });
-    }
-
-    await syncRepo.updateSyncState(uid, { lastSyncAt: Date.now() });
-    setSyncSummary(result.summary);
+  const applySyncResult = async (result: SyncResult, context: SyncContext, uid: string) => {
+    const outcome = await commitSync(uid, result, context);
+    pendingContext.current = null;
+    setSyncSummary(outcome.summary);
   };
 
   // Derived "N of M" progress for the conflict-resolution queue. Both
@@ -551,7 +485,7 @@ export function useDrive() {
     driveToken,
     isConnecting,
     isConnected,
-    isSyncing: backupMutation.isPending || restoreMutation.isPending || syncMutation.isPending,
+    isSyncing: backupMutation.isPending || syncMutation.isPending,
     isDisconnecting: disconnectMutation.isPending,
     activeConflict,
     setActiveConflict,
@@ -562,7 +496,6 @@ export function useDrive() {
     disconnectDrive,
     ensureValidToken,
     backupNow,
-    restoreNow,
     syncNow,
     resolveConflict,
     dismissConflict,

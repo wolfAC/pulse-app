@@ -58,6 +58,7 @@ Priorities:
 - get the signed-in email with `useCurrentEmail()` (a `select` over the `keys.auth.user` query). Device prefs come from `usePrefs()` / `useUpdatePrefs()`, theme from `next-themes`, shareable UI state from URL params, and transient UI state from local `useState`
 - use `useToast`/`toast` from `@/hooks/use-toast` for ALL user feedback. Do NOT use `sonner` (removed) or any other toast library. Call `toast({ title, description })` for success and `toast({ variant: "destructive", title, description })` for failure.
 - write Tailwind classes in their canonical form (the editor's `suggestCanonicalClasses` hint): `wrap-break-word` not `break-words`, `*:data-[slot=x]:` not `[&>[data-slot=x]]:`, `has-data-[state=checked]:` not `has-[[data-state=checked]]:`, `bg-background!` not `!bg-background`. Run `pnpm tw:check` (or `pnpm tw:fix` to rewrite them) before finishing; `pnpm check` includes it
+- animate everywhere and never gate animation on reduced motion: no `prefers-reduced-motion` media queries, no `motion-reduce:` / `motion-safe:` Tailwind variants, no `useReducedMotion` or `matchMedia` checks that skip or shorten an animation. The user wants motion always on, whatever the OS setting
 - every user action that persists or mutates data (create/update/delete/import/sync) MUST surface a success toast on completion and a destructive error toast on failure. The page/screen `onSave`/handler owns this feedback, not the dialog.
 
 ## Architecture

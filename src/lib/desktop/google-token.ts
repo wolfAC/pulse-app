@@ -49,6 +49,22 @@ export async function requestGoogleToken(
   return { ok: res.ok, status: res.status, data: parseJson(await res.text()) };
 }
 
+/**
+ * Token exchange / refresh for a public OAuth client (the iOS client): no secret exists, PKCE and
+ * the client ID are the whole proof, so it is a plain call to Google from the page.
+ */
+export async function requestPublicGoogleToken(
+  clientId: string,
+  params: Record<string, string>,
+): Promise<GoogleTokenResult> {
+  const res = await fetch(GOOGLE_TOKEN_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, ...params }),
+  });
+  return { ok: res.ok, status: res.status, data: parseJson(await res.text()) };
+}
+
 function parseJson(text: string): GoogleTokenResponse {
   try {
     return JSON.parse(text) as GoogleTokenResponse;

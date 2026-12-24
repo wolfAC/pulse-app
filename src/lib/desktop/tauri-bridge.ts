@@ -30,6 +30,15 @@ function isAndroid(): boolean {
   return /Android/i.test(navigator.userAgent);
 }
 
+/** iPhone, iPod and iPad. iPadOS reports a Mac user agent, so it is told apart by its touch screen. */
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
+}
+
 /** True when `latest` is a higher dotted version than `current` ("0.2.0" > "0.1.9"). */
 export function isNewerVersion(latest: string, current: string): boolean {
   const parse = (v: string) => v.replace(/^v/i, "").split(/[.+-]/).map((n) => parseInt(n, 10) || 0);
@@ -147,7 +156,7 @@ function buildBridge(): DesktopAPI {
       }
     },
 
-    async installUpdate() {
+    async installUpdate(onProgress) {
       if (isAndroid()) {
         if (!pendingApkUrl) throw new Error("No update to install. Check for updates first.");
         const { openUrl } = await import("@tauri-apps/plugin-opener");
@@ -155,9 +164,35 @@ function buildBridge(): DesktopAPI {
         return;
       }
       if (!pendingUpdate) throw new Error("No update to install. Check for updates first.");
-      await pendingUpdate.downloadAndInstall();
+      let downloaded = 0;
+      let total: number | undefined;
+      await pendingUpdate.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          total = event.data.contentLength;
+          onProgress?.({ phase: "downloading", downloaded, total });
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          onProgress?.({ phase: "downloading", downloaded, total });
+        } else {
+          onProgress?.({ phase: "installing", downloaded, total });
+        }
+      });
       const { relaunch } = await import("@tauri-apps/plugin-process");
       await relaunch();
+    },
+
+    onUpdateAvailable(cb) {
+      let unlisten: (() => void) | undefined;
+      let stopped = false;
+      void import("@tauri-apps/api/event").then(async ({ listen }) => {
+        const off = await listen<{ version: string; notes?: string }>("app-update-available", (e) => cb(e.payload));
+        if (stopped) off();
+        else unlisten = off;
+      });
+      return () => {
+        stopped = true;
+        unlisten?.();
+      };
     },
 
     async setIcon() {
@@ -214,6 +249,21 @@ function buildBridge(): DesktopAPI {
       const off = await oauthUnlisten;
       oauthUnlisten = undefined;
       off?.();
+    },
+
+    async getBackgroundState() {
+      const { invoke } = await import("@tauri-apps/api/core");
+      return invoke<import("@/types/global").BackgroundState>("background_state");
+    },
+
+    async setTrayEnabled(enabled) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("set_tray_enabled", { enabled });
+    },
+
+    async setAutostart(enabled) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("set_autostart", { enabled });
     },
 
     async googleTokenRequest(formBody) {

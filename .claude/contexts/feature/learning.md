@@ -181,3 +181,14 @@ Defined in `LEARNING_STATUS_OPTIONS` (`src/features/learning/constants/index.ts`
 `learningItemSchema` is a Zod `discriminatedUnion("type", [...])` covering all 12 types. Each sub-schema enforces its own `status` enum and type-specific optional fields. `LearningItemInput = z.infer<typeof learningItemSchema>`.
 
 Key constraints: `title` min 2 / max 120 chars; `notes` max 2000; `url`/`resourceUrl` must be valid URL or empty string; `rating` 1–5; `difficulty` for problem-solving is `"easy" | "medium" | "hard"`.
+
+## Learning Plans (planner)
+
+A plan is a phased roadmap for one topic (e.g. "React"), approved by the user and then tracked. Drafts are never stored; they live in the wizard until approved.
+
+- Types: `src/features/learning/types/plan.ts` (`LearningPlan`, `PlanPhase`, `PlanStep`, `NewLearningPlan`, `LearningPlanDraft`). Phases and steps are nested inside the plan record.
+- Dexie table `learningPlans` (schema `dbSchemaV13`, Dexie version 13): `"id, userEmail, status, planKey, deleted, updatedAt"`. Synced through Drive (`SYNCABLE_TABLES`, business key `planKey`). Feeds `keys.learning.all` in `dexie-bridge.tsx`.
+- Repo `src/repositories/learningPlanRepo.ts`: `create` (rejects a duplicate `planKey`), `getAll(email)`, `getById`, `update`, `replacePhases` (bumps `version`), `setStepDone` (completes or reopens the plan automatically), `linkStep`, `setStatus`, `softDelete`.
+- Hooks: `hooks/plan-queries.ts` (`useLearningPlans`, `useLearningPlan`), `hooks/plan-mutations.ts`. Keys: `keys.learning.plans(email)`, `keys.learning.planDetail(id)`.
+- Validation: `src/lib/validation/schemas/learningPlan.schema.ts` (`PLAN_LIMITS`, `planRequestSchema`, `learningPlanSchema`).
+- Rule: dates, hours and weekly load are computed by code from hours/week and weeks. The model proposes titles, order and kind only.

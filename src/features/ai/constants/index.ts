@@ -252,6 +252,7 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "How much did I spend this month?",
       "Which budgets am I over?",
       "What is my savings rate?",
+      "What is my top spending category?",
     ],
   },
   health: {
@@ -262,6 +263,7 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "What is my average sleep?",
       "How many workouts did I do this week?",
       "How is my sleep trending?",
+      "How much water do I drink?",
     ],
   },
   performance: {
@@ -272,6 +274,7 @@ export const DOMAIN_CONFIG: Record<AIDomain, DomainConfig> = {
       "What is my latest score?",
       "What is my weakest metric?",
       "What were my blockers?",
+      "What is my strongest metric?",
     ],
   },
 };

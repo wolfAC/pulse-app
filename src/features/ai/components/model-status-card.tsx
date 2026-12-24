@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 
 import type { LLMLoadProgress } from "../types";
 
-const SETTINGS_HREF = "/settings#assistant-model";
+const SETTINGS_HREF = "/settings/assistant?tab=model";
 
 type ModelStatusCardProps =
   | { kind: "loading"; modelLabel: string; progress: LLMLoadProgress | null }
@@ -37,8 +37,8 @@ export function ModelStatusCard(props: ModelStatusCardProps) {
           <p className="text-sm font-medium">Loading {props.modelLabel}…</p>
           <Progress value={Math.round((props.progress?.progress ?? 0) * 100)} />
           <p className="text-xs text-muted-foreground">
-            {props.progress?.text ?? "Starting"}. The first time, the model is downloaded; after that it loads from
-            this device.
+            {props.progress?.text ?? "Starting"}. A model you already downloaded in Settings loads from this device;
+            it is only fetched again if it is missing.
           </p>
         </CardContent>
       </Card>

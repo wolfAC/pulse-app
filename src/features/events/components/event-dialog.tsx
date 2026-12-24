@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/dialog";
 import { DateFilter } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
+import { TimeFilter } from "@/components/ui/time-filter";
+import { Bell, Plus, X } from "lucide-react";
 import { TagInput } from "@/components/ui/tag-input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,10 +31,12 @@ import {
   type Event as EventSchemaType,
 } from "@/lib/validation/schemas/event.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useFieldArray, useForm } from "react-hook-form";
 import { Briefcase, Heart, User, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
 import { EVENT_CATEGORIES, IMPACT_LEVELS } from "../constants";
+import { formatClock } from "../lib/event-utils";
+import { DEFAULT_START_TIME, REMINDER_PRESETS, reminderLabel } from "../lib/reminders";
 import { Event } from "../types";
 
 interface EventDialogProps {
@@ -53,6 +57,7 @@ function EventDialogInner({
   const {
     control,
     handleSubmit,
+    watch,
     formState: { errors, isValid, isSubmitting },
   } = useForm<EventSchemaType>({
     resolver: zodResolver(eventSchema),
@@ -63,6 +68,8 @@ function EventDialogInner({
           category: event.category,
           startDate: event.startDate,
           endDate: event.endDate ?? "",
+          startTime: event.startTime ?? "",
+          reminders: event.reminders ?? [],
           impactLevel: event.impactLevel,
           tags: event.tags,
         }
@@ -72,11 +79,23 @@ function EventDialogInner({
           category: "personal",
           startDate: new Date().toISOString().split("T")[0],
           endDate: "",
+          startTime: "",
+          reminders: [],
           impactLevel: 3,
           tags: [],
         },
     mode: "onChange",
   });
+
+  const {
+    fields: reminderFields,
+    append: addReminder,
+    remove: removeReminder,
+  } = useFieldArray({ control, name: "reminders" });
+  const reminders = watch("reminders") ?? [];
+  const usedOffsets = new Set(reminders.map((r) => r.offsetMin));
+  // Next lead time not already used, so "Add reminder" always adds something valid.
+  const nextPreset = REMINDER_PRESETS.find((p) => !usedOffsets.has(p.value));
 
   const onSubmit = async (data: EventSchemaType) => {
     if (!currentEmail) return;
@@ -90,7 +109,16 @@ function EventDialogInner({
 
     // Await onSave so isSubmitting (and the "Saving..." button state) stays
     // true for the full duration of the save, matching health-dialog's flow.
-    await onSave({ ...data, tags: sanitizedTags });
+    const cleanReminders = (data.reminders ?? []).map((r) => ({
+      offsetMin: r.offsetMin,
+      ...(r.note?.trim() ? { note: r.note.trim() } : {}),
+    }));
+    await onSave({
+      ...data,
+      tags: sanitizedTags,
+      startTime: data.startTime || undefined,
+      reminders: cleanReminders,
+    });
     onOpenChange(false);
   };
 
@@ -311,6 +339,120 @@ function EventDialogInner({
                     )}
                   />
                 </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="startTime">Start Time (Optional)</Label>
+                <Controller
+                  control={control}
+                  name="startTime"
+                  render={({ field }) => (
+                    <div className="space-y-1.5">
+                      <TimeFilter
+                        value={(field.value as string) ?? ""}
+                        onChange={field.onChange}
+                        dataCy="event-start-time-input"
+                      />
+                      {errors.startTime && (field.value as string) && (
+                        <p id="startTime-error" role="alert" className="text-xs text-destructive">
+                          {errors.startTime.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                />
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="flex items-center gap-1.5">
+                    <Bell className="size-3.5" aria-hidden="true" />
+                    Reminders
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    data-cy="event-reminder-add"
+                    disabled={!nextPreset || reminderFields.length >= 5}
+                    onClick={() => nextPreset && addReminder({ offsetMin: nextPreset.value, note: "" })}
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    Add reminder
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {watch("startTime")
+                    ? "Counted from the start time."
+                    : `No start time set, so reminders count from ${formatClock(DEFAULT_START_TIME)}.`}
+                </p>
+                {reminderFields.map((row, index) => (
+                  <div key={row.id} className="flex items-start gap-2" data-cy="event-reminder-row">
+                    <Controller
+                      control={control}
+                      name={`reminders.${index}.offsetMin`}
+                      render={({ field }) => (
+                        <Select
+                          value={String(field.value)}
+                          onValueChange={(v) => field.onChange(parseInt(v))}
+                        >
+                          <SelectTrigger
+                            className="w-44 shrink-0"
+                            aria-label={`Reminder ${index + 1} lead time`}
+                            data-cy="event-reminder-offset"
+                          >
+                            <SelectValue>{reminderLabel(field.value)}</SelectValue>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {REMINDER_PRESETS.filter(
+                              (p) => p.value === field.value || !usedOffsets.has(p.value),
+                            ).map((p) => (
+                              <SelectItem key={p.value} value={String(p.value)}>
+                                {p.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <Controller
+                      control={control}
+                      name={`reminders.${index}.note`}
+                      render={({ field }) => (
+                        <Input
+                          {...field}
+                          value={field.value ?? ""}
+                          maxLength={200}
+                          placeholder="Note for this reminder"
+                          aria-label={`Reminder ${index + 1} note`}
+                          data-cy="event-reminder-note"
+                        />
+                      )}
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0"
+                      aria-label={`Remove reminder ${index + 1}`}
+                      data-cy="event-reminder-remove"
+                      onClick={() => removeReminder(index)}
+                    >
+                      <X className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ))}
+                {errors.reminders?.message && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.reminders.message}
+                  </p>
+                )}
+                {errors.reminders?.root?.message && (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.reminders.root.message}
+                  </p>
+                )}
               </div>
 
             </FormCard>

@@ -1,49 +1,40 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import React, { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import React, { useCallback, useEffect, useRef } from "react";
 
-import { ToastAction } from "@/components/ui/toast";
 import { useDrive } from "@/features/drive/hooks/useDrive";
-import {
-  driveBackupModifiedTime,
-  getElectronDriveToken,
-} from "@/features/drive/services/drive-transport";
-import { toast } from "@/hooks/use-toast";
-import { keys } from "@/lib/query/keys";
-import { syncRepo } from "@/repositories/syncRepo";
-import { API_BASE } from "@/lib/api";
 import { registerAutoBackupHooks } from "@/features/drive/lib/auto-backup";
+import {
+  getDeviceLastSync,
+  remoteModifiedAt,
+  runDriveSync,
+} from "@/features/drive/services/drive-sync.service";
+import { toast } from "@/hooks/use-toast";
+import { prefsRepo } from "@/repositories/prefsRepo";
+import { localDataKeys } from "@/lib/query/keys";
 
 import { useAuth } from "./AuthProvider";
 
-/** Whether Drive holds a backup newer than this device's last sync. */
-async function hasNewerRemoteBackup(uid: string): Promise<boolean> {
-  let modifiedTime: string;
-  if (window.desktop) {
-    // Desktop shells keep Drive tokens in Firestore and talk to Google directly,
-    // so the hosted API (different OAuth client, CORS) is not involved.
-    const found = await driveBackupModifiedTime(await getElectronDriveToken());
-    if (!found) return false;
-    modifiedTime = found;
-  } else {
-    const response = await fetch(`${API_BASE}/api/drive/backup-metadata`);
-    if (!response.ok) return false;
+/** How often an open app asks Drive whether another device has written a newer backup. */
+const CHECK_EVERY_MS = 15 * 60 * 1000;
+/** Coming back to the app re-checks when the last check is older than this. */
+const RECHECK_ON_FOCUS_MS = 5 * 60 * 1000;
 
-    const metadata = await response.json();
-    if (!metadata.exists) return false;
-    modifiedTime = metadata.modifiedTime;
-  }
+/** Offline, signed out, not connected or not premium: nothing to report, the next check tries again. */
+const QUIET = /network|fetch|offline|timed? ?out|premium|not connected|must be signed in|reconnect/i;
 
-  const state = await syncRepo.getSyncState(uid);
-  // Google Drive modifiedTime is in RFC 3339 format
-  return new Date(modifiedTime).getTime() > (state?.lastSyncAt || 0);
-}
-
+/**
+ * Keeps this device in step with Google Drive without the person doing anything: a sync right after
+ * sign-in (this is what brings a new device its data), then a cheap "is there a newer backup?" check
+ * every 15 minutes and whenever the app returns to the foreground.
+ */
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { syncNow, isConnected } = useDrive();
+  const { isConnected } = useDrive();
+  const queryClient = useQueryClient();
   const uid = user?.id;
+  const lastCheckRef = useRef(0);
 
   // Registered once, independent of connection/auth state — the hooks
   // themselves check Drive connectivity lazily each time they fire.
@@ -51,38 +42,51 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     registerAutoBackupHooks();
   }, []);
 
-  const { data: newerBackup } = useQuery({
-    queryKey: [...keys.drive.all, "newerBackup", uid ?? ""],
-    queryFn: async () => {
+  const sync = useCallback(
+    async (force: boolean) => {
+      if (!uid) return;
+      lastCheckRef.current = Date.now();
+      // "Auto sync" off in the Drive card means only the Sync button talks to Drive.
+      if (!(await prefsRepo.getPrefs()).driveAutoSync) return;
       try {
-        return await hasNewerRemoteBackup(uid as string);
+        if (!force) {
+          const remote = await remoteModifiedAt();
+          if (!remote || remote <= (await getDeviceLastSync())) return;
+        }
+        const outcome = await runDriveSync(uid);
+        if (outcome.pulled) {
+          await Promise.all(localDataKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+          const { inserted, updated } = outcome.summary;
+          if (inserted + updated > 0) {
+            toast({ title: "Synced from Google Drive", description: `${inserted + updated} records brought up to date on this device.` });
+          }
+        }
       } catch (error) {
-        console.error("Startup sync check failed:", error);
-        return false;
+        console.error("Drive sync failed:", error);
+        const message = error instanceof Error ? error.message : "";
+        if (QUIET.test(message)) return;
+        toast({ variant: "destructive", title: "Google Drive sync failed", description: message || "We'll try again shortly." });
       }
     },
-    enabled: !!uid && isConnected,
-    staleTime: Infinity,
-  });
+    [uid, queryClient],
+  );
 
-  // Prompt once per detected backup, not on every render.
-  const promptedFor = useRef<string | null>(null);
-  const syncNowRef = useRef(syncNow);
-  syncNowRef.current = syncNow;
-
+  // Signed in and connected: sync now, then keep checking.
   useEffect(() => {
-    if (!newerBackup || !uid || promptedFor.current === uid) return;
-    promptedFor.current = uid;
-    toast({
-      title: "Backup available",
-      description: "A newer backup was found on Google Drive.",
-      action: (
-        <ToastAction altText="Sync Now" onClick={() => syncNowRef.current(uid)}>
-          Sync Now
-        </ToastAction>
-      ),
-    });
-  }, [newerBackup, uid]);
+    if (!uid || !isConnected) return;
+    void sync(true);
+    const timer = setInterval(() => void sync(false), CHECK_EVERY_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastCheckRef.current > RECHECK_ON_FOCUS_MS) {
+        void sync(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [uid, isConnected, sync]);
 
   return <>{children}</>;
 }

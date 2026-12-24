@@ -1,7 +1,8 @@
 // Voice: the audio helpers, and talking to the assistant (fake microphone, speech engine and voice).
-import { pickLocalVoice } from "../../src/features/ai/hooks/use-voice-output";
+import { pickLocalVoice } from "../../src/features/ai/voice/pick-voice";
 import { toBase64 } from "../../src/features/ai/voice/stt-engine";
 import { concatChunks, floatToPcm16, resampleTo16k, rms, SilenceGate, speakable } from "../../src/features/ai/voice/audio";
+import { splitSentences } from "../../src/features/ai/voice/speech-text";
 import { typedDb } from "../../src/db/dexie";
 import { assistantReplies, clearAnalytics, seedFinanceAnalytics, visitAssistant, visitModelSettings, waitForAnalytics } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
@@ -48,6 +49,21 @@ describe("Voice: audio helpers", () => {
     const cut = speakable(long, 100);
     expect(cut.length).to.be.lessThan(101);
     expect(cut.endsWith(".")).to.equal(true);
+  });
+
+  it("writes money, percents, dates, units and lists as spoken words", () => {
+    expect(speakable("You spent ₹1,200.50 on food, 10% less than last week.")).to.equal(
+      "You spent one thousand two hundred rupees and fifty paise on food, ten percent less than last week.",
+    );
+    expect(speakable("Due 5 Jan 2027 (monthly)")).to.equal("Due January fifth, twenty twenty seven, monthly");
+    expect(speakable("- Ran 5 km in 28 min\n- Slept 7.5 hrs")).to.equal("Ran five kilometers in twenty eight minutes. Slept seven point five hours.");
+    expect(splitSentences("One. Two! Three?")).to.deep.equal(["One.", "Two!", "Three?"]);
+  });
+
+  it("prefers the better-sounding local voice", () => {
+    const voice = (name: string, localService = true, isDefault = false) => ({ name, lang: "en-US", localService, default: isDefault }) as SpeechSynthesisVoice;
+    expect(pickLocalVoice([voice("Plain", true, true), voice("Ava (Premium)")])?.name).to.equal("Ava (Premium)");
+    expect(pickLocalVoice([voice("Plain", true, true), voice("Other")])?.name).to.equal("Plain");
   });
 
   it("only uses voices that run on the device", () => {
@@ -129,12 +145,17 @@ describe("Voice: talking to the assistant", () => {
 
     talk();
     assistantReplies().should("have.length", 2);
-    log().should((l) => expect(l.spoken).to.have.length(1));
+    // A reply is read sentence by sentence, so count what was said, not utterances.
+    let said = 0;
+    log().should((l) => {
+      said = l.spoken.length;
+      expect(said).to.be.greaterThan(0);
+    });
 
     cy.get('[data-cy="assistant-speak-toggle"]').click().should("have.attr", "aria-pressed", "false");
     talk();
     assistantReplies().should("have.length", 3);
-    log().should((l) => expect(l.spoken).to.have.length(1));
+    log().should((l) => expect(l.spoken).to.have.length(said));
   });
 
   it("does not use a voice that would send words away", () => {

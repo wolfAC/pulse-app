@@ -4,6 +4,8 @@ export const keys = {
     user: ["auth", "user"] as const,
   },
   prefs: ["prefs"] as const,
+  /** Tray / launch-at-login state held by the desktop shell. */
+  desktopBackground: ["desktop-background"] as const,
   /** Progress of the on-device model download. Not under "ai", so feature refetches never reset it. */
   aiDownload: ["ai-download"] as const,
   users: {
@@ -24,6 +26,8 @@ export const keys = {
     list: (email: string) => ["learning", "list", email] as const,
     detail: (id: string) => ["learning", "detail", id] as const,
     stats: (email: string) => ["learning", "stats", email] as const,
+    plans: (email: string) => ["learning", "plans", email] as const,
+    planDetail: (id: string) => ["learning", "plan", id] as const,
   },
   habits: {
     all: ["habits"] as const,
@@ -72,6 +76,9 @@ export const keys = {
     chats: (email: string) => ["ai", "chats", email] as const,
     focus: (email: string) => ["ai", "focus", email] as const,
     insights: (email: string) => ["ai", "insights", email] as const,
+  },
+  appUpdate: {
+    state: ["app-update", "state"] as const,
   },
   notifications: {
     all: ["notifications"] as const,

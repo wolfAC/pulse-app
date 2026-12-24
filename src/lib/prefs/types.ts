@@ -40,6 +40,10 @@ export interface Prefs {
   sttBenchmarks: Record<string, number>;
   /** On-device assistant: read replies aloud after the person spoke to it. */
   aiSpeakReplies: boolean;
+  /** On-device assistant: the natural (neural) reply voice has been downloaded to this device. */
+  ttsDownloaded: boolean;
+  /** On-device assistant: the neural voice the person chose for spoken replies. */
+  ttsVoiceId: string;
   /** On-device assistant: the bill-scanning tips have been shown once. */
   aiScanTipsSeen: boolean;
   /** True once the person has seen the tips for photographing a printed prescription. */
@@ -50,6 +54,14 @@ export interface Prefs {
   aiLoadingModelId: string | null;
   /** Back up to Google Drive automatically after changes (when Drive is connected). */
   driveAutoSync: boolean;
+  /**
+   * Firebase uid this device last restored from or synced with Drive. Automatic backup uploads the whole
+   * local state, so it stays off until this matches: a new or reinstalled device must Restore or Sync once,
+   * or an empty device would overwrite the backup on Drive. Device only.
+   */
+  driveBaselineUid: string | null;
+  /** When this device last finished a Drive sync (ms). Per device: Firestore's value is shared by every device. */
+  driveLastSyncAt: number;
   /** Money in the bank on a given day (YYYY-MM-DD), the starting point for the forecast. Device only. */
   cashBalance: { amount: number; asOf: string } | null;
 }
@@ -111,8 +123,12 @@ export const DEFAULT_PREFS: Prefs = {
   sttDownloadedIds: [],
   sttBenchmarks: {},
   aiSpeakReplies: true,
+  ttsDownloaded: false,
+  ttsVoiceId: "af_heart",
   aiFailedModels: [],
   aiLoadingModelId: null,
   driveAutoSync: true,
+  driveBaselineUid: null,
+  driveLastSyncAt: 0,
   cashBalance: null,
 };

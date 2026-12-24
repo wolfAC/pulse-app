@@ -28,6 +28,8 @@ import {
   signInWithGoogleNative,
 } from "@/lib/firebase/auth-android";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
+import { signInWithGoogleIOS } from "@/lib/firebase/auth-ios";
+import { isIOS } from "@/lib/desktop/tauri-bridge";
 import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
 import { AUTH_MESSAGES, AUTH_LABELS } from "@/features/login/constants";
@@ -133,7 +135,11 @@ export function Login() {
     setGoogleLoading(true);
     setViaBrowser(false);
     try {
-      if (isDesktop) {
+      if (isDesktop && isIOS()) {
+        // iOS: the system's in-app sign-in sheet. The loopback flow can't work here
+        // because iOS suspends the app while the browser is in front.
+        await signInWithGoogleIOS();
+      } else if (isDesktop) {
         // Android: native account sheet first; browser (loopback + deep-link
         // return) only when it isn't available or isn't configured.
         let done = false;

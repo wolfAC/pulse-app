@@ -212,4 +212,103 @@ describe("Events Management", () => {
     cy.get('[data-cy="event-edit-trigger"]').first().should("have.attr", "aria-label", "Edit Ledger Event");
     cy.get("svg.lucide-pencil").should("not.exist");
   });
+
+  describe("Reminders", () => {
+    const dayKey = (offsetDays: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+
+    const pickOffset = (row: number, label: string) => {
+      cy.get('[data-cy="event-reminder-offset"]').eq(row).click({ force: true });
+      cy.get('[role="option"]').contains(label).click({ force: true });
+    };
+
+    it("adds a start time and several reminders, each with its own note, and shows them on the card", () => {
+      createAndLoginUser(testUser);
+      cy.visit("/events");
+
+      cy.contains("Add Event").click();
+      cy.get('[data-cy="event-title-input"]').type("Flight to Goa");
+      setDateInput("event-start-date-input", dayKey(10));
+
+      // The first reminder defaults to "At time of event"; the second must pick a different lead time.
+      cy.get('[data-cy="event-reminder-add"]').click();
+      cy.get('[data-cy="event-reminder-add"]').click();
+      cy.get('[data-cy="event-reminder-row"]').should("have.length", 2);
+      cy.get('[data-cy="event-reminder-note"]').eq(0).type("Check in online");
+      cy.get('[data-cy="event-reminder-note"]').eq(1).type("Leave for the airport");
+      pickOffset(0, "1 day before");
+      cy.get('[data-cy="event-reminder-note"]').eq(0).should("have.value", "Check in online");
+      cy.get('[data-cy="event-reminder-note"]').eq(1).should("have.value", "Leave for the airport");
+
+      cy.get('[data-cy="event-save-button"]').click();
+      cy.contains("Event added").should("be.visible");
+
+      cy.contains(/^Upcoming/).click();
+      cy.contains("Flight to Goa").should("exist");
+      cy.get('[data-cy="event-card-reminders"]').first().should("have.attr", "aria-label", "2 reminders");
+    });
+
+    it("lets a reminder be removed when editing, and keeps the other one", () => {
+      createAndLoginUser(testUser);
+      cy.visit("/events");
+
+      cy.contains("Add Event").click();
+      cy.get('[data-cy="event-title-input"]').type("Dentist");
+      setDateInput("event-start-date-input", dayKey(5));
+      cy.get('[data-cy="event-reminder-add"]').click();
+      cy.get('[data-cy="event-reminder-add"]').click();
+      cy.get('[data-cy="event-save-button"]').click();
+      cy.contains("Event added").should("be.visible");
+
+      cy.contains(/^Upcoming/).click();
+      cy.get('[data-cy="event-edit-trigger"]').first().scrollIntoView().click({ force: true });
+      cy.get('[data-cy="event-reminder-row"]').should("have.length", 2);
+      cy.get('[data-cy="event-reminder-remove"]').first().click();
+      cy.get('[data-cy="event-reminder-row"]').should("have.length", 1);
+      cy.get('[data-cy="event-save-button"]').click();
+      cy.contains("Event updated").should("be.visible");
+
+      cy.contains(/^Upcoming/).click();
+      cy.get('[data-cy="event-card-reminders"]').first().should("have.attr", "aria-label", "1 reminder");
+    });
+
+    it("stops offering lead times that are already used", () => {
+      createAndLoginUser(testUser);
+      cy.visit("/events");
+
+      cy.contains("Add Event").click();
+      cy.get('[data-cy="event-reminder-add"]').click();
+      cy.get('[data-cy="event-reminder-add"]').click();
+      // Row 2 can't pick row 1's lead time ("At time of event").
+      cy.get('[data-cy="event-reminder-offset"]').eq(1).click({ force: true });
+      cy.get('[role="option"]').contains("At time of event").should("not.exist");
+    });
+
+    it("puts a due reminder in the notification center, with its note", () => {
+      createAndLoginUser(testUser);
+      cy.visit("/events");
+
+      // The event is tomorrow (09:00 when no time is set) and the reminder is a week ahead of it, so
+      // it is already due; the check runs on every app load.
+      cy.contains("Add Event").click();
+      cy.get('[data-cy="event-title-input"]').type("Passport renewal");
+      setDateInput("event-start-date-input", dayKey(1));
+      cy.get('[data-cy="event-reminder-add"]').click();
+      // Type the note first: the select hands focus back to its trigger as it closes.
+      cy.get('[data-cy="event-reminder-note"]').first().type("Bring two photos");
+      pickOffset(0, "1 week before");
+      cy.get('[data-cy="event-reminder-note"]').first().should("have.value", "Bring two photos");
+      cy.get('[data-cy="event-save-button"]').click();
+      cy.contains("Event added").should("be.visible");
+
+      cy.reload();
+      cy.visit("/notifications");
+      cy.contains("Event reminder", { timeout: 10000 }).should("exist");
+      cy.contains("Passport renewal").should("exist");
+      cy.contains("Bring two photos").should("exist");
+    });
+  });
 });

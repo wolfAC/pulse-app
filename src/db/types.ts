@@ -52,6 +52,8 @@ export interface Event extends SyncableEntity {
   category: string;
   startDate: string;
   endDate?: string;
+  startTime?: string;
+  reminders?: { offsetMin: number; note?: string }[];
   tags: string[];
   impactLevel: number;
 }

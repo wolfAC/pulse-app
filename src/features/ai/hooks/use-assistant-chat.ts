@@ -17,8 +17,8 @@ import type { AIDomain, LLMMessage } from "../types";
 import type { AnalyticsInput, DomainContext } from "../utils/ai-context";
 import { billToDraft, findDuplicate, type AmountCandidate, type DateCandidate } from "../utils/bill-parser";
 import { HINT_MESSAGES, judgeFrame, type FrameMetrics } from "../utils/frame-quality";
-import { isAbort, readBillText, type BillReader } from "../utils/ocr";
-import { parsePrescription } from "../utils/prescription-parser";
+import { isAbort, OCR_PASS_SEPARATOR, readBillText, type BillReader } from "../utils/ocr";
+import { parsePrescriptionPasses } from "../utils/prescription-parser";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
@@ -434,8 +434,9 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
           image,
           (fraction) => patch(domain, replyId, { content: `Reading the prescription… ${Math.round(fraction * 100)}%` }),
           controller.signal,
+          { passes: 2 },
         );
-        const read = parsePrescription(text);
+        const read = parsePrescriptionPasses(text.split(OCR_PASS_SEPARATOR));
         if (read.medicines.length === 0) {
           const verdict = metrics ? judgeFrame(metrics) : null;
           const poorRead = verdict && verdict.hint !== "ok" ? ` The photo looked off: ${HINT_MESSAGES[verdict.hint].toLowerCase()}` : "";

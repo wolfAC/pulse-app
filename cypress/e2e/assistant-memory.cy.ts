@@ -158,17 +158,19 @@ describe("Assistant memory: settings screen", () => {
       await seed();
       await seed({ kind: "preference", subject: "answer length", content: "short" });
     });
-    cy.visit("/settings");
+    cy.visit("/settings/assistant?tab=rules");
 
     cy.contains("h2", "Assistant rules").should("exist");
-    cy.get('[data-cy="memory-entry"]').should("have.length", 2);
-
-    cy.get('[data-cy="memory-entry"][data-cy-kind="category_rule"]').within(() => {
-      cy.get('[data-cy="memory-edit"]').click();
-      cy.get('[data-cy="memory-input"]').clear().type("Dining{enter}");
-      cy.get('[data-cy="memory-content"]').should("have.text", "Dining");
+    // Category rules sit behind a menu row and are edited on their own screen.
+    cy.get('[data-cy="memory-entry"]').should("have.length", 1);
+    cy.get('[data-cy="rules-category-menu"]').click();
+    cy.get('[data-cy="category-rule"]').within(() => {
+      cy.get('[data-cy="category-rule-edit"]').click();
+      cy.get('[data-cy="category-rule-input"]').clear().type("Dining{enter}");
+      cy.get('[data-cy="category-rule-category"]').should("have.text", "Dining");
     });
-    cy.contains("Memory updated").should("be.visible");
+    cy.contains("Category updated").should("be.visible");
+    cy.get('[data-cy="category-rules-back"]').click();
 
     cy.get('[data-cy="memory-entry"][data-cy-kind="preference"]').within(() => {
       cy.get('[data-cy="memory-delete"]').click();
@@ -179,6 +181,7 @@ describe("Assistant memory: settings screen", () => {
     cy.get('[data-cy="memory-clear"]').click();
     cy.get('[data-cy="memory-clear-confirm"]').click();
     cy.contains("Memory cleared").should("be.visible");
-    cy.contains("h2", "Assistant rules").should("not.exist");
+    cy.get('[data-cy="memory-entry"]').should("have.length", 0);
+    cy.get('[data-cy="rules-category-count"]').should("contain", "Merchants the assistant files");
   });
 });

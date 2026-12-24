@@ -1,7 +1,7 @@
 import { toast } from "@/hooks/use-toast";
 import { prefsRepo } from "@/repositories/prefsRepo";
 import { driveService } from "../services/drive.service";
-import { performBackup } from "../services/backup.service";
+import { isApplyingSync, runDriveSync } from "../services/drive-sync.service";
 import { SYNCABLE_TABLES } from "../workers/syncable-tables";
 
 // Collapses bursts of edits (e.g. filling out a multi-field form) into a
@@ -73,7 +73,8 @@ async function runAutoBackup() {
 
   isBackupInFlight = true;
   try {
-    await performBackup(uid);
+    // Pull-merge-push, never a blind upload: a change made here can't replace records that only Drive has.
+    await runDriveSync(uid);
   } catch (error) {
     console.error("Auto-backup failed:", error);
     if (!hasWarnedThisSession) {
@@ -94,6 +95,8 @@ async function runAutoBackup() {
 }
 
 function scheduleAutoBackup() {
+  // A merge being written from Drive is not the person's edit.
+  if (isApplyingSync()) return;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(runAutoBackup, DEBOUNCE_MS);
   if (!maxWaitTimer) {

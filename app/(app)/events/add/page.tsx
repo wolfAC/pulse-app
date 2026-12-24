@@ -25,6 +25,8 @@ export default function AddEventPage() {
         category: eventData.category ?? "personal",
         startDate: eventData.startDate ?? new Date().toISOString().split("T")[0],
         endDate: eventData.endDate,
+        startTime: eventData.startTime,
+        reminders: eventData.reminders ?? [],
         tags: eventData.tags ?? [],
         impactLevel: eventData.impactLevel ?? 3,
         userEmail: currentEmail,

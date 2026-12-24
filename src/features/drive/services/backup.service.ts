@@ -1,5 +1,6 @@
 import { API_BASE } from "@/lib/api";
 import { electronFetch } from "@/lib/electron-fetch";
+import { prefsRepo } from "@/repositories/prefsRepo";
 import { syncRepo } from "@/repositories/syncRepo";
 import { backupWorker } from "../workers/backup.worker";
 import { driveService } from "./drive.service";
@@ -16,7 +17,26 @@ import { driveUploadDirect, getElectronDriveToken } from "./drive-transport";
  * Plain async function (no React state) so it can run both from the manual
  * "Backup"-triggered hook and from the Dexie-hook-driven auto-backup path.
  */
+export class NotBaselinedError extends Error {
+  constructor() {
+    super("This device hasn't synced with Google Drive yet. Tap Sync (or Restore) once first, so it can't overwrite your backup.");
+    this.name = "NotBaselinedError";
+  }
+}
+
+/** Records that this device now holds what Drive holds, so automatic backup may upload from it. */
+export async function markDriveBaseline(uid: string): Promise<void> {
+  await prefsRepo.updatePrefs({ driveBaselineUid: uid });
+}
+
+export async function isDriveBaselined(uid: string): Promise<boolean> {
+  return (await prefsRepo.getPrefs()).driveBaselineUid === uid;
+}
+
 export async function performBackup(uid: string): Promise<void> {
+  // A full upload replaces the file on Drive. A device that has never pulled from Drive (new, reinstalled,
+  // or signed in fresh) would replace a full backup with its empty state.
+  if (!(await isDriveBaselined(uid))) throw new NotBaselinedError();
   const deviceId = await syncRepo.getDeviceId();
   const state = await syncRepo.getSyncState(uid);
   const lastSyncAt = state?.lastSyncAt || 0;

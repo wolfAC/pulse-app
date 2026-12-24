@@ -2,5 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="pulse_splash_bg">#FF0B1736</color>
+    <!-- Light (day) splash: light plate, navy P. values-night/colors.xml has the navy plate. -->
+    <color name="pulse_splash_bg">#FFF1F4FA</color>
+    <color name="pulse_splash_fg">#FF0B1736</color>
 </resources>

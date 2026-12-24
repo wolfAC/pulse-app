@@ -1,5 +1,5 @@
 import Dexie from "dexie";
-import { PulseDatabase, dbSchema, dbSchemaV10, dbSchemaV12, dbSchemaV9 } from "./schema";
+import { PulseDatabase, dbSchema, dbSchemaV10, dbSchemaV12, dbSchemaV13, dbSchemaV9 } from "./schema";
 
 /**
  * Dexie Database Instance
@@ -57,6 +57,9 @@ db.version(11).stores(dbSchema);
 
 // Version 12: saved assistant conversations (the aiChats table; device only)
 db.version(12).stores(dbSchemaV12);
+
+// Version 13: learning plans (the learningPlans table; synced)
+db.version(13).stores(dbSchemaV13);
 
 export async function migrateTimestampsToEpoch() {
   const CACHE_KEY = "timestamp_migration_v1";

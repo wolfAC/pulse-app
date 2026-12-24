@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pulse_splash_bg">#FF0B1736</color>
+    <color name="pulse_splash_fg">#FFFFFFFF</color>
+</resources>

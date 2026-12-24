@@ -1,5 +1,7 @@
 /** Pure audio helpers for voice input. No browser APIs here, so they can be tested directly. */
 
+import { listLinesToSentences, toSpokenText } from "./speech-text";
+
 export const STT_SAMPLE_RATE = 16000;
 export const MAX_RECORD_SECONDS = 30;
 
@@ -82,15 +84,17 @@ export class SilenceGate {
   }
 }
 
-/** What to say aloud: markdown marks and links removed, trimmed to a few sentences. */
-export function speakable(text: string, max = 320): string {
-  const plain = text
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/[*_`#>|]/g, "")
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+/** What to say aloud: markdown marks and links removed, written out as speech, trimmed to a few sentences. */
+export function speakable(text: string, max = 480): string {
+  const plain = toSpokenText(
+    listLinesToSentences(
+      text
+        .replace(/```[\s\S]*?```/g, " ")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .replace(/https?:\/\/\S+/g, "")
+        .replace(/[*_`#>|]/g, ""),
+    ),
+  );
   if (plain.length <= max) return plain;
   const cut = plain.slice(0, max);
   const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));

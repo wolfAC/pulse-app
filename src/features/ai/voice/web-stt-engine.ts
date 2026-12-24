@@ -106,10 +106,11 @@ export async function deleteWebSttModels(): Promise<number> {
     if (!/transformers/i.test(name)) continue;
     const cache = await caches.open(name);
     for (const request of await cache.keys()) {
+      if (/kokoro/i.test(request.url)) continue; // the spoken-reply voice has its own delete
       const response = await cache.match(request);
       freed += Number(response?.headers.get("content-length") ?? 0);
+      await cache.delete(request);
     }
-    await caches.delete(name);
   }
   return freed;
 }

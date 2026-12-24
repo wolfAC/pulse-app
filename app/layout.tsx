@@ -79,7 +79,9 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html:
-              'if("__TAURI_INTERNALS__"in window)document.documentElement.classList.add("is-splash");' +
+              'if("__TAURI_INTERNALS__"in window){var h=document.documentElement;h.classList.add("is-splash");' +
+              // Splash colours follow the saved theme (next-themes key "theme"; default dark; "system" = the OS).
+              'try{var t=localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches))h.classList.add("splash-light")}catch(e){}}' +
               // Android only: tell the native shell the splash is in the DOM, so it can drop the system splash.
               'document.addEventListener("DOMContentLoaded",function(){window.PulseNative&&window.PulseNative.splashReady()})',
           }}

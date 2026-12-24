@@ -110,7 +110,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
       assistantReplies().last().should("have.attr", "data-cy-source", "no_model");
       assistantReplies().last().should("contain.text", "No model is selected");
-      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings#assistant-model");
+      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings/assistant?tab=model");
       cy.window().should((win) => expect((win as unknown as Record<string, unknown>).__loadedModel).to.equal(undefined));
       // Questions that need no model still work.
       cy.get('[data-cy="assistant-input"]').type("What is my savings rate?{enter}");
@@ -135,7 +135,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
       cy.get('[data-cy="assistant-error"]', { timeout: 10000 }).should("contain.text", "Out of memory");
       cy.get('[data-cy="assistant-retry"]').should("exist");
-      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings#assistant-model");
+      cy.get('[data-cy="open-model-settings"]').should("have.attr", "href", "/settings/assistant?tab=model");
       cy.get('[data-cy="assistant-cancel-waiting"]').click();
       cy.get('[data-cy="assistant-cancel-waiting"]').should("not.exist");
     });

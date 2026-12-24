@@ -12,6 +12,16 @@ const nextConfig: NextConfig = {
     unoptimized: isTauri,
   },
   turbopack: {},
+  // The on-device voice (kokoro-js) drags in the Node-only onnxruntime-node, whose native .node binaries
+  // webpack can't parse. A static export never runs it (the browser build uses onnxruntime-web), so leave it out.
+  ...(isTauri
+    ? {
+        webpack: (config: { resolve: { alias?: Record<string, unknown> } }) => {
+          config.resolve.alias = { ...config.resolve.alias, "onnxruntime-node$": false, sharp$: false };
+          return config;
+        },
+      }
+    : {}),
   allowedDevOrigins: ["192.168.0.127", "10.206.127.250"],
 };
 

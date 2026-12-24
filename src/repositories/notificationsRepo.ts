@@ -27,39 +27,61 @@ export const notificationsRepo = {
       .count();
   },
 
+  /** True when this user already has a notification for `sourceId`, however old (the 24h dedup window is too short for "update available"). */
+  async hasSourceId(userEmail: string, sourceId: string): Promise<boolean> {
+    return (
+      (await typedDb.notifications
+        .where("userEmail")
+        .equals(userEmail)
+        .filter((n) => n.sourceId === sourceId)
+        .count()) > 0
+    );
+  },
+
   async createNotification(
     notification: Omit<DbNotification, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
   ): Promise<string> {
-    const now = Date.now();
-    const windowStart = now - 24 * 60 * 60 * 1000;
-    const normalizedTitle = (notification.title as string).toLowerCase().trim();
+    return (await this.createNotificationIfNew(notification)).id;
+  },
 
-    // Dedup within a 24h window: prefer sourceId match, fall back to title+category.
-    const existing = await typedDb.notifications
-      .where("userEmail")
-      .equals(notification.userEmail as string)
-      .filter((n) =>
-        n.createdAt > windowStart &&
-        (notification.sourceId
-          ? n.sourceId === notification.sourceId
-          : n.normalizedTitle === normalizedTitle && n.category === notification.category),
-      )
-      .first();
+  /** Like `createNotification`, and says whether it was written now or was already there (so callers can show an OS alert once). */
+  async createNotificationIfNew(
+    notification: Omit<DbNotification, "id" | "createdAt" | "updatedAt" | "deleted" | "sourceDevice" | "syncVersion">,
+  ): Promise<{ id: string; created: boolean }> {
+    // One read-write transaction, so two checks running at once (app start plus a visibility event) can't
+    // both see "not recorded yet" and each write a copy.
+    return typedDb.transaction("rw", typedDb.notifications, async () => {
+      const now = Date.now();
+      const windowStart = now - 24 * 60 * 60 * 1000;
+      const normalizedTitle = (notification.title as string).toLowerCase().trim();
 
-    if (existing) return existing.id;
+      // Dedup within a 24h window: prefer sourceId match, fall back to title+category.
+      const existing = await typedDb.notifications
+        .where("userEmail")
+        .equals(notification.userEmail as string)
+        .filter((n) =>
+          n.createdAt > windowStart &&
+          (notification.sourceId
+            ? n.sourceId === notification.sourceId
+            : n.normalizedTitle === normalizedTitle && n.category === notification.category),
+        )
+        .first();
 
-    const id = generateId();
-    await typedDb.notifications.add({
-      ...notification,
-      id,
-      normalizedTitle,
-      createdAt: now,
-      updatedAt: now,
-      deleted: false,
-      sourceDevice: "web",
-      syncVersion: 1,
-    } as DbNotification);
-    return id;
+      if (existing) return { id: existing.id, created: false };
+
+      const id = generateId();
+      await typedDb.notifications.add({
+        ...notification,
+        id,
+        normalizedTitle,
+        createdAt: now,
+        updatedAt: now,
+        deleted: false,
+        sourceDevice: "web",
+        syncVersion: 1,
+      } as DbNotification);
+      return { id, created: true };
+    });
   },
 
   async markAsRead(id: string): Promise<void> {

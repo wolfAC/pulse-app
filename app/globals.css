@@ -518,6 +518,9 @@ html {
   --splash-hold: 0.22s;
   --splash-hole: 1s;
   --splash-reach: calc(8.4 * max(100vw, 100vh));
+  /* Dark theme: navy plate, white P. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
+  --splash-bg: #0b1736;
+  --splash-fg: #fff;
   /* Filled "P" silhouette in a square, bbox-centred viewBox. */
   --splash-glyph-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12.5 49 77 77'%3E%3Cpath d='M0 50H10V100H0Z'/%3E%3Cpath d='M0 100H10V116L0 126Z'/%3E%3Cpath d='M0 75a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z'/%3E%3C/svg%3E");
 }
@@ -525,9 +528,10 @@ html {
    script in app/layout.tsx on Tauri, so it paints on the first frame). */
 .splash-root { display: none }
 html.is-splash .splash-root:not([hidden]) { display: block }
+html.splash-light { --splash-bg: #f1f4fa; --splash-fg: #0b1736 }
 html.is-splash,
 html.is-splash body {
-  background: #0b1736;
+  background: var(--splash-bg);
 }
 @keyframes splash-part-a { 0% { opacity: .4 } 10.5%, 83.3% { opacity: 1 } 93.8%, to { opacity: .4 } }
 @keyframes splash-part-b { 0%, 16.7% { opacity: .4 } 27.2%, 66.7% { opacity: 1 } 77.1%, to { opacity: .4 } }
@@ -548,7 +552,7 @@ html.is-splash body {
 }
 .splash-blur { backdrop-filter: blur(.375rem); -webkit-backdrop-filter: blur(.375rem) }
 .splash-plate {
-  background: #0b1736;
+  background: var(--splash-bg);
   mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
   -webkit-mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
   mask-composite: exclude;
@@ -617,4 +621,11 @@ html.is-splash body {
 .ring-arc { animation: ring-draw 0.9s var(--ease-ios) both }
 @media (prefers-reduced-motion: reduce) {
   .ring-arc { animation: none }
+}
+
+/* Theme switch (src/lib/theme-transition.ts): a quick cross-fade between the old and new theme. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
 }

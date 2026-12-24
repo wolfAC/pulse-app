@@ -86,11 +86,6 @@ export function VoiceModelSection({ id }: { id?: string }) {
             Download model
           </Button>
         ))}
-        {!busy && selectedDownloaded && !hasBenchmark && (
-          <Button type="button" variant="outline" className="h-11 w-full" data-cy="voice-check-device" onClick={() => void voice.check()}>
-            Check my device
-          </Button>
-        )}
 
         {busy?.kind === "check" && (
           <div data-cy="voice-check-progress">

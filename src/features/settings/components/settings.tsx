@@ -28,28 +28,22 @@ import { useEffect, useRef, useState } from "react";
 import { AppearanceSection } from "./sections/appearance-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
 import { DataManagementSection } from "./sections/data-management-section";
+import { BackgroundSection } from "./sections/background-section";
 import { NotificationsSection } from "./sections/notifications-section";
+import { useBackgroundState } from "../hooks/queries";
+import { useSetAutostart, useSetTrayEnabled } from "../hooks/mutations";
 import { ProfileSection } from "./sections/profile-section";
 import { SecuritySection } from "./sections/security-section";
 import { AppInfoSection } from "./sections/app-info-section";
-import { AssistantMemorySection } from "./sections/assistant-memory-section";
-import { AssistantModelSection } from "@/features/ai/components/assistant-model-section";
-import { VoiceModelSection } from "@/features/ai/components/voice-model-section";
 import { useAIMemory } from "@/features/ai/hooks/queries";
-import type { RuleInput } from "@/features/ai/utils/rules";
-import {
-  useClearAIMemory,
-  useDeleteAIMemory,
-  useImportAIRules,
-  useUpdateAIMemory,
-} from "@/features/ai/hooks/mutations";
+import { AssistantMenuSection } from "./sections/assistant-menu-section";
+import { changeThemeAnimated } from "@/lib/theme-transition";
+import { useCheckForUpdate, useUpdateDialog } from "@/features/app-update/hooks/mutations";
 import {
   APP_VERSION,
-  checkForAppUpdate,
   clearAppCache,
   getInstalledVersion,
 } from "../lib/app-maintenance";
-import { ToastAction } from "@/components/ui/toast";
 
 export function SettingsPage() {
   const router = useRouter();
@@ -126,106 +120,12 @@ export function SettingsPage() {
     });
   };
 
-  // ── assistant memory ──────────────────────────────────────────────────────
+  // ── assistant (opens its own screen) ──────────────────────────────────────
   const { entries: memoryEntries } = useAIMemory(currentEmail);
-  const updateMemory = useUpdateAIMemory();
-  const deleteMemory = useDeleteAIMemory();
-  const clearMemory = useClearAIMemory();
-  const importRules = useImportAIRules();
-
-  const handleExportRules = async (markdown: string) => {
-    try {
-      const fileName = "pulse-assistant-rules.md";
-      const desktop = window.desktop;
-      if (desktop?.saveFile && desktop.writeTextFile) {
-        const path = await desktop.saveFile({ defaultName: fileName });
-        if (!path) return;
-        await desktop.writeTextFile(path, markdown);
-      } else {
-        const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
-        const a = Object.assign(document.createElement("a"), { href: url, download: fileName });
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
-      toast({ title: "Rules exported", description: "Your assistant rules were saved as a markdown file." });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Couldn't export rules",
-        description: error instanceof Error ? error.message : "Something went wrong.",
-      });
-    }
-  };
-
-  const handleImportRules = (rules: RuleInput[]) => {
-    if (!currentEmail) return;
-    importRules.mutate(
-      { userEmail: currentEmail, rules },
-      {
-        onSuccess: ({ saved, failed }) =>
-          failed.length
-            ? toast({
-                variant: "destructive",
-                title: `Imported ${saved}, skipped ${failed.length}`,
-                description: failed[0].reason,
-              })
-            : toast({ title: "Rules imported", description: `${saved} rule${saved === 1 ? "" : "s"} saved.` }),
-        onError: (error) =>
-          toast({
-            variant: "destructive",
-            title: "Couldn't import rules",
-            description: error instanceof Error ? error.message : "Something went wrong.",
-          }),
-      },
-    );
-  };
-
-  const handleUpdateMemory = (id: string, content: string) => {
-    updateMemory.mutate(
-      { id, content },
-      {
-        onSuccess: () => toast({ title: "Memory updated", description: "The assistant will use your change." }),
-        onError: (error) =>
-          toast({
-            variant: "destructive",
-            title: "Couldn't update memory",
-            description: error instanceof Error ? error.message : "Something went wrong.",
-          }),
-      },
-    );
-  };
-
-  const handleDeleteMemory = (id: string) => {
-    deleteMemory.mutate(id, {
-      onSuccess: () => toast({ title: "Memory removed", description: "The assistant has forgotten that." }),
-      onError: (error) =>
-        toast({
-          variant: "destructive",
-          title: "Couldn't remove memory",
-          description: error instanceof Error ? error.message : "Something went wrong.",
-        }),
-    });
-  };
-
-  const handleClearMemory = () => {
-    if (!currentEmail) return;
-    clearMemory.mutate(currentEmail, {
-      onSuccess: () => toast({ title: "Memory cleared", description: "The assistant has forgotten everything." }),
-      onError: (error) =>
-        toast({
-          variant: "destructive",
-          title: "Couldn't clear memory",
-          description: error instanceof Error ? error.message : "Something went wrong.",
-        }),
-    });
-  };
-
   // ── handlers ──────────────────────────────────────────────────────────────
   const { signOut } = useAuth();
   const handleThemeChange = (value: Theme) => {
-    setNextTheme(value);
+    changeThemeAnimated(() => setNextTheme(value));
     setTimeout(() => {
       const effectiveColor =
         activeContext === "work"
@@ -284,6 +184,46 @@ export function SettingsPage() {
   };
 
   const importAppData = useImportAppData();
+
+  const { data: background } = useBackgroundState();
+  const setTray = useSetTrayEnabled();
+  const setAutostart = useSetAutostart();
+
+  const handleTrayChange = async (enabled: boolean) => {
+    try {
+      await setTray.mutateAsync(enabled);
+      toast({
+        title: enabled ? "Running in the tray" : "Closing quits Pulse",
+        description: enabled
+          ? "Closing the window keeps Pulse running so reminders still arrive."
+          : "Closing the window now quits Pulse, so reminders stop until you reopen it.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Couldn't change the tray setting",
+        description: error instanceof Error ? error.message : "Something went wrong.",
+      });
+    }
+  };
+
+  const handleAutostartChange = async (enabled: boolean) => {
+    try {
+      await setAutostart.mutateAsync(enabled);
+      toast({
+        title: enabled ? "Launch at login on" : "Launch at login off",
+        description: enabled
+          ? "Pulse will start hidden in the tray when you sign in."
+          : "Pulse won't start by itself any more.",
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Couldn't change launch at login",
+        description: error instanceof Error ? error.message : "Something went wrong.",
+      });
+    }
+  };
 
   const handleExport = async () => {
     try {
@@ -468,35 +408,17 @@ export function SettingsPage() {
     };
   }, []);
 
+  const checkUpdate = useCheckForUpdate();
+  const openUpdateDialog = useUpdateDialog();
+
   const handleCheckUpdate = async () => {
     setIsCheckingUpdate(true);
     try {
-      const result = await checkForAppUpdate();
+      // Remembers what was found; the popup owns the download and its progress.
+      const result = await checkUpdate.mutateAsync();
       setLastChecked(Date.now());
       if (result.status === "available") {
-        toast({
-          title: "Update available",
-          description: result.version
-            ? `Pulse ${result.version} is ready to ${result.manual ? "download" : "install"}.`
-            : "A new version of Pulse is ready.",
-          action: (
-            <ToastAction
-              altText={result.manual ? "Download the update" : "Apply the update"}
-              onClick={() => {
-                void result.apply().catch((error: unknown) =>
-                  toast({
-                    variant: "destructive",
-                    title: "Update failed",
-                    description:
-                      error instanceof Error ? error.message : "Could not apply the update.",
-                  }),
-                );
-              }}
-            >
-              {result.manual ? "Download" : "Update now"}
-            </ToastAction>
-          ),
-        });
+        openUpdateDialog(true);
       } else if (result.status === "up-to-date") {
         toast({ title: "You're up to date", description: `Pulse v${appVersion.replace(/^v/, "")} is the latest version.` });
       } else {
@@ -593,6 +515,15 @@ export function SettingsPage() {
             onRememberMeChange={handleRememberMeChange}
           />
 
+          {background && (
+            <BackgroundSection
+              state={background}
+              pending={setTray.isPending || setAutostart.isPending}
+              onTrayChange={handleTrayChange}
+              onAutostartChange={handleAutostartChange}
+            />
+          )}
+
           <SecuritySection
             newPin={newPin}
             onPinChange={(val) => {
@@ -611,20 +542,7 @@ export function SettingsPage() {
             fileInputRef={fileInputRef}
           />
 
-          {hasAssistant && <AssistantModelSection id="assistant-model" />}
-          {hasAssistant && <VoiceModelSection id="voice-model" />}
-
-          {(hasAssistant || memoryEntries.length > 0) && (
-            <AssistantMemorySection
-              entries={memoryEntries}
-              onUpdate={handleUpdateMemory}
-              onDelete={handleDeleteMemory}
-              onClear={handleClearMemory}
-              onExport={handleExportRules}
-              onImport={handleImportRules}
-              id="assistant-memory"
-            />
-          )}
+          {(hasAssistant || memoryEntries.length > 0) && <AssistantMenuSection ruleCount={memoryEntries.length} />}
 
           <AppInfoSection
             version={appVersion}

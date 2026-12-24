@@ -1,6 +1,5 @@
 package dev.wolf.pulse.app
 
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -103,10 +102,10 @@ class MainActivity : TauriActivity() {
     }
   }
 
-  // The WebView is white/transparent until the page paints; match the splash so
+  // The WebView is white/transparent until the page paints; match the splash (day or night) so
   // the hand-off from the OS splash to the in-app splash has no flash.
   override fun onWebViewCreate(webView: WebView) {
-    webView.setBackgroundColor(Color.parseColor("#0B1736"))
+    webView.setBackgroundColor(getColor(R.color.pulse_splash_bg))
     webViewRef = webView
     webView.addJavascriptInterface(PulseNativeBridge(), "PulseNative")
   }

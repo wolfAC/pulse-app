@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useDesktopUpdates } from "@/hooks/useDesktopUpdates";
+import { AppUpdateHost } from "@/features/app-update/components/app-update-host";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
@@ -13,6 +13,8 @@ import { BottomNav } from "@/features/navigation/components/bottom-nav";
 import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { Toaster } from "@/components/ui/toaster";
+import { useEventReminderSync } from "@/features/events/hooks/use-reminder-sync";
+import { isTauriRuntime } from "@/lib/desktop/tauri-bridge";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
 import { PageTransition } from "@/components/layout/page-transition";
 
@@ -43,9 +45,9 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   useStalePointerEventsLockGuard();
-  useDesktopUpdates();
   useAndroidBack();
   useKeyboardOpen();
+  useEventReminderSync();
 
   const closeSearch = useCallback(() => {
     setSearchOpen(false);
@@ -72,9 +74,34 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (currentEmail) {
-      reminderWorkerManager.checkReminders(currentEmail);
+    if (!currentEmail) return;
+    const check = () => reminderWorkerManager.checkReminders(currentEmail);
+    check();
+
+    // Reminders come due while the app stays open, so look again every minute and whenever the
+    // window comes back to the front (a hidden window's timers can be throttled).
+    const timer = window.setInterval(check, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
+    // The tray scheduler (Rust) just showed an OS notification: record it in the notification center now.
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    if (isTauriRuntime()) {
+      import("@tauri-apps/api/event")
+        .then(({ listen }) => listen("reminder-fired", check))
+        .then((off) => (cancelled ? off() : (unlisten = off)))
+        .catch(() => {});
     }
+
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      cancelled = true;
+      unlisten?.();
+    };
   }, [currentEmail]);
 
   return (
@@ -119,6 +146,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
       )}
       <PremiumPopupManager />
       <Toaster />
+      <AppUpdateHost />
     </>
   );
 }
