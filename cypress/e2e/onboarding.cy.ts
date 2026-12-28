@@ -120,8 +120,8 @@ describe("Onboarding Flow", () => {
     cy.contains("dd", "Indian Rupee").should("be.visible");
   });
 
-  it("renders the brand as a single wordmark whose z is the logo mark", () => {
-    // One "Zenbu" wordmark per visible lockup, with no separate z icon beside it.
+  it("renders the brand as a single logo with the mark and the name", () => {
+    // One "Zenbu" image per visible lockup, so screen readers announce the name once.
     cy.get('svg[aria-label="Zenbu"]:visible').should("have.length", 1);
     cy.get('svg[aria-label="Zenbu"]:visible')
       .parent()

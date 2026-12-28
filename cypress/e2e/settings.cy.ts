@@ -154,15 +154,23 @@ describe("Settings", () => {
     });
   });
 
-  it("should colour only the logo p's tail with the primary colour", () => {
+  it("should tint the logo's lower half with the primary colour", () => {
     createAndLoginUser(testUser);
     cy.visit("/");
 
-    // Stem and bowl keep the theme ink; the tail's gradient starts at --primary.
-    cy.get('[data-cy="sidebar-logo"] svg').within(() => {
-      cy.get("path").first().should("have.attr", "fill").and("contain", "--brand-glyph");
-      cy.get("linearGradient stop").first().should("have.attr", "style").and("contain", "--primary");
-    });
+    const half = (index: number) => cy.get('[data-cy="sidebar-logo"] svg path').eq(index);
+    half(0).should("have.attr", "fill").and("contain", "--brand-glyph");
+    half(1).should("have.attr", "fill").and("contain", "--brand-accent");
+
+    // --brand-accent (globals.css) keeps following --primary, which theme.tsx sets on <html>.
+    half(1)
+      .invoke("css", "fill")
+      .then((before) => {
+        cy.document().then((doc) =>
+          doc.documentElement.style.setProperty("--primary", "oklch(0.7 0.15 150)"),
+        );
+        half(1).invoke("css", "fill").should("not.eq", before);
+      });
   });
 
   it("should show the app version and the update and cache controls", () => {

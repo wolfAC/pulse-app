@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Status-bar icon: Zenbu "z" mark as a white silhouette (Android tints/uses only alpha). -->
+<!-- Status-bar icon: the Zenbu mark as a white silhouette (Android tints/uses only alpha). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <group android:translateX="3.72" android:translateY="-15" android:scaleX="0.36" android:scaleY="0.36">
-        <path android:fillColor="#FFFFFF" android:pathData="M0,50H42V58.25L15,90H20V100H0V91.75L27,60H0Z" />
-        <path android:fillColor="#FFFFFF" android:pathData="M20,90H46L36,100H20Z" />
+    <group android:translateX="-3" android:translateY="-3" android:scaleX="0.25" android:scaleY="0.25">
+        <path android:fillColor="#FFFFFF" android:pathData="M21.55,40.75H91.24L53.24,70.75H101.63A43,43 0 0 0 21.55,40.75Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M98.45,79.25H28.76L66.76,49.25H18.37A43,43 0 0 0 98.45,79.25Z" />
     </group>
 </vector>

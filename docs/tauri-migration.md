@@ -20,6 +20,13 @@ Tracks the move from Electron (`../electron-app-generator`) and the Android TWA 
 Changed: the visible name, logo and icons, the bundle id, the `zenbu://` scheme, the Cargo package, the
 iOS project and the release file names. The first release is India only.
 
+**Logo (2026-12-28):** "Whole", a circle cut in two by a Z: navy `#0B1736`, pale `#B7C5FF`, blue `#5468FF`.
+The shapes live in `src/components/ui/zenbu-logo.tsx`; `public/brand/*.svg`, `app/icon.svg`, the link preview, the
+Android vectors and all PNG icons are copies. The launch splash opens along the same cut. Its 160px mark
+(`.splash-mark` in `app/globals.css`) must stay the size of the native Android splash icon
+(`drawable-v24/ic_launcher_foreground.xml`, shown at 288dp), or the logo jumps when the page takes over. On Android
+both splashes take their colours from the phone's light/dark setting, not the app's theme, for the same reason.
+
 **Kept on purpose, do not rename:**
 - Stored data: `PulseFinanceDB`, `pulse-prefs`, `pulse-session`, `pulse_search_history` and the Drive file
   `pulse-backup.json`. A new name would hide people's existing data and backups.

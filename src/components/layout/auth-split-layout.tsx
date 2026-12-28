@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { ShieldCheck } from "lucide-react";
-import { ZenbuWordmark } from "@/components/ui/zenbu-logo";
+import { ZenbuLogo } from "@/components/ui/zenbu-logo";
 import { ContourPattern } from "@/components/layout/contour-pattern";
 
 import {
@@ -23,8 +23,7 @@ export function AuthBrand({
 }) {
   return (
     <div className={cn("flex items-center", className)}>
-      {/* The wordmark's z is the logo mark, so no separate icon. */}
-      <ZenbuWordmark logoZ className={cn("w-auto", compact ? "h-6" : "h-7.5")} />
+      <ZenbuLogo className={cn("w-auto", compact ? "h-6.5" : "h-8")} />
     </div>
   );
 }
@@ -114,7 +113,8 @@ function MobileHero({
 }) {
   return (
     <header
-      style={{ "--brand-glyph": "#ffffff" } as React.CSSProperties}
+      // The logo sits on the primary colour here, so its lower half is navy instead.
+      style={{ "--brand-glyph": "#ffffff", "--brand-accent": "rgb(11 23 54 / 0.7)" } as React.CSSProperties}
       className={cn(
         "relative shrink-0 overflow-hidden bg-primary text-primary-foreground lg:hidden",
         // Entrance: the coloured section drops in from the top first
@@ -190,7 +190,8 @@ export function AuthSplitLayout({
       </div>
       {/* Left brand / feature panel — desktop only */}
       <aside
-        style={{ "--brand-glyph": "#ffffff" } as React.CSSProperties}
+        // Always navy, so the logo keeps its dark-mode colours in both themes.
+        style={{ "--brand-glyph": "#b7c5ff", "--brand-accent": "#5468ff" } as React.CSSProperties}
         className="relative hidden lg:flex lg:w-[45%] xl:w-1/2 flex-col justify-between gap-6 p-10 xl:px-14 text-white overflow-hidden [@media(max-height:760px)]:py-7"
       >
         <AuthBrand className="relative z-10" />

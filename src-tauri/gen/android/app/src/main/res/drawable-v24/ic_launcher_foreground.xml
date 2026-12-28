@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Zenbu "z" mark (public/brand/zenbu-mark.svg), centred inside the 66dp adaptive-icon safe zone. -->
+<!-- System splash icon: the Zenbu mark. Drawn at 288dp, so it matches the 160px mark in app/globals.css (.splash-mark). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:translateX="43.88" android:translateY="21" android:scaleX="0.44" android:scaleY="0.44">
-        <path android:fillColor="@color/pulse_splash_fg" android:pathData="M0,50H42V58.25L15,90H20V100H0V91.75L27,60H0Z" />
-        <path android:fillColor="#5B6BFF" android:pathData="M20,90H46L36,100H20Z" />
+    <group android:translateX="24" android:translateY="24" android:scaleX="0.5" android:scaleY="0.5">
+        <path android:fillColor="@color/pulse_splash_fg" android:pathData="M21.55,40.75H91.24L53.24,70.75H101.63A43,43 0 0 0 21.55,40.75Z" />
+        <path android:fillColor="#5468FF" android:pathData="M98.45,79.25H28.76L66.76,49.25H18.37A43,43 0 0 0 98.45,79.25Z" />
     </group>
 </vector>

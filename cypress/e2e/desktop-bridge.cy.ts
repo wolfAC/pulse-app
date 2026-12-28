@@ -34,6 +34,101 @@ describe("Desktop shell integration", () => {
     cy.reload();
   });
 
+  describe("launch splash", () => {
+    // Only the native shells have __TAURI_INTERNALS__ (and PulseNative, on Android).
+    // The splash can be over before the page's load event, so every class it puts on
+    // <html> is recorded from the start.
+    const visitShell = ({ android = false, lightPhone = false } = {}) => {
+      const seen: string[] = [];
+      cy.visit("/login", {
+        onBeforeLoad(win: Cypress.AUTWindow) {
+          Object.assign(win, {
+            __TAURI_INTERNALS__: {
+              invoke: () => new Promise(() => {}),
+              transformCallback: () => 1,
+              unregisterCallback: () => {},
+              metadata: {
+                currentWindow: { label: "main" },
+                currentWebview: { label: "main", windowLabel: "main" },
+              },
+            },
+            ...(android
+              ? { PulseNative: { splashReady: () => {}, setLightBars: cy.stub().as("lightBars") } }
+              : {}),
+          });
+          if (lightPhone) {
+            cy.stub(win, "matchMedia")
+              .callThrough()
+              .withArgs("(prefers-color-scheme: light)")
+              .returns({ matches: true });
+          }
+          new win.MutationObserver(() => {
+            seen.push(...(win.document.documentElement?.classList ?? []));
+          }).observe(win.document, {
+            subtree: true,
+            childList: true,
+            attributes: true,
+            attributeFilter: ["class"],
+          });
+        },
+      });
+      return seen;
+    };
+
+    it("shows the logo, opens along its cut and leaves the app usable", () => {
+      const seen = visitShell();
+      cy.get('[data-cy="splash-plate"] .splash-mark').should("have.length", 2);
+      cy.get("html")
+        .should("not.have.class", "is-splash")
+        .and("not.have.class", "is-revealing")
+        .then(() => {
+          expect(seen).to.include.members(["is-splash", "is-revealing"]);
+          expect(seen).not.to.include("splash-native");
+          expect(seen, "the app is dark by default").not.to.include("splash-light");
+        });
+      cy.get('[data-cy="splash-plate"]').should("not.be.visible");
+    });
+
+    it("takes over from the system splash on Android: logo in place, colours from the phone", () => {
+      const seen = visitShell({ android: true, lightPhone: true });
+      cy.get("html")
+        .should("not.have.class", "is-splash")
+        .and("not.have.class", "splash-native")
+        .then(() => {
+          expect(seen).to.include.members([
+            "is-splash",
+            "splash-native",
+            "splash-light",
+            "is-revealing",
+          ]);
+        });
+      cy.get('[data-cy="splash-plate"]').should("not.be.visible");
+    });
+
+    it("keeps the Android clock and battery icons readable on the app's own theme", () => {
+      const lastCall = (light: boolean) =>
+        cy.get("@lightBars").should((stub) => {
+          const calls = (stub as unknown as sinon.SinonStub).args;
+          expect(calls[calls.length - 1]).to.deep.eq([light]);
+        });
+
+      visitShell({ android: true, lightPhone: true });
+      cy.get("html").should("not.have.class", "is-splash");
+      // Dark icons over the light splash, then light ones over the app, which is dark by default.
+      cy.get("@lightBars").its("args").should("deep.eq", [[true], [false]]);
+      cy.document().then((doc) => doc.documentElement.classList.replace("dark", "light"));
+      lastCall(true);
+      cy.document().then((doc) => doc.documentElement.classList.replace("light", "dark"));
+      lastCall(false);
+    });
+
+    it("never shows in a browser", () => {
+      cy.visit("/login");
+      cy.get('[data-cy="splash-plate"]').should("not.be.visible");
+      cy.get("html").should("not.have.class", "is-splash");
+    });
+  });
+
   describe("export", () => {
     it("saves the backup through the native dialog and file write", () => {
       createAndLoginUser(testUser);

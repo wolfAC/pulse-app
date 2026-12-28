@@ -58,7 +58,10 @@
   /* Readable primary for text/icons: follows the chosen primary colour
      (theme.tsx) at a fixed lightness so contrast holds for every hue. */
   --primary-emphasis: oklch(from var(--primary) 0.5 c h);
-  /* Logo tile: navy with a white p in light mode, inverted in dark mode */
+  /* The logo's two halves. The lower one (accent) takes the hue of the primary colour at a
+     fixed strength, so the halves always contrast; with the default primary it is #5468ff.
+     The upper one (glyph) is navy in light mode and a pale tint, #b7c5ff, in dark mode. */
+  --brand-accent: oklch(from var(--primary) 0.59 min(c * 1.74, 0.223) h);
   --brand-glyph: #0b1736;
   --dock-height: 4rem;
   --dock-gap: 0.75rem;
@@ -111,7 +114,7 @@
   --elevation-float: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 8px oklch(0 0 0 / 0.35), 0 20px 48px -12px oklch(0 0 0 / 0.6);
   --glass: oklch(0.21 calc(var(--bg-chroma-dark, 0.03) * 1.17) var(--bg-hue, 266) / 0.72);
   --primary-emphasis: oklch(from var(--primary) 0.8 calc(c * 0.6) h);
-  --brand-glyph: #ffffff;
+  --brand-glyph: oklch(from var(--primary) 0.833 min(c * 0.65, 0.083) h);
 }
 
 /* AMOLED background setting: true black in dark mode. Canvas, chrome and
@@ -510,66 +513,49 @@ html {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
   50% { transform: translate3d(36px, -28px, 0) scale(1.12); }
 }
-/* Tauri launch splash (src/providers/splash-screen.tsx). Mirrors the Ninto app
-   splash: a brand plate holds the mark while its parts pulse in turn, then the
-   mark's silhouette opens as a hole that grows to reveal the app. */
+/* Tauri launch splash (src/providers/splash-screen.tsx). Two plates hold one half of the
+   logo each and meet along its Z-shaped cut. The halves slide in and lock, part and lock
+   again while the app loads, then the plates slide away along the cut to uncover the app.
+   Sizes are in px so the mark matches the native Android splash (the 288dp icon in
+   ic_launcher_foreground.xml): 120 logo units = 160px. */
 :root {
-  --splash-loop: 840ms;
-  --splash-hold: 0.22s;
-  --splash-hole: 1s;
-  --splash-reach: calc(11 * max(100vw, 100vh));
-  /* Dark theme: navy plate, white z. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
+  /* Dark theme. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
   --splash-bg: #0b1736;
-  --splash-fg: #fff;
-  /* "z" silhouette in a square viewBox centred on its diagonal, so the hole always grows from inside the letter. */
-  --splash-glyph-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 45 60 60'%3E%3Cpath d='M0 50H42V58.25L15 90H20V100H0V91.75L27 60H0Z'/%3E%3Cpath d='M20 90H46L36 100H20Z'/%3E%3C/svg%3E");
+  --splash-mark: #b7c5ff;
+  --splash-word: #fff;
 }
+html.splash-light { --splash-bg: #f1f4fa; --splash-mark: #0b1736; --splash-word: #0b1736 }
 /* Hidden everywhere except while the launch splash is active (set by the inline
    script in app/layout.tsx on Tauri, so it paints on the first frame). */
 .splash-root { display: none }
 html.is-splash .splash-root:not([hidden]) { display: block }
-html.splash-light { --splash-bg: #f1f4fa; --splash-fg: #0b1736 }
-html.is-splash,
-html.is-splash body {
+/* Painted behind the plates until they part, so the app never shows through the seam. */
+html.is-splash:not(.is-revealing),
+html.is-splash:not(.is-revealing) :is(body, .splash-root) {
   background: var(--splash-bg);
 }
-@keyframes splash-part-a { 0% { opacity: .4 } 10.5%, 83.3% { opacity: 1 } 93.8%, to { opacity: .4 } }
-@keyframes splash-part-b { 0%, 16.7% { opacity: .4 } 27.2%, 66.7% { opacity: 1 } 77.1%, to { opacity: .4 } }
-@keyframes splash-part-c { 0%, 33.3% { opacity: .4 } 43.8%, 50% { opacity: 1 } 60.5%, to { opacity: .4 } }
-@keyframes splash-mark-out { from { opacity: 1; transform: none } to { opacity: 0; transform: scale(.86) } }
-@keyframes splash-hole {
-  0% { opacity: 1; mask-size: 0 0, 100% 100%; -webkit-mask-size: 0 0, 100% 100% }
-  90% { opacity: 1 }
-  to {
-    opacity: 0;
-    mask-size: var(--splash-reach) var(--splash-reach), 100% 100%;
-    -webkit-mask-size: var(--splash-reach) var(--splash-reach), 100% 100%;
-  }
-}
-@keyframes splash-focus {
-  from { backdrop-filter: blur(.375rem); -webkit-backdrop-filter: blur(.375rem) }
-  to { backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0) }
-}
-.splash-blur { backdrop-filter: blur(.375rem); -webkit-backdrop-filter: blur(.375rem) }
-.splash-plate {
-  background: var(--splash-bg);
-  mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
-  -webkit-mask-image: var(--splash-glyph-mask), linear-gradient(#000, #000);
-  mask-composite: exclude;
-  -webkit-mask-composite: xor;
-  mask-position: 50% 50%, 50%;
-  -webkit-mask-position: 50% 50%, 50%;
-  mask-size: 0 0, 100% 100%;
-  -webkit-mask-size: 0 0, 100% 100%;
-  mask-repeat: no-repeat, no-repeat;
-  -webkit-mask-repeat: no-repeat, no-repeat;
-}
-.splash-part-a { animation: splash-part-a var(--splash-loop) linear infinite }
-.splash-part-b { animation: splash-part-b var(--splash-loop) linear infinite }
-.splash-part-c { animation: splash-part-c var(--splash-loop) linear infinite }
-.splash-focus { animation: splash-focus var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
-.splash-hole { animation: splash-hole var(--splash-hole) cubic-bezier(.62, 0, .84, .16) var(--splash-hold) both }
-.splash-mark-out { animation: splash-mark-out var(--splash-hold) cubic-bezier(.4, 0, 1, .6) both }
+.splash-plate { background: var(--splash-bg); will-change: transform }
+.splash-upper { clip-path: polygon(0 0, 100% 0, 100% calc(50% + 20px), calc(50% - 25.3px) calc(50% + 20px), calc(50% + 25.3px) calc(50% - 20px), 0 calc(50% - 20px)) }
+.splash-lower { clip-path: polygon(0 calc(50% - 20px), calc(50% + 25.3px) calc(50% - 20px), calc(50% - 25.3px) calc(50% + 20px), 100% calc(50% + 20px), 100% 100%, 0 100%) }
+.splash-mark { position: absolute; left: calc(50% - 80px); top: calc(50% - 80px); width: 160px; height: 160px }
+.splash-word { position: absolute; left: calc(50% - 64px); top: calc(50% + 78px); width: 128px }
+@keyframes splash-in-upper { from { transform: translateX(calc(50vw + 80px)) } }
+@keyframes splash-in-lower { from { transform: translateX(calc(-50vw - 80px)) } }
+@keyframes splash-beat-upper { 40% { transform: translateX(10px) } 80% { transform: none } }
+@keyframes splash-beat-lower { 40% { transform: translateX(-10px) } 80% { transform: none } }
+@keyframes splash-word-in { from { clip-path: inset(-10% 100% -10% 0) } to { clip-path: inset(-10% -2% -10% 0) } }
+/* Each plate travels along the cut's diagonal (38 across, 30 up) until it is off screen. */
+@keyframes splash-open-upper { to { transform: translate(calc(63.4vh + 36px), calc(-50vh - 28px)) } }
+@keyframes splash-open-lower { to { transform: translate(calc(-63.4vh - 36px), calc(50vh + 28px)) } }
+.splash-upper .splash-mark { animation: splash-in-upper .8s cubic-bezier(.2, .8, .2, 1) .05s backwards, splash-beat-upper 1.1s ease-in-out 1.2s infinite }
+.splash-lower .splash-mark { animation: splash-in-lower .8s cubic-bezier(.2, .8, .2, 1) .05s backwards, splash-beat-lower 1.1s ease-in-out 1.2s infinite }
+.splash-word { animation: splash-word-in .55s cubic-bezier(.65, 0, .25, 1) .6s backwards }
+/* Android: the system splash already shows the locked logo, so skip the slide-in. */
+html.splash-native .splash-upper .splash-mark { animation: splash-beat-upper 1.1s ease-in-out 1.2s infinite }
+html.splash-native .splash-lower .splash-mark { animation: splash-beat-lower 1.1s ease-in-out 1.2s infinite }
+html.is-revealing .splash-plate .splash-mark { animation: none }
+html.is-revealing .splash-upper { animation: splash-open-upper 1s cubic-bezier(.65, 0, .25, 1) both }
+html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.65, 0, .25, 1) both }
 /* The launch splash always animates, even with reduced motion / "remove animations" on. */
 
 /* Glass cards (desktop only): every Card and [data-glass] surface gets the same

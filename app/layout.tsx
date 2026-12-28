@@ -80,8 +80,11 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{
             __html:
               'if("__TAURI_INTERNALS__"in window){var h=document.documentElement;h.classList.add("is-splash");' +
+              // Android only: the system splash already shows the logo, so ours starts with it in place.
+              'if(window.PulseNative)h.classList.add("splash-native");' +
               // Splash colours follow the saved theme (next-themes key "theme"; default dark; "system" = the OS).
-              'try{var t=localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches))h.classList.add("splash-light")}catch(e){}}' +
+              // On Android they follow the phone, like the system splash that ours takes over from.
+              'try{var t=window.PulseNative?"system":localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches))h.classList.add("splash-light")}catch(e){}}' +
               // Android only: tell the native shell the splash is in the DOM, so it can drop the system splash.
               'document.addEventListener("DOMContentLoaded",function(){window.PulseNative&&window.PulseNative.splashReady()})',
           }}

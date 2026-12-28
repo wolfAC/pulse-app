@@ -1,20 +1,26 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import {
+  LOGO_LOWER,
+  LOGO_UPPER,
+  LOGO_WORD,
+  LOGO_WORD_VIEWBOX,
+} from "@/components/ui/zenbu-logo";
 import { isTauriRuntime } from "@/lib/desktop/tauri-bridge";
 
-// Timings mirror the Ninto app splash: hold at least 1260ms, then wait for the
-// next pulse beat (840ms loop) before opening the reveal; the reveal and its
-// teardown take 1280ms.
-const MIN_HOLD_MS = 1260;
-const BEAT_MS = 840;
-const REVEAL_MS = 1280;
+// Follows the CSS timeline in app/globals.css: the logo is built after 1200ms, then its
+// halves part and lock again every 1100ms. The screen opens on a lock.
+const BUILT_MS = 1200;
+const BEAT_MS = 1100;
+const OPEN_MS = 1000;
 
 /**
- * Branded launch screen for the Tauri shells (desktop + mobile). A plate (navy in the dark theme, light in the light theme)
- * holds the Zenbu "z" while its three parts pulse in turn; once the app has
- * rendered, the z's silhouette opens as a hole that grows to uncover the UI.
- * Matches the native Android splash (system day/night) so the hand-off has no flash.
+ * Branded launch screen for the Tauri shells (desktop + mobile). The two halves of the
+ * Zenbu logo slide in and lock, the name follows, and once the app has rendered the whole
+ * screen opens along the logo's Z-shaped cut. Navy in the dark theme, light in the light
+ * theme. The native Android splash already shows the logo (system day/night), so there it
+ * starts locked and the hand-off has no jump.
  * Renders nothing in the browser/PWA.
  */
 export function SplashScreen() {
@@ -25,7 +31,6 @@ export function SplashScreen() {
     if (!root || !isTauriRuntime()) return;
 
     const html = document.documentElement;
-    const startedAt = performance.now();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let raf = 0;
 
@@ -33,22 +38,21 @@ export function SplashScreen() {
 
     const teardown = () => {
       root.hidden = true;
-      html.classList.remove("is-splash", "is-revealing", "splash-light");
+      html.classList.remove("is-splash", "is-revealing", "splash-light", "splash-native");
     };
     const reveal = () => {
       html.classList.add("is-revealing");
-      root.querySelector("[data-splash-blur]")?.classList.add("splash-focus");
-      root.querySelector("[data-splash-plate]")?.classList.add("splash-hole");
-      root.querySelector("[data-splash-mark]")?.classList.add("splash-mark-out");
-      timer = setTimeout(teardown, REVEAL_MS);
+      timer = setTimeout(teardown, OPEN_MS);
     };
 
     // App is ready once the first frames after hydration have painted.
     raf = requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const elapsed = performance.now() - startedAt;
-        let at = MIN_HOLD_MS;
-        while (at <= elapsed) at += BEAT_MS;
+        // The logo has been animating since the first paint, before React started.
+        const running = root.getAnimations({ subtree: true })[0]?.currentTime;
+        const elapsed = Number(running ?? performance.now());
+        let at = BUILT_MS;
+        while (at < elapsed) at += BEAT_MS;
         timer = setTimeout(reveal, at - elapsed);
       }),
     );
@@ -65,21 +69,20 @@ export function SplashScreen() {
       ref={rootRef}
       aria-hidden
       data-cy="splash-plate"
-      className="splash-root pointer-events-none fixed inset-0 z-9999"
+      className="splash-root pointer-events-none fixed inset-0 z-9999 overflow-hidden"
     >
-      <div data-splash-blur className="splash-blur absolute inset-0" />
-      <div
-        data-splash-plate
-        className="splash-plate absolute inset-0 flex items-center justify-center"
-      >
-        <div data-splash-mark>
-          {/* Same size as the 288dp native splash icon (ic_launcher_foreground.xml). */}
-          <svg viewBox="0 50 46 50" style={{ height: 58.7 }} className="w-auto">
-            <path className="splash-part-a" d="M0 50H42V58.25L40.51 60H0Z" fill="var(--splash-fg)" />
-            <path className="splash-part-b" d="M27.43 59.5H40.94L15 90H20V100H0V91.75Z" fill="var(--splash-fg)" />
-            <path className="splash-part-c" d="M20 90H46L36 100H20Z" fill="#5B6BFF" />
-          </svg>
-        </div>
+      <div className="splash-plate splash-lower absolute inset-0">
+        <svg viewBox="0 0 120 120" className="splash-mark">
+          <path d={LOGO_LOWER} fill="#5468ff" />
+        </svg>
+        <svg viewBox={LOGO_WORD_VIEWBOX} className="splash-word">
+          <path d={LOGO_WORD} fill="var(--splash-word)" />
+        </svg>
+      </div>
+      <div className="splash-plate splash-upper absolute inset-0">
+        <svg viewBox="0 0 120 120" className="splash-mark">
+          <path d={LOGO_UPPER} fill="var(--splash-mark)" />
+        </svg>
       </div>
     </div>
   );

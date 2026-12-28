@@ -72,16 +72,15 @@ export function AppSidebar(_props: AppSidebarProps) {
                 className="gap-0.5 overflow-visible hover:bg-transparent hover:text-sidebar-foreground active:bg-transparent active:text-sidebar-foreground"
               >
                 <div>
-                  {/* The logo's z starts the wordmark: z + "enbu". The text is
-                      pulled in to sit beside the z on the same baseline. */}
+                  {/* Logo mark, then the name. The collapsed rail keeps only the mark. */}
                   <div className="relative size-8 shrink-0" data-cy="sidebar-logo">
-                    <ZenbuIcon className="absolute inset-0 m-auto size-6" />
+                    <ZenbuIcon className="absolute inset-0 m-auto size-7" />
                   </div>
                   <span
                     data-cy="sidebar-wordmark"
-                    className="-ml-2.25 translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+                    className="ml-0.5 text-[21px] leading-none font-bold tracking-[-0.035em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
-                    enbu
+                    zenbu
                   </span>
                   <ContextSwitcher
                     className="ml-2.5 border-l border-sidebar-border pl-2 group-data-[collapsible=icon]:hidden"
