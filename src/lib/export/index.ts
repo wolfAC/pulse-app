@@ -16,6 +16,7 @@ import {
   Loan,
   RecurringTransaction,
   Debt,
+  WorkDay,
 } from "@/db/types";
 
 export interface BackupPayload {
@@ -39,6 +40,7 @@ export interface BackupPayload {
     recurringTransactions?: RecurringTransaction[];
     loans?: Loan[];
     debts?: Debt[];
+    workDays?: WorkDay[];
   };
 }
 
@@ -60,6 +62,7 @@ export async function exportAppData(): Promise<BackupPayload> {
     recurringTransactions,
     loans,
     debts,
+    workDays,
   ] = await Promise.all([
     typedDb.goals.toArray(),
     typedDb.savingsGoals.toArray(),
@@ -77,6 +80,7 @@ export async function exportAppData(): Promise<BackupPayload> {
     typedDb.recurringTransactions.toArray(),
     typedDb.loans.toArray(),
     typedDb.debts.toArray(),
+    typedDb.workDays.toArray(),
   ]);
 
   return {
@@ -99,6 +103,7 @@ export async function exportAppData(): Promise<BackupPayload> {
       recurringTransactions,
       loans,
       debts,
+      workDays,
     },
   };
 }

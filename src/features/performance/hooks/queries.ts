@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { localQueryOptions } from "@/lib/query/client";
 import { keys } from "@/lib/query/keys";
 import { performanceRepo } from "@/repositories/performanceRepo";
+import { workHistoryRepo } from "@/repositories/workHistoryRepo";
 
 import { PerformanceOptions, Review } from "../types";
 
@@ -25,4 +26,14 @@ export function useReview(id: string | undefined) {
     ...localQueryOptions,
   });
   return { review: (query.data ?? undefined) as Review | undefined, isLoading: query.isPending };
+}
+
+export function useWorkDays(userEmail?: string) {
+  const query = useQuery({
+    queryKey: keys.performance.work(userEmail ?? ""),
+    queryFn: () => workHistoryRepo.getDays(userEmail as string),
+    enabled: !!userEmail,
+    ...localQueryOptions,
+  });
+  return { days: query.data ?? [], isLoading: query.isPending };
 }

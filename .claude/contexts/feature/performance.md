@@ -42,3 +42,10 @@ The **Overall Score** is a derived value calculated from these four metrics.
 - **State Management**: Managed via Dexie.js (IndexedDB) for persistent storage of performance reviews.
 - **Data Model**: Defined in `lib/types/performance.ts`, using a `Review` interface that separates quantitative metrics from qualitative feedback (highlights, blockers, improvements).
 - **Filtering & Sorting**: Reviews are filtered by `ReviewPeriod` and sorted by `createdAt` in descending order to ensure the most recent reflections are shown first.
+
+## Work history import
+
+- **Import** in the header opens `work-import-dialog.tsx`: git emails and schedule (saved as `prefs.workSchedule`), the agent prompt (full history or one day, `constants/work-prompt.ts`), and the file picker.
+- File: NDJSON, a `pulse-work-history` header line then one line per local date. Parsed in `workers/work-history.worker.ts`; format, hours, overtime and efficiency rules live in `utils/work-history.ts`.
+- Stored in `workDays` (Dexie v14), one row per user per date, synced through Drive; re-importing a date replaces it. Only facts are stored; numbers are worked out on read.
+- Reviews are soft deleted, and their duplicate key is user + context + period + local date.

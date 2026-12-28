@@ -26,6 +26,7 @@ import {
   RecurringTransaction,
   Loan,
   Debt,
+  WorkDay,
 } from "./types";
 import { PricingCache } from "@/features/premium/types";
 import { Habit, HabitCheckIn } from "@/features/habits/types";
@@ -69,6 +70,7 @@ export interface PulseDatabase extends Dexie {
   appCache: Table<unknown, string>;
   learningItems: Table<LearningItem, string>;
   learningPlans: Table<LearningPlan, string>;
+  workDays: Table<WorkDay, string>;
 }
 
 /**
@@ -195,4 +197,10 @@ export const dbSchemaV12 = {
 export const dbSchemaV13 = {
   ...dbSchemaV12,
   learningPlans: "id, userEmail, status, planKey, deleted, updatedAt",
+};
+
+/** Version 14 adds imported work history, one row per user per date (synced through Drive). */
+export const dbSchemaV14 = {
+  ...dbSchemaV13,
+  workDays: "id, userEmail, date, updatedAt",
 };

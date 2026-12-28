@@ -161,8 +161,8 @@ describe("Database upgrades", () => {
   it("is what the app itself declares", () => {
     cy.wrap(null).then(async () => {
       await typedDb.open();
-      expect(typedDb.verno).to.equal(11);
-      expect(typedDb.tables.map((t) => t.name)).to.include.members(["loans", "recurringTransactions", "debts"]);
+      expect(typedDb.verno).to.equal(14);
+      expect(typedDb.tables.map((t) => t.name)).to.include.members(["loans", "recurringTransactions", "debts", "workDays"]);
     });
   });
 });

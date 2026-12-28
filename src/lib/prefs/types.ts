@@ -64,6 +64,15 @@ export interface Prefs {
   driveLastSyncAt: number;
   /** Money in the bank on a given day (YYYY-MM-DD), the starting point for the forecast. Device only. */
   cashBalance: { amount: number; asOf: string } | null;
+  /** Work history import: the git author emails and working schedule last used. */
+  workSchedule: WorkSchedule | null;
+}
+
+export interface WorkSchedule {
+  emails: string;
+  dailyHours: number;
+  /** Working weekdays, 0 = Sunday. */
+  weekdays: number[];
 }
 
 export const DEFAULT_PRIMARY_COLOR = "oklch(0.749 0.128 269.9)"; // #8EA9FF
@@ -131,4 +140,5 @@ export const DEFAULT_PREFS: Prefs = {
   driveBaselineUid: null,
   driveLastSyncAt: 0,
   cashBalance: null,
+  workSchedule: null,
 };

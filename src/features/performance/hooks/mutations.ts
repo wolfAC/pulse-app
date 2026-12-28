@@ -2,6 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { keys } from "@/lib/query/keys";
 import { performanceRepo } from "@/repositories/performanceRepo";
+import { workHistoryRepo } from "@/repositories/workHistoryRepo";
+import type { WorkSchedule } from "@/lib/prefs/types";
+
+import { parseWorkFile } from "../utils/parse-work-file";
 
 // Mutation hooks: call the repo, then invalidate. No toasts here — the page owns feedback.
 
@@ -32,4 +36,15 @@ export function useUpdateReview() {
 export function useDeleteReview() {
   const invalidate = useInvalidatePerformance();
   return useMutation({ mutationFn: (id: string) => performanceRepo.deleteReview(id), onSuccess: invalidate });
+}
+
+export function useImportWorkHistory() {
+  const invalidate = useInvalidatePerformance();
+  return useMutation({
+    mutationFn: async ({ file, userEmail, schedule }: { file: File; userEmail: string; schedule: WorkSchedule }) => {
+      const { days, skipped } = await parseWorkFile(file);
+      return { saved: await workHistoryRepo.saveDays(userEmail, days, schedule), skipped };
+    },
+    onSuccess: invalidate,
+  });
 }

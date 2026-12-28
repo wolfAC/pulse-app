@@ -1,6 +1,7 @@
 import { Review } from "@/db/types";
 import { typedDb } from "../db/dexie";
 import { generateId } from "../lib/utils";
+import { generateReviewKey } from "../lib/validation/duplicate-checks/review.validator";
 
 /**
  * Performance Repository
@@ -29,10 +30,18 @@ export const performanceRepo = {
     const id = generateId();
     const now = Date.now();
 
-    const { generateReviewKey } = await import("@/lib/validation/duplicate-checks/review.validator");
-    const reviewKey = generateReviewKey(review.period as string, new Date((review.createdAt as number) || now).toISOString().split("T")[0]);
+    const reviewKey = generateReviewKey({
+      userEmail: review.userEmail as string,
+      context: review.context as Review["context"],
+      period: review.period as string,
+      createdAt: (review.createdAt as number) || now,
+    });
 
-    const existing = await typedDb.reviews.where("reviewKey").equals(reviewKey).first();
+    const existing = await typedDb.reviews
+      .where("reviewKey")
+      .equals(reviewKey)
+      .filter((r) => !r.deleted)
+      .first();
 
     if (existing) {
       // Upsert strategy: update existing record instead of inserting duplicate
@@ -57,14 +66,20 @@ export const performanceRepo = {
   },
 
   async updateReview(id: string, updates: Partial<Review>): Promise<boolean> {
+    const current = await typedDb.reviews.get(id);
+    if (!current) return false;
     const updated = await typedDb.reviews.update(id, {
       ...updates,
+      reviewKey: generateReviewKey({ ...current, ...updates }),
+      updatedAt: Date.now(),
     });
     return updated > 0;
   },
 
+  /** Soft delete, so Drive sync carries the deletion instead of bringing the review back. */
   async deleteReview(id: string): Promise<void> {
-    return await typedDb.reviews.delete(id);
+    const now = Date.now();
+    await typedDb.reviews.update(id, { deleted: true, deletedAt: now, updatedAt: now });
   },
 
   async clearReviews(): Promise<void> {

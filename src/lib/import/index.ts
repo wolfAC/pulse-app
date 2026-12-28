@@ -81,6 +81,7 @@ export async function importAppData(payload: BackupPayload) {
         typedDb.recurringTransactions,
         typedDb.loans,
         typedDb.debts,
+        typedDb.workDays,
       ],
       async () => {
         // If this is a full restore, we clear everything first.
@@ -207,6 +208,12 @@ export async function importAppData(payload: BackupPayload) {
           const rows = data.debts.filter((d) => d && typeof d.id === "string");
           await typedDb.debts.bulkPut(rows);
           summary.debts = { imported: rows.length, skipped: 0, failed: data.debts.length - rows.length };
+        }
+        if (Array.isArray(data.workDays)) {
+          await typedDb.workDays.clear();
+          const rows = data.workDays.filter((d) => d && typeof d.id === "string");
+          await typedDb.workDays.bulkPut(rows);
+          summary.workDays = { imported: rows.length, skipped: 0, failed: data.workDays.length - rows.length };
         }
       },
     );

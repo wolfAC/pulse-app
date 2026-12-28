@@ -47,6 +47,7 @@ export const keys = {
     list: (email: string) => ["performance", "list", email] as const,
     detail: (id: string) => ["performance", "detail", id] as const,
     stats: (email: string) => ["performance", "stats", email] as const,
+    work: (email: string) => ["performance", "work", email] as const,
   },
   health: {
     all: ["health"] as const,

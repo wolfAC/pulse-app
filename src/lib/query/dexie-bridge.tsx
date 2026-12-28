@@ -19,6 +19,7 @@ const TABLE_KEYS: Record<string, readonly (readonly string[])[]> = {
   habitCheckIns: [keys.habits.all],
   events: [keys.events.all],
   reviews: [keys.performance.all],
+  workDays: [keys.performance.all],
   healthEntries: [keys.health.all],
   healthWorkouts: [keys.health.all],
   healthMedicines: [keys.health.all],

@@ -7,17 +7,22 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
 import { useMobileContext } from "@/contexts/mobile-context";
 import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
-import { usePerformance } from "@/features/performance/hooks/queries";
+import { usePerformance, useWorkDays } from "@/features/performance/hooks/queries";
 import { Review, ReviewPeriod } from "@/features/performance/types";
+import type { WorkSchedule } from "@/lib/prefs/types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
-import { useDeleteReview } from "@/features/performance/hooks/mutations";
-import { Award, Plus } from "lucide-react";
+import { useDeleteReview, useImportWorkHistory } from "@/features/performance/hooks/mutations";
+import { Award, Plus, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ReviewCard } from "./review-card";
 import { PerformanceTrackerSkeleton } from "./performance-tracker-skeleton";
-type FilterType = ReviewPeriod;
+import { WorkImportDialog } from "./work-import-dialog";
+import { WorkTab } from "./work-tab";
+type FilterType = ReviewPeriod | "work";
 
 export function PerformanceTracker() {
   const router = useRouter();
@@ -32,6 +37,11 @@ export function PerformanceTracker() {
   const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
   const deleteReview = useDeleteReview();
 
+  const { days } = useWorkDays(currentEmail);
+  const schedule = usePrefs((p) => p.workSchedule).data ?? null;
+  const updatePrefs = useUpdatePrefs();
+  const importWork = useImportWorkHistory();
+  const [importOpen, setImportOpen] = useState(false);
   const [filter, setFilter] = useState<FilterType>("daily");
 
   if (reviewsLoading) return <PerformanceTrackerSkeleton />;
@@ -59,6 +69,51 @@ export function PerformanceTracker() {
     }
   };
 
+  const handleCopyPrompt = async (prompt: string, next: WorkSchedule) => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      await updatePrefs.mutateAsync({ workSchedule: next });
+      toast({ title: "Prompt Copied", description: "Paste it into your coding agent." });
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Copy Failed",
+        description: "Select the prompt text and copy it by hand.",
+      });
+    }
+  };
+
+  const handleImport = async (file: File, next: WorkSchedule) => {
+    if (!currentEmail) return;
+    try {
+      await updatePrefs.mutateAsync({ workSchedule: next });
+      const { saved, skipped } = await importWork.mutateAsync({ file, userEmail: currentEmail, schedule: next });
+      setImportOpen(false);
+      setFilter("work");
+      toast({
+        title: "Work History Imported",
+        description: `${saved} ${saved === 1 ? "day" : "days"} saved.${
+          skipped.length ? ` Skipped unreadable lines: ${skipped.slice(0, 10).join(", ")}.` : ""
+        }`,
+      });
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Import Failed",
+        description: error instanceof Error ? error.message : "Could not import the file.",
+      });
+    }
+  };
+
+  const tabs = [
+    ...(["daily", "weekly", "monthly"] as const).map((value) => ({
+      value,
+      label: `${value[0].toUpperCase()}${value.slice(1)} (${reviews.filter((r) => r.period === value).length})`,
+    })),
+    { value: "work" as const, label: "Work" },
+  ];
+  const hasData = reviews.length > 0 || days.length > 0;
+
   return (
     <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
       {/* Sticky top section */}
@@ -69,28 +124,21 @@ export function PerformanceTracker() {
           className="mb-0"
         />
         <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
-          {reviews.length > 0 && (
+          {hasData && (
           <div data-cy="performance-filter-tabs" className="min-w-0 flex-1 lg:flex-none">
-            <NavTabs
-              value={filter}
-              onValueChange={setFilter}
-              tabs={[
-                {
-                  value: "daily",
-                  label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
-                },
-                {
-                  value: "weekly",
-                  label: `Weekly (${reviews.filter((r) => r.period === "weekly").length})`,
-                },
-                {
-                  value: "monthly",
-                  label: `Monthly (${reviews.filter((r) => r.period === "monthly").length})`,
-                },
-              ]}
-            />
+            <NavTabs value={filter} onValueChange={setFilter} tabs={tabs} />
           </div>
           )}
+          <Button
+            variant="outline"
+            className="ml-auto shrink-0 gap-2"
+            onClick={() => setImportOpen(true)}
+            data-cy="work-import-button"
+            aria-label="Import work history"
+          >
+            <Upload className="size-4" aria-hidden="true" />
+            <span className="max-sm:sr-only">Import</span>
+          </Button>
           {isMobile === false && (
             <Button
               onClick={() => {
@@ -123,21 +171,8 @@ export function PerformanceTracker() {
         <TabbedCarousel
           value={filter}
           onValueChange={setFilter}
-          swipeable={reviews.length > 0}
-          tabs={[
-            {
-              value: "daily",
-              label: `Daily (${reviews.filter((r) => r.period === "daily").length})`,
-            },
-            {
-              value: "weekly",
-              label: `Weekly (${reviews.filter((r) => r.period === "weekly").length})`,
-            },
-            {
-              value: "monthly",
-              label: `Monthly (${reviews.filter((r) => r.period === "monthly").length})`,
-            },
-          ]}
+          swipeable={hasData}
+          tabs={tabs}
         >
           <div className="size-full overflow-y-auto no-scrollbar">
             {reviews.filter((r) => r.period === "daily").length === 0 ? (
@@ -229,10 +264,13 @@ export function PerformanceTracker() {
               </div>
             )}
           </div>
+          <div className="size-full overflow-y-auto no-scrollbar">
+            <WorkTab days={days} onImport={() => setImportOpen(true)} />
+          </div>
         </TabbedCarousel>
       </div>
       {/* FAB — mobile only */}
-      {isMobile === true && !hasEmptyState && (
+      {isMobile === true && !hasEmptyState && filter !== "work" && (
         <Button
           onClick={() => {
             navigate("/performance/add");
@@ -250,6 +288,14 @@ export function PerformanceTracker() {
           )}
         </Button>
       )}
+      <WorkImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        schedule={schedule}
+        isImporting={importWork.isPending}
+        onCopy={handleCopyPrompt}
+        onImport={handleImport}
+      />
     </div>
   );
 }

@@ -36,6 +36,7 @@ import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
 import { ContextPicker } from "@/components/ui/context-picker";
+import { fromLocalDateKey, toLocalDateKey } from "@/utils/date-key";
 import { MetricLineChart } from "./metric-line-chart";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
@@ -271,8 +272,8 @@ function ReviewDialogInner({
                     render={({ field }) => (
                       <div className="space-y-1.5">
                         <DateFilter
-                          value={new Date(field.value).toISOString().split("T")[0]}
-                          onChange={(v) => field.onChange(new Date(v).getTime())}
+                          value={toLocalDateKey(field.value)}
+                          onChange={(v) => field.onChange(v ? fromLocalDateKey(v) : Date.now())}
                           dataCy="review-date-input"
                         />
                         {errors.createdAt && field.value && (

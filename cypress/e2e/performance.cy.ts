@@ -28,9 +28,10 @@ describe("Performance Review Management", () => {
     selectFullDate('[data-cy="review-date-input"]', "2026-05-20");
     cy.get('[data-cy="review-save-button"]').click();
 
-    // Verify duplicate toast (repo uses upsert: existing review is updated, toast shows Duplicate Record)
-    cy.contains("Duplicate Record").should("be.visible");
-    cy.contains("A review for this period and date already exists.").should("be.visible");
+    // Verify duplicate toast (repo uses upsert: the existing review is updated)
+    cy.contains("Review Updated").should("be.visible");
+    cy.contains("A review for this period and date already existed").should("be.visible");
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
   });
 
   it("should create a new performance review", () => {

@@ -300,6 +300,40 @@ export type DebtDirection = "owed_to_me" | "i_owe";
  * Money owed between the user and one person: a friend's share of the rent, money lent, money borrowed.
  * What has been settled is not stored: it is the sum of the saved transactions that carry this debt's id.
  */
+/** One day of imported work history (git + tickets). One row per user per local date. */
+export interface WorkDay extends SyncableEntity {
+  userEmail: string;
+  /** Local date, YYYY-MM-DD. */
+  date: string;
+  /** Hours that were expected on this day when it was imported; 0 for a day off. */
+  scheduledHours: number;
+  commits: WorkCommit[];
+  tickets: WorkTicket[];
+  strengths: string[];
+  improvements: string[];
+  summary?: string;
+}
+
+export interface WorkCommit {
+  /** Local time of day, HH:MM. */
+  at: string;
+  repo?: string;
+  msg: string;
+  add: number;
+  del: number;
+  ticket?: string;
+}
+
+export interface WorkTicket {
+  id: string;
+  title: string;
+  done: boolean;
+  reopened: boolean;
+  estimateHours?: number;
+  /** Time logged on this day. */
+  loggedHours?: number;
+}
+
 export interface Debt extends SyncableEntity {
   userEmail: string;
   person: string;
