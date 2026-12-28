@@ -33,8 +33,10 @@ describe("App update", () => {
     cy.visit("/login", { onBeforeLoad: stubDesktop });
     createAndLoginUser(testUser);
     cy.visit("/notifications", { onBeforeLoad: stubDesktop });
-    cy.contains('[data-cy="notification-card"]', "Update available").should("be.visible");
-    cy.contains("Zenbu 9.9.9 is ready").should("be.visible");
+    // A new account also gets insight cards, and those can land above this one, so scroll to it.
+    cy.contains('[data-cy="notification-card"]', "Update available").within(() => {
+      cy.contains("Zenbu 9.9.9 is ready").scrollIntoView().should("be.visible");
+    });
   });
 
   it("downloads with progress from the popup", () => {
