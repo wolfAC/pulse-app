@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { ShieldCheck } from "lucide-react";
-import { ZenbuLogo } from "@/components/ui/zenbu-logo";
+import { ZensoLogo } from "@/components/ui/zenso-logo";
 import { ContourPattern } from "@/components/layout/contour-pattern";
 
 import {
@@ -23,7 +23,7 @@ export function AuthBrand({
 }) {
   return (
     <div className={cn("flex items-center", className)}>
-      <ZenbuLogo className={cn("w-auto", compact ? "h-6.5" : "h-8")} />
+      <ZensoLogo className={cn("w-auto", compact ? "h-6.5" : "h-8")} />
     </div>
   );
 }

@@ -35,7 +35,7 @@ describe("App update", () => {
     cy.visit("/notifications", { onBeforeLoad: stubDesktop });
     // A new account also gets insight cards, and those can land above this one, so scroll to it.
     cy.contains('[data-cy="notification-card"]', "Update available").within(() => {
-      cy.contains("Zenbu 9.9.9 is ready").scrollIntoView().should("be.visible");
+      cy.contains("Zenso 9.9.9 is ready").scrollIntoView().should("be.visible");
     });
   });
 

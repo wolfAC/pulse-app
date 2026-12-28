@@ -15,7 +15,7 @@ describe("Notifications Center", () => {
 
   it("should create, mark as read, and delete a notification", () => {
     createAndLoginUser(testUser);
-    // Analytics worker creates Zenbu Insight notifications on dashboard mount.
+    // Analytics worker creates Zenso Insight notifications on dashboard mount.
     // Wait for it to cache them, then clear notifications so the empty state shows.
     cy.wait(1000);
     cy.window().then((win) => {

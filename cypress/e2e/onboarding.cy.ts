@@ -121,9 +121,9 @@ describe("Onboarding Flow", () => {
   });
 
   it("renders the brand as a single logo with the mark and the name", () => {
-    // One "Zenbu" image per visible lockup, so screen readers announce the name once.
-    cy.get('svg[aria-label="Zenbu"]:visible').should("have.length", 1);
-    cy.get('svg[aria-label="Zenbu"]:visible')
+    // One "Zenso" image per visible lockup, so screen readers announce the name once.
+    cy.get('svg[aria-label="Zenso"]:visible').should("have.length", 1);
+    cy.get('svg[aria-label="Zenso"]:visible')
       .parent()
       .find("svg")
       .should("have.length", 1);

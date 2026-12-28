@@ -538,7 +538,7 @@ html.is-splash:not(.is-revealing) :is(body, .splash-root) {
 .splash-upper { clip-path: polygon(0 0, 100% 0, 100% calc(50% + 20px), calc(50% - 25.3px) calc(50% + 20px), calc(50% + 25.3px) calc(50% - 20px), 0 calc(50% - 20px)) }
 .splash-lower { clip-path: polygon(0 calc(50% - 20px), calc(50% + 25.3px) calc(50% - 20px), calc(50% - 25.3px) calc(50% + 20px), 100% calc(50% + 20px), 100% 100%, 0 100%) }
 .splash-mark { position: absolute; left: calc(50% - 80px); top: calc(50% - 80px); width: 160px; height: 160px }
-.splash-word { position: absolute; left: calc(50% - 64px); top: calc(50% + 78px); width: 128px }
+.splash-word { position: absolute; left: calc(50% - 63px); top: calc(50% + 82px); width: 126px }
 @keyframes splash-in-upper { from { transform: translateX(calc(50vw + 80px)) } }
 @keyframes splash-in-lower { from { transform: translateX(calc(-50vw - 80px)) } }
 @keyframes splash-beat-upper { 40% { transform: translateX(10px) } 80% { transform: none } }

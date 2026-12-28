@@ -197,7 +197,7 @@ class AnalyticsWorkerManager {
         for (const insight of insights) {
           if (!prevContent.has(insight.content) && insight.severity !== "low") {
             await ReminderEngine.triggerNotification({
-              title: `Zenbu Insight: ${insight.category}`,
+              title: `Zenso Insight: ${insight.category}`,
               message: insight.content,
               category: insight.category,
               type: "insight",

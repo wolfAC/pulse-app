@@ -1,12 +1,12 @@
 [package]
-name = "zenbu"
+name = "zenso"
 version = "0.1.0"
-description = "Zenbu - track productivity, health, finance and goals"
+description = "Zenso - track productivity, health, finance and goals"
 edition = "2021"
 rust-version = "1.77"
 
 [lib]
-name = "zenbu_lib"
+name = "zenso_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

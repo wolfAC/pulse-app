@@ -9,7 +9,7 @@ export interface WorkPromptOptions {
 export function buildWorkPrompt({ emails, date }: WorkPromptOptions): string {
   const authors = emails.trim() || "<my git author email>";
   const scope = date ? `only the local date ${date}` : "my complete history, from my first commit until today";
-  const file = date ? `zenbu-work-${date}.ndjson` : "zenbu-work-history.ndjson";
+  const file = date ? `zenso-work-${date}.ndjson` : "zenso-work-history.ndjson";
 
   return `Collect my work history and write it to a file named ${file}. Scope: ${scope}.
 
@@ -19,7 +19,7 @@ Sources
 
 Output format: NDJSON, one JSON object per line, no surrounding array, no Markdown fence, no comments.
 Line 1 is the header:
-{"type":"header","format":"zenbu-work-history","version":1}
+{"type":"header","format":"zenso-work-history","version":1}
 Then one line per local date that has activity, oldest first:
 {"type":"day","date":"YYYY-MM-DD","commits":[{"at":"HH:MM","repo":"name","msg":"subject line","add":10,"del":2,"ticket":"ABC-12"}],"tickets":[{"id":"ABC-12","title":"short title","done":true,"reopened":false,"estimateHours":4,"loggedHours":2.5}],"strengths":["..."],"improvements":["..."],"summary":"one sentence on the day"}
 

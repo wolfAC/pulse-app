@@ -7,21 +7,24 @@ Tracks the move from Electron (`../electron-app-generator`) and the Android TWA 
 
 | Item | Decision |
 | --- | --- |
-| Bundle id | `dev.wolf.zenbu.app` (personal `dev.wolf.<project>.app` id; was `dev.wolf.pulse.app`, and `com.pulse.app` before that. The existing Play TWA listing still uses `com.pulse.app`, so this installs as a separate app) |
-| App name | Zenbu (renamed from Pulse on 2026-12-26, see below) |
-| URL scheme | `zenbu://` (deep links) |
+| Bundle id | `dev.wolf.zenso.app` (personal `dev.wolf.<project>.app` id; was `dev.wolf.zenbu.app`, `dev.wolf.pulse.app` and `com.pulse.app` before that. The existing Play TWA listing still uses `com.pulse.app`, so this installs as a separate app) |
+| App name | Zenso (Pulse until 2026-12-26, then Zenbu until 2026-12-28, see below) |
+| URL scheme | `zenso://` (deep links) |
 | Window | 1400x900, min 1000x700 |
 | Frontend | static export (`out/`) built with `NEXT_PUBLIC_TARGET=tauri` |
 | API | existing hosted Vercel `/api/*` routes via `API_BASE` |
 | Google sign-in | system browser + PKCE + `127.0.0.1` loopback (reuse `auth-electron.ts` design) |
 
-### Rename from Pulse to Zenbu (2026-12-26)
+### Rename from Pulse to Zenso (2026-12-28)
 
-Changed: the visible name, logo and icons, the bundle id, the `zenbu://` scheme, the Cargo package, the
-iOS project and the release file names. The first release is India only.
+Pulse became Zenbu on 2026-12-26 and Zenso two days later. v0.2.0 was built as Zenbu but only exists as a draft
+release; don't publish it.
 
-**Logo (2026-12-28):** "Whole", a circle cut in two by a Z: navy `#0B1736`, pale `#B7C5FF`, blue `#5468FF`.
-The shapes live in `src/components/ui/zenbu-logo.tsx`; `public/brand/*.svg`, `app/icon.svg`, the link preview, the
+Changed both times: the visible name, the bundle id, the `zenso://` scheme, the Cargo package, the iOS project and
+the release file names. The first release is India only.
+
+**Logo (2026-12-28):** "Whole", a circle cut in two by a Z, the same under both Z names: navy `#0B1736`, pale `#B7C5FF`, blue `#5468FF`.
+The shapes live in `src/components/ui/zenso-logo.tsx`; `public/brand/*.svg`, `app/icon.svg`, the link preview, the
 Android vectors and all PNG icons are copies. The launch splash opens along the same cut. Its 160px mark
 (`.splash-mark` in `app/globals.css`) must stay the size of the native Android splash icon
 (`drawable-v24/ic_launcher_foreground.xml`, shown at 288dp), or the logo jumps when the page takes over. On Android
@@ -32,14 +35,16 @@ both splashes take their colours from the phone's light/dark setting, not the ap
   `pulse-backup.json`. A new name would hide people's existing data and backups.
 - Names that live outside this repo: `PULSE_*` env vars and CI secrets, `pulse-release.keystore`, the GitHub
   repo, the support email and the Vercel address (web data is tied to it).
+- The older work-history headers `pulse-work-history` and `zenbu-work-history` in `utils/work-history.ts`, so files
+  made before the renames still import.
 - The legacy Electron build (`pulse://local`, `build-pulse-electron.mjs`, `electron-install.mjs`), which is
   due for removal.
 
-A new bundle id is a new app to every OS. An installed Pulse copy stays next to Zenbu, and its data only moves
-through a Drive backup or the JSON export.
+A new bundle id is a new app to every OS. An installed Pulse or Zenbu copy stays next to Zenso, and its data
+only moves through a Drive backup or the JSON export.
 
 Needs the owner:
-1. Google Cloud: an Android OAuth client for `dev.wolf.zenbu.app` with the signing key's SHA-1 (until then
+1. Google Cloud: an Android OAuth client for `dev.wolf.zenso.app` with the signing key's SHA-1 (until then
    Android falls back to signing in through the browser), the bundle id on the iOS client, and the app name on
    the consent screen.
 2. Play Console: a new app for this id, with India as the only country.
@@ -95,7 +100,7 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
 
 ## Phase 2 - Tauri desktop shell (done)
 
-- `src-tauri/`: Tauri 2 shell (`dev.wolf.zenbu.app`, 1400x900, min 1000x700), `frontendDist: ../out-tauri`,
+- `src-tauri/`: Tauri 2 shell (`dev.wolf.zenso.app`, 1400x900, min 1000x700), `frontendDist: ../out-tauri`,
   CSP for Firebase/Google/Sentry/EmailJS/Razorpay/Vercel API, capability allow-list (core, opener,
   notification, dialog, http scoped to `*.vercel.app` + Google token endpoints). Single-instance on
   desktop. Icons generated from the Electron asset (`pnpm tauri icon`).
@@ -138,7 +143,7 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   (5 minute timeout). The system browser is opened through the opener plugin.
 - `google_token_request` command does the Google token exchange/refresh natively. The Desktop client
   secret is compiled in from `PULSE_GOOGLE_DESKTOP_CLIENT_SECRET` (build-time env, `option_env!`),
-  so it is no longer in the JS bundle. The command only accepts the fields of the two grants Zenbu
+  so it is no longer in the JS bundle. The command only accepts the fields of the two grants Zenso
   uses, never a caller-supplied `client_secret`, and codes are only redeemable for loopback redirects.
   Note: a secret in a shipped binary is extractable; Google treats Desktop client secrets as
   non-confidential, and PKCE is what protects the flow.
@@ -165,7 +170,7 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
   Tauri only; the dialog adds the picked path to the fs scope). Cancelling shows no toast. Web keeps
   the blob download. Import keeps the `FileReader` flow. `public/parsers/*` and the pdf worker are
   present in `out-tauri/`.
-- Deep links: `zenbu://` registered (`plugins.deep-link`), single-instance forwards the URL to the
+- Deep links: `zenso://` registered (`plugins.deep-link`), single-instance forwards the URL to the
   running window, `DesktopAPI.onDeepLink` delivers the launch URL and later ones. Nothing in the app
   consumes deep links yet.
 - Single-instance: done in Phase 2.
@@ -181,9 +186,9 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
 
 - Targets: `bundle.targets: "all"` gives macOS `.app`/`.dmg`, Windows NSIS `.exe` + `.msi`, Linux
   `.deb`/`.rpm`/AppImage. Electron's `pkg`, `portable` and mac `zip` have no Tauri equivalent.
-- Verified locally: `pnpm tauri build --bundles app` produces `Zenbu.app` (9.6 MB), registers the
-  `zenbu` URL scheme in Info.plist, and the bundled app launches. macOS prints a warning that
-  `dev.wolf.zenbu.app` ends in `.app`; the id follows the personal `dev.wolf.<project>.app` convention,
+- Verified locally: `pnpm tauri build --bundles app` produces `Zenso.app` (9.6 MB), registers the
+  `zenso` URL scheme in Info.plist, and the bundled app launches. macOS prints a warning that
+  `dev.wolf.zenso.app` ends in `.app`; the id follows the personal `dev.wolf.<project>.app` convention,
   the warning is harmless.
 - Updater: `tauri-plugin-updater` + `process` (desktop only, `capabilities/desktop.json`) are loaded
   at startup **only if** the merged config has `plugins.updater`. That config lives in
@@ -213,7 +218,7 @@ Other: service-worker registration skipped for the tauri target; `auth-web-popup
 
 ## Phase 7 - Android (built and run on an emulator; TWA not retired yet)
 
-- `src-tauri/gen/android/` generated by `tauri android init` and committed (package `dev.wolf.zenbu.app`,
+- `src-tauri/gen/android/` generated by `tauri android init` and committed (package `dev.wolf.zenso.app`,
   minSdk 24). Release signing reads `gen/android/keystore.properties` (gitignored: `storeFile`,
   `storePassword`, `keyAlias`, `keyPassword`); it **must stay the same key for every release of
   this id**. The id changed from `com.pulse.app`, so Play treats it as a new app (new listing), not an
@@ -389,7 +394,7 @@ The repo is public, so installed apps can read releases without logging in.
 
 **Caveats**
 - A GitHub-distributed APK is signed with its own key, so it cannot update or coexist with a Play Store
-  install of `dev.wolf.zenbu.app` (different signature). Pick one channel per device.
+  install of `dev.wolf.zenso.app` (different signature). Pick one channel per device.
 - The first release only proves the pipeline. To prove the updater, install vX, publish vX+1, and confirm
   vX offers the update (not yet done).
 

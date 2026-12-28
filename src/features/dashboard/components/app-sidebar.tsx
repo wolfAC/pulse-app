@@ -37,7 +37,7 @@ import {
   secondaryNavItems,
 } from "@/features/navigation/constants";
 import { ContextSwitcher } from "@/components/ui/context-switcher";
-import { ZenbuIcon } from "@/components/ui/zenbu-logo";
+import { ZensoIcon } from "@/components/ui/zenso-logo";
 import type { ActiveContext } from "@/lib/prefs/types";
 
 export function AppSidebar(_props: AppSidebarProps) {
@@ -74,13 +74,13 @@ export function AppSidebar(_props: AppSidebarProps) {
                 <div>
                   {/* Logo mark, then the name. The collapsed rail keeps only the mark. */}
                   <div className="relative size-8 shrink-0" data-cy="sidebar-logo">
-                    <ZenbuIcon className="absolute inset-0 m-auto size-7" />
+                    <ZensoIcon className="absolute inset-0 m-auto size-7" />
                   </div>
                   <span
                     data-cy="sidebar-wordmark"
                     className="ml-0.5 text-[21px] leading-none font-bold tracking-[-0.035em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
-                    zenbu
+                    zenso
                   </span>
                   <ContextSwitcher
                     className="ml-2.5 border-l border-sidebar-border pl-2 group-data-[collapsible=icon]:hidden"

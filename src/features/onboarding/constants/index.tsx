@@ -110,7 +110,7 @@ export const ONBOARDING_MESSAGES = {
   emailInvalid: "Please enter a valid email address",
   pinRequired: "PIN must be 6 digits",
   pinNumericOnly: "PIN must contain only numbers",
-  welcomeTitle: "Welcome to Zenbu",
+  welcomeTitle: "Welcome to Zenso",
   welcomeHeadline: "Your whole life,",
   welcomeHeadlineAccent: "one calm dashboard.",
   welcomeDesc: "Your personal dashboard for finance, health, and goals.",
@@ -135,7 +135,7 @@ export const ONBOARDING_MESSAGES = {
     `${count} area${count > 1 ? "s" : ""} selected`,
   finishTitle: "You're all set",
   finishDesc: (name: string) =>
-    `Welcome, ${name || "friend"}! Your Zenbu dashboard is ready.`,
+    `Welcome, ${name || "friend"}! Your Zenso dashboard is ready.`,
   finishSetupLabel: "Your setup",
   finishPrivacyTitle: "Private by design",
   finishPrivacyDesc:

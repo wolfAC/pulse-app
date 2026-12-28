@@ -23,7 +23,7 @@
 
 /* Begin PBXFileReference section */
 		142C0AE923BA0A2A7DA44B27 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
-		178EE5B3F72311369684DD99 /* zenbu_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = zenbu_iOS.entitlements; sourceTree = "<group>"; };
+		178EE5B3F72311369684DD99 /* zenso_iOS.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = zenso_iOS.entitlements; sourceTree = "<group>"; };
 		1C31AFA1DFCC55FACA599F48 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		21EC92DE8335562D8B5B8521 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2A3494D5445CB98F04B7DD1F /* reminders.rs */ = {isa = PBXFileReference; path = reminders.rs; sourceTree = "<group>"; };
@@ -38,7 +38,7 @@
 		6E54EFAA2478CD94EF2B120F /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
 		717242367528B2127561E848 /* Security.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		88A9EAE8DB5D5738C309B942 /* tray.rs */ = {isa = PBXFileReference; path = tray.rs; sourceTree = "<group>"; };
-		8DCB7080420501E6F45E1660 /* zenbu_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = zenbu_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8DCB7080420501E6F45E1660 /* zenso_iOS.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = zenso_iOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8E4C7AA3C95D6F538D4FA8F5 /* oauth.rs */ = {isa = PBXFileReference; path = oauth.rs; sourceTree = "<group>"; };
 		9F198BE033B6EAEA7024D87C /* llm.rs */ = {isa = PBXFileReference; path = llm.rs; sourceTree = "<group>"; };
 		A9405642DA1905C9D3FD1813 /* main.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = main.mm; sourceTree = "<group>"; };
@@ -74,7 +74,7 @@
 		4B9CBE894AA86DFDDD1E5C27 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8DCB7080420501E6F45E1660 /* zenbu_iOS.app */,
+				8DCB7080420501E6F45E1660 /* zenso_iOS.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,7 +82,7 @@
 		57740A4C7CC38AF1079CCC98 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
-				9BEBAA604131D047039CCBCB /* zenbu */,
+				9BEBAA604131D047039CCBCB /* zenso */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -102,13 +102,13 @@
 			path = Externals;
 			sourceTree = "<group>";
 		};
-		9BEBAA604131D047039CCBCB /* zenbu */ = {
+		9BEBAA604131D047039CCBCB /* zenso */ = {
 			isa = PBXGroup;
 			children = (
 				A9405642DA1905C9D3FD1813 /* main.mm */,
 				77435FD1218725B07EA71DBD /* bindings */,
 			);
-			path = zenbu;
+			path = zenso;
 			sourceTree = "<group>";
 		};
 		BAA44BD84C9E523230AC904F = {
@@ -118,7 +118,7 @@
 				21EC92DE8335562D8B5B8521 /* Assets.xcassets */,
 				D692A597833998C94AC72D0F /* LaunchScreen.storyboard */,
 				866D0162538DFC44B1583C04 /* Externals */,
-				C0E9AA7637239A0805EA4028 /* zenbu_iOS */,
+				C0E9AA7637239A0805EA4028 /* zenso_iOS */,
 				57740A4C7CC38AF1079CCC98 /* Sources */,
 				F740236CB109528240B3F2C5 /* src */,
 				E3A4DF376C291EA18FD18A96 /* Frameworks */,
@@ -126,13 +126,13 @@
 			);
 			sourceTree = "<group>";
 		};
-		C0E9AA7637239A0805EA4028 /* zenbu_iOS */ = {
+		C0E9AA7637239A0805EA4028 /* zenso_iOS */ = {
 			isa = PBXGroup;
 			children = (
 				42D61A2D5057D68AC3E44307 /* Info.plist */,
-				178EE5B3F72311369684DD99 /* zenbu_iOS.entitlements */,
+				178EE5B3F72311369684DD99 /* zenso_iOS.entitlements */,
 			);
-			path = zenbu_iOS;
+			path = zenso_iOS;
 			sourceTree = "<group>";
 		};
 		E3A4DF376C291EA18FD18A96 /* Frameworks */ = {
@@ -173,9 +173,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		DF05967B47AD8D48CEE161B8 /* zenbu_iOS */ = {
+		DF05967B47AD8D48CEE161B8 /* zenso_iOS */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = CD1B22EF28B017845BEC3330 /* Build configuration list for PBXNativeTarget "zenbu_iOS" */;
+			buildConfigurationList = CD1B22EF28B017845BEC3330 /* Build configuration list for PBXNativeTarget "zenso_iOS" */;
 			buildPhases = (
 				815603E4E7A90EA2AFB4DCA9 /* Build Rust Code */,
 				4F01866125C20BE1992B5322 /* Sources */,
@@ -186,11 +186,11 @@
 			);
 			dependencies = (
 			);
-			name = zenbu_iOS;
+			name = zenso_iOS;
 			packageProductDependencies = (
 			);
-			productName = zenbu_iOS;
-			productReference = 8DCB7080420501E6F45E1660 /* zenbu_iOS.app */;
+			productName = zenso_iOS;
+			productReference = 8DCB7080420501E6F45E1660 /* zenso_iOS.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -204,7 +204,7 @@
 				TargetAttributes = {
 				};
 			};
-			buildConfigurationList = A7813AFD6A309BC35E2B8732 /* Build configuration list for PBXProject "zenbu" */;
+			buildConfigurationList = A7813AFD6A309BC35E2B8732 /* Build configuration list for PBXProject "zenso" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -218,7 +218,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				DF05967B47AD8D48CEE161B8 /* zenbu_iOS */,
+				DF05967B47AD8D48CEE161B8 /* zenso_iOS */,
 			);
 		};
 /* End PBXProject section */
@@ -281,7 +281,7 @@
 					x86_64,
 				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = zenbu_iOS/zenbu_iOS.entitlements;
+				CODE_SIGN_ENTITLEMENTS = zenso_iOS/zenso_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
 				"CODE_SIGNING_REQUIRED[sdk=iphonesimulator*]" = NO;
@@ -291,15 +291,15 @@
 					"$(inherited)",
 					"\".\"",
 				);
-				INFOPLIST_FILE = zenbu_iOS/Info.plist;
+				INFOPLIST_FILE = zenso_iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.wolf.zenbu.app;
-				PRODUCT_NAME = "Zenbu";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.wolf.zenso.app;
+				PRODUCT_NAME = "Zenso";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = "arm64  x86_64";
@@ -434,7 +434,7 @@
 					x86_64,
 				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = zenbu_iOS/zenbu_iOS.entitlements;
+				CODE_SIGN_ENTITLEMENTS = zenso_iOS/zenso_iOS.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
 				"CODE_SIGNING_REQUIRED[sdk=iphonesimulator*]" = NO;
@@ -444,15 +444,15 @@
 					"$(inherited)",
 					"\".\"",
 				);
-				INFOPLIST_FILE = zenbu_iOS/Info.plist;
+				INFOPLIST_FILE = zenso_iOS/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
 				"LIBRARY_SEARCH_PATHS[arch=arm64]" = "$(inherited) $(PROJECT_DIR)/Externals/arm64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
 				"LIBRARY_SEARCH_PATHS[arch=x86_64]" = "$(inherited) $(PROJECT_DIR)/Externals/x86_64/$(CONFIGURATION) $(SDKROOT)/usr/lib/swift $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/$(PLATFORM_NAME) $(DEVELOPER_DIR)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.0/$(PLATFORM_NAME)";
-				PRODUCT_BUNDLE_IDENTIFIER = dev.wolf.zenbu.app;
-				PRODUCT_NAME = "Zenbu";
+				PRODUCT_BUNDLE_IDENTIFIER = dev.wolf.zenso.app;
+				PRODUCT_NAME = "Zenso";
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				VALID_ARCHS = "arm64  x86_64";
@@ -462,7 +462,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A7813AFD6A309BC35E2B8732 /* Build configuration list for PBXProject "zenbu" */ = {
+		A7813AFD6A309BC35E2B8732 /* Build configuration list for PBXProject "zenso" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				E423F1AB1A484B866AEF26DF /* debug */,
@@ -471,7 +471,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = debug;
 		};
-		CD1B22EF28B017845BEC3330 /* Build configuration list for PBXNativeTarget "zenbu_iOS" */ = {
+		CD1B22EF28B017845BEC3330 /* Build configuration list for PBXNativeTarget "zenso_iOS" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				F1111B779EEFB4D14F7E5AC2 /* debug */,

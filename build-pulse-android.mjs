@@ -77,8 +77,8 @@ try {
   // ── 1. Write app.json ─────────────────────────────────────────────────────
   console.log(`Writing app.json (websiteUrl: ${APP_URL_FINAL})...`);
   const config = {
-    appName: "Zenbu",
-    packageName: "dev.wolf.zenbu.app",
+    appName: "Zenso",
+    packageName: "dev.wolf.zenso.app",
     websiteUrl: APP_URL_FINAL,
     version: { code: 1, name: "1.0.0" },
     theme: {

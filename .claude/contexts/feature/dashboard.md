@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Dashboard is the central hub of the Zenbu application, providing users with a high-level overview of their personal finance, health metrics, goal progress, learning activity, and performance. It is designed to be a "single pane of glass" for life tracking.
+The Dashboard is the central hub of the Zenso application, providing users with a high-level overview of their personal finance, health metrics, goal progress, learning activity, and performance. It is designed to be a "single pane of glass" for life tracking.
 
 ## Core Components
 

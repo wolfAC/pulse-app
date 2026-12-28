@@ -1,7 +1,7 @@
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain } from "../types";
 
-const GREETING = /^(hi|hii+|hello|hey|heya|hola|yo|namaste|good\s+(morning|afternoon|evening|night))\b[\s,!.?]*(there|assistant|zenbu)?[\s!.?]*$/i;
+const GREETING = /^(hi|hii+|hello|hey|heya|hola|yo|namaste|good\s+(morning|afternoon|evening|night))\b[\s,!.?]*(there|assistant|zenso)?[\s!.?]*$/i;
 const THANKS = /^(thanks|thank\s+you|thx|ty|ok(ay)?|cool|great|nice|got\s+it|awesome)\b[\s!.?]*(a\s+lot|so\s+much)?[\s!.?]*$/i;
 const HELP = /^(help|what\s+can\s+you\s+do|what\s+do\s+you\s+do|who\s+are\s+you|how\s+do\s+(i|you)\s+use\s+this|what\s+can\s+i\s+ask)\b[\s!.?]*(me)?[\s!.?]*$/i;
 

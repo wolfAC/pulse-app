@@ -14,7 +14,7 @@ export async function announceUpdate(userEmail: string, version: string): Promis
   const { created } = await notificationsRepo.createNotificationIfNew({
     userEmail,
     title: "Update available",
-    message: `Zenbu ${version} is ready. Open to see what's new and update.`,
+    message: `Zenso ${version} is ready. Open to see what's new and update.`,
     type: "system",
     category: "general",
     priority: "high",
@@ -23,7 +23,7 @@ export async function announceUpdate(userEmail: string, version: string): Promis
     read: false,
   });
   if (!created) return false;
-  await BrowserNotifications.send("Zenbu update available", {
+  await BrowserNotifications.send("Zenso update available", {
     body: `Version ${version} is ready to install.`,
     icon: "/favicon.ico",
   });

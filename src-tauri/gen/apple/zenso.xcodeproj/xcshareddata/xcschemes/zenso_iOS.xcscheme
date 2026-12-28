@@ -17,9 +17,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-               BuildableName = "zenbu_iOS.app"
-               BlueprintName = "zenbu_iOS"
-               ReferencedContainer = "container:zenbu.xcodeproj">
+               BuildableName = "zenso_iOS.app"
+               BlueprintName = "zenso_iOS"
+               ReferencedContainer = "container:zenso.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -34,9 +34,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "zenbu_iOS.app"
-            BlueprintName = "zenbu_iOS"
-            ReferencedContainer = "container:zenbu.xcodeproj">
+            BuildableName = "zenso_iOS.app"
+            BlueprintName = "zenso_iOS"
+            ReferencedContainer = "container:zenso.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -71,9 +71,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "zenbu_iOS.app"
-            BlueprintName = "zenbu_iOS"
-            ReferencedContainer = "container:zenbu.xcodeproj">
+            BuildableName = "zenso_iOS.app"
+            BlueprintName = "zenso_iOS"
+            ReferencedContainer = "container:zenso.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -102,9 +102,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "zenbu_iOS.app"
-            BlueprintName = "zenbu_iOS"
-            ReferencedContainer = "container:zenbu.xcodeproj">
+            BuildableName = "zenso_iOS.app"
+            BlueprintName = "zenso_iOS"
+            ReferencedContainer = "container:zenso.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

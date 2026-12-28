@@ -1,6 +1,6 @@
-name: zenbu
+name: zenso
 options:
-  bundleIdPrefix: dev.wolf.zenbu.app
+  bundleIdPrefix: dev.wolf.zenso.app
   deploymentTarget:
     iOS: 15.0
 fileGroups: [../../src]
@@ -10,8 +10,8 @@ configs:
 settingGroups:
   app:
     base:
-      PRODUCT_NAME: Zenbu
-      PRODUCT_BUNDLE_IDENTIFIER: dev.wolf.zenbu.app
+      PRODUCT_NAME: Zenso
+      PRODUCT_BUNDLE_IDENTIFIER: dev.wolf.zenso.app
 targetTemplates:
   app:
     type: application
@@ -24,7 +24,7 @@ targetTemplates:
     settings:
       groups: [app]
 targets:
-  zenbu_iOS:
+  zenso_iOS:
     type: application
     platform: iOS
     sources:
@@ -36,13 +36,13 @@ targets:
       # via LIBRARY_SEARCH_PATHS, never bundled as resources.
       - path: Externals
         excludes: ["**/*.a"]
-      - path: zenbu_iOS
+      - path: zenso_iOS
       - path: assets
         buildPhase: resources
         type: folder
       - path: LaunchScreen.storyboard
     info:
-      path: zenbu_iOS/Info.plist
+      path: zenso_iOS/Info.plist
       properties:
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
@@ -59,7 +59,7 @@ targets:
         CFBundleShortVersionString: 0.1.9
         CFBundleVersion: "0.1.9"
     entitlements:
-      path: zenbu_iOS/zenbu_iOS.entitlements
+      path: zenso_iOS/zenso_iOS.entitlements
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

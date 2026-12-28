@@ -193,10 +193,10 @@ export function SettingsPage() {
     try {
       await setTray.mutateAsync(enabled);
       toast({
-        title: enabled ? "Running in the tray" : "Closing quits Zenbu",
+        title: enabled ? "Running in the tray" : "Closing quits Zenso",
         description: enabled
-          ? "Closing the window keeps Zenbu running so reminders still arrive."
-          : "Closing the window now quits Zenbu, so reminders stop until you reopen it.",
+          ? "Closing the window keeps Zenso running so reminders still arrive."
+          : "Closing the window now quits Zenso, so reminders stop until you reopen it.",
       });
     } catch (error) {
       toast({
@@ -213,8 +213,8 @@ export function SettingsPage() {
       toast({
         title: enabled ? "Launch at login on" : "Launch at login off",
         description: enabled
-          ? "Zenbu will start hidden in the tray when you sign in."
-          : "Zenbu won't start by itself any more.",
+          ? "Zenso will start hidden in the tray when you sign in."
+          : "Zenso won't start by itself any more.",
       });
     } catch (error) {
       toast({
@@ -267,7 +267,7 @@ export function SettingsPage() {
     reader.onload = async (ev) => {
       try {
         const parsed = JSON.parse(ev.target?.result as string) as BackupPayload;
-        if (!parsed?.data) throw new Error("This file is not a Zenbu backup.");
+        if (!parsed?.data) throw new Error("This file is not a Zenso backup.");
         const summary = await importAppData.mutateAsync(parsed);
         const totals = Object.values(summary).reduce(
           (acc, s) => ({ imported: acc.imported + s.imported, failed: acc.failed + s.failed }),
@@ -420,7 +420,7 @@ export function SettingsPage() {
       if (result.status === "available") {
         openUpdateDialog(true);
       } else if (result.status === "up-to-date") {
-        toast({ title: "You're up to date", description: `Zenbu v${appVersion.replace(/^v/, "")} is the latest version.` });
+        toast({ title: "You're up to date", description: `Zenso v${appVersion.replace(/^v/, "")} is the latest version.` });
       } else {
         toast({
           title: "Updates aren't managed here",

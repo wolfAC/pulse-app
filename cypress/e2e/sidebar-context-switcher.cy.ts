@@ -44,7 +44,7 @@ describe("Sidebar — context switcher", () => {
 
   it("shows the logo mark, the name and the selected context", () => {
     cy.get('[data-cy="sidebar-logo"] svg').should("be.visible");
-    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "zenbu");
+    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "zenso");
     cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("have.text", "All");
     cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
   });

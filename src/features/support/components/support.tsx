@@ -75,12 +75,12 @@ export default function SupportPage() {
         EMAILJS_SERVICE_ID,
         EMAILJS_TEMPLATE_ID,
         {
-          name: userName || data.replyTo || "Zenbu User",
+          name: userName || data.replyTo || "Zenso User",
           email: data.replyTo || "no-reply@pulse.app",
           category: SUBJECTS[data.category],
           subject:
             data.subject ||
-            `${SUBJECTS[data.category]} from ${userName || data.replyTo || "Zenbu User"}`,
+            `${SUBJECTS[data.category]} from ${userName || data.replyTo || "Zenso User"}`,
           message: data.message,
           time: (() => {
             const now = new Date();

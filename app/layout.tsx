@@ -22,26 +22,26 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Zenbu",
+  title: "Zenso",
   description: "Track your productivity, health, and goals in one place",
   metadataBase: new URL("https://pulse-app-bice.vercel.app/"),
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "Zenbu",
+    title: "Zenso",
     statusBarStyle: "black-translucent",
   },
   openGraph: {
-    title: "Zenbu",
+    title: "Zenso",
     description: "Track your productivity, health, and goals in one place",
     url: "https://pulse-app-bice.vercel.app/",
-    siteName: "Zenbu",
+    siteName: "Zenso",
     images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Zenbu",
+    title: "Zenso",
     description: "Track your productivity, health, and goals in one place",
     images: ["/opengraph-image"],
   },

@@ -183,7 +183,7 @@ function PlansView({
                 <Crown className="size-6" aria-hidden="true" />
               </span>
               <DialogTitle className="text-[1.75rem] leading-[1.15] font-bold tracking-tight">
-                Unlock Zenbu Premium
+                Unlock Zenso Premium
               </DialogTitle>
               <DialogDescription className="text-[0.9375rem] leading-relaxed">
                 Go deeper on your money, health and goals.

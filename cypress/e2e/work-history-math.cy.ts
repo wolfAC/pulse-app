@@ -1,7 +1,7 @@
 import type { WorkDay } from "../../src/db/types";
 import { dayStats, parseWorkHistory, summarizeWork, type ParsedWorkDay } from "../../src/features/performance/utils/work-history";
 
-const header = '{"type":"header","format":"zenbu-work-history","version":1}';
+const header = '{"type":"header","format":"zenso-work-history","version":1}';
 const asDay = (day: ParsedWorkDay, scheduledHours: number): WorkDay => ({
   ...day, id: day.date, userEmail: "a@example.com", scheduledHours,
   createdAt: 0, updatedAt: 0, deleted: false, sourceDevice: "web", syncVersion: 1,
@@ -39,13 +39,20 @@ describe("work history: reading and scoring", () => {
     expect(days[0].summary).to.equal("new");
   });
 
+  it("still reads files made under the app's earlier names", () => {
+    for (const name of ["pulse", "zenbu"]) {
+      const { days } = parseWorkHistory([header.replace("zenso", name), line({ summary: name })].join("\n"));
+      expect(days[0].summary).to.equal(name);
+    }
+  });
+
   it("has no efficiency without tickets", () => {
     const { days } = parseWorkHistory([header, line({ commits: [{ at: "10:00" }] })].join("\n"));
     expect(dayStats(asDay(days[0], 8))).to.include({ hours: 0.5, efficiency: null, overtime: 0 });
   });
 
   it("rejects other files and impossible dates", () => {
-    expect(() => parseWorkHistory('{"hello":1}')).to.throw("not a Zenbu work history file");
+    expect(() => parseWorkHistory('{"hello":1}')).to.throw("not a Zenso work history file");
     expect(() => parseWorkHistory([header, line({ date: "2026-02-31" })].join("\n"))).to.throw("no readable days");
   });
 });

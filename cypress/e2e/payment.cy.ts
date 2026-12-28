@@ -426,7 +426,7 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
   });
 
-  it("does not auto-open the Unlock Zenbu Premium dialog for an active premium user", () => {
+  it("does not auto-open the Unlock Zenso Premium dialog for an active premium user", () => {
     createAndLoginUser(user);
 
     cy.intercept("GET", "**/api/premium/pricing", {
@@ -463,6 +463,6 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
     cy.wait(500);
 
-    cy.contains("Unlock Zenbu Premium").should("not.exist");
+    cy.contains("Unlock Zenso Premium").should("not.exist");
   });
 });

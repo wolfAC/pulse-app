@@ -6889,7 +6889,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zenbu"
+name = "zenso"
 version = "0.1.0"
 dependencies = [
  "candle-core",

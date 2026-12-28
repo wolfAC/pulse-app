@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Zenbu",
+  "productName": "Zenso",
   "version": "0.2.0",
-  "identifier": "dev.wolf.zenbu.app",
+  "identifier": "dev.wolf.zenso.app",
   "build": {
     "frontendDist": "../out-tauri",
     "devUrl": "http://localhost:3000",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Zenbu",
+        "title": "Zenso",
         "width": 1400,
         "height": 900,
         "minWidth": 1000,
@@ -40,10 +40,10 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["zenbu"]
+        "schemes": ["zenso"]
       },
       "mobile": [
-        { "scheme": ["zenbu"], "host": "oauth-done", "appLink": false }
+        { "scheme": ["zenso"], "host": "oauth-done", "appLink": false }
       ]
     }
   },

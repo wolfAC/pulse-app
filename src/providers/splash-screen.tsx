@@ -6,7 +6,7 @@ import {
   LOGO_UPPER,
   LOGO_WORD,
   LOGO_WORD_VIEWBOX,
-} from "@/components/ui/zenbu-logo";
+} from "@/components/ui/zenso-logo";
 import { isTauriRuntime } from "@/lib/desktop/tauri-bridge";
 
 // Follows the CSS timeline in app/globals.css: the logo is built after 1200ms, then its
@@ -17,7 +17,7 @@ const OPEN_MS = 1000;
 
 /**
  * Branded launch screen for the Tauri shells (desktop + mobile). The two halves of the
- * Zenbu logo slide in and lock, the name follows, and once the app has rendered the whole
+ * Zenso logo slide in and lock, the name follows, and once the app has rendered the whole
  * screen opens along the logo's Z-shaped cut. Navy in the dark theme, light in the light
  * theme. The native Android splash already shows the logo (system day/night), so there it
  * starts locked and the hand-off has no jump.

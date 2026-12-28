@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- System splash icon: the Zenbu mark. Drawn at 288dp, so it matches the 160px mark in app/globals.css (.splash-mark). -->
+<!-- System splash icon: the Zenso mark. Drawn at 288dp, so it matches the 160px mark in app/globals.css (.splash-mark). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

@@ -123,8 +123,8 @@ jobs:
         with:
           tauriScript: pnpm tauri
           tagName: ${{ github.ref_name }}
-          releaseName: "Zenbu ${{ github.ref_name }}"
-          releaseBody: "See the assets below to download and install Zenbu."
+          releaseName: "Zenso ${{ github.ref_name }}"
+          releaseBody: "See the assets below to download and install Zenso."
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }} --config src-tauri/tauri.release.conf.json
@@ -225,7 +225,7 @@ jobs:
             ABI=${PAIR##*:}
             APK=$(find "src-tauri/gen/android/app/build/outputs/apk/$FLAVOR/release" -name "*.apk" | head -1)
             [ -n "$APK" ] || { echo "::error::No release APK for $ABI"; exit 1; }
-            NAME="Zenbu_${GITHUB_REF_NAME#v}_android_${ABI}.apk"
+            NAME="Zenso_${GITHUB_REF_NAME#v}_android_${ABI}.apk"
             cp "$APK" "$NAME"
             gh api --method POST \
               -H "Content-Type: application/vnd.android.package-archive" \

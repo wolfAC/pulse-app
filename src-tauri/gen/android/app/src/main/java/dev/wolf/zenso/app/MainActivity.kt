@@ -1,4 +1,4 @@
-package dev.wolf.zenbu.app
+package dev.wolf.zenso.app
 
 import android.os.Build
 import android.os.Bundle
