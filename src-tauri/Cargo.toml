@@ -36,7 +36,9 @@ llama-cpp-2 = "0.1.161"
 candle-core = "0.11"
 candle-nn = "0.11"
 candle-transformers = "0.11"
-tokenizers = "0.22"
+# Without the default `esaxx_fast`: it links the static Windows C runtime, which clashes with llama.cpp's
+# dynamic one (LNK2005/LNK1169 on MSVC). It only speeds up training tokenizers, which the app never does.
+tokenizers = { version = "0.22", default-features = false, features = ["onig"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 llama-cpp-2 = { version = "0.1.161", features = ["metal"] }
