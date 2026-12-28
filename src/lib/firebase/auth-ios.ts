@@ -6,7 +6,7 @@ import { requestPublicGoogleToken, type GoogleTokenResponse } from "@/lib/deskto
 const AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const CLIENT_ID_SUFFIX = ".apps.googleusercontent.com";
 
-/** The iOS OAuth client (bundle dev.wolf.pulse.app), or undefined when this build has none. */
+/** The iOS OAuth client (bundle dev.wolf.zenbu.app), or undefined when this build has none. */
 export function getIOSClientId(): string | undefined {
   const id = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID_IOS;
   return id?.endsWith(CLIENT_ID_SUFFIX) ? id : undefined;

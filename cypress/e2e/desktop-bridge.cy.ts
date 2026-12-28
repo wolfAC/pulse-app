@@ -122,7 +122,7 @@ describe("Desktop shell integration", () => {
       cy.visit("/", withDesktop({ checkForUpdates: available(), installUpdate }));
 
       cy.contains("Update available").should("be.visible");
-      cy.contains("Pulse 9.9.9 is ready to install.").should("be.visible");
+      cy.contains("Zenbu 9.9.9 is ready to install.").should("be.visible");
       cy.contains("button", "Install & restart").click();
       cy.get("@installUpdate").should("have.been.calledOnce");
     });
@@ -132,7 +132,7 @@ describe("Desktop shell integration", () => {
       const installUpdate = cy.stub().as("installUpdate").resolves();
       cy.visit("/", withDesktop({ checkForUpdates: available({ manual: true }), installUpdate }));
 
-      cy.contains("Pulse 9.9.9 is ready to download.").should("be.visible");
+      cy.contains("Zenbu 9.9.9 is ready to download.").should("be.visible");
       cy.contains("button", "Install & restart").should("not.exist");
       cy.contains("button", "Download").click();
       cy.get("@installUpdate").should("have.been.calledOnce");
@@ -165,7 +165,7 @@ describe("Desktop shell integration", () => {
           Promise.resolve({ status: "available", result: { version: "9.9.9", manual: true } }),
         installUpdate,
       });
-      cy.contains("Pulse 9.9.9 is ready to download.").should("be.visible");
+      cy.contains("Zenbu 9.9.9 is ready to download.").should("be.visible");
       cy.contains("button", "Download").click();
       cy.get("@installUpdate").should("have.been.calledOnce");
     });

@@ -33,10 +33,10 @@ export const CATEGORIES: CategoryMeta[] = [
 
 export const PLACEHOLDERS: Record<Category, string> = {
   feedback:
-    "Tell us what you think about Pulse. What do you love? What could be better?",
+    "Tell us what you think about Zenbu. What do you love? What could be better?",
   bug: "Describe the issue — what happened, what you expected, and steps to reproduce it.",
   feature:
-    "What would you like to see in Pulse? Describe the feature and how it would help you.",
+    "What would you like to see in Zenbu? Describe the feature and how it would help you.",
 };
 
 export const SUBJECTS: Record<Category, string> = {

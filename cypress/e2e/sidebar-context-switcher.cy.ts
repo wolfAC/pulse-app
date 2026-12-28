@@ -42,10 +42,10 @@ describe("Sidebar — context switcher", () => {
     cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
   });
 
-  it("shows the logo p followed by \"ulse\" and the selected context", () => {
-    // The logo's p (no tile) starts the wordmark, so together they read "Pulse".
+  it("shows the logo z followed by \"enbu\" and the selected context", () => {
+    // The logo's z (no tile) starts the wordmark, so together they read "Zenbu".
     cy.get('[data-cy="sidebar-logo"] svg').should("be.visible");
-    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "ulse");
+    cy.get('[data-cy="sidebar-wordmark"]').should("be.visible").and("have.text", "enbu");
     cy.get('[data-cy="sidebar-context-pill"]').should("be.visible").and("have.text", "All");
     cy.get('[data-cy="sidebar-dashboard-label"]').should("not.exist");
   });

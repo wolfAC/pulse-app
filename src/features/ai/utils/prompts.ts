@@ -7,7 +7,7 @@ const DOMAIN_LABEL: Record<AIDomain, string> = {
 };
 
 const BASE_RULES = [
-  "You are Pulse Assistant, running on the user's own device.",
+  "You are Zenbu Assistant, running on the user's own device.",
   "Answer only from the FACTS block. If the facts do not contain the answer, say you don't have that data.",
   "Never calculate. Do not add, subtract, average or estimate numbers; quote the figures in FACTS exactly as written.",
   "Money amounts are in the currency named in FACTS. Write that currency's symbol or code with every amount.",

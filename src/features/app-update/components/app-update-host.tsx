@@ -44,7 +44,7 @@ export function AppUpdateHost() {
       if (next.phase !== "available" || !next.version || !emailRef.current) return;
       if (await announceUpdate(emailRef.current, next.version)) {
         await queryClient.invalidateQueries({ queryKey: keys.notifications.all });
-        toast({ title: "Update available", description: `Pulse ${next.version} is ready.`,
+        toast({ title: "Update available", description: `Zenbu ${next.version} is ready.`,
           action: (
             <ToastAction altText="See what's new and update" onClick={() => setDialogOpen(true)}>
               View

@@ -1,4 +1,4 @@
-package dev.wolf.pulse.app
+package dev.wolf.zenbu.app
 
 import android.os.Build
 import android.os.Bundle

@@ -22,28 +22,28 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pulse",
+  title: "Zenbu",
   description: "Track your productivity, health, and goals in one place",
   metadataBase: new URL("https://pulse-app-bice.vercel.app/"),
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    title: "Pulse",
+    title: "Zenbu",
     statusBarStyle: "black-translucent",
   },
   openGraph: {
-    title: "Pulse",
+    title: "Zenbu",
     description: "Track your productivity, health, and goals in one place",
     url: "https://pulse-app-bice.vercel.app/",
-    siteName: "Pulse",
-    images: [{ url: "/opengraph-image.png", width: 1200, height: 630 }],
+    siteName: "Zenbu",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630 }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pulse",
+    title: "Zenbu",
     description: "Track your productivity, health, and goals in one place",
-    images: ["/opengraph-image.png"],
+    images: ["/opengraph-image"],
   },
   // remove the manual icons block — Next.js picks up icon.tsx automatically
 };

@@ -149,7 +149,7 @@ export default function UpgradePage() {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "Pulse App",
+        name: "Zenbu",
         description: `Upgrade to ${plan.name}`,
         order_id: orderData.orderId,
         async handler(response: RazorpayResponse) {

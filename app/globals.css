@@ -517,12 +517,12 @@ html {
   --splash-loop: 840ms;
   --splash-hold: 0.22s;
   --splash-hole: 1s;
-  --splash-reach: calc(8.4 * max(100vw, 100vh));
-  /* Dark theme: navy plate, white P. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
+  --splash-reach: calc(11 * max(100vw, 100vh));
+  /* Dark theme: navy plate, white z. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
   --splash-bg: #0b1736;
   --splash-fg: #fff;
-  /* Filled "P" silhouette in a square, bbox-centred viewBox. */
-  --splash-glyph-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12.5 49 77 77'%3E%3Cpath d='M0 50H10V100H0Z'/%3E%3Cpath d='M0 100H10V116L0 126Z'/%3E%3Cpath d='M0 75a26 26 0 1 0 52 0a26 26 0 1 0-52 0Z'/%3E%3C/svg%3E");
+  /* "z" silhouette in a square viewBox centred on its diagonal, so the hole always grows from inside the letter. */
+  --splash-glyph-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 45 60 60'%3E%3Cpath d='M0 50H42V58.25L15 90H20V100H0V91.75L27 60H0Z'/%3E%3Cpath d='M20 90H46L36 100H20Z'/%3E%3C/svg%3E");
 }
 /* Hidden everywhere except while the launch splash is active (set by the inline
    script in app/layout.tsx on Tauri, so it paints on the first frame). */

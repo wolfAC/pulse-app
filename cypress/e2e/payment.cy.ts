@@ -8,7 +8,8 @@ describe("Premium Payment Flow", () => {
 
   beforeEach(() => {
     cy.clearLocalStorage();
-    cy.visit("/login");
+    // Firebase keeps the mock sign-in in IndexedDB, which would lock the email field in the next test
+    clearIDB();
   });
 
   function createUser(user: { email: string; name: string; pin: string }) {
@@ -37,7 +38,7 @@ describe("Premium Payment Flow", () => {
     });
     cy.intercept("POST", "https://securetoken.googleapis.com/**", {
       statusCode: 200,
-      body: { id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
+      body: { access_token: "mock-id-token", id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
     });
 
     cy.task<{ apiKey: string; projectId: string }>("getFirebaseConfig").then(({ apiKey, projectId }) => {
@@ -409,7 +410,7 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
   });
 
-  it("does not auto-open the Unlock Pulse Premium dialog for an active premium user", () => {
+  it("does not auto-open the Unlock Zenbu Premium dialog for an active premium user", () => {
     createAndLoginUser(user);
 
     cy.intercept("GET", "**/api/premium/pricing", {
@@ -446,6 +447,6 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
     cy.wait(500);
 
-    cy.contains("Unlock Pulse Premium").should("not.exist");
+    cy.contains("Unlock Zenbu Premium").should("not.exist");
   });
 });

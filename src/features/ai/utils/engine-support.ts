@@ -25,7 +25,7 @@ export function noWebGpuReason(platform: Platform): string {
     case "ios":
       return "This version of iOS does not expose WebGPU to the app, which the on-device assistant needs. The built-in engine is not available on iOS yet.";
     case "desktop":
-      return "This system's web view does not support WebGPU, which the on-device assistant needs. The built-in engine could not start either. Update your OS or use Pulse in a recent Chrome or Edge.";
+      return "This system's web view does not support WebGPU, which the on-device assistant needs. The built-in engine could not start either. Update your OS or use Zenbu in a recent Chrome or Edge.";
     default:
       return "This device or browser does not support WebGPU, which the on-device assistant needs.";
   }

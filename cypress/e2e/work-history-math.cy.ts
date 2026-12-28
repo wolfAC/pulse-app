@@ -1,7 +1,7 @@
 import type { WorkDay } from "../../src/db/types";
 import { dayStats, parseWorkHistory, summarizeWork, type ParsedWorkDay } from "../../src/features/performance/utils/work-history";
 
-const header = '{"type":"header","format":"pulse-work-history","version":1}';
+const header = '{"type":"header","format":"zenbu-work-history","version":1}';
 const asDay = (day: ParsedWorkDay, scheduledHours: number): WorkDay => ({
   ...day, id: day.date, userEmail: "a@example.com", scheduledHours,
   createdAt: 0, updatedAt: 0, deleted: false, sourceDevice: "web", syncVersion: 1,
@@ -45,7 +45,7 @@ describe("work history: reading and scoring", () => {
   });
 
   it("rejects other files and impossible dates", () => {
-    expect(() => parseWorkHistory('{"hello":1}')).to.throw("not a Pulse work history file");
+    expect(() => parseWorkHistory('{"hello":1}')).to.throw("not a Zenbu work history file");
     expect(() => parseWorkHistory([header, line({ date: "2026-02-31" })].join("\n"))).to.throw("no readable days");
   });
 });

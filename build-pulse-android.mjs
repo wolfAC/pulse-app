@@ -77,8 +77,8 @@ try {
   // ── 1. Write app.json ─────────────────────────────────────────────────────
   console.log(`Writing app.json (websiteUrl: ${APP_URL_FINAL})...`);
   const config = {
-    appName: "Pulse",
-    packageName: "dev.wolf.pulse.app",
+    appName: "Zenbu",
+    packageName: "dev.wolf.zenbu.app",
     websiteUrl: APP_URL_FINAL,
     version: { code: 1, name: "1.0.0" },
     theme: {

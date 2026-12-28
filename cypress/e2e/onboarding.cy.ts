@@ -120,10 +120,10 @@ describe("Onboarding Flow", () => {
     cy.contains("dd", "Indian Rupee").should("be.visible");
   });
 
-  it("renders the brand as a single wordmark whose p is the logo mark", () => {
-    // One "Pulse" wordmark per visible lockup, with no separate p icon beside it.
-    cy.get('svg[aria-label="Pulse"]:visible').should("have.length", 1);
-    cy.get('svg[aria-label="Pulse"]:visible')
+  it("renders the brand as a single wordmark whose z is the logo mark", () => {
+    // One "Zenbu" wordmark per visible lockup, with no separate z icon beside it.
+    cy.get('svg[aria-label="Zenbu"]:visible').should("have.length", 1);
+    cy.get('svg[aria-label="Zenbu"]:visible')
       .parent()
       .find("svg")
       .should("have.length", 1);

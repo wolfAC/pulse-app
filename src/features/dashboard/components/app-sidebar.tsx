@@ -37,7 +37,7 @@ import {
   secondaryNavItems,
 } from "@/features/navigation/constants";
 import { ContextSwitcher } from "@/components/ui/context-switcher";
-import { PulseIcon } from "@/components/ui/pulse-logo";
+import { ZenbuIcon } from "@/components/ui/zenbu-logo";
 import type { ActiveContext } from "@/lib/prefs/types";
 
 export function AppSidebar(_props: AppSidebarProps) {
@@ -72,16 +72,16 @@ export function AppSidebar(_props: AppSidebarProps) {
                 className="gap-0.5 overflow-visible hover:bg-transparent hover:text-sidebar-foreground active:bg-transparent active:text-sidebar-foreground"
               >
                 <div>
-                  {/* The logo's p starts the wordmark: p + "ulse". The text is
-                      pulled in and up to sit on the p's baseline. */}
+                  {/* The logo's z starts the wordmark: z + "enbu". The text is
+                      pulled in to sit beside the z on the same baseline. */}
                   <div className="relative size-8 shrink-0" data-cy="sidebar-logo">
-                    <PulseIcon className="absolute inset-0 size-full" />
+                    <ZenbuIcon className="absolute inset-0 m-auto size-6" />
                   </div>
                   <span
                     data-cy="sidebar-wordmark"
-                    className="-ml-0.75 -translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
+                    className="-ml-2.25 translate-y-0.5 text-[22px] leading-none font-semibold tracking-[-0.03em] text-sidebar-foreground group-data-[collapsible=icon]:hidden"
                   >
-                    ulse
+                    enbu
                   </span>
                   <ContextSwitcher
                     className="ml-2.5 border-l border-sidebar-border pl-2 group-data-[collapsible=icon]:hidden"

@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { ShieldCheck } from "lucide-react";
-import { PulseWordmark } from "@/components/ui/pulse-logo";
+import { ZenbuWordmark } from "@/components/ui/zenbu-logo";
 import { ContourPattern } from "@/components/layout/contour-pattern";
 
 import {
@@ -23,8 +23,8 @@ export function AuthBrand({
 }) {
   return (
     <div className={cn("flex items-center", className)}>
-      {/* The wordmark's p is the logo mark, so no separate icon. */}
-      <PulseWordmark logoP className={cn("w-auto", compact ? "h-8" : "h-10")} />
+      {/* The wordmark's z is the logo mark, so no separate icon. */}
+      <ZenbuWordmark logoZ className={cn("w-auto", compact ? "h-6" : "h-7.5")} />
     </div>
   );
 }

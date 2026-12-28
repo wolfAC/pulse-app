@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Pulse",
+  "productName": "Zenbu",
   "version": "0.1.9",
-  "identifier": "dev.wolf.pulse.app",
+  "identifier": "dev.wolf.zenbu.app",
   "build": {
     "frontendDist": "../out-tauri",
     "devUrl": "http://localhost:3000",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Pulse",
+        "title": "Zenbu",
         "width": 1400,
         "height": 900,
         "minWidth": 1000,
@@ -40,10 +40,10 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["pulse"]
+        "schemes": ["zenbu"]
       },
       "mobile": [
-        { "scheme": ["pulse"], "host": "oauth-done", "appLink": false }
+        { "scheme": ["zenbu"], "host": "oauth-done", "appLink": false }
       ]
     }
   },

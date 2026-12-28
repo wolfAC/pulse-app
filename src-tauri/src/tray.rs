@@ -1,7 +1,7 @@
 //! System tray and background-process settings (desktop only).
 //!
 //! With the tray on, closing the window hides it instead of quitting, so the reminder scheduler
-//! (`reminders.rs`) keeps running. "Quit Pulse" in the tray menu is the real exit. Two settings live
+//! (`reminders.rs`) keeps running. "Quit Zenbu" in the tray menu is the real exit. Two settings live
 //! here because the window-close handler has to know them with no webview: whether to keep running in
 //! the tray (`desktop-prefs.json`) and launch at login (the autostart plugin).
 //!
@@ -113,9 +113,9 @@ mod desktop {
     }
 
     fn build_tray(app: &AppHandle) -> tauri::Result<MenuItem<tauri::Wry>> {
-        let open = MenuItem::with_id(app, "open", "Open Pulse", true, None::<&str>)?;
+        let open = MenuItem::with_id(app, "open", "Open Zenbu", true, None::<&str>)?;
         let next = MenuItem::with_id(app, "next", "No upcoming reminders", false, None::<&str>)?;
-        let quit = MenuItem::with_id(app, "quit", "Quit Pulse", true, None::<&str>)?;
+        let quit = MenuItem::with_id(app, "quit", "Quit Zenbu", true, None::<&str>)?;
         let menu = Menu::with_items(
             app,
             &[
@@ -127,7 +127,7 @@ mod desktop {
         )?;
 
         let mut builder = TrayIconBuilder::with_id(TRAY_ID)
-            .tooltip("Pulse")
+            .tooltip("Zenbu")
             .menu(&menu)
             // A left click opens the window; the menu is for the right click.
             .show_menu_on_left_click(false)
@@ -194,7 +194,7 @@ mod desktop {
             let _ = app
                 .notification()
                 .builder()
-                .title("Pulse is still running")
+                .title("Zenbu is still running")
                 .body("It stays in the tray so your reminders arrive. Quit it from the tray menu.")
                 .show();
         }

@@ -2,7 +2,9 @@ import { z } from "zod";
 
 import type { WorkDay, WorkTicket } from "@/db/types";
 
-export const WORK_FILE_FORMAT = "pulse-work-history";
+export const WORK_FILE_FORMAT = "zenbu-work-history";
+/** Header of files made before the app was renamed from Pulse. */
+const OLD_WORK_FILE_FORMAT = "pulse-work-history";
 /** A gap longer than this between two commits starts a new working session. */
 const SESSION_GAP_MIN = 120;
 /** Time credited for the work done before the first commit of a session. */
@@ -25,7 +27,7 @@ const notes = z.array(z.string()).catch([]);
 
 const headerSchema = z.object({
   type: z.literal("header"),
-  format: z.literal(WORK_FILE_FORMAT),
+  format: z.enum([WORK_FILE_FORMAT, OLD_WORK_FILE_FORMAT]),
   version: z.literal(1),
 });
 
@@ -102,7 +104,7 @@ export function parseWorkHistory(text: string, onProgress?: (percent: number) =>
     if (i % 200 === 0) onProgress?.(Math.round((i / lines.length) * 100));
   }
 
-  if (!hasHeader) throw new Error("This is not a Pulse work history file (.ndjson).");
+  if (!hasHeader) throw new Error("This is not a Zenbu work history file (.ndjson).");
   if (byDate.size === 0) throw new Error("The file has no readable days.");
   return { days: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), skipped };
 }

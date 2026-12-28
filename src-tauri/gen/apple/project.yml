@@ -1,6 +1,6 @@
-name: pulse
+name: zenbu
 options:
-  bundleIdPrefix: dev.wolf.pulse.app
+  bundleIdPrefix: dev.wolf.zenbu.app
   deploymentTarget:
     iOS: 15.0
 fileGroups: [../../src]
@@ -10,8 +10,8 @@ configs:
 settingGroups:
   app:
     base:
-      PRODUCT_NAME: Pulse
-      PRODUCT_BUNDLE_IDENTIFIER: dev.wolf.pulse.app
+      PRODUCT_NAME: Zenbu
+      PRODUCT_BUNDLE_IDENTIFIER: dev.wolf.zenbu.app
 targetTemplates:
   app:
     type: application
@@ -24,7 +24,7 @@ targetTemplates:
     settings:
       groups: [app]
 targets:
-  pulse_iOS:
+  zenbu_iOS:
     type: application
     platform: iOS
     sources:
@@ -36,13 +36,13 @@ targets:
       # via LIBRARY_SEARCH_PATHS, never bundled as resources.
       - path: Externals
         excludes: ["**/*.a"]
-      - path: pulse_iOS
+      - path: zenbu_iOS
       - path: assets
         buildPhase: resources
         type: folder
       - path: LaunchScreen.storyboard
     info:
-      path: pulse_iOS/Info.plist
+      path: zenbu_iOS/Info.plist
       properties:
         LSRequiresIPhoneOS: true
         UILaunchStoryboardName: LaunchScreen
@@ -59,7 +59,7 @@ targets:
         CFBundleShortVersionString: 0.1.9
         CFBundleVersion: "0.1.9"
     entitlements:
-      path: pulse_iOS/pulse_iOS.entitlements
+      path: zenbu_iOS/zenbu_iOS.entitlements
     scheme:
       environmentVariables:
         RUST_BACKTRACE: full

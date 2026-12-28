@@ -54,8 +54,8 @@ export const CANNED_REPLIES: Record<Exclude<AIIntent, "own_data">, string> = {
   medical_advice:
     "I can describe what you've logged, but I can't diagnose, or advise on medicines or doses. Please ask a doctor or pharmacist.",
   live_facts:
-    "I run on your device without internet, so I don't have live prices, rates or news. I can only talk about your own data in Pulse.",
-  off_topic: "I can only help with your own Pulse data. Try asking about your spending, health logs or performance.",
+    "I run on your device without internet, so I don't have live prices, rates or news. I can only talk about your own data in Zenbu.",
+  off_topic: "I can only help with your own Zenbu data. Try asking about your spending, health logs or performance.",
 };
 
 const anyMatch = (patterns: RegExp[], text: string) => patterns.some((p) => p.test(text));

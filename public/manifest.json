@@ -1,6 +1,6 @@
 {
-  "name": "Pulse",
-  "short_name": "Pulse",
+  "name": "Zenbu",
+  "short_name": "Zenbu",
   "description": "Life tracking and productivity dashboard",
   "start_url": "/",
   "display": "standalone",

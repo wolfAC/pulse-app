@@ -18,14 +18,14 @@ export function BackgroundSection({ state, pending, onTrayChange, onAutostartCha
   return (
     <SettingsSection
       title="Background"
-      description="Keep Pulse running so event reminders arrive with the window closed"
+      description="Keep Zenbu running so event reminders arrive with the window closed"
     >
       <SettingsRow
         label="Keep running in the tray"
         hint={
           state.trayAvailable
-            ? "Closing the window hides Pulse instead of quitting, so reminders still arrive. Quit from the tray menu."
-            : "This desktop has no system tray, so closing the window quits Pulse."
+            ? "Closing the window hides Zenbu instead of quitting, so reminders still arrive. Quit from the tray menu."
+            : "This desktop has no system tray, so closing the window quits Zenbu."
         }
         controlId={trayId}
       >
@@ -40,7 +40,7 @@ export function BackgroundSection({ state, pending, onTrayChange, onAutostartCha
 
       <SettingsRow
         label="Launch at login"
-        hint="Start Pulse hidden in the tray when you sign in to your computer"
+        hint="Start Zenbu hidden in the tray when you sign in to your computer"
         controlId={autostartId}
       >
         <Switch

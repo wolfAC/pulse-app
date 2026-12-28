@@ -1,21 +1,19 @@
 import { useId } from "react";
 import { cn } from "@/lib/utils";
 
-// Brand geometry, "forward cut" p. Kept in sync with public/brand/*.svg,
+// Brand geometry, "forward cut" z. Kept in sync with public/brand/*.svg,
 // app/icon.svg and the PNG app icons.
-// p glyph units: x 0–52, y 49–126 (x-height 50–100, descender to 126).
-const STEM = "M0 50H10V100H0Z";
-const TAIL = "M0 100H10V116L0 126Z"; // forward-cut descender, carries the accent
-const BOWL = "M5 75A21 21 0 1 1 5 75.04";
-// Rest of the wordmark (u, l, s, e); word units: x 0–221, y 22–126.
-const U = "M65 50V75A17 21 0 0 0 99 75V50M99 50V100";
-const L = "M113.5 32L123.5 22V100H113.5Z";
-const S =
-  "M161 60.5C158.5 56 153.5 54 148.5 54C141 54 136 57.5 136 63.5C136 69.5 141.5 72.5 148.5 75" +
-  "C155.5 77.5 161.5 80.5 161.5 86.5C161.5 92.5 156 96 148.5 96C143.5 96 138 94 135 89.5";
-const E_BOWL = "M216 75A19.5 21 0 1 0 209.55 90.61";
-// Scales the p glyph up to fill a 100×100 box (5-unit margin, no tile).
-const ICON_TRANSFORM = "translate(19.6 -52.3) scale(1.169)";
+// z glyph units: x 0–46, y 50–100 (x-height only, no ascender or descender).
+const BODY = "M0 50H42V58.25L15 90H20V100H0V91.75L27 60H0Z";
+const TAIL = "M20 90H46L36 100H20Z"; // forward-cut foot, carries the accent
+// Rest of the wordmark (e, n, b, u); word units: x 0–261.5, y 22–101.
+const E_BOWL = "M92 75A19.5 21 0 1 0 85.55 90.61";
+const N = "M109.5 100V50M109.5 75A17 21 0 0 1 143.5 75V100";
+const B_STEM = "M158 32L168 22V100H158Z";
+const B_BOWL = "M163 75A21 21 0 1 1 163 75.04";
+const U = "M222.5 50V75A17 21 0 0 0 256.5 75V50M256.5 50V100";
+// Scales the z glyph up to fill a 100×100 box (no tile).
+const ICON_TRANSFORM = "translate(10.9 -77.5) scale(1.7)";
 
 // The tail accent follows the chosen primary colour, shifting toward violet like the
 // original #3B6BFF → #7A4DFF brand gradient. Fallbacks keep that gradient.
@@ -35,24 +33,23 @@ function AccentGradient({ id }: { id: string }) {
 function Glyph({ ink, accent }: { ink: string; accent: string }) {
   return (
     <>
-      <path d={STEM} fill={ink} />
+      <path d={BODY} fill={ink} />
       <path d={TAIL} fill={accent} />
-      <path d={BOWL} fill="none" stroke={ink} strokeWidth="10" />
     </>
   );
 }
 
-interface PulseLogoProps {
+interface ZenbuLogoProps {
   className?: string;
 }
 
 /**
- * App icon: the "p" glyph on a transparent background (no tile). The ink
+ * App icon: the "z" glyph on a transparent background (no tile). The ink
  * follows the theme via --brand-glyph: navy in light mode, white in dark mode;
- * only the tail takes the primary colour.
+ * only the foot takes the primary colour.
  * Size it with `size-*`.
  */
-export function PulseIcon({ className }: PulseLogoProps) {
+export function ZenbuIcon({ className }: ZenbuLogoProps) {
   const id = useId();
   return (
     <svg
@@ -70,11 +67,11 @@ export function PulseIcon({ className }: PulseLogoProps) {
   );
 }
 
-/** Single-colour "p" (inherits `currentColor`), cropped to the glyph. */
-export function PulseMark({ className }: PulseLogoProps) {
+/** Single-colour "z" (inherits `currentColor`), cropped to the glyph. */
+export function ZenbuMark({ className }: ZenbuLogoProps) {
   return (
     <svg
-      viewBox="0 49 52 77"
+      viewBox="0 50 46 50"
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
@@ -84,24 +81,24 @@ export function PulseMark({ className }: PulseLogoProps) {
 }
 
 /**
- * The custom "pulse" wordmark. Letters inherit `currentColor`; the p's tail
- * keeps the brand accent unless `mono` is set. `logoP` draws the p in the app
+ * The custom "zenbu" wordmark. Letters inherit `currentColor`; the z's foot
+ * keeps the brand accent unless `mono` is set. `logoZ` draws the z in the app
  * icon's ink (--brand-glyph) so it doubles as the logo mark.
  * Size it by height (e.g. `h-5 w-auto`).
  */
-export function PulseWordmark({
+export function ZenbuWordmark({
   className,
   mono = false,
-  logoP = false,
-}: PulseLogoProps & { mono?: boolean; logoP?: boolean }) {
+  logoZ = false,
+}: ZenbuLogoProps & { mono?: boolean; logoZ?: boolean }) {
   const id = useId();
   const accent = mono ? "currentColor" : `url(#${id}accent)`;
-  const glyphInk = logoP ? "var(--brand-glyph, currentColor)" : "currentColor";
+  const glyphInk = logoZ ? "var(--brand-glyph, currentColor)" : "currentColor";
   return (
     <svg
-      viewBox="0 22 221 104"
+      viewBox="0 22 261.5 79"
       role="img"
-      aria-label="Pulse"
+      aria-label="Zenbu"
       className={cn("shrink-0", className)}
     >
       {!mono && (
@@ -111,12 +108,13 @@ export function PulseWordmark({
       )}
       <Glyph ink={glyphInk} accent={accent} />
       <g fill="none" stroke="currentColor" strokeWidth="10">
-        <path d={U} />
-        <path d={S} />
         <path d={E_BOWL} />
+        <path d={N} />
+        <path d={B_BOWL} />
+        <path d={U} />
       </g>
-      <path d={L} fill="currentColor" />
-      <rect x="177" y="71.5" width="43.8" height="8" fill="currentColor" />
+      <path d={B_STEM} fill="currentColor" />
+      <rect x="53" y="71.5" width="44" height="8" fill="currentColor" />
     </svg>
   );
 }

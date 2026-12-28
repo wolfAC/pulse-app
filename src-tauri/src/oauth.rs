@@ -25,17 +25,17 @@ const CALLBACK_EVENT: &str = "oauth-callback";
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const GOOGLE_TOKEN_ENDPOINT: &str = "https://oauth2.googleapis.com/token";
 
-const DONE_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Pulse</title>\
+const DONE_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Zenbu</title>\
 <style>body{font-family:system-ui,sans-serif;background:#080e1b;color:#f1f4fa;display:flex;\
 align-items:center;justify-content:center;height:100vh;margin:0}main{text-align:center}</style>\
-</head><body><main><h1>You're all set</h1><p>You can close this tab and return to Pulse.</p>\
+</head><body><main><h1>You're all set</h1><p>You can close this tab and return to Zenbu.</p>\
 </main></body></html>";
 
 /// On Android the browser tab stays open after consent; this page jumps back into
-/// the app through the `pulse://` deep link registered for mobile.
+/// the app through the `zenbu://` deep link registered for mobile.
 #[cfg(target_os = "android")]
-const RETURN_SNIPPET: &str = "<meta http-equiv=\"refresh\" content=\"0;url=pulse://oauth-done\">\
-<p><a href=\"pulse://oauth-done\">Return to Pulse</a></p>";
+const RETURN_SNIPPET: &str = "<meta http-equiv=\"refresh\" content=\"0;url=zenbu://oauth-done\">\
+<p><a href=\"zenbu://oauth-done\">Return to Zenbu</a></p>";
 #[cfg(not(target_os = "android"))]
 const RETURN_SNIPPET: &str = "";
 
@@ -146,7 +146,7 @@ fn percent_encode(value: &str) -> String {
 }
 
 /// Validates the form the frontend wants to send. Only the fields of the two
-/// grant types Pulse uses are accepted, the client secret can never be supplied
+/// grant types Zenbu uses are accepted, the client secret can never be supplied
 /// by the caller, and authorization codes may only be redeemed for loopback
 /// redirects.
 fn validate_form(body: &str) -> Result<(), String> {

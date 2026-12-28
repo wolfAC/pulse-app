@@ -13,6 +13,6 @@ export const AUTH_LABELS = {
   account: "Account",
   pin: "6-Digit PIN",
   pinHint: "Enter 6 digits for your secure PIN",
-  newToPulse: "New to Pulse?",
+  newToZenbu: "New to Zenbu?",
   createAccount: "Register",
 } as const;

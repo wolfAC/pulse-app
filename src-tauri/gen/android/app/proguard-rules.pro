@@ -21,6 +21,6 @@
 #-renamesourcefileattribute SourceFile
 
 # Page -> app signal used to hand over from the system splash (MainActivity).
--keepclassmembers class dev.wolf.pulse.app.MainActivity$PulseNativeBridge {
+-keepclassmembers class dev.wolf.zenbu.app.MainActivity$PulseNativeBridge {
     @android.webkit.JavascriptInterface <methods>;
 }

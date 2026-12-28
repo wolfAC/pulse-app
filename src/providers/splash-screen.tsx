@@ -12,8 +12,8 @@ const REVEAL_MS = 1280;
 
 /**
  * Branded launch screen for the Tauri shells (desktop + mobile). A plate (navy in the dark theme, light in the light theme)
- * holds the Pulse "P" while its three parts pulse in turn; once the app has
- * rendered, the P's silhouette opens as a hole that grows to uncover the UI.
+ * holds the Zenbu "z" while its three parts pulse in turn; once the app has
+ * rendered, the z's silhouette opens as a hole that grows to uncover the UI.
  * Matches the native Android splash (system day/night) so the hand-off has no flash.
  * Renders nothing in the browser/PWA.
  */
@@ -73,15 +73,11 @@ export function SplashScreen() {
         className="splash-plate absolute inset-0 flex items-center justify-center"
       >
         <div data-splash-mark>
-          <svg viewBox="0 49 52 77" style={{ height: 62 }} className="w-auto" fill="none">
-            <path className="splash-part-a" d="M0 50H10V100H0Z" fill="var(--splash-fg)" />
-            <path
-              className="splash-part-b"
-              d="M5 75A21 21 0 1 1 5 75.04"
-              stroke="var(--splash-fg)"
-              strokeWidth="10"
-            />
-            <path className="splash-part-c" d="M0 100H10V116L0 126Z" fill="#5B6BFF" />
+          {/* Same size as the 288dp native splash icon (ic_launcher_foreground.xml). */}
+          <svg viewBox="0 50 46 50" style={{ height: 58.7 }} className="w-auto">
+            <path className="splash-part-a" d="M0 50H42V58.25L40.51 60H0Z" fill="var(--splash-fg)" />
+            <path className="splash-part-b" d="M27.43 59.5H40.94L15 90H20V100H0V91.75Z" fill="var(--splash-fg)" />
+            <path className="splash-part-c" d="M20 90H46L36 100H20Z" fill="#5B6BFF" />
           </svg>
         </div>
       </div>

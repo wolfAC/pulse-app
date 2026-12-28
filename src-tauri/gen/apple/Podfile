@@ -1,13 +1,13 @@
 # Uncomment the next line to define a global platform for your project
 
-target 'pulse_iOS' do
+target 'zenbu_iOS' do
 platform :ios, '15.0'
-  # Pods for pulse_iOS
+  # Pods for zenbu_iOS
 end
 
-target 'pulse_macOS' do
+target 'zenbu_macOS' do
 platform :osx, '11.0'
-  # Pods for pulse_macOS
+  # Pods for zenbu_macOS
 end
 
 # Delete the deployment target for iOS and macOS, causing it to be inherited from the Podfile

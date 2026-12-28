@@ -12,7 +12,7 @@ export interface BackgroundState {
   trayAvailable: boolean;
   /** Closing the window hides it to the tray and keeps reminders running. */
   trayEnabled: boolean;
-  /** Pulse starts, hidden, when the user logs in. */
+  /** Zenbu starts, hidden, when the user logs in. */
   autostart: boolean;
 }
 

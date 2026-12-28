@@ -34,7 +34,7 @@ describe("App update", () => {
     createAndLoginUser(testUser);
     cy.visit("/notifications", { onBeforeLoad: stubDesktop });
     cy.contains('[data-cy="notification-card"]', "Update available").should("be.visible");
-    cy.contains("Pulse 9.9.9 is ready").should("be.visible");
+    cy.contains("Zenbu 9.9.9 is ready").should("be.visible");
   });
 
   it("downloads with progress from the popup", () => {

@@ -17,9 +17,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-               BuildableName = "pulse_iOS.app"
-               BlueprintName = "pulse_iOS"
-               ReferencedContainer = "container:pulse.xcodeproj">
+               BuildableName = "zenbu_iOS.app"
+               BlueprintName = "zenbu_iOS"
+               ReferencedContainer = "container:zenbu.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -34,9 +34,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "pulse_iOS.app"
-            BlueprintName = "pulse_iOS"
-            ReferencedContainer = "container:pulse.xcodeproj">
+            BuildableName = "zenbu_iOS.app"
+            BlueprintName = "zenbu_iOS"
+            ReferencedContainer = "container:zenbu.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -71,9 +71,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "pulse_iOS.app"
-            BlueprintName = "pulse_iOS"
-            ReferencedContainer = "container:pulse.xcodeproj">
+            BuildableName = "zenbu_iOS.app"
+            BlueprintName = "zenbu_iOS"
+            ReferencedContainer = "container:zenbu.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -102,9 +102,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "DF05967B47AD8D48CEE161B8"
-            BuildableName = "pulse_iOS.app"
-            BlueprintName = "pulse_iOS"
-            ReferencedContainer = "container:pulse.xcodeproj">
+            BuildableName = "zenbu_iOS.app"
+            BlueprintName = "zenbu_iOS"
+            ReferencedContainer = "container:zenbu.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

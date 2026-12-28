@@ -30,16 +30,16 @@ export function UpdateDialog({ state, onOpenChange, onDownload }: UpdateDialogPr
 
   const description =
     phase === "installing"
-      ? "Installing. Pulse restarts by itself when this finishes."
+      ? "Installing. Zenbu restarts by itself when this finishes."
       : phase === "handed-off"
-        ? "The download has started. Open the file when it finishes to install Pulse."
+        ? "The download has started. Open the file when it finishes to install Zenbu."
         : phase === "downloading"
-          ? "Downloading the update. You can close this and keep using Pulse."
+          ? "Downloading the update. You can close this and keep using Zenbu."
           : phase === "error"
             ? (error ?? "The update did not finish.")
             : version
-              ? `Pulse ${version} is ready.`
-              : "A new version of Pulse is ready.";
+              ? `Zenbu ${version} is ready.`
+              : "A new version of Zenbu is ready.";
 
   return (
     <ResponsiveDialog open={state.dialogOpen} onOpenChange={onOpenChange}>

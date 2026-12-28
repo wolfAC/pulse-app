@@ -1,5 +1,5 @@
 import { selectFullDate } from "../support/date-picker";
-import { clearIDB, patchPrefs } from "../support/constants";
+import { clearIDB, dismissPremiumPopup, patchPrefs } from "../support/constants";
 
 describe("Google Drive Sync Flow", () => {
   const testUser = {
@@ -137,7 +137,7 @@ describe("Google Drive Sync Flow", () => {
     });
     cy.intercept("POST", "https://securetoken.googleapis.com/**", {
       statusCode: 200,
-      body: { id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
+      body: { access_token: "mock-id-token", id_token: "mock-id-token", refresh_token: "mock-refresh-token", expires_in: "3600" },
     });
 
     // Read Firebase config from .env.local via a Cypress task (Node.js side)
@@ -244,6 +244,10 @@ describe("Google Drive Sync Flow", () => {
     cy.wait("@verifyPayment");
     cy.contains("Premium Activated").should("be.visible");
     cy.get('button').contains("Continue").click();
+    // The plan syncs from Firestore, which is blocked here, so the user stays on the free plan and the
+    // daily upsell popup would cover every page these tests open next.
+    cy.url().should("eq", Cypress.config("baseUrl") + "/");
+    dismissPremiumPopup();
   }
 
   /**
@@ -353,7 +357,7 @@ describe("Google Drive Sync Flow", () => {
           version: "1.0",
           exportedAt: 0,
           metadata: { lastSyncAt: 0, deviceId: "other_device", appVersion: "1.0.0" },
-          data: { goals: [{ id: "goal_remote", userEmail: testUser.email, title: "Only on Drive", normalizedTitle: "only on drive", status: "active", createdAt: 1, updatedAt: 1, deleted: false }] },
+          data: { goals: [{ id: "goal_remote", userEmail: testUser.email, title: "Only on Drive", normalizedTitle: "only on drive", priority: "medium", progress: 0, status: "active", createdAt: 1, updatedAt: 1, deleted: false }] },
         }),
       },
     });
@@ -367,13 +371,18 @@ describe("Google Drive Sync Flow", () => {
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
-    // Whatever gets uploaded must still contain the goal that only Drive had.
-    cy.wait("@uploadBackup", { timeout: 20000 }).then(({ request }) => {
-      const uploaded = JSON.parse(request.body.content);
-      const titles = (uploaded.data.goals as { title: string }[]).map((g) => g.title);
-      expect(titles).to.include("Only on Drive");
-      expect(titles).to.include("Made on this device");
-    });
+    // Whatever gets uploaded must still contain the goal that only Drive had. The first upload can be the
+    // sync right after sign-in, so keep going until the one that also has the new goal.
+    const checkUploads = (left: number): void => {
+      cy.wait("@uploadBackup", { timeout: 20000 }).then(({ request }) => {
+        const uploaded = JSON.parse(request.body.content);
+        const titles = (uploaded.data.goals as { title: string }[]).map((g) => g.title);
+        expect(titles).to.include("Only on Drive");
+        if (!titles.includes("Made on this device") && left > 1) checkUploads(left - 1);
+        else expect(titles).to.include("Made on this device");
+      });
+    };
+    checkUploads(3);
   });
 
   it("should pull data from Google Drive by itself after sign-in, with no Restore button", () => {
@@ -414,6 +423,8 @@ describe("Google Drive Sync Flow", () => {
         }),
       },
     }).as("downloadBackup");
+    // The new account's own notifications are not on Drive yet, so the pull is followed by an upload.
+    cy.intercept("POST", "**/api/drive/upload-backup", { statusCode: 200, body: { success: true } });
 
     cy.visit("/settings");
     // Wait for the Drive section to show connected state before clicking
@@ -558,6 +569,9 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("shows the Ledger connection card with status pill, ring and side-by-side actions", () => {
+    createUser(testUser);
+    mockFirebaseAuth();
+    upgradeToPremium();
     cy.intercept("GET", "**/api/drive/access-token", {
       statusCode: 200,
       body: { accessToken: "mock_access_token", expiry: 3600 },
@@ -566,7 +580,7 @@ describe("Google Drive Sync Flow", () => {
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
     cy.get('[role="img"][aria-label*="sync" i], [role="img"][aria-label="Backup complete"]').should("exist");
-    cy.get('[data-cy="drive-sync-button"]').should("be.visible").and("not.be.disabled");
+    cy.get('[data-cy="drive-sync-button"]').scrollIntoView().should("be.visible").and("not.be.disabled");
     cy.get('[data-cy="drive-restore-button"]').should("not.exist");
     cy.get('[data-cy="drive-disconnect-button"]').should("be.visible");
     cy.get('[data-cy="drive-auto-sync"]').should("exist");
@@ -633,7 +647,7 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
-    cy.get("button").contains("Sync now").click({ force: true });
+    cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
 
@@ -652,7 +666,7 @@ describe("Google Drive Sync Flow", () => {
     cy.contains("Sync left unresolved").should("be.visible");
 
     // Recovery: Sync now must still be usable, not stuck disabled forever.
-    cy.get("button").contains("Sync now").should("not.be.disabled");
+    cy.get('[data-cy="drive-sync-button"]').should("not.be.disabled");
   });
 
   it("should genuinely merge per-field instead of always letting remote win", () => {
@@ -707,7 +721,7 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
-    cy.get("button").contains("Sync now").click({ force: true });
+    cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
     cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
@@ -801,7 +815,7 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
-    cy.get("button").contains("Sync now").click({ force: true });
+    cy.get('[data-cy="drive-sync-button"]').click({ force: true });
     cy.wait("@downloadBackup");
 
     // Each conflict is shown exactly once, in order. Resolving the second used to bring the first back.
@@ -870,12 +884,14 @@ describe("Google Drive Sync Flow", () => {
       },
     }).as("downloadBackup");
 
+    cy.intercept("POST", "**/api/drive/upload-backup", { statusCode: 200, body: { success: true } });
+
     seedConflictingGoal();
 
     cy.visit("/settings");
     cy.viewport(390, 844);
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
-    cy.get("button").contains("Sync now").click({ force: true });
+    cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
 

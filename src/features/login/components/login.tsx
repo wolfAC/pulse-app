@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ChevronDown } from "lucide-react";
 import { AuthCardBanner, MOBILE_TITLE_ACCENT } from "@/components/layout/auth-split-layout";
 import { cn } from "@/lib/utils";
-import { PulseIcon } from "@/components/ui/pulse-logo";
+import { ZenbuIcon } from "@/components/ui/zenbu-logo";
 import { getRedirectResult } from "firebase/auth";
 import { useUsers } from "@/lib/auth/useUsers";
 
@@ -231,7 +231,7 @@ export function Login() {
   if (isAuthenticated) {
     return (
       <div className="flex items-center justify-center flex-col gap-2.5 h-full flex-1">
-        <PulseIcon className="size-12" />
+        <ZenbuIcon className="size-12" />
         <div className="text-center text-sm text-muted-foreground">Redirecting to dashboard...</div>
       </div>
     );
@@ -451,7 +451,7 @@ export function Login() {
           </p>
 
           <p className="text-sm text-center text-muted-foreground" data-cy="login-create-account-button">
-            {AUTH_LABELS.newToPulse}{" "}
+            {AUTH_LABELS.newToZenbu}{" "}
             <Link href="/onboarding" className="text-primary font-medium hover:underline">
               {AUTH_LABELS.createAccount}
             </Link>

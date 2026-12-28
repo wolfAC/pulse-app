@@ -1,7 +1,7 @@
 # Settings Feature
 
 ## Overview
-The Settings feature allows users to manage their local profile, customize the application's appearance and display density, configure notifications and session persistence, secure their account with a PIN, and manage their data (local JSON backup/restore and Google Drive sync). Since Pulse is local-first, most settings are stored either in Redux-persist or in the Dexie `users` table.
+The Settings feature allows users to manage their local profile, customize the application's appearance and display density, configure notifications and session persistence, secure their account with a PIN, and manage their data (local JSON backup/restore and Google Drive sync). Since Zenbu is local-first, most settings are stored either in Redux-persist or in the Dexie `users` table.
 
 ## File Structure
 

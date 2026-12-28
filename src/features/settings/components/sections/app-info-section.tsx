@@ -42,7 +42,7 @@ export function AppInfoSection({
       description="Version, updates and app storage"
       id={id}
     >
-      <SettingsRow label="Version" hint="The version of Pulse you're running">
+      <SettingsRow label="Version" hint="The version of Zenbu you're running">
         <span
           data-cy="app-version"
           className="text-sm font-medium tabular-nums text-foreground"
@@ -96,7 +96,7 @@ export function AppInfoSection({
           <AlertDialogHeader>
             <AlertDialogTitle>Clear cache?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes downloaded app files and reloads Pulse. Your goals,
+              This removes downloaded app files and reloads Zenbu. Your goals,
               logs, settings and account stay exactly as they are.
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -73,7 +73,7 @@ export function AssistantSettingsPage() {
 
   const handleExportRules = async (markdown: string) => {
     try {
-      const fileName = "pulse-assistant-rules.md";
+      const fileName = "zenbu-assistant-rules.md";
       const desktop = window.desktop;
       if (desktop?.saveFile && desktop.writeTextFile) {
         const path = await desktop.saveFile({ defaultName: fileName });
