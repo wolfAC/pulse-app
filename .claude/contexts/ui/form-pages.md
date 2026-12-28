@@ -32,7 +32,8 @@ trackers. Every add/edit screen is a `ResponsiveDialog` with `asPage`.
 - Short fixed choices (e.g. priority) are a segmented toggle (`role="group"`, `aria-pressed` buttons, colour dot), not a `Select`.
 - `ContextPicker` (shared) is a compact segmented Work | Personal toggle at input height. It is always the FIRST field of the
   FIRST card, in every form, so it sits in the same place everywhere. Give every first card a `title` so the offset matches.
-- Every category field (transaction, recurring, budget, learning, events) and the currency fields (Settings, onboarding) use `OptionPicker`;
+- Every category field (transaction, recurring, budget, learning, events) and the currency field in Settings use `OptionPicker`
+  (register has its own full-screen layout, see `cut-screens.md`);
   compact toolbar filters ("All categories") stay plain selects.
 - Long option lists (e.g. Learning category, 15 types) use `OptionPicker` (`src/components/ui/option-picker.tsx`): a select-looking
   trigger that opens a grouped, searchable list (dialog on desktop, bottom sheet on phones). No "View more" links.

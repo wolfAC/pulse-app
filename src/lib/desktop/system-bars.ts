@@ -10,20 +10,24 @@ export function installSystemBars(): void {
   if (installed || typeof window === "undefined" || !window.PulseNative?.setLightBars) return;
   installed = true;
 
-  const { classList } = document.documentElement;
-  let current: boolean | undefined;
+  const { classList, dataset } = document.documentElement;
+  let current = "";
   const sync = () => {
     // Until it opens, the splash covers the page, with colours of its own (app/layout.tsx).
     const underSplash = classList.contains("is-splash") && !classList.contains("is-revealing");
-    const light = underSplash ? classList.contains("splash-light") : !classList.contains("dark");
-    if (light === current) return;
-    current = light;
-    window.PulseNative?.setLightBars?.(light);
+    const page = underSplash ? classList.contains("splash-light") : !classList.contains("dark");
+    // Welcome, login and register have their own colour at each end (src/components/layout/cut-screen.tsx).
+    const at = (end?: string) => (underSplash || !end ? page : end === "light");
+    const top = at(dataset.barTop);
+    const bottom = at(dataset.barBottom);
+    if (`${top} ${bottom}` === current) return;
+    current = `${top} ${bottom}`;
+    window.PulseNative?.setLightBars?.(top, bottom);
   };
 
   sync();
   new MutationObserver(sync).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class"],
+    attributeFilter: ["class", "data-bar-top", "data-bar-bottom"],
   });
 }

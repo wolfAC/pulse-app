@@ -34,13 +34,14 @@ class MainActivity : TauriActivity() {
     }
 
     // The clock, battery and navigation icons start out following the phone's light/dark setting.
-    // The page (src/lib/desktop/system-bars.ts) says whether what is behind them is light or dark.
+    // The page (src/lib/desktop/system-bars.ts) says whether what is behind them, at the top and at the
+    // bottom of the screen, is light or dark.
     @JavascriptInterface
-    fun setLightBars(light: Boolean) {
+    fun setLightBars(top: Boolean, bottom: Boolean) {
       runOnUiThread {
         WindowCompat.getInsetsController(window, window.decorView).apply {
-          isAppearanceLightStatusBars = light
-          isAppearanceLightNavigationBars = light
+          isAppearanceLightStatusBars = top
+          isAppearanceLightNavigationBars = bottom
         }
       }
     }

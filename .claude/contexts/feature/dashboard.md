@@ -91,7 +91,7 @@ Below the grid, `InsightsDashboardSection` is rendered inside a `SectionErrorBou
 
 ## User Flow
 
-1. **Onboarding**: Users are guided through a setup process (profile, finance, goals).
+1. **Onboarding**: Users answer one question per screen (name, email, PIN, income, savings, goals; see `../ui/cut-screens.md`).
 2. **Dashboard**: After onboarding, users land on the dashboard where they can view their aggregated data.
 3. **Deep Dives**: From the dashboard, users can open modals or navigate to specific pages to add or edit entries (e.g., adding a budget or updating a goal).
 

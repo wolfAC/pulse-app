@@ -1,3 +1,5 @@
+import { createAndLoginUser } from "../support/constants";
+
 describe("AI Insights Dashboard Section", () => {
   const testUser = {
     email: "insights-test@example.com",
@@ -42,18 +44,6 @@ describe("AI Insights Dashboard Section", () => {
         req.onblocked = () => resolve();
       });
     });
-  }
-
-  function createUser() {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-name-input"]').type(testUser.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(testUser.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(testUser.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
   }
 
   function upgradeToPremium() {
@@ -120,7 +110,7 @@ describe("AI Insights Dashboard Section", () => {
   });
 
   it("should show loading skeleton while analytics compute", () => {
-    createUser();
+    createAndLoginUser(testUser);
     upgradeToPremium();
 
     // Visit dashboard WITHOUT seeding analyticsCache — useAnalytics queries IDB
@@ -135,7 +125,7 @@ describe("AI Insights Dashboard Section", () => {
   });
 
   it("should show empty state when no analytics data", () => {
-    createUser();
+    createAndLoginUser(testUser);
     upgradeToPremium();
 
     // Seed all 5 modules with empty insights arrays so cards transition out of
@@ -162,7 +152,7 @@ describe("AI Insights Dashboard Section", () => {
   });
 
   it("should show warning insights with amber dots", () => {
-    createUser();
+    createAndLoginUser(testUser);
     upgradeToPremium();
 
     const warningInsights = [
@@ -206,7 +196,7 @@ describe("AI Insights Dashboard Section", () => {
   });
 
   it("should show positive insights with green dots", () => {
-    createUser();
+    createAndLoginUser(testUser);
     upgradeToPremium();
 
     const positiveInsights = [
@@ -253,7 +243,7 @@ describe("AI Insights Dashboard Section", () => {
   });
 
   it("should render all 5 insight module cards", () => {
-    createUser();
+    createAndLoginUser(testUser);
     upgradeToPremium();
 
     const allModuleEntries = [

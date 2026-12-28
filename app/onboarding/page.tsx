@@ -10,5 +10,9 @@ export default function OnboardingPage() {
     router.replace("/");
   };
 
-  return <OnboardingFlow onComplete={handleComplete} />;
+  return (
+    <main>
+      <OnboardingFlow onComplete={handleComplete} />
+    </main>
+  );
 }

@@ -38,9 +38,9 @@ describe("Desktop shell integration", () => {
     // Only the native shells have __TAURI_INTERNALS__ (and PulseNative, on Android).
     // The splash can be over before the page's load event, so every class it puts on
     // <html> is recorded from the start.
-    const visitShell = ({ android = false, lightPhone = false } = {}) => {
+    const visitShell = ({ android = false, lightPhone = false, path = "/login" } = {}) => {
       const seen: string[] = [];
-      cy.visit("/login", {
+      cy.visit(path, {
         onBeforeLoad(win: Cypress.AUTWindow) {
           Object.assign(win, {
             __TAURI_INTERNALS__: {
@@ -63,7 +63,11 @@ describe("Desktop shell integration", () => {
               .returns({ matches: true });
           }
           new win.MutationObserver(() => {
-            seen.push(...(win.document.documentElement?.classList ?? []));
+            const classes = [...(win.document.documentElement?.classList ?? [])];
+            if (classes.includes("is-revealing") && !seen.includes("is-revealing")) {
+              seen.push(win.document.querySelector("[data-cut]") ? "opens onto a screen" : "opens onto nothing");
+            }
+            seen.push(...classes);
           }).observe(win.document, {
             subtree: true,
             childList: true,
@@ -82,7 +86,7 @@ describe("Desktop shell integration", () => {
         .should("not.have.class", "is-splash")
         .and("not.have.class", "is-revealing")
         .then(() => {
-          expect(seen).to.include.members(["is-splash", "is-revealing"]);
+          expect(seen).to.include.members(["is-splash", "is-revealing", "opens onto a screen"]);
           expect(seen).not.to.include("splash-native");
           expect(seen, "the app is dark by default").not.to.include("splash-light");
         });
@@ -105,21 +109,33 @@ describe("Desktop shell integration", () => {
       cy.get('[data-cy="splash-plate"]').should("not.be.visible");
     });
 
-    it("keeps the Android clock and battery icons readable on the app's own theme", () => {
-      const lastCall = (light: boolean) =>
-        cy.get("@lightBars").should((stub) => {
-          const calls = (stub as unknown as sinon.SinonStub).args;
-          expect(calls[calls.length - 1]).to.deep.eq([light]);
-        });
+    // The shell is told whether the top and the bottom of the screen are light. Only the first and the last call
+    // count: how many there are in between depends on what has loaded when the splash opens.
+    const barCall = (which: "first" | "last", top: boolean, bottom: boolean) =>
+      cy.get("@lightBars").should((stub) => {
+        const calls = (stub as unknown as sinon.SinonStub).args;
+        expect(which === "first" ? calls[0] : calls[calls.length - 1]).to.deep.eq([top, bottom]);
+      });
 
-      visitShell({ android: true, lightPhone: true });
+    it("keeps the Android clock and battery icons readable on the app's own theme", () => {
+      createAndLoginUser(testUser);
+      visitShell({ android: true, lightPhone: true, path: "/" });
       cy.get("html").should("not.have.class", "is-splash");
       // Dark icons over the light splash, then light ones over the app, which is dark by default.
-      cy.get("@lightBars").its("args").should("deep.eq", [[true], [false]]);
+      barCall("first", true, true);
+      barCall("last", false, false);
       cy.document().then((doc) => doc.documentElement.classList.replace("dark", "light"));
-      lastCall(true);
+      barCall("last", true, true);
       cy.document().then((doc) => doc.documentElement.classList.replace("light", "dark"));
-      lastCall(false);
+      barCall("last", false, false);
+    });
+
+    it("keeps them readable on the two colours of login", () => {
+      visitShell({ android: true, lightPhone: true });
+      cy.get("html").should("not.have.class", "is-splash");
+      // In the dark theme the upper plate is pale and the lower one blue.
+      barCall("first", true, true);
+      barCall("last", true, false);
     });
 
     it("never shows in a browser", () => {

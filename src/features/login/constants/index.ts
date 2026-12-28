@@ -1,18 +1,15 @@
 export const AUTH_MESSAGES = {
-  emailRequired: "Please enter your email",
-  emailInvalid: "Please enter a valid email address",
-  pinRequired: "PIN must be 6 digits",
-  pinNumericOnly: "PIN must contain only numbers",
-  accountNotFound: "No account found for this email",
-  incorrectPin: "Incorrect PIN",
-  unlocking: "Unlocking...",
-  unlockDashboard: "Unlock Dashboard",
+  incorrectPin: "Incorrect PIN. Try again.",
+  noPin: "This profile has no PIN. Use Google.",
+  unexpected: "Something went wrong. Try again.",
+  noProfileTitle: "No profile on this device yet",
+  noProfileText: "Sign in with Google to use your account here, or register a new profile.",
 } as const;
 
 export const AUTH_LABELS = {
-  account: "Account",
-  pin: "6-Digit PIN",
-  pinHint: "Enter 6 digits for your secure PIN",
-  newToZenso: "New to Zenso?",
-  createAccount: "Register",
+  profile: "Profile",
+  pin: "PIN",
+  pinHint: "Enter your PIN",
+  google: "Sign in with Google",
+  register: "Register",
 } as const;

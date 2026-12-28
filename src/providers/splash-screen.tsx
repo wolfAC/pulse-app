@@ -14,11 +14,16 @@ import { isTauriRuntime } from "@/lib/desktop/tauri-bridge";
 const BUILT_MS = 1200;
 const BEAT_MS = 1100;
 const OPEN_MS = 1000;
+/** Opens after this long whatever is there. */
+const GIVE_UP_MS = 9000;
+
+/** The page is empty until the session is known and the first screen has loaded: the app itself, or a page with a title. */
+const hasScreen = () => document.querySelector("#app-content, h1") !== null;
 
 /**
  * Branded launch screen for the Tauri shells (desktop + mobile). The two halves of the
- * Zenso logo slide in and lock, the name follows, and once the app has rendered the whole
- * screen opens along the logo's Z-shaped cut. Navy in the dark theme, light in the light
+ * Zenso logo slide in and lock, the name follows, and once there is a screen to show the splash
+ * opens along the logo's Z-shaped cut. Navy in the dark theme, light in the light
  * theme. The native Android splash already shows the logo (system day/night), so there it
  * starts locked and the hand-off has no jump.
  * Renders nothing in the browser/PWA.
@@ -45,17 +50,17 @@ export function SplashScreen() {
       timer = setTimeout(teardown, OPEN_MS);
     };
 
-    // App is ready once the first frames after hydration have painted.
-    raf = requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        // The logo has been animating since the first paint, before React started.
-        const running = root.getAnimations({ subtree: true })[0]?.currentTime;
-        const elapsed = Number(running ?? performance.now());
-        let at = BUILT_MS;
-        while (at < elapsed) at += BEAT_MS;
-        timer = setTimeout(reveal, at - elapsed);
-      }),
-    );
+    const openOnLock = () => {
+      // The logo has been animating since the first paint, before React started.
+      const running = root.getAnimations({ subtree: true })[0]?.currentTime;
+      const elapsed = Number(running ?? performance.now());
+      let at = BUILT_MS;
+      while (at < elapsed) at += BEAT_MS;
+      timer = setTimeout(() => (hasScreen() || at > GIVE_UP_MS ? reveal() : openOnLock()), at - elapsed);
+    };
+
+    // The first frames after hydration have painted.
+    raf = requestAnimationFrame(() => requestAnimationFrame(openOnLock));
 
     return () => {
       cancelAnimationFrame(raf);

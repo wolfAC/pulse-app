@@ -2,6 +2,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* The wide layout of the cut screens (see "Cut screens" below). */
+@custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 23/20));
 
 :root {
   /* Cool paper canvas, white surfaces, ink text. Status + chart hues are
@@ -508,11 +510,6 @@ html {
   animation: var(--animate-hold-ring);
 }
 
-/* ── Auth brand panel ambient motion ─────────────────────────────── */
-@keyframes orb-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(36px, -28px, 0) scale(1.12); }
-}
 /* Tauri launch splash (src/providers/splash-screen.tsx). Two plates hold one half of the
    logo each and meet along its Z-shaped cut. The halves slide in and lock, part and lock
    again while the app loads, then the plates slide away along the cut to uncover the app.
@@ -557,6 +554,231 @@ html.is-revealing .splash-plate .splash-mark { animation: none }
 html.is-revealing .splash-upper { animation: splash-open-upper 1s cubic-bezier(.65, 0, .25, 1) both }
 html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.65, 0, .25, 1) both }
 /* The launch splash always animates, even with reduced motion / "remove animations" on. */
+
+/* ── Cut screens: welcome, login and register (src/components/layout/cut-screen.tsx) ──
+   Two plates fill the screen and meet along the logo's Z. Everything is measured in --cut-u: one
+   pixel of a 390px wide phone layout, or of a 1280px wide one (the `wide` variant), so the whole
+   composition scales with the window. Tailwind's spacing counts in the same unit inside `.cut`
+   (`h-64` is 64 of them). The registered variables are the ones that animate. */
+@property --cut-u { syntax: "<length>"; inherits: true; initial-value: 1px }
+@property --cut-y { syntax: "<length>"; inherits: true; initial-value: 0px }
+@property --cut-d { syntax: "<length>"; inherits: true; initial-value: 0px }
+@property --cut-g { syntax: "<length>"; inherits: true; initial-value: 0px }
+@property --cut-r { syntax: "<length>"; inherits: true; initial-value: 0px }
+@property --cut-p { syntax: "<number>"; inherits: true; initial-value: 0 }
+@property --cut-em { syntax: "<number>"; inherits: true; initial-value: 5 }
+
+.cut {
+  --cut-navy: #0b1736;
+  --cut-blue: #4f63fa;
+  --cut-pale: #b7c5ff;
+  --cut-gap: #fff;
+  --cut-line: #0b1736;
+  /* The visible height. cut-screen.tsx sets --cut-h where the keyboard covers the page (iOS). */
+  --h: var(--cut-h, 100dvh);
+  /* --cut-need: the height the screen's content needs, so short screens shrink to fit. */
+  --cut-u: min(100vw / 390, var(--h) / var(--cut-need), 1.35px);
+  --spacing: var(--cut-u);
+  /* The cut: its centre, the height of the Z and the width of the gap. The Z runs 1.2667 across for
+     every 1 down (38:30, as in the logo); .6333 is half of that. */
+  --cut-y: calc(var(--h) * var(--cut-at));
+  --d0: calc(82 * var(--cut-u));
+  --g0: calc(14 * var(--cut-u));
+  --cut-d: var(--d0);
+  --cut-g: var(--g0);
+  /* The upper plate ends at u1 left of the Z and at u2 right of it; the lower one starts at l1 and l2. */
+  --u1: calc(var(--cut-y) - var(--cut-d) / 2 - var(--cut-g) / 2);
+  --u2: calc(var(--cut-y) + var(--cut-d) / 2 - var(--cut-g) / 2);
+  --l1: calc(var(--cut-y) - var(--cut-d) / 2 + var(--cut-g) / 2);
+  --l2: calc(var(--cut-y) + var(--cut-d) / 2 + var(--cut-g) / 2);
+  /* A plate's two corners on the Z, measured from the middle of the screen. */
+  --near: calc(var(--cut-d) * .6333 - var(--cut-g) * 1.44);
+  --far: calc(var(--cut-d) * .6333 + var(--cut-g) * 1.44);
+  --cut-after: .24s;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: var(--h);
+  overflow: clip;
+  background: var(--cut-gap);
+}
+.dark .cut { --cut-navy: #16265c; --cut-gap: #050a18; --cut-line: #fff }
+.dark[data-bg-tint="amoled"] .cut { --cut-gap: #000 }
+
+.cut[data-cut="welcome"] { --cut-need: 690; --cut-at: .54 }
+.cut[data-cut="login"], .cut[data-cut="pin"] { --cut-need: 610; --cut-at: .377 }
+.cut[data-cut="name"], .cut[data-cut="email"], .cut[data-cut="income"] { --cut-need: 500; --cut-at: .441 }
+/* The savings question moves the cut itself: --share of the income is saved, 0 to 1. */
+.cut[data-cut="savings"] { --cut-need: 840; --none: .72; --all: .28; --cut-at: calc(var(--none) + (var(--all) - var(--none)) * var(--share)) }
+.cut[data-cut="goals"] { --cut-need: 800; --cut-at: .318 }
+/* The last screen is the logo: --cut-r is the radius of the circle the plates are cut to. */
+.cut[data-cut="done"] {
+  --cut-need: 690;
+  --cut-at: .32;
+  --cut-r: calc(104 * var(--cut-u));
+  --cut-d: calc(var(--cut-r) * .6977);
+  --cut-g: calc(var(--cut-r) * .1977);
+}
+@media (min-width: 640px) and (min-aspect-ratio: 23/20) {
+  .cut {
+    --cut-u: min(100vw / 1280, var(--h) / 800, 1.6px);
+    --d0: calc(150 * var(--cut-u));
+    --g0: calc(20 * var(--cut-u));
+  }
+  .cut[data-cut="welcome"] { --cut-at: .5975 }
+  .cut[data-cut="login"], .cut[data-cut="pin"] { --cut-at: .465 }
+  .cut[data-cut="name"], .cut[data-cut="email"], .cut[data-cut="income"] { --cut-at: .525 }
+  .cut[data-cut="savings"] { --none: .725; --all: .39 }
+  .cut[data-cut="goals"] { --cut-at: .3625 }
+  .cut[data-cut="done"] { --cut-at: .3275; --cut-r: calc(132 * var(--cut-u)) }
+}
+/* Touch screens: glide to the new layout when the keyboard comes and goes. */
+@media (pointer: coarse) {
+  .cut:is([data-cut="name"], [data-cut="email"], [data-cut="income"]) { transition: --cut-y .25s ease-out, --cut-u .25s ease-out }
+}
+
+/* The plates are a little wider than the screen, so a shake or an overshoot never shows their ends. */
+.cut-plate { position: absolute; inset: 0 -6vw; will-change: transform }
+.cut-plate > div { position: absolute; inset: 0 6vw }
+.cut-top { clip-path: polygon(0 0, 100% 0, 100% var(--u2), calc(50% - var(--near)) var(--u2), calc(50% + var(--far)) var(--u1), 0 var(--u1)) }
+.cut-bottom { clip-path: polygon(0 var(--l1), calc(50% + var(--near)) var(--l1), calc(50% - var(--far)) var(--l2), 100% var(--l2), 100% 100%, 0 100%) }
+.cut[data-cut="done"] .cut-plates { clip-path: circle(var(--cut-r) at 50% var(--cut-y)); transform-origin: 50% var(--cut-y) }
+
+/* --fill and --on colour the button on a plate, --soft its quiet surfaces. */
+.cut-navy, .cut-cover { background: var(--cut-navy); color: #fff; --fill: #fff; --on: #0b1736; --soft: rgb(255 255 255 / .14) }
+.cut-blue { background: var(--cut-blue); color: #fff; --fill: #fff; --on: #0b1736; --soft: rgb(255 255 255 / .2) }
+.cut-pale, .dark .cut-cover { background: var(--cut-pale); color: #0b1736; --fill: #0b1736; --on: #fff; --soft: rgb(11 23 54 / .1) }
+
+/* The line that runs along the gap: a thin Z, filled bar by bar as --cut-p goes from 0 to 1. The last bar
+   overlaps the one before it by a pixel, so neither a seam nor the edge of that one shows. */
+.cut-line {
+  --w: calc(5 * var(--cut-u));
+  --in: calc(var(--cut-d) * .6333 - var(--w) * 1.44);
+  --out: calc(var(--cut-d) * .6333 + var(--w) * 1.44);
+  --y1: calc(var(--cut-y) - var(--cut-d) / 2 - var(--w) / 2);
+  --y2: calc(var(--cut-y) + var(--cut-d) / 2 - var(--w) / 2);
+  --run: calc(var(--cut-p) * (100vw + var(--cut-d) * 2.8805));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: polygon(0 var(--y1), calc(50% + var(--out)) var(--y1), calc(50% - var(--in)) var(--y2), 100% var(--y2), 100% calc(var(--y2) + var(--w)), calc(50% - var(--out)) calc(var(--y2) + var(--w)), calc(50% + var(--in)) calc(var(--y1) + var(--w)), 0 calc(var(--y1) + var(--w)));
+  background:
+    linear-gradient(var(--cut-line) 0 0) 0 var(--y1) / clamp(0px, var(--run), 50vw + var(--out)) var(--w),
+    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - 50vw - var(--cut-d) * .6333) / 1.6138, var(--cut-d) - var(--w) - 1px),
+    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y2) - 1px) / clamp(0px, var(--run) - 50vw - var(--cut-d) * 2.2472, 50vw + var(--out)) calc(var(--w) + 1px);
+  background-repeat: no-repeat;
+  transition: --cut-p .26s cubic-bezier(.16, 1, .3, 1), opacity .2s;
+}
+/* Register: the line runs on from the last question once the plates have moved. */
+.cut-line[data-run] { animation: cut-run .7s cubic-bezier(.16, 1, .3, 1) .5s backwards }
+@keyframes cut-run { from { --cut-p: var(--cut-from) } }
+/* Wrong PIN: the full line turns orange, then runs back. */
+.cut[data-wrong] .cut-line { --cut-line: #ff6a3d; animation: cut-drain .42s cubic-bezier(.16, 1, .3, 1) .43s both }
+@keyframes cut-drain { from { --cut-p: 1 } to { --cut-p: 0 } }
+
+/* Text beside the diagonal. The float holds every line of it to the right of the cut. */
+.cut-hint {
+  --above: calc(var(--lead, 19) * var(--cut-u));
+  position: absolute;
+  left: calc(50% - var(--near));
+  right: calc(18 * var(--cut-u));
+  top: var(--u1);
+  height: var(--cut-d);
+  padding-top: var(--above);
+}
+.cut-hint::before {
+  content: "";
+  float: left;
+  width: calc(var(--cut-d) * 1.2667 + 14px);
+  height: calc(100% + var(--above));
+  margin-top: calc(var(--above) * -1);
+  shape-outside: polygon(0 0, 100% 0, 14px 100%, 0 100%) border-box;
+}
+@media (min-width: 640px) and (min-aspect-ratio: 23/20) {
+  .cut-hint { --above: calc(44 * var(--cut-u)); right: calc(72 * var(--cut-u)) }
+}
+
+/* Type that fills the room it has: --cut-em is the width of the text in ems. --around, --below and --most
+   are layout pixels: what is taken beside it, what is taken below the cut, and the largest size. */
+.cut-fit {
+  font-size: max(16px, min((100vw - var(--around) * var(--cut-u)) / var(--cut-em), (var(--h) - var(--l2) - var(--below) * var(--cut-u)) / 1.15, var(--most) * var(--cut-u)));
+  line-height: 1.15;
+  transition: --cut-em .28s cubic-bezier(.16, 1, .3, 1);
+}
+.cut-fit input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 1.15em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-overflow: ellipsis;
+  caret-color: #ff6a3d;
+  outline: none;
+}
+.cut-fit input::placeholder { color: currentColor; opacity: .55 }
+/* Keep the plate's colours when the browser fills a field in (--fill is also the colour of the plate's text). */
+.cut-fit input:-webkit-autofill { -webkit-text-fill-color: var(--fill); transition: background-color 99999s }
+
+/* A button cut in two, with the diagonal of its own height. */
+.cut-left { clip-path: polygon(0 0, 100% 0, calc(100% - var(--bh) * .78) 100%, 0 100%) }
+.cut-right { width: calc(var(--bh) * 1.9); margin-left: calc(var(--bh) * -.64); clip-path: polygon(calc(var(--bh) * .78) 0, 100% 0, 100% 100%, 0 100%) }
+.cut-left, .cut-right { height: var(--bh); transition: transform .36s cubic-bezier(.2, 1.35, .35, 1), opacity .25s, background-color .18s, color .18s }
+.cut-key::before { content: ""; position: absolute; inset: calc(3 * var(--cut-u)) calc(6 * var(--cut-u)); z-index: -1; background: var(--soft); clip-path: polygon(24% 0, 100% 0, 76% 100%, 0 100%); opacity: 0 }
+
+/* Coming in: the plates close over whatever was there. `under` is for a screen that something opens onto
+   (the last screen's plates, or the launch splash), so only its content moves. */
+.cut[data-enter="lock"] { animation: cut-clear .64s linear }
+.cut[data-enter="lock"] .cut-top { animation: cut-lock-top .64s cubic-bezier(.2, 1.25, .35, 1) backwards }
+.cut[data-enter="lock"] .cut-bottom { animation: cut-lock-bottom .64s cubic-bezier(.2, 1.25, .35, 1) backwards }
+.cut[data-enter="under"] { --cut-after: .33s }
+/* What was there shows until the plates have met, then the gap between them fills in. */
+@keyframes cut-clear { from, 45% { background-color: transparent } 75% { background-color: var(--cut-gap) } }
+@keyframes cut-lock-top { from { transform: translateX(118vw) } }
+@keyframes cut-lock-bottom { from { transform: translateX(-118vw) } }
+/* Content follows piece by piece: --i is its place in line. */
+.cut-rise { animation: cut-rise .56s cubic-bezier(.16, 1, .3, 1) calc(var(--cut-after) + var(--i, 0) * 34ms) backwards }
+@keyframes cut-rise { from { opacity: 0; transform: translateY(calc(22 * var(--cut-u))) } }
+html.is-splash:not(.is-revealing) .cut-rise { animation-play-state: paused }
+
+/* The whole screen closes into the logo, and the logo beats once. */
+.cut[data-cut="done"] { --cut-after: 1.4s; animation: cut-to-logo .82s cubic-bezier(.65, 0, .35, 1) .55s backwards }
+.cut[data-cut="done"] .cut-plates { animation: cut-beat .42s ease-out 1.37s }
+@keyframes cut-to-logo { from { --cut-r: 150vmax; --cut-y: 50dvh; --cut-d: var(--d0); --cut-g: var(--g0) } }
+@keyframes cut-beat { 50% { transform: scale(1.06) } }
+
+/* Leaving: a still of the old screen (src/lib/cut-transition.ts) opens over the new one, or waits below
+   while the new one's plates close over it. Its own entrance must not play again. */
+.cut[data-still] { z-index: 60; pointer-events: none }
+.cut[data-still="back"] { z-index: 49 }
+.cut[data-still], .cut[data-still] :is(.cut-plate, .cut-plates, .cut-line, .cut-rise) { animation: none }
+/* The next page is taking a while. */
+.cut[data-still="on"]:not(.is-opening, .is-parting) .cut-line { animation: cut-wait .7s ease-in-out 1s infinite alternate }
+@keyframes cut-wait { to { opacity: .35 } }
+.cut.is-opening { animation: cut-from-logo .46s cubic-bezier(.6, 0, .9, .4) both }
+.cut.is-opening .cut-over { opacity: 0; transition: opacity .18s }
+@keyframes cut-from-logo { to { --cut-r: 150vmax; --cut-y: 50dvh; --cut-d: var(--d0); --cut-g: var(--g0) } }
+.cut.is-parting { background: none }
+.cut.is-parting :is(.cut-line, .cut-over) { opacity: 0; transition: opacity .18s }
+.cut.is-parting .cut-top { animation: cut-part-top .76s linear both }
+.cut.is-parting .cut-bottom { animation: cut-part-bottom .76s linear both }
+/* Along the diagonal: a small give first, then off the screen. */
+@keyframes cut-part-top {
+  from { animation-timing-function: cubic-bezier(.16, 1, .3, 1) }
+  26% { transform: translate(13px, -10.3px); animation-timing-function: cubic-bezier(.7, 0, .6, 1) }
+  to { transform: translate(118vw, -93.2vw) }
+}
+@keyframes cut-part-bottom {
+  from { animation-timing-function: cubic-bezier(.16, 1, .3, 1) }
+  26% { transform: translate(-13px, 10.3px); animation-timing-function: cubic-bezier(.7, 0, .6, 1) }
+  to { transform: translate(-118vw, 93.2vw) }
+}
 
 /* Glass cards (desktop only): every Card and [data-glass] surface gets the same
    frosted look. Border colour is left alone so success/primary/hover borders keep

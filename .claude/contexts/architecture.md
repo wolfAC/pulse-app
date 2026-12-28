@@ -38,7 +38,7 @@ Three-layer pipeline for all computed metrics:
 
 - shadcn/ui components
 - TailwindCSS
-- Full-screen mobile layouts for auth (login, onboarding) — no Card wrapper on mobile, `lg:` prefix applies card styling on desktop only
+- Welcome, login and register are full-screen "cut" screens with their own layout unit and transitions: see `.claude/contexts/ui/cut-screens.md`
 
 ## PWA
 

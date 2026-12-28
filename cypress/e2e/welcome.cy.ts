@@ -8,7 +8,13 @@ describe("Welcome Screen", () => {
   it("sends a fresh device to the welcome screen", () => {
     cy.visit("/");
     cy.url().should("include", "/welcome");
-    cy.contains('[data-slot="card-title"]', "Welcome").should("be.visible");
+    cy.contains("h1", "Your whole life, one calm dashboard.").should("be.visible");
+  });
+
+  it("renders the brand as a single logo with the mark and the name", () => {
+    cy.visit("/welcome");
+    // One "Zenso" image per visible lockup, so screen readers announce the name once.
+    cy.get('svg[aria-label="Zenso"]:visible').should("have.length", 1);
   });
 
   it("shows Login and Register and routes to each", () => {

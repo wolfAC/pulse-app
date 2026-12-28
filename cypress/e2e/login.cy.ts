@@ -1,4 +1,4 @@
-import { clearIDB, clearSession } from "../support/constants";
+import { clearIDB, createAndLoginUser, createProfile } from "../support/constants";
 
 describe("Login Screen", () => {
   const testUser = {
@@ -18,168 +18,124 @@ describe("Login Screen", () => {
     clearIDB();
   });
 
-  function createUser(user: typeof testUser) {
-    cy.visit("/onboarding");
+  /** Opens login with these profiles on the device. */
+  const openWith = (...users: (typeof testUser)[]) => {
+    users.forEach(createProfile);
+    cy.visit("/login");
+  };
 
-    // Step 1: Profile
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
+  // The field itself is invisible; the screen shows how far the PIN is.
+  const typePin = (digits: string) => cy.get('[data-cy="login-pin-input"]').type(digits);
+  const pressKeys = (digits: string) =>
+    [...digits].forEach((digit) => cy.get(`[role="group"] button[aria-label="${digit}"]`).click());
+  const digitsIn = (count: string) => cy.contains('[role="status"]', `${count} digits entered`).should("exist");
+  const shouldBeIn = () => cy.url().should("eq", Cypress.config().baseUrl + "/");
 
-    // Step 2: Finance
-    cy.get('[data-cy="onboarding-next-button"]').click();
+  it("greets the profile and opens the app with the last digit of its PIN", () => {
+    openWith(testUser);
 
-    // Step 3: Goals
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
-    // Step 4: Finish — triggers setManualSession and navigates to /
-    cy.get('[data-cy="onboarding-next-button"]').click();
-
-    // Wait for onboarding to complete and redirect to dashboard
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
-
-    // Clear the auth session written during onboarding so /login is accessible
-    clearSession();
-  }
-
-  it("should log in successfully with valid credentials", () => {
-    createUser(testUser);
-
-    // Email is pre-filled from the registered user — typing would append; just verify
-    cy.get('[data-cy="login-email-input"]').should("have.value", testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type(testUser.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
+    cy.contains("h1", testUser.name).should("be.visible");
+    typePin(testUser.pin);
+    shouldBeIn();
+    // The plates part over the dashboard and are gone after that.
+    cy.get("[data-cut]").should("not.exist");
   });
 
-  it("should show error for invalid email format", () => {
-    cy.get('[data-cy="login-email-input"]').clear().type("invalid-email");
-    cy.get('[data-cy="login-pin-input"]').type("123456");
-    cy.get('[data-cy="login-submit-button"]').click();
+  it("takes the PIN from the keys on the screen", () => {
+    openWith(testUser);
 
-    cy.get('[data-cy="login-email-error"]').should(
-      "contain",
-      "Please enter a valid email address",
-    );
+    pressKeys("129");
+    digitsIn("3 of 6");
+    cy.get('[role="group"] button[aria-label="Delete"]').click();
+    digitsIn("2 of 6");
+    pressKeys("3456");
+    shouldBeIn();
   });
 
-  it("should show error for incorrect PIN length", () => {
-    createUser(testUser);
+  it("leaves the phone's keyboard closed and still takes digits from a real one", () => {
+    createProfile(testUser);
+    cy.visit("/login", {
+      onBeforeLoad(win) {
+        const matchMedia = win.matchMedia.bind(win);
+        win.matchMedia = (query) => matchMedia(query === "(pointer: coarse)" ? "all" : query);
+      },
+    });
 
-    cy.get('[data-cy="login-email-input"]').should("have.value", testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type("123");
-
-    // Submit button disabled when pin.length < 6
-    cy.get('[data-cy="login-submit-button"]').should("be.disabled");
+    cy.contains("h1", testUser.name).should("be.visible");
+    // A field that takes the focus by itself can keep the phone's keyboard open over the keys.
+    cy.get('[data-cy="login-pin-input"]').should("not.be.focused");
+    cy.get("body").type(testUser.pin);
+    shouldBeIn();
   });
 
-  it("should show error for incorrect PIN", () => {
-    createUser(testUser);
+  it("follows the length of the profile's own PIN", () => {
+    // Settings accepts a PIN of 4 to 6 digits.
+    openWith({ ...testUser, pin: "4829" });
 
-    cy.get('[data-cy="login-email-input"]').should("have.value", testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type("000000");
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
+    typePin("48");
+    digitsIn("2 of 4");
+    typePin("29");
+    shouldBeIn();
   });
 
-  it("should show error for non-existent user", () => {
-    cy.get('[data-cy="login-email-input"]').clear().type("nobody@example.com");
-    cy.get('[data-cy="login-pin-input"]').type("123456");
-    cy.get('[data-cy="login-submit-button"]').click();
+  it("waits for the whole PIN", () => {
+    openWith(testUser);
 
-    cy.get('[data-cy="login-email-error"]').should(
-      "contain",
-      "No account found for this email",
-    );
-  });
-
-  it("should handle account selection when multiple users exist", () => {
-    createUser(testUser);
-    createUser(secondUser);
-
-    // With 2 users, a select dropdown replaces the email input
-    cy.get('[data-cy="login-email-select"]').should("be.visible");
-    cy.get('[data-cy="login-email-select"]').select(secondUser.email);
-
-    cy.get('[data-cy="login-pin-input"]').type(secondUser.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
-  });
-
-  it("should show error for empty email", () => {
-    // Email input starts empty with no users — submit with only PIN filled
-    cy.get('[data-cy="login-pin-input"]').type("123456");
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.get('[data-cy="login-email-error"]').should(
-      "contain",
-      "Please enter your email",
-    );
-  });
-
-  it("should accept uppercase email as valid format (case-insensitive lookup)", () => {
-    // No registered users — email input is empty and editable
-    cy.get('[data-cy="login-email-input"]').type("NOBODY@EXAMPLE.COM");
-    cy.get('[data-cy="login-pin-input"]').type("123456");
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    // Proves uppercase passes format validation and reaches the lookup step
-    cy.get('[data-cy="login-email-error"]').should(
-      "contain",
-      "No account found for this email",
-    );
-  });
-
-  it("should show 'Signed in as' label when a known user email is entered", () => {
-    createUser(testUser);
-
-    // The email is pre-filled; the "Signed in as" hint should appear
-    cy.contains("Signed in as").should("be.visible");
-    cy.contains(testUser.name).should("be.visible");
-  });
-
-  it("should clear PIN error when a new PIN is typed", () => {
-    createUser(testUser);
-
-    cy.get('[data-cy="login-email-input"]').should("have.value", testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type("000000");
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.get('[data-cy="login-pin-error"]').should("be.visible");
-
-    // Type a new PIN — error should disappear immediately
-    cy.get('[data-cy="login-pin-input"]').type("1");
+    typePin("123");
+    digitsIn("3 of 6");
     cy.get('[data-cy="login-pin-error"]').should("not.exist");
+    cy.url().should("include", "/login");
+  });
+
+  it("refuses a wrong PIN and lets the right one in after it", () => {
+    openWith(testUser);
+
+    typePin("000000");
+    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN").and("have.attr", "role", "alert");
+    cy.get('[data-cy="login-pin-input"]').should("have.value", "");
+
+    // The message goes with the first new digit
+    typePin("1");
+    cy.get('[data-cy="login-pin-error"]').should("not.exist");
+    typePin("23456");
+    shouldBeIn();
+  });
+
+  it("lets someone choose between the profiles on the device", () => {
+    openWith(testUser, secondUser);
+
+    cy.get('[data-cy="login-email-select"]').select(secondUser.email);
+    cy.get('[data-cy="login-email-select"]').should("have.value", secondUser.email);
+
+    // The other profile's PIN doesn't open this one
+    typePin(testUser.pin);
+    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
+    typePin(secondUser.pin);
+    shouldBeIn();
+  });
+
+  it("points a profile without a PIN to Google", () => {
+    openWith({ ...testUser, pin: "" });
+
+    cy.contains("This profile has no PIN").should("be.visible");
+    cy.get('[data-cy="google-signin-button"]').should("be.visible");
+  });
+
+  it("offers Google and Register when there is no profile on the device", () => {
+    cy.contains("h1", "No profile on this device yet").should("be.visible");
+    cy.get('[data-cy="login-pin-input"]').should("not.exist");
+    cy.get('[data-cy="google-signin-button"]').should("contain", "Sign in with Google");
+
+    cy.get('[data-cy="login-create-account-button"]').click();
+    cy.url().should("include", "/onboarding");
   });
 
   it("should redirect to dashboard when already authenticated", () => {
-    createUser(testUser);
-
-    // Log in first
-    cy.get('[data-cy="login-email-input"]').should("have.value", testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type(testUser.pin);
-    cy.get('[data-cy="login-submit-button"]').click();
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
+    createAndLoginUser(testUser);
 
     // Revisit /login — should redirect back to dashboard immediately
     cy.visit("/login");
-    cy.url().should("eq", Cypress.config().baseUrl + "/");
-  });
-
-  it("should show error for incorrect PIN via account select dropdown", () => {
-    createUser(testUser);
-    createUser(secondUser);
-
-    cy.get('[data-cy="login-email-select"]').should("be.visible");
-    cy.get('[data-cy="login-email-select"]').select(testUser.email);
-    cy.get('[data-cy="login-pin-input"]').type("000000");
-    cy.get('[data-cy="login-submit-button"]').click();
-
-    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
+    shouldBeIn();
   });
 
   // The page asks Firebase for a pending Google redirect when it opens. With none pending
@@ -198,6 +154,8 @@ describe("Login Screen", () => {
   });
 
   it("should navigate to onboarding when 'Register' is clicked", () => {
+    openWith(testUser);
+
     cy.contains("Register").click();
     cy.url().should("include", "/onboarding");
   });

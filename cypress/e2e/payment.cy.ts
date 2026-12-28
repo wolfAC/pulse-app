@@ -12,20 +12,9 @@ describe("Premium Payment Flow", () => {
     clearIDB();
   });
 
-  function createUser(user: { email: string; name: string; pin: string }) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-  }
-
   /**
    * Premium purchase is verified server-side via a Firebase ID token, which a
-   * local/PIN-only session (what createUser() above creates) never has. This
+   * local/PIN-only session (what createAndLoginUser() creates) never has. This
    * populates localStorage with a mock Firebase auth user so the upgrade
    * page's `auth.currentUser` gate passes without a real Firebase session.
    * Mirrors the identical helper in drive-sync.cy.ts (Drive connect needs the
@@ -139,7 +128,7 @@ describe("Premium Payment Flow", () => {
   }
 
   it("should successfully upgrade to premium via mock Razorpay flow", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     blockFirestore();
     seedPricingCache();
@@ -215,7 +204,7 @@ describe("Premium Payment Flow", () => {
   });
 
   it("opens the upgrade page for a local profile without a Google sign-in error", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     blockFirestore();
     seedPricingCache();
 
@@ -234,7 +223,7 @@ describe("Premium Payment Flow", () => {
     // Regression guard: once the server has verified the charge, a transient
     // failure in premiumService.syncPremiumStatus()/refreshProfile() must
     // never be reported back to the user as a failed/unconfirmed payment.
-    createUser({ ...testUser, email: "payment-sync-fail@example.com" });
+    createAndLoginUser({ ...testUser, email: "payment-sync-fail@example.com" });
     mockFirebaseAuth();
     seedPricingCache();
 

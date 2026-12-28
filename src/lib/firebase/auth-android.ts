@@ -5,7 +5,7 @@ declare global {
   interface Window {
     PulseNative?: {
       googleSignIn?: (webClientId: string, callbackId: string) => void;
-      setLightBars?: (light: boolean) => void;
+      setLightBars?: (top: boolean, bottom: boolean) => void;
     };
     __pulseGoogleSignIn?: (
       callbackId: string,

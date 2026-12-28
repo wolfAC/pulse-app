@@ -1,5 +1,5 @@
 import { selectFullDate } from "../support/date-picker";
-import { clearIDB, dismissPremiumPopup, patchPrefs } from "../support/constants";
+import { clearIDB, createAndLoginUser, dismissPremiumPopup, patchPrefs } from "../support/constants";
 
 describe("Google Drive Sync Flow", () => {
   const testUser = {
@@ -186,17 +186,6 @@ describe("Google Drive Sync Flow", () => {
     });
   }
 
-  function createUser(user: { email: string; name: string; pin: string }) {
-    cy.visit("/onboarding");
-    cy.get('[data-cy="onboarding-name-input"]').type(user.name);
-    cy.get('[data-cy="onboarding-email-input"]').type(user.email);
-    cy.get('[data-cy="onboarding-pin-input"]').type(user.pin);
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-    cy.get('[data-cy="onboarding-next-button"]').click();
-  }
-
   function upgradeToPremium() {
     // Seed pricing cache before the page loads so pricingService has a fallback
     // when the Firestore call is blocked. Must run while the previous page's
@@ -296,7 +285,7 @@ describe("Google Drive Sync Flow", () => {
   }
 
   it("should automatically back up to Google Drive after saving a goal, with no manual Backup button", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
     // run before upgradeToPremium(), not just before the later Drive-connect
@@ -342,7 +331,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("should never replace a fuller backup on Drive with this device's data", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
     cy.intercept("GET", "**/api/drive/access-token", {
@@ -386,7 +375,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("should pull data from Google Drive by itself after sign-in, with no Restore button", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
     // run before upgradeToPremium(), not just before the later Drive-connect
@@ -442,7 +431,7 @@ describe("Google Drive Sync Flow", () => {
   // driveDownloadDirect) — the Vercel proxy is never called.
 
   it("Electron: should automatically back up to Google Drive after saving a goal", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
     // run before upgradeToPremium(), not just before the later Drive-connect
@@ -483,7 +472,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("Electron: should pull data from Google Drive by itself after sign-in", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
     // run before upgradeToPremium(), not just before the later Drive-connect
@@ -534,7 +523,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("should require confirmation before disconnecting Google Drive", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
 
@@ -569,7 +558,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("shows the Ledger connection card with status pill, ring and side-by-side actions", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
     cy.intercept("GET", "**/api/drive/access-token", {
@@ -589,7 +578,7 @@ describe("Google Drive Sync Flow", () => {
   // ── Sync conflict dialog ─────────────────────────────────────────────────
 
   it("should keep the sync conflict dialog open on Escape and recover cleanly when dismissed", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     // Premium purchase itself now requires a Firebase-authenticated session
     // (the create-order/verify routes verify a Bearer ID token), so this must
     // run before upgradeToPremium(), not just before the later Drive-connect
@@ -670,7 +659,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("should genuinely merge per-field instead of always letting remote win", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
     patchPrefs({ driveAutoSync: false });
@@ -759,7 +748,7 @@ describe("Google Drive Sync Flow", () => {
   });
 
   it("should walk through several conflicts once each and then finish, not loop between the first two", () => {
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
     patchPrefs({ driveAutoSync: false });
@@ -836,7 +825,7 @@ describe("Google Drive Sync Flow", () => {
     // Radix Dialog exercised by the test above.
     cy.viewport(390, 844);
 
-    createUser(testUser);
+    createAndLoginUser(testUser);
     mockFirebaseAuth();
     upgradeToPremium();
     patchPrefs({ driveAutoSync: false });
