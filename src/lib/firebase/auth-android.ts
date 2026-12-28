@@ -3,7 +3,10 @@ import { auth } from "./firebase";
 
 declare global {
   interface Window {
-    PulseNative?: { googleSignIn?: (webClientId: string, callbackId: string) => void };
+    PulseNative?: {
+      googleSignIn?: (webClientId: string, callbackId: string) => void;
+      setLightBars?: (light: boolean) => void;
+    };
     __pulseGoogleSignIn?: (
       callbackId: string,
       result: { idToken?: string; error?: string; cancelled?: boolean },

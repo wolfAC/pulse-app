@@ -10,6 +10,7 @@ import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -30,6 +31,18 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun splashReady() {
       pageReady = true
+    }
+
+    // The clock, battery and navigation icons start out following the phone's light/dark setting.
+    // The page (src/lib/desktop/system-bars.ts) says whether what is behind them is light or dark.
+    @JavascriptInterface
+    fun setLightBars(light: Boolean) {
+      runOnUiThread {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+          isAppearanceLightStatusBars = light
+          isAppearanceLightNavigationBars = light
+        }
+      }
     }
 
     // Native Google account sheet (Credential Manager). The result is posted back
@@ -110,8 +123,8 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(PulseNativeBridge(), "PulseNative")
   }
 
-  // The system splash (navy + P) used to end before the page had painted its own
-  // identical splash, so the P vanished for ~0.3s. Keep the system splash on screen
+  // The system splash used to end before the page had painted its own identical
+  // splash, so the logo vanished for ~0.3s. Keep the system splash on screen
   // (by not letting the activity draw its first frame) until the page reports its splash
   // is in the DOM, so the in-app splash is painted underneath when it goes away.
   // (WebView.progress is 100 while idle, before the URL starts loading, so it can't be used.)
