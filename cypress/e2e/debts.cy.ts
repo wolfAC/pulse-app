@@ -3,7 +3,7 @@ import type { Debt } from "../../src/db/types";
 import { buildDomainContext, type AnalyticsInput } from "../../src/features/ai/utils/ai-context";
 import { debtKeyOf, normalizePerson } from "../../src/features/finance/utils/debts";
 import { todayLocal } from "../../src/features/finance/utils/recurrence";
-import { financeAnalytics, waitForAnalytics } from "../support/assistant";
+import { financeAnalytics } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 const user = { email: "debts-test@example.com", name: "Debts Tester", pin: "123456" };
@@ -356,9 +356,6 @@ describe("Net figures with shared expenses", () => {
   it("the analytics worker adds who owes what and the net month for the assistant", () => {
     rent();
     seedDebt({ id: "iowe", person: "Aditya", direction: "i_owe", amount: 25000 });
-    // The run started by logging in knows none of these rows. Let it finish, or it saves its result after the delete.
-    waitForAnalytics(user.email);
-    cy.wrap(null).then(() => typedDb.analyticsCache.delete(`fin_${user.email}`));
     cy.visit("/");
     type Cache = {
       data: {
@@ -372,7 +369,8 @@ describe("Net figures with shared expenses", () => {
         .then(() => typedDb.analyticsCache.get(`fin_${user.email}`))
         .then((entry) => {
           const found = entry as unknown as Cache | undefined;
-          if (found?.data?.owed || tries <= 0) return cy.wrap(found);
+          // The run started by logging in may still save its result, which knows none of these rows.
+          if (found?.data?.owed?.owedToMe.total || tries <= 0) return cy.wrap(found);
           return cy.wait(500).then(() => poll(tries - 1));
         });
     poll(40).then((entry) => {
