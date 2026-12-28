@@ -10,7 +10,7 @@ import {
   RazorpayResponse,
 } from "@/features/premium/types";
 import { useAuth } from "@/providers/AuthProvider";
-import { auth, signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import { auth, getGoogleRedirectResult, signInWithGoogleRedirect } from "@/lib/firebase/auth";
 import { signInWithGoogleElectron } from "@/lib/firebase/auth-electron";
 import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
@@ -20,7 +20,7 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, getRedirectResult, type User as FirebaseUser } from "firebase/auth";
+import { onAuthStateChanged, type User as FirebaseUser } from "firebase/auth";
 
 export default function UpgradePage() {
   const router = useRouter();
@@ -54,7 +54,7 @@ export default function UpgradePage() {
 
   // TWA/Android sign-in returns via a full-page redirect back to this page.
   useEffect(() => {
-    getRedirectResult(auth).catch((err: unknown) => {
+    getGoogleRedirectResult().catch((err: unknown) => {
       console.error("Google redirect sign-in error:", err);
       toast({
         variant: "destructive",

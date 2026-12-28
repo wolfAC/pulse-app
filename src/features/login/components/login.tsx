@@ -7,7 +7,6 @@ import { AlertCircle, ChevronDown } from "lucide-react";
 import { AuthCardBanner, MOBILE_TITLE_ACCENT } from "@/components/layout/auth-split-layout";
 import { cn } from "@/lib/utils";
 import { ZenbuIcon } from "@/components/ui/zenbu-logo";
-import { getRedirectResult } from "firebase/auth";
 import { useUsers } from "@/lib/auth/useUsers";
 
 import { Button } from "@/components/ui/button";
@@ -21,7 +20,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { useAuth } from "@/providers/AuthProvider";
-import { auth, signInWithGoogleRedirect } from "@/lib/firebase/auth";
+import { auth, getGoogleRedirectResult, signInWithGoogleRedirect } from "@/lib/firebase/auth";
 import {
   hasNativeGoogleSignIn,
   NativeSignInUnavailableError,
@@ -112,11 +111,10 @@ export function Login() {
 
   // TWA/Android sign-in uses a full-page redirect (signInWithGoogleRedirect);
   // the outcome only surfaces here, after the page reloads.
-  // Skipped in the Tauri/desktop shell, which signs in via the loopback flow
-  // and where getRedirectResult rejects with auth/argument-error.
+  // Skipped in the Tauri/desktop shell, which signs in via the loopback flow.
   useEffect(() => {
     if (window.desktop) return;
-    getRedirectResult(auth).catch((error: unknown) => {
+    getGoogleRedirectResult().catch((error: unknown) => {
       console.error("Google redirect sign-in error:", error);
       if (auth.currentUser) return;
       const message = getGoogleSignInErrorMessage(error);

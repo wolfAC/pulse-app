@@ -182,6 +182,21 @@ describe("Login Screen", () => {
     cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
   });
 
+  // The page asks Firebase for a pending Google redirect when it opens. With none pending
+  // that must stay silent; it used to report auth/argument-error on every visit.
+  it("should open without a Google sign-in error", () => {
+    cy.visit("/login", {
+      onBeforeLoad(win) {
+        cy.spy(win.console, "error").as("consoleError");
+      },
+    });
+    cy.contains("button", "Sign in with Google").should("be.visible");
+    // The answer arrives a moment after the page has rendered.
+    cy.wait(2000);
+    cy.contains("Google sign-in failed").should("not.exist");
+    cy.get("@consoleError").should("not.be.calledWithMatch", "Google redirect sign-in error");
+  });
+
   it("should navigate to onboarding when 'Register' is clicked", () => {
     cy.contains("Register").click();
     cy.url().should("include", "/onboarding");

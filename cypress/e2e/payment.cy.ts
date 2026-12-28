@@ -214,6 +214,22 @@ describe("Premium Payment Flow", () => {
     cy.url().should("eq", Cypress.config("baseUrl") + "/");
   });
 
+  it("opens the upgrade page for a local profile without a Google sign-in error", () => {
+    createUser(testUser);
+    blockFirestore();
+    seedPricingCache();
+
+    cy.visit("/payments/upgrade?plan=premium-monthly", {
+      onBeforeLoad(win) {
+        cy.spy(win.console, "error").as("consoleError");
+      },
+    });
+
+    cy.contains("Sign in with Google to continue").should("be.visible");
+    cy.contains("Google sign-in failed").should("not.exist");
+    cy.get("@consoleError").should("not.be.calledWithMatch", "Google redirect sign-in error");
+  });
+
   it("still shows payment success if the post-verification profile sync hits a Firestore hiccup", () => {
     // Regression guard: once the server has verified the charge, a transient
     // failure in premiumService.syncPremiumStatus()/refreshProfile() must

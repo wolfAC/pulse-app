@@ -1,6 +1,7 @@
 import { auth } from "./firebase";
 import {
   GoogleAuthProvider,
+  getRedirectResult,
   signInWithPopup,
   signInWithRedirect,
   browserPopupRedirectResolver,
@@ -30,6 +31,9 @@ export const signInWithGoogleRedirect = async () => {
   await signInWithRedirect(auth, getGoogleProvider(), browserPopupRedirectResolver);
 };
 
+// How that redirect ended, once the page is back. Resolves to null when none was pending;
+// without the explicit resolver it rejects with auth/argument-error on every page load.
+export const getGoogleRedirectResult = () => getRedirectResult(auth, browserPopupRedirectResolver);
 
 export const logout = async () => {
   try {
