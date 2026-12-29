@@ -3,6 +3,7 @@
 import { ArrowRight, Download, Lock, Upload } from "lucide-react";
 import { useState } from "react";
 
+import { usePop } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { PinPad } from "@/components/ui/pin-pad";
@@ -94,7 +95,7 @@ export function SecuritySection({
   onUpdatePin, canUpdatePin, notifications, onNotificationsChange, rememberMe, onRememberMeChange, background,
   backgroundPending, onTrayChange, onAutostartChange, onExport, onImport, fileInputRef, className,
 }: SecuritySectionProps) {
-  const [open, setOpen] = useState<"pin" | "data" | null>(null);
+  const [open, setOpen] = usePop<"pin" | "data">("security");
   const onOpenChange = (next: boolean) => !next && setOpen(null);
   const upgrade = useOpenPremiumModal();
 
@@ -133,7 +134,7 @@ export function SecuritySection({
       </FeatureGate>
       <LinkRow title="Export and import" openCy="settings-data" onOpen={() => setOpen("data")} />
 
-      <ResponsiveDialog open={open === "pin"} onOpenChange={onOpenChange} asPage plates="navy-pale">
+      <ResponsiveDialog open={open === "pin"} onOpenChange={onOpenChange} asPage>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <DialogTitle>Pick a new PIN</DialogTitle>
@@ -148,7 +149,7 @@ export function SecuritySection({
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
-      <ResponsiveDialog open={open === "data"} onOpenChange={onOpenChange} plates="blue-pale">
+      <ResponsiveDialog open={open === "data"} onOpenChange={onOpenChange}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <DialogTitle>Take your data with you</DialogTitle>

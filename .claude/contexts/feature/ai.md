@@ -8,7 +8,7 @@ Design rule: **code does the maths, the model does the wording, the router decid
 
 ## Where things live
 
-`src/features/ai/` (page: `app/(app)/assistant/page.tsx`, one page with a topic switcher; deep links use `?domain=&q=`).
+`src/features/ai/` (page: `app/(app)/assistant/page.tsx`, one page whose topics are `PlateScreen` tabs, like the other screens; deep links use `?domain=&q=`).
 
 | Area | Files |
 |------|-------|
@@ -63,7 +63,8 @@ The model never does arithmetic and never writes code. It writes one line of JSO
 - **Pieces:** `spec.ts` (zod; ops sum/avg/count/min/max/share/change/top/whatif/calc/unsupported), `period.ts` (relative periods from today, Monday weeks), `expression.ts` (safe parser for `calc`, no `eval`), `execute.ts` (`runCalc`: answer, "Understood as" caption, steps; typed failures), `rows.ts` + `useCalcRows` (24 months of slim rows; the model never sees them), `grammar.ts` (GBNF for llama.cpp, one rule per op; flat JSON Schema for WebLLM), `interpret.ts` (prompt: today, the user's categories, ten worked examples; strict parse; `vetSpec`), `arithmetic.ts` (`extractArithmetic`: "what is 18% of 4500" answered with no model).
 - **Planner/chat:** `planAnswer` returns `{ kind: "calc" }` only when the screen passes `calc`. Plain arithmetic is answered in code before the data checks. Finance questions with calculation words (not "why"/"explain") try the interpreter first and keep the ordinary model plan as the fallback; a question waiting for the model to load tries the calculation first. Any bad spec, unknown category/merchant or "unsupported" falls back to the old path, so nothing gets worse. Replies have `source: "calc"`, an "Understood as: …" caption and "Show calculation".
 - **`vetSpec`:** a category or merchant the question never mentions, or a model-written `calc` using numbers that are not in the question, is rejected (old path) rather than answered.
-- **Who may use it:** `CALC_MIN_PARAMS_B = 3`. Smaller models get plain arithmetic only.
+- **Read in code first (`calc/read.ts`):** averages, shares, top lists, what-ifs and the rest work with any model or none. It only answers when every word of the question has a place (`search/names.ts` `unknownWords`). Blind set of 70 questions (`calc-eval-blind.json`), first try: 53 right, 15 passed on, 2 wrong; after fixing the misses all are right, so a new blind set is needed for a new fair score.
+- **The model reads only what is left:** `CALC_MIN_PARAMS_B = 3`. With smaller models those questions go the ordinary way.
 - **Measured (Mac CPU, temperature 0, grammar on, 60 questions in `cypress/fixtures/calc-eval.json`, strict exact-spec match):**
 
   | Model | Exact | Turned away (safe) | Wrong but confident | Time per question |
@@ -147,3 +148,28 @@ Cypress specs in `cypress/e2e/assistant-*.cy.ts`; `assistant-native` stubs the T
 - Merchant detection is simple ("at/from/to <name>", up to 3 words); cross-topic detection is keyword based; categories are the fixed finance constants; drafts are not linked to a wallet.
 - Summaries can be stale until the next day; they only appear after the assistant was used with a model that day.
 - Platform status and unverified targets: `docs/tauri-migration.md`.
+
+## The session outlives the screen
+
+- `src/features/ai/session/use-assistant-session.ts` owns the model, the threads, the running answer and saving them. It runs
+  in the app's frame (`AssistantSessionRunner` in `app-layout-client.tsx`, loaded when the assistant is first opened), so
+  leaving the screen interrupts nothing. `assistant-screen.tsx` only shows it, through `useRunningSession()`.
+- Away from the assistant the model is released after 5 idle minutes, and no dashboard summaries are written.
+- `use-answer-notice.ts` sends a system notification when an answer is final and its topic is not on screen. Android:
+  `AnswerNotifications.kt`, where `AnswerService` (a short service, about 3 minutes) keeps the app awake meanwhile. A tap
+  opens `/assistant?domain=…&chat=<id>`. Desktop uses the notification plugin, which can't report the tap.
+- Before saying "no numbers yet" the chat counts again (`recount`), because the saved summary can be missing or old.
+- Native models: `<file>.gguf.ok` marks a checked file. A complete file without it is checked again, not downloaded.
+- Questions about somebody by name ("how much did I send to Hari this year") are counted in code from the transactions
+  (`calc/person.ts`): the model only gets totals per month and category, without names.
+
+## Searching the records first (`src/features/ai/search/`)
+
+- `planAnswer` searches the stored records (`records`: transactions, health logs, reviews as slim rows) before any model is
+  asked. `question.ts` reads the period, the comparison and words like "most"; `finance.ts`, `health.ts` and `performance.ts`
+  do the search and all the maths.
+- `Found.answer` is the whole answer when the figures say it all (source `shortcut`, no model). Otherwise `Found.lines` are the
+  model's only facts instead of the summary, which keeps the prompt short, and are shown under its answer ("Show figures").
+- A search returns null when the records can't tell (budgets, debts, savings rate): the summary is used, as before.
+- With no period named it is this month, or the latest month that has records. A running month is compared with the same days.
+- Notes of transactions, health notes and medicines are not searched. A day's health value is its latest entry.

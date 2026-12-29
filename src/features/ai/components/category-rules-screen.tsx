@@ -3,6 +3,7 @@
 import { ArrowLeft, Check, Tag, Tags } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { usePop } from "@/hooks/use-pop";
 import { PlateScreen } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -37,7 +38,8 @@ const titleCase = (text: string) => text.replace(/\b\w/g, (c) => c.toUpperCase()
 export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: CategoryRulesScreenProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
-  const [editing, setEditing] = useState<AIMemoryEntry | null>(null);
+  const [editingId, setEditingId] = usePop("rule", { tapOnly: true });
+  const editing = entries.find((e) => e.id === editingId) ?? null;
   const [draft, setDraft] = useState("");
 
   // Categories with how many rules use each, biggest first, so the filter doubles as a summary.
@@ -60,7 +62,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
 
   const saveEdit = () => {
     if (editing && draft.trim()) onUpdate(editing.id, draft);
-    setEditing(null);
+    setEditingId(null);
   };
 
   return (
@@ -125,7 +127,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
                   title={<span data-cy="category-rule-merchant">{titleCase(entry.subject)}</span>}
                   value={<span className="text-[0.9375rem] font-normal tracking-normal text-muted-foreground" data-cy="category-rule-category">{entry.content}</span>}
                   onOpen={() => {
-                    setEditing(entry);
+                    setEditingId(entry.id);
                     setDraft(entry.content);
                   }}
                   openCy="category-rule-edit"
@@ -138,7 +140,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
         )}
       </div>
 
-      <ResponsiveDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} asPage>
+      <ResponsiveDialog open={editing !== null} onOpenChange={(open) => !open && setEditingId(null)} asPage>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <DialogTitle>Where does {titleCase(editing?.subject ?? "")} go?</DialogTitle>
@@ -171,7 +173,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
                 data-cy="category-rule-delete"
                 onClick={() => {
                   if (editing) onDelete(editing.id);
-                  setEditing(null);
+                  setEditingId(null);
                 }}
               >
                 Delete rule

@@ -157,7 +157,7 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         disabled={disabled}
         data-cy={dataCy}
         data-slot="date-trigger"
-        className="flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-3.5 text-left text-[1.0625rem] font-medium text-foreground outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-3.5 text-left text-[1.0625rem] font-medium text-foreground outline-none transition-colors focus-visible:bg-(--tint-focus) disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Clock className="size-4.5 shrink-0 text-muted-foreground in-data-[slot=form-card]:hidden" />
         <span className={cn("flex-1 truncate in-data-[slot=form-card]:text-right", !value && "text-muted-foreground")}>

@@ -75,14 +75,14 @@ describe("Habits Management", () => {
 
     // Through the app's own link: a reload would recalculate everything and hide a stale number.
     cy.get('a[href="/"]:visible').first().click();
-    cy.contains('[data-cy="home-habits"]', "1 of 1").should("be.visible");
+    cy.contains('[data-cy="home-habits"]', "1 of 1").scrollIntoView().should("be.visible");
 
     cy.go("back");
     cy.get('[data-cy="habits-tab-active"]').click();
     cy.get('[data-cy="habit-checkin-button"][aria-checked="true"]').click();
     cy.contains("Check-in undone").should("be.visible");
     cy.get('a[href="/"]:visible').first().click();
-    cy.contains('[data-cy="home-habits"]', "0 of 1").should("be.visible");
+    cy.contains('[data-cy="home-habits"]', "0 of 1").scrollIntoView().should("be.visible");
   });
 
   it("feeds check-ins into the analytics the assistant and the insights read", () => {

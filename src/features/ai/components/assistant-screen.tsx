@@ -2,52 +2,34 @@
 
 import { ArrowUp, Camera, Cpu, History, Square } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
+import { afterPops, usePop, usePopOpen } from "@/hooks/use-pop";
 import { PlateScreen } from "@/components/layout/plate-screen";
 import { PageTitle } from "@/features/settings/components/page-title";
 import { Note } from "@/components/ui/plate-parts";
 
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { useAddTransaction } from "@/features/finance/hooks/mutations";
-import { usePerformance } from "@/features/performance/hooks/queries";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { toast } from "@/hooks/use-toast";
-import { useAnalytics } from "@/hooks/useAnalytics";
-import { generateId } from "@/lib/utils";
-import type { AnalyticsResult } from "@/lib/analytics/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
-import { CALC_MIN_PARAMS_B } from "../calc/interpret";
-import { useCreationSaver } from "../creation/use-creation-saver";
-import { DOMAIN_CONFIG, LLM_MODELS, parseDomain } from "../constants";
-import { useClearAIChats, useDeleteAIChat, useSaveAIChat, useSaveAIFocus, useSaveAINarrative, useUpsertAIMemory } from "../hooks/mutations";
-import { useAIChats, useAIFocus, useAIMemory, useAINarratives, useCalcRows } from "../hooks/queries";
-import { fromStored, isSettled, newRecord, toStored } from "../utils/chat-history";
-import { describeRule, type RuleProposal } from "../utils/rule-learning";
-import { buildRuleSet } from "../utils/rules-apply";
-import { useAssistantChat } from "../hooks/use-assistant-chat";
-import { useLLM } from "../hooks/use-llm";
+import { DOMAIN_CONFIG, parseDomain } from "../constants";
 import { useVoiceInput } from "../hooks/use-voice-input";
 import { useVoiceOutput } from "../hooks/use-voice-output";
-import { useModelRecovery } from "../hooks/use-model-recovery";
-import { useNarrativeGenerator } from "../hooks/use-narrative-generator";
+import { useRunningSession } from "../session/session-store";
+import type { AssistantSession } from "../session/use-assistant-session";
 import type { AIDomain } from "../types";
-import type { AnalyticsInput } from "../utils/ai-context";
-import type { TransactionDraft } from "../utils/transaction-draft";
+import { AssistantLoading } from "./assistant-locked";
 import { BillScanner, type ScannerKind } from "./bill-scanner";
 import { ChatHistoryScreen } from "./chat-history-screen";
 import { ChatThread } from "./chat-thread";
 import { SpeakToggle, VoiceButton, VoiceStatusLine } from "./voice-button";
 import { ModelStatusCard } from "./model-status-card";
-import { useFreshAnalytics } from "../hooks/use-fresh-analytics";
 import { SuggestionChips } from "./suggestion-chips";
 
-const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
+const TOPICS = (Object.keys(DOMAIN_CONFIG) as AIDomain[]).map((d) => ({ value: d, label: DOMAIN_CONFIG[d].label, dataCy: `assistant-tab-${d}` }));
 
 /** Starter phrases for creating things by chat. Tapping one fills the box; nothing is sent until the person sends it. */
 const CREATE_HINTS: Record<AIDomain, string[]> = {
@@ -64,6 +46,15 @@ const CREATE_HINTS: Record<AIDomain, string[]> = {
 const never = () => () => {};
 
 export function AssistantScreen() {
+  const session = useRunningSession();
+  return session ? <AssistantView session={session} /> : <AssistantLoading />;
+}
+
+/** What is on screen. The conversation itself lives in the session, so leaving this interrupts nothing. */
+/** Not the router: it fetches the page again, and when that fails it restarts the whole app, with the running answer. */
+const showDomain = (domain: AIDomain) => window.history.replaceState(null, "", `/assistant?domain=${domain}`);
+
+function AssistantView({ session }: { session: AssistantSession }) {
   // The header's slot exists once React has taken over the server's HTML.
   const hydrated = useSyncExternalStore(never, () => true, () => false);
   const router = useRouter();
@@ -71,252 +62,45 @@ export function AssistantScreen() {
   const domain = parseDomain(searchParams.get("domain"));
   const config = DOMAIN_CONFIG[domain];
 
-  const email = useCurrentEmail();
-  useFreshAnalytics(email);
-  const { result: baseAnalytics } = useAnalytics(email ?? undefined);
-  const { reviews } = usePerformance({ userEmail: email ?? undefined });
-  const analytics = useMemo<(AnalyticsResult & Pick<AnalyticsInput, "reviewNotes">) | null | undefined>(() => {
-    if (!baseAnalytics) return baseAnalytics;
-    const latest = [...reviews].sort((a, b) => b.createdAt - a.createdAt)[0];
-    return {
-      ...baseAnalytics,
-      reviewNotes: latest
-        ? { highlights: latest.highlights, blockers: latest.blockers, improvements: latest.improvements }
-        : null,
-    };
-  }, [baseAnalytics, reviews]);
-  const currency = usePrefs((p) => p.currency).data;
-
-  const recovery = useModelRecovery();
-  const llm = useLLM({
-    onLoadStart: recovery.onLoadStart,
-    onLoadSuccess: recovery.onLoadSuccess,
-    onLoadError: recovery.onLoadError,
-  });
-  const chosenModelId = usePrefs((p) => p.aiModelId).data ?? null;
-  const downloadedModelId = usePrefs((p) => p.aiDownloadedModelId).data ?? null;
-  // Settings counts the f16 and f32 builds of a model as one download, but they are cached under
-  // different ids. Load the build that is on the device, or the model is downloaded a second time.
-  const modelId = useMemo(() => {
-    const family = (id: string | null) => LLM_MODELS.find((m) => m.id === id || m.f32Id === id);
-    const chosen = family(chosenModelId);
-    return chosen && family(downloadedModelId) === chosen ? downloadedModelId : chosenModelId;
-  }, [chosenModelId, downloadedModelId]);
+  const { analytics, since, llm, chat, modelId, modelLabel, chats, activeIds, openChat, newChat, removeChat, removeAllChats, setView } = session;
+  // While this topic is on screen its answers need no notification.
+  useEffect(() => {
+    setView(domain);
+    return () => setView(null);
+  }, [domain, setView]);
   const scanTipsSeen = usePrefs((p) => p.aiScanTipsSeen).data ?? false;
   const rxTipsSeen = usePrefs((p) => p.aiRxTipsSeen).data ?? false;
   const updatePrefs = useUpdatePrefs();
   // The camera opens for a bill (Finance) or a printed prescription (Health).
-  const [scanKind, setScanKind] = useState<ScannerKind | null>(null);
-  const activeContext = usePrefs((p) => p.activeContext).data;
-  const addTransaction = useAddTransaction();
-  const upsertMemory = useUpsertAIMemory();
-  const { entries: memory } = useAIMemory(email ?? undefined);
-  const rules = useMemo(() => buildRuleSet(memory), [memory]);
-  // A work/personal switch the user turned on wins; "all" falls back to the context they taught.
-  const draftContext: "work" | "personal" =
-    activeContext === "work" || activeContext === "personal" ? activeContext : (rules.defaults.context ?? "personal");
-  const categoryRules = useMemo(
-    () => Object.fromEntries(memory.filter((m) => m.kind === "category_rule").map((m) => [m.subject, m.content])),
-    [memory],
-  );
-
-  /** Writes a confirmed draft through the same mutation as the add form; this screen owns the toasts. */
-  const saveDraft = async (draft: TransactionDraft) => {
-    if (!email) throw new Error("Sign in to save transactions.");
-    try {
-      await addTransaction.mutateAsync({
-        userEmail: email,
-        type: draft.type,
-        amount: draft.amount,
-        category: draft.category,
-        note: draft.note || undefined,
-        counterParty: draft.counterParty || undefined,
-        source: "manual",
-        transactionDate: new Date(draft.date).toISOString(),
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to add transaction",
-        description: error instanceof Error ? error.message : "Something went wrong while saving the transaction.",
-      });
-      throw error;
-    }
-    toast({ title: "Transaction added", description: "Your transaction has been saved." });
-
-    // Remember a category the user chose themselves, so the same merchant is filled in next time.
-    if (draft.categorySource === "user" && draft.counterParty?.trim()) {
-      try {
-        await upsertMemory.mutateAsync({
-          userEmail: email,
-          kind: "category_rule",
-          subject: draft.counterParty,
-          content: draft.category,
-        });
-        toast({ title: "Rule saved", description: `${draft.counterParty} will be filed under ${draft.category}.` });
-      } catch {
-        toast({ variant: "destructive", title: "Couldn't save the category rule", description: "The transaction itself was saved." });
-      }
-    }
-  };
-
-  /** Stores a rule the user confirmed on a card; this screen owns the toasts. */
-  const saveRule = async (rule: RuleProposal) => {
-    if (!email) throw new Error("Sign in to save rules.");
-    try {
-      await upsertMemory.mutateAsync({ userEmail: email, kind: rule.kind, subject: rule.subject, content: rule.content });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Couldn't save the rule",
-        description: error instanceof Error ? error.message : "Something went wrong while saving the rule.",
-      });
-      throw error;
-    }
-    toast({ title: "Rule saved", description: describeRule(rule) });
-  };
-
-  const findRule = (kind: RuleProposal["kind"], subject: string) => {
-    const key = subject.trim().toLowerCase().replace(/\s+/g, " ");
-    return memory.find((m) => m.kind === kind && m.subject === key)?.content;
-  };
-
-  const { rows: calcRows } = useCalcRows(email ?? undefined);
-  // Categories the model may pick from: the user's own, most used first.
-  const calcCategories = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const row of calcRows ?? []) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
-  }, [calcRows]);
-  // Smaller models misread too many questions to be trusted with calculations (measured, see
-  // CALC_MIN_PARAMS_B); they still get plain arithmetic, which needs no model.
-  const calcModelOk = (LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.paramsB ?? 0) >= CALC_MIN_PARAMS_B;
-  const calc = useMemo(
-    () => (calcRows ? { rows: calcRows, categories: calcCategories, useModel: calcModelOk } : undefined),
-    [calcRows, calcCategories, calcModelOk],
-  );
-
-  const savePlan = useCreationSaver(email, draftContext);
-
-  const chat = useAssistantChat({
-    llm,
-    calc,
-    modelSelected: !!modelId,
-    analytics,
-    currency,
-    categoryRules,
-    context: draftContext,
-    rules,
-    onSaveDraft: saveDraft,
-    onSaveRule: saveRule,
-    onSavePlan: savePlan,
-    findRule,
-  });
-
-  const { narratives } = useAINarratives(email ?? undefined);
-  const saveNarrative = useSaveAINarrative();
-  const { focus } = useAIFocus(email ?? undefined);
-  const saveFocus = useSaveAIFocus();
-  useNarrativeGenerator({
-    llm,
-    analytics,
-    email: email ?? undefined,
-    narratives,
-    focus,
-    blocked: chat.isBusy || !!chat.pending,
-    currency,
-    save: (input) => saveNarrative.mutateAsync(input),
-    saveFocus: (input) => saveFocus.mutateAsync(input),
-  });
-
+  const [scanKind, setScanKind] = usePop<ScannerKind>("scan", { tapOnly: true });
   const [explainOpen, setExplainOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
-  // Saved conversations: one open per tab, written to this device a moment after each exchange settles.
-  const { chats } = useAIChats(email ?? undefined);
-  const { mutate: saveChat } = useSaveAIChat();
-  const deleteChat = useDeleteAIChat();
-  const clearChats = useClearAIChats();
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [activeIds, setActiveIds] = useState<Partial<Record<AIDomain, string>>>({});
-  const createdAtRef = useRef<Record<string, number>>({});
-  const savedSigRef = useRef<Record<string, string>>({});
-
-  const modelLabel = LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.label ?? "the model";
+  const [historyOpen, setHistoryOpen] = usePopOpen("chats");
   const messages = chat.messages(domain);
 
-  // Writes the open conversation now. Called after a short pause, and straight away before it would be
-  // lost (new chat, opening another one, leaving the screen), so the last reply is never dropped.
-  const latest = useRef({ email, domain, messages, activeIds });
-  latest.current = { email, domain, messages, activeIds };
-  const persist = useCallback(() => {
-    const { email: who, domain: tab, messages: thread, activeIds: ids } = latest.current;
-    if (!who || !isSettled(thread)) return;
-    let id = ids[tab];
-    if (!id) {
-      id = generateId();
-      createdAtRef.current[id] = Date.now();
-      latest.current = { ...latest.current, activeIds: { ...ids, [tab]: id } };
-      setActiveIds((prev) => ({ ...prev, [tab]: id }));
-    }
-    const record = newRecord(id, who, tab, thread, createdAtRef.current[id] ?? Date.now());
-    const signature = JSON.stringify(record.messages);
-    if (savedSigRef.current[id] === signature) return;
-    savedSigRef.current[id] = signature;
-    saveChat(record);
-  }, [saveChat]);
-  useEffect(() => {
-    if (!email || !isSettled(messages)) return;
-    const timer = setTimeout(persist, 300);
-    return () => clearTimeout(timer);
-  }, [messages, email, domain, activeIds, persist]);
-  useEffect(() => persist, [persist]);
-
-  const openChat = (record: (typeof chats)[number]) => {
-    persist();
-    const target = record.domain as AIDomain;
-    const restored = fromStored(record);
-    createdAtRef.current[record.id] = record.createdAt;
-    savedSigRef.current[record.id] = JSON.stringify(toStored(restored));
-    setActiveIds((prev) => ({ ...prev, [target]: record.id }));
-    chat.loadThread(target, restored);
-    if (target !== domain) router.replace(`/assistant?domain=${target}`);
+  const showChat = (record: (typeof chats)[number]) => {
+    openChat(record);
     setHistoryOpen(false);
+    if (record.domain !== domain) afterPops(() => showDomain(record.domain as AIDomain));
   };
-  const newChat = () => {
-    persist();
+  const startNewChat = () => {
     speech.stop();
-    setActiveIds((prev) => ({ ...prev, [domain]: undefined }));
-    chat.loadThread(domain, []);
+    newChat(domain);
     setHistoryOpen(false);
   };
-  const removeChat = async (id: string) => {
-    try {
-      await deleteChat.mutateAsync(id);
-    } catch (error) {
-      toast({ variant: "destructive", title: "Couldn't delete the conversation", description: error instanceof Error ? error.message : "Something went wrong." });
-      return;
+
+  // A tapped notification names its chat. It is usually still open; after a restart it comes from the saved ones.
+  const chatFromUrl = searchParams.get("chat");
+  useEffect(() => {
+    if (!chatFromUrl) return;
+    const saved = chats.find((c) => c.id === chatFromUrl);
+    if (activeIds[domain] !== chatFromUrl) {
+      if (!saved) return;
+      openChat(saved);
     }
-    for (const d of DOMAINS) {
-      if (activeIds[d] === id) {
-        setActiveIds((prev) => ({ ...prev, [d]: undefined }));
-        chat.loadThread(d, []);
-      }
-    }
-    toast({ title: "Conversation deleted", description: "It was removed from this device." });
-  };
-  const removeAllChats = async () => {
-    if (!email) return;
-    try {
-      await clearChats.mutateAsync(email);
-    } catch (error) {
-      toast({ variant: "destructive", title: "Couldn't delete the conversations", description: error instanceof Error ? error.message : "Something went wrong." });
-      return;
-    }
-    setActiveIds({});
-    for (const d of DOMAINS) chat.loadThread(d, []);
-    toast({ title: "History cleared", description: "All conversations were removed from this device." });
-  };
+    showDomain(domain);
+  }, [chatFromUrl, chats, activeIds, domain, openChat]);
 
   // Keep the newest message in view, unless the person scrolled up to read something earlier.
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -349,24 +133,16 @@ export function AssistantScreen() {
   const modelReady = llm.status === "ready" || llm.status === "generating";
   const showUnsupported = llm.status === "unsupported" && explainOpen;
 
-  // A question that needs the model waits while the model chosen in Settings loads.
-  const { status: llmStatus, load: loadModel } = llm;
-  const waiting = chat.pending !== null;
-  useEffect(() => {
-    if (waiting && modelId && llmStatus === "idle") void loadModel(modelId);
-  }, [waiting, modelId, llmStatus, loadModel]);
-
-  const setDomain = (next: AIDomain) => router.replace(`/assistant?domain=${next}`);
 
   // A deep link (?q=...) asks its question once, then the param is dropped so a refresh doesn't repeat it.
   const askedFromUrl = useRef(false);
   const urlQuestion = searchParams.get("q");
   useEffect(() => {
-    if (askedFromUrl.current || !urlQuestion || analytics === undefined) return;
+    if (askedFromUrl.current || !urlQuestion || !analytics) return;
     askedFromUrl.current = true;
     void chat.ask(domain, urlQuestion);
-    router.replace(`/assistant?domain=${domain}`);
-  }, [urlQuestion, analytics, chat, domain, router]);
+    showDomain(domain);
+  }, [urlQuestion, analytics, chat, domain]);
 
   const spokenRef = useRef(false);
   const submit = (question: string, spoken = false) => {
@@ -392,201 +168,192 @@ export function AssistantScreen() {
   }, [messages, speakReplies, speech, chat]);
 
   return (
-    <PlateScreen
-      single
-      fill
-      heading="Chat"
-      add={{ label: "New chat", onClick: newChat, disabled: chat.isBusy || messages.length === 0, dataCy: "assistant" }}
-    >
-      <PageTitle sub="Your data stays on this device" />
-      {hydrated &&
-        createPortal(
-          <>
-            {voice.status !== "unavailable" && speech.canSpeak && (
-              <SpeakToggle on={speakReplies} speaking={speech.speaking} onToggle={() => updatePrefs.mutate({ aiSpeakReplies: !speakReplies })} />
-            )}
-            <Button variant="ghost" size="icon" aria-label="Chat history" data-cy="assistant-history" onClick={() => setHistoryOpen(true)}>
-              <History className="size-6" aria-hidden="true" />
-            </Button>
-          </>,
-          document.getElementById("plate-actions") ?? document.body,
-        )}
-
-      <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col" data-cy="assistant-page">
-        <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
-          <TabsList aria-label="Topic" className="no-scrollbar h-11 w-full justify-start gap-0 overflow-x-auto bg-transparent p-0" data-swipe-lock>
-            {DOMAINS.map((d) => (
-              <TabsTrigger
-                key={d}
-                value={d}
-                data-cy={`assistant-tab-${d}`}
-                className="h-11 flex-none px-2.5 text-base data-[state=active]:slant data-[state=active]:bg-foreground data-[state=active]:pr-6.5 data-[state=active]:text-background"
-              >
-                {DOMAIN_CONFIG[d].label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        <div
-          ref={bodyRef}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-          }}
-          className="no-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pb-3 *:shrink-0"
-          data-cy="assistant-body"
-        >
-          {!config.enabled ? (
-            <Note title={`${config.label} questions are coming next.`} data-cy="assistant-coming-next">
-              {config.description}. Finance is ready to try now.
-            </Note>
-          ) : (
+    <>
+      <PlateScreen
+        single
+        fill
+        tabs={TOPICS}
+        value={domain}
+        onValueChange={showDomain}
+        add={{ label: "New chat", onClick: startNewChat, disabled: chat.isBusy || messages.length === 0, dataCy: "assistant" }}
+      >
+        <PageTitle sub="Your data stays on this device" />
+        {hydrated &&
+          createPortal(
             <>
-              {messages.length === 0 ? (
-                !modelId && llm.status !== "unsupported" ? (
-                  // No model chosen yet: only the model prompt. Suggestions come after.
-                  <div data-cy="assistant-empty">
-                    <div data-cy="assistant-model-fallback">
-                      <Note
-                        title="Choose a model to start"
-                        action={
-                          <Button icon={<Cpu />} data-cy="assistant-choose-model" onClick={() => router.push("/settings/assistant?tab=model")}>
-                            Choose a model
-                          </Button>
-                        }
-                      >
-                        Pick the model that answers on your device. It downloads once.
-                      </Note>
+              {voice.status !== "unavailable" && speech.canSpeak && (
+                <SpeakToggle on={speakReplies} speaking={speech.speaking} onToggle={() => updatePrefs.mutate({ aiSpeakReplies: !speakReplies })} />
+              )}
+              <Button variant="ghost" size="icon" aria-label="Chat history" data-cy="assistant-history" onClick={() => setHistoryOpen(true)}>
+                <History className="size-6" aria-hidden="true" />
+              </Button>
+            </>,
+            document.getElementById("plate-actions") ?? document.body,
+          )}
+
+        <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col" data-cy="assistant-page">
+          <div
+            ref={bodyRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+            }}
+            className="no-scrollbar flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pb-3 *:shrink-0"
+            data-cy="assistant-body"
+          >
+            {!config.enabled ? (
+              <Note title={`${config.label} questions are coming next.`} data-cy="assistant-coming-next">
+                {config.description}. Finance is ready to try now.
+              </Note>
+            ) : (
+              <>
+                {messages.length === 0 ? (
+                  !modelId && llm.status !== "unsupported" ? (
+                    // No model chosen yet: only the model prompt. Suggestions come after.
+                    <div data-cy="assistant-empty">
+                      <div data-cy="assistant-model-fallback">
+                        <Note
+                          title="Choose a model to start"
+                          action={
+                            <Button icon={<Cpu />} data-cy="assistant-choose-model" onClick={() => router.push("/settings/assistant?tab=model")}>
+                              Choose a model
+                            </Button>
+                          }
+                        >
+                          Pick the model that answers on your device. It downloads once.
+                        </Note>
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="mt-auto flex flex-col gap-4" data-cy="assistant-empty">
+                      <div>
+                        <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">Ask about your {config.label.toLowerCase()}</h2>
+                        <p className="mt-1 text-muted-foreground">{config.description}</p>
+                      </div>
+                      <SuggestionChips
+                        asks={config.prompts}
+                        creates={CREATE_HINTS[domain]}
+                        onAsk={(prompt) => submit(prompt)}
+                        onCreate={(hint) => setDraft(hint)}
+                      />
+                    </div>
+                  )
                 ) : (
-                  <div className="mt-auto flex flex-col gap-4" data-cy="assistant-empty">
-                    <div>
-                      <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">Ask about your {config.label.toLowerCase()}</h2>
-                      <p className="mt-1 text-muted-foreground">{config.description}</p>
-                    </div>
-                    <SuggestionChips
-                      asks={config.prompts}
-                      creates={CREATE_HINTS[domain]}
-                      onAsk={(prompt) => submit(prompt)}
-                      onCreate={(hint) => setDraft(hint)}
-                    />
-                  </div>
-                )
-              ) : (
-              <ChatThread
-                messages={messages}
-                domain={domain}
-                domainLabel={config.label}
-                dataUpdatedAt={analytics?.updatedAt || undefined}
-                describeDraft={chat.describeDraft}
-                onDraftChange={(id, d) => chat.changeDraft(domain, id, d)}
-                onDraftConfirm={(id) => void chat.confirmDraft(domain, id)}
-                onDraftCancel={(id) => chat.cancelDraft(domain, id)}
-                onStopScan={chat.stopScan}
-                describeRule={chat.describeRule}
-                existingRule={chat.existingRule}
-                onRuleChange={(id, r) => chat.changeRule(domain, id, r)}
-                onRuleSave={(id) => void chat.confirmRule(domain, id)}
-                onRuleDismiss={(id) => chat.dismissRule(domain, id)}
-                describePlan={chat.describePlan}
-                onPlanChange={(id, change) => chat.changePlan(domain, id, change)}
-                onPlanConfirm={(id) => void chat.confirmPlan(domain, id)}
-                onPlanCancel={(id) => chat.cancelPlan(domain, id)}
-              />
-            )}
+                <ChatThread
+                  messages={messages}
+                  domain={domain}
+                  domainLabel={config.label}
+                  dataSince={since[domain]}
+                  describeDraft={chat.describeDraft}
+                  onDraftChange={(id, d) => chat.changeDraft(domain, id, d)}
+                  onDraftConfirm={(id) => void chat.confirmDraft(domain, id)}
+                  onDraftCancel={(id) => chat.cancelDraft(domain, id)}
+                  onStopScan={chat.stopScan}
+                  describeRule={chat.describeRule}
+                  existingRule={chat.existingRule}
+                  onRuleChange={(id, r) => chat.changeRule(domain, id, r)}
+                  onRuleSave={(id) => void chat.confirmRule(domain, id)}
+                  onRuleDismiss={(id) => chat.dismissRule(domain, id)}
+                  describePlan={chat.describePlan}
+                  onPlanChange={(id, change) => chat.changePlan(domain, id, change)}
+                  onPlanConfirm={(id) => void chat.confirmPlan(domain, id)}
+                  onPlanCancel={(id) => chat.cancelPlan(domain, id)}
+                />
+              )}
 
-            {llm.status === "loading" && <ModelStatusCard kind="loading" modelLabel={modelLabel} progress={llm.progress} />}
-            {llm.status === "error" && llm.error && (
-              <ModelStatusCard
-                kind="error"
-                message={llm.error}
-                onRetry={modelId ? () => void llm.load(modelId) : undefined}
-                waitingQuestion={chat.pending?.question}
-                onCancelWaiting={chat.cancelPending}
-              />
-            )}
-            {showUnsupported && llm.unsupportedReason && (
-              <ModelStatusCard kind="unsupported" reason={llm.unsupportedReason} />
-            )}
-          </>
-        )}
-        </div>
-
-        {config.enabled && (
-          <div className="shrink-0 space-y-2 pt-2">
-            {voice.status !== "unavailable" && (
-              <VoiceStatusLine status={voice.status} model={voice.model} error={voice.error} progress={voice.progress} onDownload={() => void voice.downloadModel()} onNotNow={voice.cancel} />
-            )}
-            <div className="flex items-end bg-tint focus-within:outline-2 focus-within:outline-ring">
-              {(domain === "finance" || domain === "health") && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-13 shrink-0"
-                  aria-label={domain === "health" ? "Scan a prescription" : "Scan a bill"}
-                  data-cy="assistant-scan"
-                  data-cy-kind={domain === "health" ? "prescription" : "bill"}
-                  disabled={chat.isBusy}
-                  onClick={() => setScanKind(domain === "health" ? "prescription" : "bill")}
-                >
-                  <Camera className="size-5" aria-hidden="true" />
-                </Button>
+              {llm.status === "loading" && <ModelStatusCard kind="loading" modelLabel={modelLabel} progress={llm.progress} />}
+              {llm.status === "error" && llm.error && (
+                <ModelStatusCard
+                  kind="error"
+                  message={llm.error}
+                  onRetry={modelId ? () => void llm.load(modelId) : undefined}
+                  waitingQuestion={chat.pending?.question}
+                  onCancelWaiting={chat.cancelPending}
+                />
               )}
-              <Textarea
-                data-cy="assistant-input"
-                aria-label="Ask a question"
-                value={draft}
-                rows={1}
-                className="max-h-32 min-h-13 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-3.5 py-3.5 text-base shadow-none field-sizing-content focus-visible:ring-0 md:text-base dark:bg-transparent"
-                placeholder="Ask about your data"
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    submit(draft);
-                  }
-                }}
-              />
-              <VoiceButton status={voice.status} level={voice.level} disabled={chat.isBusy} onStart={() => void voice.start()} onStop={voice.stop} />
-              {llm.status === "generating" ? (
-                <Button size="icon" variant="outline" className="size-13 shrink-0" data-cy="assistant-stop" onClick={llm.abort}>
-                  <Square className="size-4" aria-hidden="true" />
-                  <span className="sr-only">Stop</span>
-                </Button>
-              ) : (
-                <Button size="icon" className="size-13 shrink-0" data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
-                  <ArrowUp className="size-5" aria-hidden="true" />
-                  <span className="sr-only">Send</span>
-                </Button>
+              {showUnsupported && llm.unsupportedReason && (
+                <ModelStatusCard kind="unsupported" reason={llm.unsupportedReason} />
               )}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
-              <span data-cy="assistant-disclaimer">AI can make mistakes. Not financial or medical advice.</span>
-              {llm.status === "unsupported" && !showUnsupported && (
-                <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-open-setup" onClick={() => setExplainOpen(true)}>
-                  Why can&apos;t I use the model?
-                </button>
-              )}
-              {modelReady && (
-                <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-unload" disabled={llm.status === "generating"} onClick={() => void llm.unload()}>
-                  Free up memory
-                </button>
-              )}
-            </div>
+            </>
+          )}
           </div>
-        )}
-      </div>
 
+          {config.enabled && (
+            <div className="shrink-0 space-y-2 pt-2">
+              {voice.status !== "unavailable" && (
+                <VoiceStatusLine status={voice.status} model={voice.model} error={voice.error} progress={voice.progress} onDownload={() => void voice.downloadModel()} onNotNow={voice.cancel} />
+              )}
+              <div className="flex items-end bg-tint transition-colors focus-within:bg-(--tint-focus)">
+                {(domain === "finance" || domain === "health") && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-13 shrink-0"
+                    aria-label={domain === "health" ? "Scan a prescription" : "Scan a bill"}
+                    data-cy="assistant-scan"
+                    data-cy-kind={domain === "health" ? "prescription" : "bill"}
+                    disabled={chat.isBusy}
+                    onClick={() => setScanKind(domain === "health" ? "prescription" : "bill")}
+                  >
+                    <Camera className="size-5" aria-hidden="true" />
+                  </Button>
+                )}
+                {/* Lines of 1.5rem with the space outside: however far it is scrolled, the last line is level with the buttons. */}
+                <Textarea
+                  data-cy="assistant-input"
+                  aria-label="Ask a question"
+                  value={draft}
+                  rows={1}
+                  className="my-3.5 max-h-30 min-h-6 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-3.5 py-0 text-base/6 shadow-none field-sizing-content focus-visible:bg-transparent focus-visible:ring-0 md:text-base dark:bg-transparent"
+                  placeholder="Ask about your data"
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      submit(draft);
+                    }
+                  }}
+                />
+                <VoiceButton status={voice.status} level={voice.level} disabled={chat.isBusy} onStart={() => void voice.start()} onStop={voice.stop} />
+                {llm.status === "generating" ? (
+                  <Button size="icon" variant="outline" className="size-13 shrink-0" data-cy="assistant-stop" onClick={llm.abort}>
+                    <Square className="size-4" aria-hidden="true" />
+                    <span className="sr-only">Stop</span>
+                  </Button>
+                ) : (
+                  <Button size="icon" className="size-13 shrink-0" data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
+                    <ArrowUp className="size-5" aria-hidden="true" />
+                    <span className="sr-only">Send</span>
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
+                <span data-cy="assistant-disclaimer">AI can make mistakes. Not financial or medical advice.</span>
+                {llm.status === "unsupported" && !showUnsupported && (
+                  <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-open-setup" onClick={() => setExplainOpen(true)}>
+                    Why can&apos;t I use the model?
+                  </button>
+                )}
+                {modelReady && (
+                  <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-unload" disabled={llm.status === "generating"} onClick={() => void llm.unload()}>
+                    Free up memory
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </PlateScreen>
+
+      {/* Beside the page, not in it: a swipe on them would change the topic. */}
       {historyOpen && (
         <ChatHistoryScreen
           onBack={() => setHistoryOpen(false)}
           chats={chats}
           activeId={activeIds[domain] ?? null}
           busy={chat.isBusy}
-          onOpen={openChat}
-          onNew={newChat}
+          onOpen={showChat}
+          onNew={startNewChat}
           onDelete={(id) => void removeChat(id)}
           onClearAll={() => void removeAllChats()}
         />
@@ -604,6 +371,6 @@ export function AssistantScreen() {
           else void chat.scanBill("finance", image, metrics);
         }}
       />
-    </PlateScreen>
+    </>
   );
 }

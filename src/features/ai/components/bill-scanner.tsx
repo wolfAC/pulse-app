@@ -159,7 +159,7 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
       data-cy="bill-scanner"
       data-cy-kind={kind}
       data-cy-step={step}
-      className="plate on-navy fixed inset-0 z-100 flex flex-col outline-none md:left-auto md:w-110"
+      className="plate on-pale fixed inset-0 z-100 flex flex-col outline-none md:left-auto md:w-110"
     >
       <header className="plate on-blue shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+0.25rem)] pb-9 [clip-path:polygon(0_0,100%_0,100%_100%,calc(50%-1rem)_100%,calc(50%+1rem)_calc(100%-1.75rem),0_calc(100%-1.75rem))]">
         <div className="-mx-2.5 flex justify-between">

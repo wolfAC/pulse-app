@@ -4,12 +4,13 @@ import { formatDistanceToNow } from "date-fns";
 import { Bell, BookOpen, Calendar, CheckCheck, Heart, ListFilter, Repeat2, Star, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 
+import { usePop, usePopOpen } from "@/hooks/use-pop";
 import { PlateScreen } from "@/components/layout/plate-screen";
+import { PageTitle } from "@/features/settings/components/page-title";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Block, Row } from "@/components/ui/plate-parts";
 import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
-import { PageTitle } from "@/features/settings/components/page-title";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 import { capitalizeFirst, cn } from "@/lib/utils";
@@ -49,8 +50,8 @@ export function NotificationsTracker() {
   const createNotification = useCreateNotification();
 
   const [filter, setFilter] = useState<NotificationFilter>(NO_FILTER);
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = usePopOpen("filter");
+  const [openId, setOpenId] = usePop("alert");
 
   const markAsRead = async (id: string) => {
     try {
@@ -164,7 +165,7 @@ export function NotificationsTracker() {
         </>
       }
     >
-      <PageTitle sub={unreadCount > 0 ? `${unreadCount} new` : "Nothing new"} />
+      <PageTitle sub="Reminders and updates" phoneOnly />
       {groups.length === 0 ? (
         <EmptyState
           icon={Bell}

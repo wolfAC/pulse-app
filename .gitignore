@@ -59,6 +59,9 @@ next-env.d.ts
 
 firestore.rules.txt
 
+# design option pages (local only, never pushed)
+/design-options/
+
 # graphify knowledge graph (local, rebuilt by git hooks)
 graphify-out/
 

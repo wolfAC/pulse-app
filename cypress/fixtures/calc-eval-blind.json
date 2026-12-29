@@ -1,0 +1,624 @@
+[
+ {
+  "q": "how much i spent in food last month",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "Total transport expense this week?",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Transportation",
+   "period": "this_week"
+  }
+ },
+ {
+  "q": "what did I pay to Swiggy in October",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "merchant": "Swiggy",
+   "period": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "tell me my shopping kharcha for this month",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": "this_month"
+  }
+ },
+ {
+  "q": "amazon total this year",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "merchant": "Amazon",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "add up all the bills I paid in March",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Bills & Utilities",
+   "period": {
+    "month": "2026-03"
+   }
+  }
+ },
+ {
+  "q": "How much money went on Uber in last 30 days",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "merchant": "Uber",
+   "period": "last_30_days"
+  }
+ },
+ {
+  "q": "what is my total income for last year",
+  "want": {
+   "op": "sum",
+   "measure": "income",
+   "period": "last_year"
+  }
+ },
+ {
+  "q": "freelance earning from August please",
+  "want": {
+   "op": "sum",
+   "measure": "income",
+   "category": "Freelance",
+   "period": {
+    "month": "2026-08"
+   }
+  }
+ },
+ {
+  "q": "how much I gave to landlord this year",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "merchant": "Landlord",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "medical expenses from 1st September to 15th October",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Healthcare",
+   "period": {
+    "from": "2026-09-01",
+    "to": "2026-10-15"
+   }
+  }
+ },
+ {
+  "q": "how much did I save last month",
+  "want": {
+   "op": "sum",
+   "measure": "net",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "what is my average food spend per day this month",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "this_month",
+   "per": "day"
+  }
+ },
+ {
+  "q": "average monthly expense this year",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "period": "this_year",
+   "per": "month"
+  }
+ },
+ {
+  "q": "on an average how much am I spending per week on transport in last 30 days",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "category": "Transportation",
+   "period": "last_30_days",
+   "per": "week"
+  }
+ },
+ {
+  "q": "avg amount of one Zomato order last month",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "merchant": "Zomato",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "what's the average shopping transaction this year",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "per month how much salary I got on average last year",
+  "want": {
+   "op": "avg",
+   "measure": "income",
+   "category": "Salary",
+   "period": "last_year",
+   "per": "month"
+  }
+ },
+ {
+  "q": "daily average kharcha last week",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "period": "last_week",
+   "per": "day"
+  }
+ },
+ {
+  "q": "Average Uber ride cost in November.",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "merchant": "Uber",
+   "period": {
+    "month": "2026-11"
+   }
+  }
+ },
+ {
+  "q": "how many times I ordered from Swiggy this month",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "merchant": "Swiggy",
+   "period": "this_month"
+  }
+ },
+ {
+  "q": "number of Uber rides last week",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "merchant": "Uber",
+   "period": "last_week"
+  }
+ },
+ {
+  "q": "count my food transactions for yesterday",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "yesterday"
+  }
+ },
+ {
+  "q": "In the last 7 days how many expenses I have made",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "period": "last_7_days"
+  }
+ },
+ {
+  "q": "what was my biggest expense last month",
+  "want": {
+   "op": "max",
+   "measure": "expense",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "costliest shopping I did this year?",
+  "want": {
+   "op": "max",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "smallest zomato order in October",
+  "want": {
+   "op": "min",
+   "measure": "expense",
+   "merchant": "Zomato",
+   "period": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "highest single amount spent on travel in last year",
+  "want": {
+   "op": "max",
+   "measure": "expense",
+   "category": "Travel",
+   "period": "last_year"
+  }
+ },
+ {
+  "q": "smallest freelance payment I received this year",
+  "want": {
+   "op": "min",
+   "measure": "income",
+   "category": "Freelance",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "show me the most expensive Amazon order from last 30 days",
+  "want": {
+   "op": "max",
+   "measure": "expense",
+   "merchant": "Amazon",
+   "period": "last_30_days"
+  }
+ },
+ {
+  "q": "what percentage of my spending was food this month",
+  "want": {
+   "op": "share",
+   "category": "Food & Dining",
+   "period": "this_month"
+  }
+ },
+ {
+  "q": "how much percent of expenses went in bills last month",
+  "want": {
+   "op": "share",
+   "category": "Bills & Utilities",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "shopping is how much % of my total spend this year",
+  "want": {
+   "op": "share",
+   "category": "Shopping",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "share of entertainment in October expenses",
+  "want": {
+   "op": "share",
+   "category": "Entertainment",
+   "period": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "Out of everything I spent last week, what portion was transport?",
+  "want": {
+   "op": "share",
+   "category": "Transportation",
+   "period": "last_week"
+  }
+ },
+ {
+  "q": "in last 30 days healthcare took what percent of my money spent",
+  "want": {
+   "op": "share",
+   "category": "Healthcare",
+   "period": "last_30_days"
+  }
+ },
+ {
+  "q": "did I spend more on food this month than last month",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "this_month",
+   "versus": "last_month"
+  }
+ },
+ {
+  "q": "compare my expenses of October and November",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "period": {
+    "month": "2026-11"
+   },
+   "versus": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "how much has my income increased this year compared to last year",
+  "want": {
+   "op": "change",
+   "measure": "income",
+   "period": "this_year",
+   "versus": "last_year"
+  }
+ },
+ {
+  "q": "transport this week vs last week",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "category": "Transportation",
+   "period": "this_week",
+   "versus": "last_week"
+  }
+ },
+ {
+  "q": "is my shopping less in November than it was in March?",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": {
+    "month": "2026-11"
+   },
+   "versus": {
+    "month": "2026-03"
+   }
+  }
+ },
+ {
+  "q": "savings difference between last month and September",
+  "want": {
+   "op": "change",
+   "measure": "net",
+   "period": "last_month",
+   "versus": {
+    "month": "2026-09"
+   }
+  }
+ },
+ {
+  "q": "today i spent more or less than yesterday",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "period": "today",
+   "versus": "yesterday"
+  }
+ },
+ {
+  "q": "where does my money go this year",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "expense",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "which day I spent the most last week",
+  "want": {
+   "op": "top",
+   "by": "day",
+   "measure": "expense",
+   "period": "last_week",
+   "n": 1
+  }
+ },
+ {
+  "q": "top 3 categories of expense in October",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "expense",
+   "period": {
+    "month": "2026-10"
+   },
+   "n": 3
+  }
+ },
+ {
+  "q": "who did I pay the most this year",
+  "want": {
+   "op": "top",
+   "by": "merchant",
+   "measure": "expense",
+   "period": "this_year",
+   "n": 1
+  }
+ },
+ {
+  "q": "give me top five payees for last month",
+  "want": {
+   "op": "top",
+   "by": "merchant",
+   "measure": "expense",
+   "period": "last_month",
+   "n": 5
+  }
+ },
+ {
+  "q": "from which category I earned most last year",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "income",
+   "period": "last_year",
+   "n": 1
+  }
+ },
+ {
+  "q": "show my top 2 spending days in November",
+  "want": {
+   "op": "top",
+   "by": "day",
+   "measure": "expense",
+   "period": {
+    "month": "2026-11"
+   },
+   "n": 2
+  }
+ },
+ {
+  "q": "which apps or people am I paying the most to in last 30 days",
+  "want": {
+   "op": "top",
+   "by": "merchant",
+   "measure": "expense",
+   "period": "last_30_days"
+  }
+ },
+ {
+  "q": "if I cut food by 20 percent this month how much will I save",
+  "want": {
+   "op": "whatif",
+   "category": "Food & Dining",
+   "direction": "cut",
+   "percent": 20,
+   "period": "this_month"
+  }
+ },
+ {
+  "q": "suppose shopping goes up 10% based on last month, what happens",
+  "want": {
+   "op": "whatif",
+   "category": "Shopping",
+   "direction": "raise",
+   "percent": 10,
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "what if I had reduced entertainment by half this year",
+  "want": {
+   "op": "whatif",
+   "category": "Entertainment",
+   "direction": "cut",
+   "percent": 50,
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "if my bills increase by 15 percent compared to November numbers",
+  "want": {
+   "op": "whatif",
+   "category": "Bills & Utilities",
+   "direction": "raise",
+   "percent": 15,
+   "period": {
+    "month": "2026-11"
+   }
+  }
+ },
+ {
+  "q": "how much i spent on my cat this month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "total paid to Ravi last month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how much did food and transport together cost last month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "my total expense this month excluding rent",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how much do I spend on weekends this month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how many transactions above 500 rupees in October",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "petrol expense last week",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "what did I spend at Flipkart this year",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "should I invest in mutual funds or FD",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "why was my spending so high last month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how much will I spend next month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how much I paid through UPI yesterday",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "what's the weather in Chennai today",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "remind me to pay the electricity bill tomorrow",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "give me some tips to save money",
+  "want": {
+   "op": "unsupported"
+  }
+ }
+]

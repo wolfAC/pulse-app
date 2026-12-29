@@ -1,6 +1,4 @@
-"use client";
-
-import { Wallet } from "lucide-react";
+import { Target } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -54,12 +52,16 @@ export function BudgetsOverview({ currentEmail, filters, onAddBudget }: { curren
   return (
     <>
       {shown.length === 0 ? (
-        <EmptyState
-          icon={Wallet}
-          title="No budgets found"
-          description="Set a monthly spending limit for a category to stay on track."
-          action={{ label: "Add budget", onClick: onAddBudget }}
-        />
+        inMonth.length > 0 ? (
+          <EmptyState icon={Target} title="No budgets match" description="Change the filter to see your budgets." />
+        ) : (
+          <EmptyState
+            icon={Target}
+            title="No budgets yet"
+            description="Set a monthly limit for a category."
+            action={{ label: "Add budget", onClick: onAddBudget, dataCy: "budgets-empty-add" }}
+          />
+        )
       ) : (
         <Block title={`${monthName(month)} budgets`}>
           {shown.map((b) => {

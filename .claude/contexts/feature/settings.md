@@ -13,7 +13,7 @@ src/features/settings/
     └── sections/
         ├── profile-section.tsx             # Name/email display and edit
         ├── plan-section.tsx                # Premium plan status + upgrade CTA
-        ├── appearance-section.tsx          # Theme, currency, color, display density, nav order
+        ├── appearance-section.tsx          # Colours, currency, display density, nav order
         ├── notifications-section.tsx       # Budget alerts toggle + Remember Me toggle
         ├── security-section.tsx            # PIN update form
         ├── data-management-section.tsx     # Google Drive card (premium-gated) + JSON export/import
@@ -36,7 +36,7 @@ Two shadcn-based layout components are the building blocks for every section:
 
 ### Appearance
 Contains all visual customization in a single card:
-- **Theme** — Light / Dark / System via `next-themes`. Dispatches `setTheme` to the `app` Redux slice.
+- **Theme** — the Light/Dark switch in "Colours" (`theme-light`, `theme-dark`) changes to the matching pair; nothing else is saved. `theme.tsx` sets next-themes to dark for the pairs with a dark page.
 - **Currency** — Default display currency (INR, etc.). Dispatches `setCurrency`.
 - **Primary Color** — Eight color presets (Blue, Violet, Cyan, Green, Amber, Rose, Pink, Orange) stored as OKLCH strings. On change, dispatches `setPrimaryColor` and immediately writes the value to CSS variables `--primary`, `--ring`, `--accent`, `--sidebar-primary`, `--sidebar-ring`, `--chart-1` on `document.documentElement`.
 - **Display Density** — See uiScale section below. Inline picker inside this card; dispatches `setUiScale`.
@@ -67,7 +67,7 @@ The **Show Labels** toggle is `lg:hidden` inside `AppearanceSection`, meaning it
 
 ## uiScale (Display Density)
 
-**Redux state**: `state.app.uiScale: UiScale` — one of `"minimal" | "compact" | "comfortable" | "large"`. Default: `"comfortable"`. Persisted via Redux-persist.
+**Redux state**: `state.app.uiScale: UiScale` — one of `"compact" | "comfortable" | "large"`. Default: `"comfortable"`. Persisted via Redux-persist.
 
 **Application**: `UiScaleApplicator` (`src/providers/ui-scale-applicator.tsx`) is a side-effect-only client component that adds exactly one class (`ui-scale-<value>`) to `document.documentElement` whenever `uiScale` changes. All previously set scale classes are removed first.
 
@@ -75,7 +75,6 @@ The **Show Labels** toggle is `lg:hidden` inside `AppearanceSection`, meaning it
 
 | Scale | font-size (base) |
 |-------|-----------------|
-| minimal | 70% |
 | compact | 82% |
 | comfortable | 100% (default) |
 | large | 112% |
@@ -123,7 +122,6 @@ userRepo.updatePin(email: string, pin: string): Promise<boolean>
 
 | Setting | Storage |
 |---------|---------|
-| Theme | Redux `app.theme` (persisted) |
 | Currency | Redux `app.currency` (persisted) |
 | Primary Color | Redux `app.primaryColor` (persisted) + CSS vars on change |
 | uiScale | Redux `app.uiScale` (persisted) + `html` class via UiScaleApplicator |
@@ -140,3 +138,10 @@ userRepo.updatePin(email: string, pin: string): Promise<boolean>
 - Toast feedback for save/update/delete operations is owned by `SettingsPage`, not the section components, per the project's architecture rules.
 - The `SettingsPage` uses `useCurrentEmail()` (from `useAuth`) and `useAuth().user` for the current user context rather than reading directly from Redux.
 - Profile save calls `userRepo.updateProfile` and uses `useRef` to track dirty state — the email field is displayed but only `name` is currently persisted on save.
+
+- "Colours" (`settings-colour`, `prefs.primaryColor`) picks one pair for the whole app: the upper plate and the page below. No
+  background and no colour of its own for Work or Personal. `theme.tsx` sets the four `--pair-*`
+  colours, `data-pair` and `data-top="light|dark"`; the list is `src/lib/prefs/accents.ts`, the tokens are in `app/plates.css`.
+- "Menu" (`settings-nav-order`) orders the areas and switches them off (`prefs.hiddenAreas`, hrefs; default none). Home is
+  always on and `MIN_AREAS` (4) stay on. `useAreaOn()` leaves an area that is off out of the menu, Home, insights and search.
+  Its data, address and reminders stay. The assistant is not in this list.

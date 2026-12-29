@@ -62,7 +62,7 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
   });
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates={direction === "i_owe" ? "pale-navy" : "blue-pale"}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent data-cy="debt-dialog">
         <ResponsiveDialogHeader
           actions={
@@ -77,7 +77,7 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
           }
         >
           <DialogTitle>{direction === "i_owe" ? "Who do you owe?" : "Who owes you?"}</DialogTitle>
-          <DialogDescription>Money you lent, or money you borrowed. Payments you link to it later count it down.</DialogDescription>
+          <DialogDescription>Money you lent or borrowed.</DialogDescription>
         </ResponsiveDialogHeader>
 
         <form id="debt-form" onSubmit={submit(false)} className={POP_BODY}>
@@ -165,7 +165,7 @@ function RecordForm({ debt, remaining, onOpenChange, onConfirm, onPickSaved }: O
   };
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} asPage plates="navy-pale">
+    <ResponsiveDialog open onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent data-cy="debt-payment-dialog">
         <ResponsiveDialogHeader>
           <DialogTitle>{owed ? "How much came back?" : "How much did you pay back?"}</DialogTitle>
@@ -262,7 +262,7 @@ function SplitForm({ expense, alreadyShared, onOpenChange, onConfirm }: Omit<Spl
         <ResponsiveDialogHeader>
           <DialogTitle>Who shares it?</DialogTitle>
           <DialogDescription>
-            Add what each person owes you; their payments back are linked to it later.
+            Each person and their share.
           </DialogDescription>
         </ResponsiveDialogHeader>
 

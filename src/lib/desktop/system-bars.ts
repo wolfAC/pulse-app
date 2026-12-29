@@ -18,7 +18,8 @@ export function installSystemBars(): void {
     const page = underSplash ? classList.contains("splash-light") : !classList.contains("dark");
     // Welcome, login and register have their own colour at each end (src/components/layout/cut-screen.tsx).
     const at = (end?: string) => (underSplash || !end ? page : end === "light");
-    const top = at(dataset.barTop);
+    // On a phone the upper plate lies under the clock, light or dark whatever the page is (src/providers/theme.tsx).
+    const top = at(dataset.barTop ?? (window.innerWidth < 768 ? dataset.top : undefined));
     const bottom = at(dataset.barBottom);
     if (`${top} ${bottom}` === current) return;
     current = `${top} ${bottom}`;
@@ -28,6 +29,6 @@ export function installSystemBars(): void {
   sync();
   new MutationObserver(sync).observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ["class", "data-bar-top", "data-bar-bottom"],
+    attributeFilter: ["class", "data-bar-top", "data-bar-bottom", "data-top"],
   });
 }

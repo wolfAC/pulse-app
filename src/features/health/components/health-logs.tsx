@@ -62,7 +62,7 @@ export function HealthLogs({ userEmail }: { userEmail?: string }) {
 
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-11">
-      <div className="contents lg:block">
+      <div className="contents lg:block lg:empty:hidden">
         {sleep.values.some((v) => v !== null) && (
           <Block title="Sleep" className="order-1">
             <Bars label="Hours of sleep, last 7 days" format={(n) => String(Math.round(n * 10) / 10)} data={sleep.values.map((v, i) => ({ label: sleep.labels[i], value: v ?? 0, now: i === 6 }))} />

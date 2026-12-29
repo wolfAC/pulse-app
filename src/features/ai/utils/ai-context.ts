@@ -22,6 +22,8 @@ export interface DomainContext {
   hasData: boolean;
   /** True when facts from other topics were added because the question mentions them. */
   crossDomain?: boolean;
+  /** What the search found, when the facts come from it; shown under the answer to check. */
+  found?: string[];
 }
 
 /** Default budget for the facts block; keeps prompts fast on weak phones. */
@@ -305,7 +307,7 @@ export function buildDomainContext(
   return { text, tokenEstimate: estimateTokens(text), hasData: kept.length > 0 };
 }
 
-const DOMAIN_TITLE: Record<AIDomain, string> = { finance: "Finance", health: "Health", performance: "Performance" };
+export const DOMAIN_TITLE: Record<AIDomain, string> = { finance: "Finance", health: "Health", performance: "Performance" };
 
 /** Words that show a question also touches another topic. */
 const DOMAIN_KEYWORDS: Record<AIDomain, RegExp> = {

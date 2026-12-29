@@ -48,7 +48,7 @@ describe("Savings and commitments on one tab", () => {
     cy.visit("/finance");
     cy.contains("No savings goals yet", { timeout: 15000 }).should("exist");
     openCommitments();
-    cy.contains("No recurring payments or loans yet").should("exist");
+    cy.contains("No payments yet").should("exist");
     cy.contains("No money owed yet").should("exist");
   });
 

@@ -21,8 +21,8 @@ import { TransactionDraftCard } from "./transaction-draft-card";
 interface ChatThreadProps {
   messages: ChatMessage[];
   domainLabel: string;
-  /** Epoch ms of the analytics the answers are based on. */
-  dataUpdatedAt?: number;
+  /** The first month there is data for, "YYYY-MM". */
+  dataSince?: string;
   domain: AIDomain;
   describeDraft?: (draft: TransactionDraft) => string;
   onDraftChange?: (messageId: string, draft: TransactionDraft) => void;
@@ -41,25 +41,24 @@ interface ChatThreadProps {
   onPlanCancel?: (messageId: string) => void;
 }
 
-function sourceLine(source: AnswerSource | undefined, domainLabel: string, updatedAt?: number, modelUsed = false): string | null {
+function sourceLine(source: AnswerSource | undefined, domainLabel: string, since?: string, fromData = false): string | null {
+  const data = since
+    ? `your data, ${new Date(`${since}-01T00:00`).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} till now`
+    : `your ${domainLabel.toLowerCase()} data`;
   switch (source) {
     case "scan":
-      return "Read on this device. The photo isn't saved, and nothing is saved until you confirm.";
+      return "Read on this device. Nothing is saved until you confirm, and the photo never is.";
     case "calc":
-      return modelUsed
-        ? "Calculated by code from your transactions. The on-device model only chose what to calculate."
-        : "Calculated directly. No AI model was used.";
-    case "model": {
-      const when = updatedAt ? `, updated ${new Date(updatedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : "";
-      return `Written by the on-device model from your ${domainLabel.toLowerCase()} summary${when}.`;
-    }
+      return fromData ? `Calculated from ${data}` : "Calculated, no AI used";
+    case "model":
+      return `On-device AI, ${data}`;
     case "shortcut":
-      return "Answered directly from your data. No AI model was used.";
+      return `From ${data}`;
     case "fallback":
-      return "The model's answer couldn't be checked against your data, so these are your figures instead.";
+      return "The AI's answer couldn't be checked, so these are your own figures";
     case "guardrail":
     case "help":
-      return "Not answered by the AI model.";
+      return "No AI used";
     case "no_model":
       return null;
     case "draft":
@@ -73,6 +72,10 @@ function sourceLine(source: AnswerSource | undefined, domainLabel: string, updat
 }
 
 /** Counts up while the model is working, so a slow answer does not look frozen. */
+/** "29 Dec, 9:17 pm" */
+const formatWhen = (at: number) =>
+  `${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true })}`;
+
 function LiveTimer({ startedAt }: { startedAt: number }) {
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
@@ -94,12 +97,12 @@ function formatElapsed(ms: number): string {
 }
 
 /** Presentational list of messages with a source line under each assistant reply. */
-export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel, onStopScan, describeRule, existingRule, onRuleChange, onRuleSave, onRuleDismiss, describePlan, onPlanChange, onPlanConfirm, onPlanCancel }: ChatThreadProps) {
+export function ChatThread({ messages, domainLabel, dataSince, domain, describeDraft, onDraftChange, onDraftConfirm, onDraftCancel, onStopScan, describeRule, existingRule, onRuleChange, onRuleSave, onRuleDismiss, describePlan, onPlanChange, onPlanConfirm, onPlanCancel }: ChatThreadProps) {
   return (
     <ol className="space-y-5" data-cy="chat-thread" data-cy-domain={domain} aria-live="polite">
       {messages.map((message) => {
         const isUser = message.role === "user";
-        const source = isUser ? null : sourceLine(message.source, domainLabel, dataUpdatedAt, message.calc?.modelUsed);
+        const source = isUser ? null : sourceLine(message.source, domainLabel, dataSince, message.calc?.modelUsed || message.calc?.fromData);
         const hasCard = !!(message.draft || message.rule || message.plan);
         const showBubble = isUser || !!message.content || message.streaming || !hasCard;
         return (
@@ -124,7 +127,7 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                   {message.stopped && <p className="text-xs opacity-70">Stopped.</p>}
                   {message.calc && !message.streaming && (
                     <div className="space-y-1 text-xs text-muted-foreground" data-cy="calc-detail">
-                      {message.calc.modelUsed && <p data-cy="calc-caption">Understood as: {message.calc.caption}</p>}
+                      {(message.calc.modelUsed || message.calc.fromData) && <p data-cy="calc-caption">Understood as: {message.calc.caption}</p>}
                       {message.calc.steps.length > 0 && (
                         <details data-cy="calc-steps">
                           <summary className="cursor-pointer select-none py-1">Show calculation</summary>
@@ -136,6 +139,16 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                         </details>
                       )}
                     </div>
+                  )}
+                  {!!message.found?.length && !message.streaming && (
+                    <details className="text-xs text-muted-foreground" data-cy="chat-found">
+                      <summary className="cursor-pointer py-1 select-none">Show figures</summary>
+                      <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                        {message.found.map((line, i) => (
+                          <li key={i}>{line}</li>
+                        ))}
+                      </ul>
+                    </details>
                   )}
                   {message.source === "no_model" && (
                     <Link
@@ -181,8 +194,9 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                 </Button>
               )}
               {message.streaming && message.startedAt !== undefined && <LiveTimer startedAt={message.startedAt} />}
-              {(message.elapsedMs !== undefined && !message.streaming) || (source && !message.streaming) ? (
-                <div className="space-y-0.5 px-1">
+              {!message.streaming && message.role === "assistant" && (message.elapsedMs !== undefined || source || (message.at && message.content)) ? (
+                <div className="flex items-baseline justify-between gap-4 px-1">
+                <div className="min-w-0 space-y-0.5">
                   {message.elapsedMs !== undefined && !message.streaming && (
                     <p className="text-xs text-muted-foreground" data-cy="chat-elapsed">
                       Answered in {formatElapsed(message.elapsedMs)}
@@ -193,6 +207,12 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
                       {source}
                     </p>
                   )}
+                </div>
+                {message.at !== undefined && (
+                  <time className="shrink-0 text-xs text-muted-foreground tabular-nums" dateTime={new Date(message.at).toISOString()} data-cy="chat-time">
+                    {formatWhen(message.at)}
+                  </time>
+                )}
                 </div>
               ) : null}
             </div>

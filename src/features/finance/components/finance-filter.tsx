@@ -1,7 +1,5 @@
-"use client";
-
 import { Check, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { usePopOpen } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -35,7 +33,7 @@ export function FinanceFilter({ tab, filters, onChange, categories, count }: {
   /** Transactions that match. */
   count: number;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePopOpen("filter");
   const d = defaultFilters();
   const active =
     filters.month !== d.month ||

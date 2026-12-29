@@ -2,7 +2,7 @@
 
 import { Landmark, Link2, ListOrdered, Pencil, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePop } from "@/hooks/use-pop";
 import { Block, Row } from "@/components/ui/plate-parts";
 import type { Loan } from "@/db/types";
 import { toast } from "@/hooks/use-toast";
@@ -20,8 +20,8 @@ export function LoansSection({ currentEmail, currency }: { currentEmail: string;
   const router = useRouter();
   const { loans, paid } = useLoans(currentEmail);
   const deleteLoan = useDeleteLoan();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [openId, setOpenId] = usePop("loan");
+  const [deletingId, setDeletingId] = usePop("delete-loan", { tapOnly: true });
   if (loans.length === 0) return null;
 
   const money = (n: number) => formatMoney(n, currency);
@@ -33,8 +33,7 @@ export function LoansSection({ currentEmail, currency }: { currentEmail: string;
   const quick = open?.mode === "quick";
 
   const go = (href: string) => {
-    setOpenId(null);
-    router.push(href);
+    router.replace(href);
   };
 
   const handleDelete = async (loan: Loan) => {
@@ -47,7 +46,7 @@ export function LoansSection({ currentEmail, currency }: { currentEmail: string;
   };
 
   return (
-    <Block title="Loans and EMIs" data-cy="loans-section">
+    <Block title="Loans and EMIs" className="lg:*:first:min-h-11" data-cy="loans-section">
       {loans.map((loan) => {
         const lp = progressOf(loan);
         return (
@@ -98,7 +97,7 @@ export function LoansSection({ currentEmail, currency }: { currentEmail: string;
       {deleting && (
         <ConfirmDelete
           name={deleting.title}
-          description="The loan and its monthly reminder are removed. EMIs you already recorded stay in your transactions."
+          description="EMIs you recorded stay in your transactions."
           cy="loan-delete-confirm"
           onConfirm={() => void handleDelete(deleting)}
           onClose={() => setDeletingId(null)}

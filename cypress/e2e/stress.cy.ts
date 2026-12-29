@@ -80,16 +80,16 @@ describe("Stress Tests — Large Dataset Handling", () => {
       records.push({
         id: `hl_stress_${i}`,
         userEmail: email,
-        date: BASE_DATE - i * 86_400_000,
-        sleep: 6 + (i % 3),          // 6, 7, or 8 hours — no randomness
-        steps: 6000 + (i % 10) * 400, // 6000–9600 steps
-        calories: 1800 + (i % 5) * 100,
-        water: 1.5 + (i % 4) * 0.5,
-        mood: (i % 5) + 1,            // 1–5
+        type: "steps",
+        healthKey: `hl_stress_${i}`,
+        value: 6000 + (i % 10) * 400, // 6000–9600 steps
+        unit: "steps",
         notes: `Health log entry ${i}`,
-        createdAt: FIXED_TS,
+        createdAt: BASE_DATE - i * 86_400_000,
         updatedAt: FIXED_TS,
-        deletedAt: null,
+        deleted: false,
+        sourceDevice: "web",
+        syncVersion: 1,
       });
     }
     return records;
@@ -137,6 +137,7 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
     cy.visit("/");
 
+    cy.viewport(1280, 800); // a low window hides the figure
     cy.get('[data-cy="page-lead"]', { timeout: 15000 }).should("be.visible");
 
     // Finance-related widget — Finance Score card or a spending trend element
@@ -156,13 +157,16 @@ describe("Stress Tests — Large Dataset Handling", () => {
   it("should handle 200 health log entries without crashing", () => {
     createAndLoginUser(testUser);
 
-    seedIDB("healthLogs", generateHealthLogs(testUser.email, 200));
+    seedIDB("healthEntries", generateHealthLogs(testUser.email, 200));
 
     cy.visit("/");
 
     // Verify page is responsive and Health summary section renders within 10s
+    cy.viewport(1280, 800); // a low window hides the figure
     cy.get('[data-cy="page-lead"]', { timeout: 10000 }).should("be.visible");
     cy.contains("Health", { timeout: 10000 }).should("exist");
+    cy.visit("/health");
+    cy.contains(/[\d,]{5} ?steps|[\d,]{5}/, { timeout: 10000 }).should("exist");
   });
 
   // ── Test 3: all 5 modules with pre-seeded analyticsCache ────────────────────
@@ -174,7 +178,7 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
     // Seed raw data
     seedIDB("transactions", generateTransactions(email, 100));
-    seedIDB("healthLogs", generateHealthLogs(email, 60));
+    seedIDB("healthEntries", generateHealthLogs(email, 60));
     seedIDB("habits", generateHabits(email, 10));
 
     const goalRecords: object[] = [];
@@ -288,8 +292,9 @@ describe("Stress Tests — Large Dataset Handling", () => {
     seedPrices();
     clearAnalytics(email);
     visitDashboardWithAssistant();
-    cy.get('[data-cy="insights-section"]', { timeout: 30000 }).scrollIntoView().should("be.visible");
     waitForAnalytics(email);
+    // Only now: the page still grows while its data loads.
+    cy.get('[data-cy="insights-section"]', { timeout: 30000 }).scrollIntoView().should("be.visible");
     cy.wrap(null).then(() =>
       typedDb.analyticsCache.bulkPut(
         analyticsSeed.map((e) => ({ ...e, id: e.id.replace("analytics", email), period: "monthly" as const, windowStart: Date.now(), windowEnd: Date.now(), createdAt: Date.now() })),
@@ -390,6 +395,7 @@ describe("Stress Tests — Large Dataset Handling", () => {
     cy.visit("/");
 
     // Wait for the dashboard to settle before asserting absence
+    cy.viewport(1280, 800); // a low window hides the figure
     cy.get('[data-cy="page-lead"]', { timeout: 15000 }).should("be.visible");
 
     // FeatureGate must hide the insights section for non-premium users

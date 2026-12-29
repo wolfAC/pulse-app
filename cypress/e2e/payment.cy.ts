@@ -458,7 +458,7 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
 
 describe("Premium pop-up", () => {
   [320, 440, 1280].forEach((width) => {
-    it(`has its text on one line, the cut as high as the pages and the logo while the plans load, at ${width}px`, () => {
+    it(`has its text beside the diagonal, the cut as high as the pages and the logo while the plans load, at ${width}px`, () => {
       cy.viewport(width, 850);
       cy.visit("/login");
       clearIDB();
@@ -486,16 +486,25 @@ describe("Premium pop-up", () => {
         cy.contains("p", "Unlock everything Zenso can do.").should("be.visible").and(($text) => {
           const range = document.createRange();
           range.selectNodeContents($text.get(0));
-          expect(range.getClientRects().length, "one line").to.equal(1);
-          expect($text.get(0).scrollWidth, "not cut off").to.be.at.most($text.get(0).clientWidth);
+          // Beside the diagonal: inside the plate and at most three lines, none of them under the cut.
+          const lines = [...range.getClientRects()];
+          const plate = $text.get(0).closest(".plate-pop-top")!.getBoundingClientRect();
+          expect(new Set(lines.map((line) => Math.round(line.bottom))).size, "at most three lines").to.be.within(1, 3);
+          lines.forEach((line) => {
+            expect(line.right, "not over the edge").to.be.at.most(plate.right);
+            expect(line.bottom, "above the line").to.be.at.most(plate.bottom);
+          });
         });
-        // The cut is as high as on the main pages: 17.125rem to its middle.
+        // The cut is as high as on Alerts: 9.5rem to its middle.
         cy.get(".plate-pop-top").should(($top) => {
           const rem = parseFloat(getComputedStyle($top.get(0).ownerDocument.documentElement).fontSize);
-          expect($top.get(0).getBoundingClientRect().height / rem).to.be.closeTo(17.125 + 5.125 / 2 - 0.25, 0.1);
+          expect($top.get(0).getBoundingClientRect().height / rem).to.be.closeTo(9.5 + 5.125 / 2 - 0.25, 0.1);
         });
         cy.contains("Get Premium", { timeout: 20000 }).should("be.visible");
         cy.get('[data-cy="logo-loader"]').should("not.exist");
+        cy.get('[data-cy="premium-continue"]').should(($button) => {
+          expect(850 - $button.get(0).getBoundingClientRect().bottom, "at the bottom").to.be.within(0, 40);
+        });
         cy.screenshot(`premium-plans-${width}`, { capture: "viewport" });
       });
     });

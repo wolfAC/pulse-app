@@ -38,7 +38,7 @@ describe("Desktop shell integration", () => {
     // Only the native shells have __TAURI_INTERNALS__ (and PulseNative, on Android).
     // The splash can be over before the page's load event, so every class it puts on
     // <html> is recorded from the start.
-    const visitShell = ({ android = false, lightPhone = false, path = "/login" } = {}) => {
+    const visitShell = ({ android = false, lightPhone = false, path = "/login", splash = "" } = {}) => {
       const seen: string[] = [];
       cy.visit(path, {
         onBeforeLoad(win: Cypress.AUTWindow) {
@@ -53,7 +53,7 @@ describe("Desktop shell integration", () => {
               },
             },
             ...(android
-              ? { PulseNative: { splashReady: () => {}, setLightBars: cy.stub().as("lightBars") } }
+              ? { PulseNative: { splashReady: () => {}, splashColours: () => splash, setLightBars: cy.stub().as("lightBars") } }
               : {}),
           });
           if (lightPhone) {
@@ -88,9 +88,18 @@ describe("Desktop shell integration", () => {
         .then(() => {
           expect(seen).to.include.members(["is-splash", "is-revealing", "opens onto a screen"]);
           expect(seen).not.to.include("splash-native");
-          expect(seen, "the app is dark by default").not.to.include("splash-light");
+          expect(seen, "as the device is").to.include("splash-light");
         });
       cy.get('[data-cy="splash-plate"]').should("not.be.visible");
+    });
+
+    it("wears the colours of the settings on Android when the app icon follows them", () => {
+      visitShell({ android: true, lightPhone: true, splash: "#0b1a15,#e8faf2,#96e8c6,dark" });
+      cy.get("html").should((html) => {
+        expect(html[0].style.getPropertyValue("--splash-bg")).to.equal("#0b1a15");
+        expect(html[0].style.getPropertyValue("--splash-accent")).to.equal("#96e8c6");
+      });
+      cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
     });
 
     it("takes over from the system splash on Android: logo in place, colours from the phone", () => {
@@ -121,21 +130,21 @@ describe("Desktop shell integration", () => {
       createAndLoginUser(testUser);
       visitShell({ android: true, lightPhone: true, path: "/" });
       cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
-      // Dark icons over the light splash, then light ones over the app, which is dark by default.
+      // Dark icons over the light splash and over the app, which is light by default.
       barCall("first", true, true);
-      barCall("last", false, false);
-      cy.document().then((doc) => doc.documentElement.classList.replace("dark", "light"));
       barCall("last", true, true);
       cy.document().then((doc) => doc.documentElement.classList.replace("light", "dark"));
       barCall("last", false, false);
+      cy.document().then((doc) => doc.documentElement.classList.replace("dark", "light"));
+      barCall("last", true, true);
     });
 
     it("keeps them readable on the two colours of login", () => {
       visitShell({ android: true, lightPhone: true });
       cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
-      // In the dark theme the upper plate is pale and the lower one blue.
+      // In the light theme both plates are dark enough for light icons.
       barCall("first", true, true);
-      barCall("last", true, false);
+      barCall("last", false, false);
     });
 
     it("never shows in a browser", () => {

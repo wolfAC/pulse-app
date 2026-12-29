@@ -10,7 +10,7 @@ import {
   visitAssistant,
   waitForAnalytics,
 } from "../support/assistant";
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 
 describe("Assistant: dashboard connection (pure)", () => {
   it("does not answer a 'why' question with a single number", () => {
@@ -43,6 +43,19 @@ describe("Assistant: dashboard connection (in the app)", () => {
         cy.wait(500);
         waitForNarrative(module, attemptsLeft - 1);
       });
+  }
+
+  /** Home offers Ask AI on a card once the card has something to show. */
+  function seedCards() {
+    const now = Date.now();
+    putRecord("PulseFinanceDB", "transactions", {
+      id: "ask-payment", userEmail: testUser.email, type: "expense", amount: 450, category: "Food & Dining", counterParty: "Lunch",
+      source: "manual", context: "personal", transactionDate: new Date(now).toISOString(), createdAt: now, updatedAt: now, syncStatus: "pending",
+    });
+    putRecord("PulseFinanceDB", "healthEntries", {
+      id: "ask-health", userEmail: testUser.email, type: "steps", healthKey: "ask-health", value: 8000, unit: "steps",
+      createdAt: now, updatedAt: now, deleted: false, sourceDevice: "web", syncVersion: 1,
+    });
   }
 
   function visitDashboard(premium = true) {
@@ -112,6 +125,7 @@ describe("Assistant: dashboard connection (in the app)", () => {
   });
 
   it("links the dashboard to the assistant for premium users, and not for free users", () => {
+    seedCards();
     visitDashboard();
     cy.get('[data-cy="insights-card-finance"]', { timeout: 20000 }).should("exist");
     cy.get('[data-cy="ask-ai"][data-cy-domain="finance"]').first().should("have.attr", "href").and("contain", "/assistant?domain=finance&q=");
@@ -126,6 +140,14 @@ describe("Assistant: dashboard connection (in the app)", () => {
   });
 
   it("puts an Ask AI link on the savings, performance, health and spending cards", () => {
+    seedCards();
+    // The Productivity card offers it once there is a score.
+    const createdAt = Date.now();
+    putRecord("PulseFinanceDB", "reviews", {
+      id: "ask-review", userEmail: testUser.email, reviewKey: "ask-review", context: "work", period: "daily", overallScore: 70,
+      metrics: { productivity: 70, quality: 70, communication: 70, learning: 70 }, highlights: [], blockers: [], improvements: [],
+      notes: "", createdAt, updatedAt: createdAt, deleted: false, sourceDevice: "web", syncVersion: 1,
+    });
     visitDashboard();
     cy.get('[data-cy="finance-score-card"] [data-cy="ask-ai"]', { timeout: 20000 }).should("have.attr", "href").and("contain", "savings");
     cy.get('[data-cy="productivity-score-card"] [data-cy="ask-ai"]').should("have.attr", "href").and("contain", "domain=performance");

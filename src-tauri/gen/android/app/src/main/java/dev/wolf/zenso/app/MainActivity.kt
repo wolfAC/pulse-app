@@ -1,13 +1,20 @@
 package dev.wolf.zenso.app
 
+import android.accounts.Account
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -18,13 +25,26 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
+import com.google.android.gms.auth.GoogleAuthUtil
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.AuthorizationResult
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
+import com.google.android.gms.common.api.Scope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
   @Volatile private var pageReady = false
+  @Volatile private var answering = false
+
+  // The look this start opened with; choosing another one is for the next start.
+  private val splashLook: Look? by lazy { AppLook.current(applicationContext) }
 
   // Called from the page (app/layout.tsx) once its splash is in the DOM.
   inner class PulseNativeBridge {
@@ -46,15 +66,71 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    // The icon and the opening screen in the colours of the settings (AppLook.kt); "" for the app's own.
+    @JavascriptInterface
+    fun setAppLook(key: String) {
+      runOnUiThread { AppLook.choose(this@MainActivity, key) }
+    }
+
+    // For the page's own splash (app/layout.tsx): "background,mark,accent,light", or "" for the usual ones.
+    @JavascriptInterface
+    fun splashColours(): String = splashLook?.let {
+      "${it.background},${it.mark},${it.accent},${if (it.light) "light" else "dark"}"
+    } ?: ""
+
     // Native Google account sheet (Credential Manager). The result is posted back
     // to window.__pulseGoogleSignIn(callbackId, {idToken} | {error, cancelled}).
     @JavascriptInterface
     fun googleSignIn(webClientId: String, callbackId: String) {
       runOnUiThread { startGoogleSignIn(webClientId, callbackId) }
     }
+
+    // The assistant's answers (AnswerNotifications.kt, src/lib/notifications/answer-notification.ts).
+    @JavascriptInterface
+    fun answerStarted() {
+      answering = true
+      runOnUiThread { AnswerService.start(this@MainActivity) }
+    }
+
+    @JavascriptInterface
+    fun answerEnded() {
+      answering = false
+      runOnUiThread { AnswerService.stop(this@MainActivity) }
+    }
+
+    @JavascriptInterface
+    fun notifyAnswer(title: String, body: String, path: String) {
+      AnswerNotifications.ready(this@MainActivity, title, body, path)
+    }
+
+    // The chat of a tapped notification, once.
+    @JavascriptInterface
+    fun takeOpenedPath(): String = synchronized(this@MainActivity) {
+      openedPath.also { openedPath = "" }
+    }
+
+    // Permission for the app's own folder in Google Drive (src/lib/desktop/drive-android.ts). Posted back to
+    // window.__pulseDriveToken(callbackId, {accessToken} | {needsConsent} | {error, cancelled}).
+    @JavascriptInterface
+    fun driveToken(email: String, interactive: Boolean, staleToken: String, callbackId: String) {
+      runOnUiThread { startDriveAuthorization(email, interactive, staleToken, callbackId) }
+    }
   }
 
   private var webViewRef: WebView? = null
+  private var openedPath = ""
+
+  private fun keepOpenedPath(intent: Intent?) {
+    val path = intent?.getStringExtra(AnswerNotifications.EXTRA_PATH) ?: return
+    intent.removeExtra(AnswerNotifications.EXTRA_PATH)
+    synchronized(this) { openedPath = path }
+    webViewRef?.evaluateJavascript("window.__zensoOpen && window.__zensoOpen()", null)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    keepOpenedPath(intent)
+  }
 
   private fun startGoogleSignIn(webClientId: String, callbackId: String) {
     val option = GetGoogleIdOption.Builder()
@@ -90,11 +166,81 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  private val driveScope = "https://www.googleapis.com/auth/drive.appdata"
+  private var driveCallback: String? = null
+
+  private val driveConsent =
+    registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { sheet ->
+      val callbackId = driveCallback ?: return@registerForActivityResult
+      driveCallback = null
+      val answer = try {
+        driveAnswer(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(sheet.data))
+      } catch (e: ApiException) {
+        driveError(e, sheet.resultCode == RESULT_CANCELED && sheet.data == null)
+      }
+      replyDrive(callbackId, answer)
+    }
+
+  private fun startDriveAuthorization(email: String, interactive: Boolean, staleToken: String, callbackId: String) {
+    val request = AuthorizationRequest.builder()
+      .setRequestedScopes(listOf(Scope(driveScope)))
+      .apply { if (email.isNotEmpty()) setAccount(Account(email, "com.google")) }
+      .build()
+    lifecycleScope.launch {
+      if (staleToken.isNotEmpty()) {
+        withContext(Dispatchers.IO) { runCatching { GoogleAuthUtil.clearToken(this@MainActivity, staleToken) } }
+      }
+      Identity.getAuthorizationClient(this@MainActivity).authorize(request)
+        .addOnSuccessListener { result ->
+          val sheet = result.pendingIntent
+          when {
+            !result.hasResolution() || sheet == null -> replyDrive(callbackId, driveAnswer(result))
+            !interactive -> replyDrive(callbackId, JSONObject().put("needsConsent", true))
+            else -> {
+              // One sheet at a time: a second tap answers the first one.
+              driveCallback?.let { replyDrive(it, JSONObject().put("error", "cancelled").put("cancelled", true)) }
+              driveCallback = callbackId
+              driveConsent.launch(IntentSenderRequest.Builder(sheet.intentSender).build())
+            }
+          }
+        }
+        .addOnFailureListener { e -> replyDrive(callbackId, driveError(e, false)) }
+    }
+  }
+
+  private fun driveAnswer(result: AuthorizationResult): JSONObject {
+    val token = result.accessToken
+    return if (token != null && result.grantedScopes.contains(driveScope)) JSONObject().put("accessToken", token)
+    else JSONObject().put("error", "Google Drive access was not allowed")
+  }
+
+  private fun driveError(e: Exception, closed: Boolean): JSONObject {
+    val cancelled = closed || (e as? ApiException)?.statusCode == CommonStatusCodes.CANCELED
+    if (!cancelled) Log.w("ZensoDrive", "Drive permission failed", e)
+    return JSONObject().put("error", e.message ?: "Google Drive access failed").put("cancelled", cancelled)
+  }
+
+  private fun replyDrive(callbackId: String, answer: JSONObject) {
+    webViewRef?.evaluateJavascript(
+      "window.__pulseDriveToken && window.__pulseDriveToken(" + JSONObject.quote(callbackId) + "," + answer + ")",
+      null,
+    )
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    // Under the splash until the page paints.
+    splashLook?.let { window.setBackgroundDrawable(ColorDrawable(Color.parseColor(it.background))) }
     super.onCreate(savedInstanceState)
+    keepOpenedPath(intent)
     resizeForKeyboard()
     holdSplashUntilPageLoaded()
+  }
+
+  // The icon changes once the app is left, but not under an answer that is still being written.
+  override fun onStop() {
+    super.onStop()
+    if (!answering && !isChangingConfigurations) AppLook.applyIcon(applicationContext)
   }
 
   // Edge-to-edge windows are not resized for the on-screen keyboard: it just covers the bottom of
@@ -119,7 +265,7 @@ class MainActivity : TauriActivity() {
   // The WebView is white/transparent until the page paints; match the splash (day or night) so
   // the hand-off from the OS splash to the in-app splash has no flash.
   override fun onWebViewCreate(webView: WebView) {
-    webView.setBackgroundColor(getColor(R.color.pulse_splash_bg))
+    webView.setBackgroundColor(splashLook?.let { Color.parseColor(it.background) } ?: getColor(R.color.pulse_splash_bg))
     webViewRef = webView
     webView.addJavascriptInterface(PulseNativeBridge(), "PulseNative")
   }

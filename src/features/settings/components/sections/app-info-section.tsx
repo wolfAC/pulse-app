@@ -57,7 +57,7 @@ export function AppInfoSection({
           <AlertDialogHeader>
             <AlertDialogTitle>Clear the cache?</AlertDialogTitle>
             <AlertDialogDescription>
-              Downloaded app files load again and Zenso reloads. Your data stays.
+              Zenso loads its files again. Your data stays.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

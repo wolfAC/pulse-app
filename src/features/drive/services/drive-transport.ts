@@ -2,6 +2,7 @@
 // Electron stores tokens directly in Firestore; these helpers read them back
 // and call Google Drive's REST API directly, the same way connect does.
 
+import { hasNativeDrive, requestDriveToken } from "@/lib/desktop/drive-android";
 import { requestGoogleToken, requestPublicGoogleToken } from "@/lib/desktop/google-token";
 import { getIOSClientId } from "@/lib/firebase/auth-ios";
 import { isIOS } from "@/lib/desktop/tauri-bridge";
@@ -24,6 +25,17 @@ export class DriveReconnectError extends Error {
   }
 }
 
+/** The last token Android gave out, to have it replaced when Drive refuses it. */
+let androidToken = "";
+
+async function getAndroidDriveToken(email: string, replace: boolean): Promise<string> {
+  const res = await requestDriveToken(email, { staleToken: replace ? androidToken : "" });
+  if (res.needsConsent) throw new DriveReconnectError();
+  if (!res.accessToken) throw new Error(res.error ?? "Google Drive gave no access");
+  androidToken = res.accessToken;
+  return androidToken;
+}
+
 export async function getElectronDriveToken(forceRefresh = false): Promise<string> {
   const { auth, db } = await import("@/lib/firebase/firebase");
   const { doc, getDoc, updateDoc } = await import("firebase/firestore");
@@ -35,12 +47,14 @@ export async function getElectronDriveToken(forceRefresh = false): Promise<strin
   const data = snap.data() as ElectronDriveIntegration;
   if (!data.connected) throw new Error("Drive not connected");
 
+  const client = pickRefreshClient(data.clientId, getIOSClientId(), isIOS(), hasNativeDrive());
+  if (client.kind === "android") return getAndroidDriveToken(auth.currentUser?.email ?? "", forceRefresh);
+
   if (forceRefresh || data.expiry - Date.now() < 60_000) {
     // A refresh token only works with the client that issued it. iOS-issued tokens (public client,
     // no secret) refresh from any device; desktop-issued ones need the desktop secret, which an iOS
     // build does not carry: ask to reconnect there, without marking Drive disconnected for the
     // devices that can still refresh it.
-    const client = pickRefreshClient(data.clientId, getIOSClientId(), isIOS());
     if (client.kind === "reconnect") throw new DriveReconnectError();
     const refreshParams = { refresh_token: data.refreshToken, grant_type: "refresh_token" };
     const res =

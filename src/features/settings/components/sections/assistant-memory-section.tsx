@@ -2,6 +2,7 @@
 
 import { Check, Download, Tag, User, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { usePop, usePopOpen } from "@/hooks/use-pop";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Block, Row } from "@/components/ui/plate-parts";
 import {
@@ -65,11 +66,12 @@ export function AssistantMemorySection({
   onImport,
   id,
 }: AssistantMemorySectionProps) {
-  const [editing, setEditing] = useState<AIMemoryEntry | null>(null);
+  const [editingId, setEditingId] = usePop("rule", { tapOnly: true });
+  const editing = entries.find((e) => e.id === editingId) ?? null;
   const router = useRouter();
   const [draft, setDraft] = useState("");
   const [clearOpen, setClearOpen] = useState(false);
-  const [markdownOpen, setMarkdownOpen] = useState(false);
+  const [markdownOpen, setMarkdownOpen] = usePopOpen("rules-text");
   const [imported, setImported] = useState<RuleParseResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -82,12 +84,12 @@ export function AssistantMemorySection({
   };
 
   const startEdit = (entry: AIMemoryEntry) => {
-    setEditing(entry);
+    setEditingId(entry.id);
     setDraft(entry.content);
   };
   const saveEdit = () => {
     if (editing && draft.trim()) onUpdate(editing.id, draft);
-    setEditing(null);
+    setEditingId(null);
   };
   const added = (entry: AIMemoryEntry) => new Date(entry.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
@@ -124,7 +126,7 @@ export function AssistantMemorySection({
         <LinkRow title="Forget all rules" danger openCy="memory-clear" onOpen={() => setClearOpen(true)} />
       </div>
 
-      <ResponsiveDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} asPage>
+      <ResponsiveDialog open={editing !== null} onOpenChange={(open) => !open && setEditingId(null)} asPage>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <DialogTitle>What should it know?</DialogTitle>
@@ -157,7 +159,7 @@ export function AssistantMemorySection({
                 data-cy="memory-delete"
                 onClick={() => {
                   if (editing) onDelete(editing.id);
-                  setEditing(null);
+                  setEditingId(null);
                 }}
               >
                 Delete
@@ -167,7 +169,7 @@ export function AssistantMemorySection({
         </ResponsiveDialogContent>
       </ResponsiveDialog>
 
-      <ResponsiveDialog open={markdownOpen} onOpenChange={setMarkdownOpen} plates="blue-pale">
+      <ResponsiveDialog open={markdownOpen} onOpenChange={setMarkdownOpen}>
         <ResponsiveDialogContent>
           <ResponsiveDialogHeader>
             <DialogTitle>Your rules as text</DialogTitle>
@@ -249,7 +251,7 @@ export function AssistantMemorySection({
           <AlertDialogHeader>
             <AlertDialogTitle>Forget all rules?</AlertDialogTitle>
             <AlertDialogDescription>
-              The assistant starts over, on your other devices too. Your data stays.
+              Starts over on all devices. Your data stays.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

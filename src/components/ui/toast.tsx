@@ -24,13 +24,14 @@ const ToastViewport = React.forwardRef<
 ));
 ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
 
+/** Two halves along a diagonal, like the buttons: the message, and the way to close it. */
 const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-center justify-between space-x-4 overflow-hidden min-h-13.5 py-3 pr-11 pl-4.5 on-navy plate transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x) data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
+  "pointer-events-auto relative flex min-h-16 w-full items-stretch bg-background [--cut:1.75rem] [--toast-ink:var(--pair-top-ink)] [--toast-side:var(--top-side)] [--toast:var(--pair-top)] transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-(--radix-toast-swipe-end-x) data-[swipe=move]:translate-x-(--radix-toast-swipe-move-x) data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full",
   {
     variants: {
       variant: {
         default: "",
-        destructive: "bg-[#c2410c] [--background:#c2410c] [--muted-foreground:#fff]",
+        destructive: "[--toast-side:#8a2c08] [--toast:#c2410c] [--toast-ink:#fff]",
       },
     },
     defaultVariants: {
@@ -61,7 +62,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-destructive/20 group-[.destructive]:hover:bg-destructive/20 group-[.destructive]:hover:text-destructive group-[.destructive]:focus:ring-destructive",
+      "inline-flex h-9 shrink-0 cursor-pointer items-center bg-(--toast-ink) px-3 text-sm font-semibold text-(--toast) outline-none hover:opacity-85 focus-visible:underline",
       className,
     )}
     {...props}
@@ -76,13 +77,14 @@ const ToastClose = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     className={cn(
-      "absolute right-2 top-2 rounded-md p-1 text-foreground/40 transition-opacity hover:text-foreground focus:opacity-100 group-[.destructive]:text-destructive/60 group-[.destructive]:hover:text-destructive",
+      "-ml-4.5 grid w-19 shrink-0 cursor-pointer slant-start place-items-center bg-(--toast-side) pl-4.5 text-(--toast-ink) outline-none transition-[padding] duration-200 hover:pl-6 focus-visible:[&_svg]:scale-125",
       className,
     )}
     toast-close=""
+    aria-label="Close"
     {...props}
   >
-    <X className="size-4" />
+    <X aria-hidden="true" className="size-5" strokeWidth={2.5} />
   </ToastPrimitives.Close>
 ));
 ToastClose.displayName = ToastPrimitives.Close.displayName;
@@ -93,7 +95,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
-    className={cn("text-sm font-semibold", className)}
+    className={cn("text-[1.0625rem] leading-snug font-bold tracking-[-0.02em]", className)}
     {...props}
   />
 ));
@@ -105,7 +107,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("text-sm opacity-90", className)}
+    className={cn("text-[0.9375rem] leading-snug opacity-80", className)}
     {...props}
   />
 ));

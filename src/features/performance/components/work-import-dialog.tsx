@@ -171,11 +171,11 @@ function WorkImportForm({ schedule, isImporting, onCopy, onImport }: Omit<WorkIm
 
 export function WorkImportDialog({ open, onOpenChange, ...props }: WorkImportDialogProps) {
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates="navy-pale">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>Bring in your work history</DialogTitle>
-          <DialogDescription>Git commits and Plane tickets, collected by your agent.</DialogDescription>
+          <DialogDescription>Commits and tickets from your agent.</DialogDescription>
         </ResponsiveDialogHeader>
         {open && <WorkImportForm {...props} />}
       </ResponsiveDialogContent>

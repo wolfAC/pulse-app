@@ -19,6 +19,7 @@ describe("Dashboard", () => {
 
     cy.contains("Good ").should("be.visible");
     cy.contains("Still to do today").should("exist");
+    cy.get('[data-cy="home-todo-free"]', { timeout: 20000 }).should("contain", "Your day is free");
 
     cy.get('[data-cy="productivity-score-card"]', { timeout: 20000 }).should("exist");
     cy.get('[data-cy="goals-progress-card"]').should("exist");

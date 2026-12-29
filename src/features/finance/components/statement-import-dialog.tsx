@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -687,7 +685,6 @@ export function StatementImportDialog({
   return (
     <ResponsiveDialog
       open={open}
-      plates={derivedStatementImportStep === "select-provider" || derivedStatementImportStep === "upload" ? "blue-pale" : "navy-pale"}
       onOpenChange={(o) => {
         if (!o) close();
       }}

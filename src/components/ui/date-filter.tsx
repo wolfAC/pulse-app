@@ -1,5 +1,3 @@
-"use client";
-
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { usePickerRoute } from "@/hooks/use-picker-route";
@@ -126,7 +124,7 @@ function PickerTrigger({
       aria-describedby={ariaDescribedby}
       className={cn(
         fitContent ? "h-11" : "h-13.5",
-        "flex cursor-pointer items-center gap-2 bg-tint px-3.5 text-left font-medium text-foreground outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50",
+        "flex cursor-pointer items-center gap-2 bg-tint px-3.5 text-left font-medium text-foreground outline-none transition-colors focus-visible:bg-(--tint-focus) disabled:cursor-not-allowed disabled:opacity-50",
         // Full-size fields use the same text size as Input; the compact
         // (fitContent) variant stays small for toolbars.
         fitContent ? "w-full min-w-0 flex-1 text-[0.9375rem]" : "w-full text-[1.0625rem]",

@@ -1,7 +1,6 @@
 "use client";
 
 import { Loader2, Sparkles } from "lucide-react";
-import React, { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { AskAiLink } from "@/features/ai/components/ask-ai-link";
@@ -11,9 +10,10 @@ import { usePremium } from "@/features/premium/hooks/usePremium";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAnalytics } from "@/hooks/useAnalytics";
+import { useAreaOn } from "@/features/navigation/hooks/use-area-on";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 
-import { collectCandidates, pickFocus } from "../utils/focus";
+import { INSIGHT_MODULES, collectCandidates, pickFocus } from "../utils/focus";
 import { InsightsCard } from "./InsightsCard";
 import { InsightsFocus } from "./insights-focus";
 
@@ -23,9 +23,10 @@ export function InsightsNote() {
   const { hasFeature } = usePremium();
   const { result } = useAnalytics(currentEmail);
   const { focus: storedFocus } = useAIFocus(currentEmail);
-  const candidates = useMemo(() => collectCandidates(result), [result]);
+  const isOn = useAreaOn();
+  const candidates = collectCandidates(result).filter((c) => isOn(c.module));
   // One insight has nothing to be put ahead of; from two on, the strip helps.
-  const focus = useMemo(() => pickFocus(candidates, storedFocus), [candidates, storedFocus]);
+  const focus = pickFocus(candidates, storedFocus);
   if (!hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS) || candidates.length < 2) return null;
   return <InsightsFocus focus={focus} />;
 }
@@ -34,14 +35,15 @@ export function InsightsDashboardSection() {
   const currentEmail = useCurrentEmail();
   const { result, isLoading } = useAnalytics(currentEmail);
   const { narratives } = useAINarratives(currentEmail);
+  const isOn = useAreaOn();
   const summaries = useDashboardSummaries({ email: currentEmail ?? undefined, analytics: result });
 
   return (
     <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
       <section className="pt-6.5" data-cy="insights-section">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">Insights</h2>
-          <AskAiLink domain="finance" question="What stands out in my finances this month?" label="Assistant" className="mr-auto" />
+          {isOn("finance") && <AskAiLink domain="finance" question="What stands out in my finances this month?" label="Assistant" className="mr-auto" />}
           {(summaries.available || summaries.running) && (
             <Button
               variant="outline"
@@ -61,41 +63,16 @@ export function InsightsDashboardSection() {
           </p>
         )}
         <div className="lg:columns-2 lg:gap-11 lg:*:break-inside-avoid">
-          <InsightsCard
-            module="finance"
-            narrative={narratives.finance?.content}
-            narrativeAt={narratives.finance?.createdAt}
-            insights={result?.finance?.insights ?? []}
-            isLoading={isLoading}
-          />
-          <InsightsCard
-            module="health"
-            narrative={narratives.health?.content}
-            narrativeAt={narratives.health?.createdAt}
-            insights={result?.health?.insights ?? []}
-            isLoading={isLoading}
-          />
-          <InsightsCard
-            module="habits"
-            narrative={narratives.habits?.content}
-            narrativeAt={narratives.habits?.createdAt}
-            insights={result?.habits?.insights ?? []}
-            isLoading={isLoading}
-          />
-          <InsightsCard
-            module="goals"
-            narrative={narratives.goals?.content}
-            narrativeAt={narratives.goals?.createdAt}
-            insights={result?.goals?.insights ?? []}
-            isLoading={isLoading}
-          />
-          <InsightsCard
-            module="performance"
-            narrative={narratives.performance?.content}
-            narrativeAt={narratives.performance?.createdAt}
-            insights={result?.performance?.insights ?? []}
-            isLoading={isLoading}
-          />
+          {INSIGHT_MODULES.filter(isOn).map((module) => (
+            <InsightsCard
+              key={module}
+              module={module}
+              narrative={narratives[module]?.content}
+              narrativeAt={narratives[module]?.createdAt}
+              insights={result?.[module]?.insights ?? []}
+              isLoading={isLoading}
+            />
+          ))}
         </div>
       </section>
     </FeatureGate>

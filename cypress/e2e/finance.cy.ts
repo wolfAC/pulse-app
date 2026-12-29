@@ -28,6 +28,23 @@ describe("Finance Management", () => {
     cy.reload();
   });
 
+  it("slides the marker to the open tab, and the tab names keep their places", () => {
+    cy.viewport(1280, 800);
+    createAndLoginUser(testUser);
+    cy.visit("/finance");
+    cy.get('[data-cy="page-tabs"][data-glide]', { timeout: 20000 }).contains('[role="tab"]', "Analytics").then(($last) => {
+      const before = $last.get(0).getBoundingClientRect().left;
+      cy.get('[data-cy="page-tabs"]').contains('[role="tab"]', "Commitments").click();
+      cy.get('[data-cy="page-tabs"]').should(($tabs) => {
+        const open = $tabs.find('[data-state="active"]').get(0).getBoundingClientRect();
+        const marker = $tabs.find(".glider").get(0).getBoundingClientRect();
+        expect(marker.left).to.be.closeTo(open.left, 1);
+        expect(marker.width).to.be.closeTo(open.width, 1);
+        expect($last.get(0).getBoundingClientRect().left, "names stay").to.be.closeTo(before, 1);
+      });
+    });
+  });
+
   it("should show validation errors and prevent saving invalid transactions", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
@@ -342,6 +359,7 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     cy.contains("No savings goals yet").should("be.visible");
+    cy.contains("No budgets yet").should("be.visible");
 
     cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.url().should("include", "/finance");
@@ -349,7 +367,7 @@ describe("Finance Management", () => {
     cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
     cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
-    cy.contains("No recurring payments or loans yet").should("be.visible");
+    cy.contains("No payments yet").should("be.visible");
     cy.get('[data-cy="finance-add-button"]').should("contain", "Add commitment");
 
     cy.get('[data-cy="page-tabs"]').contains("Analytics").click();

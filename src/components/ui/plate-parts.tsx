@@ -8,9 +8,9 @@ const at = (p: number) => ({ "--p": Math.min(1, Math.max(0, Number.isFinite(p) ?
 /** A part of a page: a heading over a list or a chart. `lifted` sits right under the notch, whose text is its heading. */
 export function Block({ title, action, lifted, className, children, ...props }: Omit<React.ComponentProps<"section">, "title"> & { title?: string; action?: React.ReactNode; lifted?: boolean }) {
   return (
-    <section aria-label={title} className={cn("pb-1", lifted ? "pt-0 md:pt-3.5 md:pb-3" : "pt-6.5 md:pt-3.5 md:pb-3", className)} {...props}>
+    <section aria-label={title} className={cn("pb-1", lifted ? "pt-4 md:pt-3.5 md:pb-3" : "pt-6.5 md:pt-3.5 md:pb-3", className)} {...props}>
       {title && (
-        <div className={cn("mb-1.5 flex items-center justify-between gap-3", lifted && "max-md:sr-only")}>
+        <div className={cn("mb-4 flex items-center justify-between gap-3", lifted && "max-md:sr-only")}>
           <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">{title}</h2>
           {/* An icon button lines up with the figures below it by its icon, not by its box. */}
           {action && <div className="flex shrink-0 items-center has-[>.size-11:last-child]:-mr-2.75">{action}</div>}
@@ -157,7 +157,7 @@ export function WeekGrid({ rows, days, dataCy }: { rows: { id: string; name: str
 /** Something worth saying, on a pale plate with the notch of the cut. */
 export function Note({ title, children, action, className, ...props }: Omit<React.ComponentProps<"div">, "title"> & { title: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className={cn("plate on-pale px-5 pt-5 pb-9 [clip-path:polygon(0_0,100%_0,100%_calc(100%-1rem),calc(50%+0.625rem)_calc(100%-1rem),calc(50%-0.625rem)_100%,0_100%)]", className)} {...props}>
+    <div className={cn("plate on-blue px-5 pt-5 pb-9 [clip-path:polygon(0_0,100%_0,100%_calc(100%-1rem),calc(50%+0.625rem)_calc(100%-1rem),calc(50%-0.625rem)_100%,0_100%)]", className)} {...props}>
       <div className="text-xl leading-tight font-bold tracking-tight">{title}</div>
       {children && <div className="mt-1 text-muted-foreground">{children}</div>}
       {action && <div className="mt-3">{action}</div>}

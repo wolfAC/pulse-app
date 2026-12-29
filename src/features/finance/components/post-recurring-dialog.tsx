@@ -60,7 +60,7 @@ function PostRecurringForm({ item, onOpenChange, onConfirm, onSkip }: Omit<PostR
       <ResponsiveDialogContent data-cy="post-recurring-dialog">
         <ResponsiveDialogHeader>
           <DialogTitle>{item.type === "income" ? `Did ${item.title} come in?` : `Did you pay ${item.title}?`}</DialogTitle>
-          <DialogDescription>Change the amount or date if this one was different. It is saved as a transaction.</DialogDescription>
+          <DialogDescription>Was the amount or date different?</DialogDescription>
         </ResponsiveDialogHeader>
         <form id="post-recurring-form" onSubmit={handleSubmit(submit)} className={POP_BODY}>
           <Controller

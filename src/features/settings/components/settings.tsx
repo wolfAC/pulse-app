@@ -3,6 +3,8 @@
 import { typedDb } from "@/db/dexie";
 import { orderNavItems } from "@/features/navigation/constants";
 import { usePremium } from "@/features/premium/hooks/usePremium";
+import { isCustom } from "@/lib/prefs/accents";
+import { useWornColour } from "@/lib/prefs/useWornColour";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
@@ -12,7 +14,7 @@ import { userRepo } from "@/repositories/userRepo";
 import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
 import { type BackupPayload, exportAppData } from "@/lib/export";
 import { useImportAppData } from "../hooks/mutations";
-import { DEFAULT_PREFS, type Theme, type UiScale } from "@/lib/prefs/types";
+import { DEFAULT_PREFS, type UiScale } from "@/lib/prefs/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import {
@@ -20,10 +22,10 @@ import {
   browserSessionPersistence,
   setPersistence,
 } from "firebase/auth";
-import { useTheme } from "next-themes";
 import { PlateScreen } from "@/components/layout/plate-screen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PageTitle } from "./page-title";
 import { AppearanceSection } from "./sections/appearance-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
 import { useBackgroundState } from "../hooks/queries";
@@ -33,7 +35,6 @@ import { SecuritySection } from "./sections/security-section";
 import { AppInfoSection } from "./sections/app-info-section";
 import { useAIMemory } from "@/features/ai/hooks/queries";
 import { AssistantMenuSection } from "./sections/assistant-menu-section";
-import { changeThemeAnimated } from "@/lib/theme-transition";
 import { useCheckForUpdate, useUpdateDialog } from "@/features/app-update/hooks/mutations";
 import {
   APP_VERSION,
@@ -46,25 +47,23 @@ export function SettingsPage() {
 
   // ── prefs & session ──────────────────────────────────────────────────────
   const prefs = usePrefs().data ?? DEFAULT_PREFS;
+  const worn = useWornColour();
   const updatePrefs = useUpdatePrefs();
   const {
     currency,
     primaryColor,
-    backgroundTint,
-    workColor,
-    personalColor,
+    customColor,
+    iconFollowsColours = false,
     activeContext,
     uiScale,
     navItemOrder,
+    hiddenAreas,
   } = prefs;
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
   const { premiumStatus, hasFeature } = usePremium();
   const hasAssistant = hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS);
   const openPremiumModal = useOpenPremiumModal();
-
-  const { theme: nextTheme, setTheme: setNextTheme } = useTheme();
-  const theme = (nextTheme ?? "dark") as Theme;
 
   // ── local ui state ───────────────────────────────────────────────────────
   const [name, setName] = useState(user?.name ?? "");
@@ -113,22 +112,6 @@ export function SettingsPage() {
   const { entries: memoryEntries } = useAIMemory(currentEmail);
   // ── handlers ──────────────────────────────────────────────────────────────
   const { signOut } = useAuth();
-  const handleThemeChange = (value: Theme) => {
-    changeThemeAnimated(() => setNextTheme(value));
-    setTimeout(() => {
-      const effectiveColor =
-        activeContext === "work"
-          ? workColor
-          : activeContext === "personal"
-            ? personalColor
-            : primaryColor;
-      const root = document.documentElement;
-      root.style.setProperty("--brand", effectiveColor);
-      root.style.setProperty("--work-primary", workColor);
-      root.style.setProperty("--personal-primary", personalColor);
-    }, 0);
-  };
-
   const handleSaveProfile = async (next: string) => {
     if (!currentEmail) return false;
     try {
@@ -304,65 +287,10 @@ export function SettingsPage() {
     }
   };
 
-  const colorPresets = [
-    { label: "Blue", value: "oklch(0.60 0.2 220)", ring: "#3b82f6" },
-    { label: "Violet", value: "oklch(0.65 0.22 300)", ring: "#8b5cf6" },
-    { label: "Cyan", value: "oklch(0.65 0.15 200)", ring: "#06b6d4" },
-    { label: "Green", value: "oklch(0.65 0.18 145)", ring: "#22c55e" },
-    { label: "Amber", value: "oklch(0.70 0.18 75)", ring: "#f59e0b" },
-    { label: "Rose", value: "oklch(0.60 0.22 15)", ring: "#f43f5e" },
-    { label: "Pink", value: "oklch(0.65 0.2 330)", ring: "#ec4899" },
-    { label: "Orange", value: "oklch(0.68 0.2 45)", ring: "#f97316" },
-  ];
-
   const orderedNavItems = orderNavItems(navItemOrder);
 
   const handleUiScaleChange = (scale: UiScale) => {
     updatePrefs.mutate({ uiScale: scale });
-  };
-
-  const applyColorVars = (
-    effectiveColor: string,
-    wColor: string,
-    pColor: string,
-  ) => {
-    const root = document.documentElement;
-    root.style.setProperty("--brand", effectiveColor);
-    root.style.setProperty("--work-primary", wColor);
-    root.style.setProperty("--personal-primary", pColor);
-  };
-
-  const handleColorChange = (oklchValue: string) => {
-    updatePrefs.mutate({ primaryColor: oklchValue });
-    const effective =
-      activeContext === "work"
-        ? workColor
-        : activeContext === "personal"
-          ? personalColor
-          : oklchValue;
-    applyColorVars(effective, workColor, personalColor);
-  };
-
-  const handleWorkColorChange = (oklchValue: string) => {
-    updatePrefs.mutate({ workColor: oklchValue });
-    const effective =
-      activeContext === "work"
-        ? oklchValue
-        : activeContext === "personal"
-          ? personalColor
-          : primaryColor;
-    applyColorVars(effective, oklchValue, personalColor);
-  };
-
-  const handlePersonalColorChange = (oklchValue: string) => {
-    updatePrefs.mutate({ personalColor: oklchValue });
-    const effective =
-      activeContext === "personal"
-        ? oklchValue
-        : activeContext === "work"
-          ? workColor
-          : primaryColor;
-    applyColorVars(effective, workColor, oklchValue);
   };
 
   // ── about: version, update check, cache ──────────────────────────────────
@@ -439,12 +367,12 @@ export function SettingsPage() {
 
   const handleContextChange = (next: typeof activeContext) => {
     updatePrefs.mutate({ activeContext: next });
-    applyColorVars(next === "work" ? workColor : next === "personal" ? personalColor : primaryColor, workColor, personalColor);
   };
 
   // Two columns on desktop, one list in the phone's order below it.
   return (
     <PlateScreen single heading="Profile">
+      <PageTitle sub="Make Zenso yours" phoneOnly />
       <div className="flex flex-col lg:flex-row lg:items-start lg:gap-11">
         <div className="min-w-0 flex-1 max-lg:contents">
           <ProfileSection
@@ -455,13 +383,13 @@ export function SettingsPage() {
             premiumStatus={premiumStatus}
             onUpgrade={openPremiumModal}
           />
-          {(hasAssistant || memoryEntries.length > 0) && (
-            <AssistantMenuSection
-              className="order-3"
-              ruleCount={memoryEntries.length}
-              categoryRuleCount={memoryEntries.filter((e) => e.kind === "category_rule").length}
-            />
-          )}
+          <AssistantMenuSection
+            className="order-3"
+            hasAssistant={hasAssistant}
+            onUpgrade={openPremiumModal}
+            ruleCount={memoryEntries.length}
+            categoryRuleCount={memoryEntries.filter((e) => e.kind === "category_rule").length}
+          />
           <AppInfoSection
             className="order-5"
             version={appVersion}
@@ -486,25 +414,22 @@ export function SettingsPage() {
         <div className="min-w-0 flex-1 max-lg:contents">
           <AppearanceSection
             className="order-2 lg:pt-0"
-            theme={theme}
             currency={currency}
             activeContext={activeContext}
-            primaryColor={primaryColor}
-            backgroundTint={backgroundTint}
-            workColor={workColor}
-            personalColor={personalColor}
+            primaryColor={worn.colour ?? primaryColor}
+            followsSystem={worn.followsSystem}
+            customColor={customColor}
+            iconFollows={iconFollowsColours}
+            onIconFollowsChange={(on) => updatePrefs.mutate({ iconFollowsColours: on })}
             uiScale={uiScale}
             navOrderedItems={orderedNavItems}
-            onThemeChange={handleThemeChange}
             onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
             onContextChange={handleContextChange}
-            onColorChange={handleColorChange}
-            onBackgroundTintChange={(v) => updatePrefs.mutate({ backgroundTint: v })}
-            onWorkColorChange={handleWorkColorChange}
-            onPersonalColorChange={handlePersonalColorChange}
+            onColorChange={(v, followSystem) => updatePrefs.mutate({ primaryColor: v, followSystem, ...(isCustom(v) ? { customColor: v } : {}) })}
             onUiScaleChange={handleUiScaleChange}
+            hiddenAreas={hiddenAreas}
+            onHiddenAreasChange={(hrefs) => updatePrefs.mutate({ hiddenAreas: hrefs })}
             onNavReorder={(hrefs) => updatePrefs.mutate({ navItemOrder: hrefs })}
-            colorPresets={colorPresets}
           />
           <SecuritySection
             className="order-4"

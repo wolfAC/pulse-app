@@ -82,9 +82,11 @@ export default function RootLayout({
               'if("__TAURI_INTERNALS__"in window){var h=document.documentElement;h.classList.add("is-splash");' +
               // Android only: the system splash already shows the logo, so ours starts with it in place.
               'if(window.PulseNative)h.classList.add("splash-native");' +
-              // Splash colours follow the saved theme (next-themes key "theme"; default dark; "system" = the OS).
+              // Splash colours follow the saved theme (next-themes key "theme"; default "system" = the OS).
               // On Android they follow the phone, like the system splash that ours takes over from.
-              'try{var t=window.PulseNative?"system":localStorage.getItem("theme");if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches))h.classList.add("splash-light")}catch(e){}}' +
+              'try{var t=window.PulseNative?"system":localStorage.getItem("theme")||"system";if(t==="light"||(t==="system"&&matchMedia("(prefers-color-scheme: light)").matches))h.classList.add("splash-light")}catch(e){}' +
+              // Unless the opening screen wears the colours of the settings: "background,mark,accent,light".
+              'try{var c=(window.PulseNative.splashColours()||"").split(",");if(c[3]){["bg","mark","accent","word"].forEach(function(n,i){h.style.setProperty("--splash-"+n,c[i<3?i:1])});h.classList.toggle("splash-light",c[3]==="light")}}catch(e){}}' +
               // Android only: tell the native shell the splash is in the DOM, so it can drop the system splash.
               'document.addEventListener("DOMContentLoaded",function(){window.PulseNative&&window.PulseNative.splashReady()})',
           }}

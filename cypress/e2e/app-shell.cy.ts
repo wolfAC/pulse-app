@@ -33,6 +33,11 @@ describe("App shell — mobile dock", () => {
     cy.visit("/goals");
     cy.get('[data-cy="open-menu"]').should("contain", "Goals").click();
     cy.get('[data-cy="area-menu"] a[aria-current="page"]').should("have.attr", "href", "/goals");
+    // The open area is wide, the one beside it (Home) makes room.
+    cy.get('[data-cy="area-menu"]').should(($menu) => {
+      const width = (href: string) => $menu.find(`a[href="${href}"]`).get(0).getBoundingClientRect().width;
+      expect(width("/goals") / width("/")).to.be.greaterThan(1.4);
+    });
     cy.get('[data-cy="area-menu"] a[href="/habits"]').click();
     cy.location("pathname").should("eq", "/habits");
     cy.get('[data-cy="area-menu"]').should("not.exist");

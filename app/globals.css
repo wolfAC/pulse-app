@@ -7,20 +7,20 @@
 @custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 23/20));
 
 :root {
-  /* The colour picked in Settings (theme.tsx sets it). The plates, buttons and links follow its hue, see plates.css. */
+  /* The colour of the brand, for what shows before the pair of the settings is there (plates.css). */
   --brand: oklch(0.749 0.128 269.9);
-  /* White page and navy ink; the Background Color setting tints it (theme.tsx). */
-  --background: oklch(calc(1 - var(--bg-chroma-light, 0) * 1.5) var(--bg-chroma-light, 0) var(--bg-hue, 265));
+  /* White page and navy ink, until the pair of the settings is there (end of plates.css). */
+  --background: #fff;
   --foreground: #0b1736;
   --muted-foreground: #4b5678;
-  --tint: oklch(from var(--brand) 0.962 0.018 h);
+  --tint: oklch(from var(--brand) 0.962 0.018 h); --tint-focus: color-mix(in oklab, var(--foreground) 9%, var(--tint));
   --border: oklch(from var(--brand) 0.905 0.027 h);
   --destructive: #b93a0b;
   --destructive-foreground: #fff;
   --primary-emphasis: var(--plate-blue);
   --chart-1: var(--plate-blue);
   --chart-2: #0b1736;
-  --chart-3: oklch(from var(--brand) 0.76 0.12 h);
+  --chart-3: oklch(from var(--brand) 0.76 min(c * .94, 0.12) h);
   --chart-4: #ff6a3d;
   --chart-5: #8592bd;
   --context-work: var(--plate-blue);
@@ -48,14 +48,13 @@
   --info-foreground: var(--background);
   --brand-accent: oklch(from var(--brand) 0.59 min(c * 1.74, 0.223) h);
 }
-:root[data-bg-tint="default"] { --bg-chroma-light: 0 !important }
 
 .dark {
-  --background: oklch(0.145 var(--bg-chroma-dark, 0.03) var(--bg-hue, 265));
+  --background: oklch(0.145 0.03 265);
   --foreground: #fff;
   --muted-foreground: #a9b4d8;
-  --tint: oklch(from var(--brand) 0.225 0.06 h);
-  --border: oklch(from var(--brand) 0.305 0.075 h);
+  --tint: oklch(from var(--brand) 0.225 min(c * .47, 0.06) h); --tint-focus: color-mix(in oklab, var(--foreground) 9%, var(--tint));
+  --border: oklch(from var(--brand) 0.305 min(c * .586, 0.075) h);
   --destructive: #ff9a78;
   --destructive-foreground: #0b1736;
   --primary-emphasis: var(--plate-pale);
@@ -64,12 +63,6 @@
   --chart-5: #5a689a;
   --context-personal: var(--plate-pale);
   --brand-glyph: oklch(from var(--brand) 0.833 min(c * 0.65, 0.083) h);
-}
-
-/* AMOLED background setting: true black in dark mode. */
-.dark[data-bg-tint="amoled"] {
-  --background: oklch(0 0 0);
-  --tint: oklch(from var(--brand) 0.17 0.04 h);
 }
 
 @theme inline {
@@ -284,10 +277,6 @@
 }
 
 /* ---------- MOBILE (base = your current values) ---------- */
-html.ui-scale-minimal {
-  --ui-font-scale: 0.75;
-  font-size: 70%;
-}
 html.ui-scale-compact {
   --ui-font-scale: 0.82;
   font-size: 82%;
@@ -303,10 +292,6 @@ html.ui-scale-large {
 
 /* ---------- TABLET (768px – 1023px) ---------- */
 @media (min-width: 768px) {
-  html.ui-scale-minimal {
-    --ui-font-scale: 0.82;
-    font-size: 80%;
-  }
   html.ui-scale-compact {
     --ui-font-scale: 0.88;
     font-size: 88%;
@@ -323,10 +308,6 @@ html.ui-scale-large {
 
 /* ---------- PC / DESKTOP (1024px and up) ---------- */
 @media (min-width: 1024px) {
-  html.ui-scale-minimal {
-    --ui-font-scale: 0.88;
-    font-size: 88%;
-  }
   html.ui-scale-compact {
     --ui-font-scale: 0.92;
     font-size: 94%;
@@ -342,7 +323,7 @@ html.ui-scale-large {
 }
 
 html {
-  transition: font-size 200ms ease;
+  transition: font-size 200ms ease, --pair-top 350ms ease, --pair-top-ink 350ms ease, --pair-bottom 350ms ease, --pair-ink 350ms ease;
 }
 
 @keyframes ripple {
@@ -383,6 +364,7 @@ html {
   /* Dark theme. `splash-light` (set by the inline script in app/layout.tsx) flips it. */
   --splash-bg: #0b1736;
   --splash-mark: #b7c5ff;
+  --splash-accent: #5468ff;
   --splash-word: #fff;
 }
 html.splash-light { --splash-bg: #f1f4fa; --splash-mark: #0b1736; --splash-word: #0b1736 }
@@ -469,7 +451,6 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   background: var(--cut-gap);
 }
 .dark .cut { --cut-navy: #16265c; --cut-gap: #050a18; --cut-rest: #050a18 }
-.dark[data-bg-tint="amoled"] .cut { --cut-gap: #000; --cut-rest: #000 }
 
 .cut[data-cut="welcome"] { --cut-need: 690; --cut-at: .54 }
 .cut[data-cut="login"], .cut[data-cut="pin"] { --cut-need: 610; --cut-at: .377 }

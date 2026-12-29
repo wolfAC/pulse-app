@@ -140,7 +140,6 @@ export function DebtLinkRoute({ role }: { role: "settlement" | "origin" }) {
       candidates={candidates}
       isLoading={isLoading}
       currency={currency}
-      plates={role === "origin" ? "pale-navy" : "blue-pale"}
       question={role === "origin" ? "Which payment started it?" : `Which ones are ${debt?.direction === "i_owe" ? "to" : "from"} ${debt?.person}?`}
       description={description}
       emptyText={

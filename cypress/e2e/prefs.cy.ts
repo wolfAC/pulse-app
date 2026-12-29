@@ -21,16 +21,16 @@ describe("Prefs & session persistence", () => {
 
     cy.get('[data-cy="settings-currency"]').click();
     cy.contains('[role="option"]', "US Dollar").click();
-    const violet = '[role="radiogroup"][aria-label="All accent color"] button[title="Violet"]';
+    const plum = '[role="radiogroup"][aria-label="Colours"] button[title="Plum"]';
     cy.get('[data-cy="settings-colour"]').click();
-    cy.get(violet).click().should("have.attr", "aria-checked", "true");
+    cy.get(plum).click().should("have.attr", "aria-checked", "true");
 
     cy.reload();
 
     cy.url().should("include", "/settings");
     cy.get('[data-cy="settings-currency"]').should("contain.text", "US Dollar");
-    cy.get('[data-cy="settings-colour"]').click();
-    cy.get(violet).should("have.attr", "aria-checked", "true");
+    // The pop-up has an address, so it is still open after the reload.
+    cy.get(plum).should("have.attr", "aria-checked", "true");
   });
 
   it("keeps the local session across a reload", () => {

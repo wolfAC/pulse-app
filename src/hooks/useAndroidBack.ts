@@ -35,13 +35,14 @@ export function useAndroidBack() {
       const { onBackButtonPress, exit } = await import("@tauri-apps/api/app");
       const listener = await onBackButtonPress(() => {
         const path = pathnameRef.current;
-        const modalOpen =
-          /\/(add|edit)(\/|$)/.test(path) ||
-          document.querySelector(
-            '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]',
-          );
-
-        if (modalOpen) {
+        // A question, or a pop-up without an address: close it as Escape does.
+        const routed = /\/(add|edit|post|pay|link|origin|schedule|split|import)(\/|$)/.test(path) || /[?&](pop|picker|upgrade)=/.test(window.location.search);
+        const popUp = document.querySelector('[role="alertdialog"][data-state="open"]') ?? (routed ? null : document.querySelector('[role="dialog"][data-state="open"]'));
+        if (popUp) {
+          popUp.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+          return;
+        }
+        if (routed) {
           window.history.back();
           return;
         }

@@ -6,6 +6,8 @@ import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type React
 import { createPortal } from "react-dom";
 
 import { Button } from "@/components/ui/button";
+import { Glider } from "@/components/ui/glider";
+import { LastWords } from "@/components/ui/last-words";
 import { cn } from "@/lib/utils";
 import { emWidth } from "@/utils/fit-text";
 
@@ -120,14 +122,14 @@ export function PlateScreen<T extends string>({
       )}
       {lead && (
         <InShell slot="plate-lead">
-          {lead.note && <p className="plate-note">{lead.note}</p>}
-          <p className="plate-lead" key={`${value}`} data-cy="page-lead" style={{ "--em": emWidth(lead.value) } as CSSProperties}>
+          {lead.note && <p className="plate-note"><LastWords>{lead.note}</LastWords></p>}
+          <p className="plate-lead" key={lead.value} data-cy="page-lead" style={{ "--em": emWidth(lead.value) } as CSSProperties}>
             <strong>{lead.value}</strong> <span>{lead.label}</span>
           </p>
         </InShell>
       )}
       <InShell slot="plate-line">
-        <div className="plate-line" data-over={lead?.over || undefined} style={{ "--p": Math.min(1, Math.max(0, lead?.progress ?? 1)) } as CSSProperties} />
+        <div className="plate-line" data-over={lead?.over || undefined} data-none={lead?.progress === 0 || undefined} style={{ "--p": Math.min(1, Math.max(0, lead?.progress ?? 1)) } as CSSProperties} />
       </InShell>
       {add && (
         <>
@@ -147,8 +149,8 @@ export function PlateScreen<T extends string>({
         {(!fill || notch) && <p className="plate-notch" aria-hidden="true">{notch}</p>}
         {tabs ? (
           <Tabs.Root value={value} onValueChange={(v) => onValueChange?.(v as T)} className={cn(fill && "flex min-h-0 flex-1 flex-col")}>
-            <div className="-mx-5 mb-1.5 flex min-h-12 shrink-0 items-center md:mx-0">
-              <Tabs.List className="no-scrollbar flex flex-1 items-center overflow-x-auto px-2.5 md:px-0" data-swipe-lock data-cy="page-tabs">
+            <div className="-mx-5 mb-3 flex min-h-12 shrink-0 items-center md:mx-0 md:mb-5">
+              <Tabs.List className="no-scrollbar relative isolate flex flex-1 items-center overflow-x-auto px-2.5 md:px-0" data-swipe-lock data-cy="page-tabs">
                 {tabs.map((t) => (
                   <Tabs.Trigger
                     key={t.value}
@@ -158,12 +160,14 @@ export function PlateScreen<T extends string>({
                       "flex h-12 shrink-0 items-center px-2.5 font-medium text-muted-foreground outline-none focus-visible:text-foreground focus-visible:underline",
                       // On phones the notch names the open tab, so its own button only stays for screen readers.
                       "max-md:data-[state=active]:sr-only",
-                      "md:h-11 md:px-3 md:data-[state=active]:slant md:data-[state=active]:bg-foreground md:data-[state=active]:pr-6.5 md:data-[state=active]:text-background",
+                      // Every tab has the room of the slant, so the names keep their places when the marker moves.
+                      "transition-colors duration-200 md:-mr-2 md:h-11 md:pr-6.5 md:pl-3 md:data-[state=active]:slant md:data-[state=active]:bg-primary md:data-[state=active]:text-primary-foreground",
                     )}
                   >
                     {t.label}
                   </Tabs.Trigger>
                 ))}
+                <Glider value={value} className="h-11 bg-primary [--cut:.9375rem] max-md:hidden" straight />
               </Tabs.List>
               {tools && <div className="flex shrink-0 items-center pr-2 md:-mr-2.75 md:pr-0">{tools}</div>}
             </div>

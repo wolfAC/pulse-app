@@ -42,7 +42,7 @@ export function UpdateDialog({ state, onOpenChange, onDownload }: UpdateDialogPr
               : "It installs by itself and opens again when it is done.";
 
   return (
-    <ResponsiveDialog open={state.dialogOpen} onOpenChange={onOpenChange} plates="blue-pale">
+    <ResponsiveDialog open={state.dialogOpen} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent data-cy="update-dialog">
         <ResponsiveDialogHeader>
           <DialogTitle>{version ? `Zenso ${version} is ready` : "A new version is ready"}</DialogTitle>

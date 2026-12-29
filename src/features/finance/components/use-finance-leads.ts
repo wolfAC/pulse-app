@@ -43,7 +43,7 @@ export function useTabLead(tab: string, month: string, userEmail: string): Lead 
     const [next, after] = recurring
       .filter((r) => r.isActive && r.type === "expense")
       .sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate));
-    if (!next) return { value: money(0), label: "nothing coming up" };
+    if (!next) return { value: money(0), label: "nothing due" };
     return { value: money(next.amount), label: `due ${when(next.nextDueDate, today)}`, note: after ? `${after.title} is next, ${when(after.nextDueDate, today)}` : next.title };
   }
 

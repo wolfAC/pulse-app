@@ -29,8 +29,8 @@ describe("Mobile — context switch", () => {
     option("work").should("have.attr", "aria-checked", "true");
     cy.location("pathname").should("eq", "/");
 
+    // The menu has an address, so it is still open after the reload.
     cy.reload();
-    openMenu();
     option("work").should("have.attr", "aria-checked", "true");
   });
 });

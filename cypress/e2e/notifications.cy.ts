@@ -42,8 +42,7 @@ describe("Notifications Center", () => {
     // Notification should appear in the list
     cy.contains("Test Notification").should("be.visible");
 
-    // The line under the page's name counts the unread ones
-    cy.contains("1 new").should("be.visible");
+    cy.get('[data-cy="notification-unread"]').should("have.length", 1);
 
     cy.contains('[data-cy="notification-card"]', "Test Notification").within(() => {
       cy.get("time").should("be.visible").and("contain", "ago");
@@ -58,7 +57,6 @@ describe("Notifications Center", () => {
     cy.get('[data-cy="mark-as-read-button"]').click();
 
     cy.get('[data-cy="notification-unread"]').should("not.exist");
-    cy.contains("Nothing new").should("be.visible");
 
     // Test delete — scope to the specific card to avoid hitting analytics notifications
     cy.contains('[data-cy="notification-card"]', "Test Notification").find('[data-cy="notification-open"]').click();
@@ -101,12 +99,11 @@ describe("Notifications Center", () => {
     // Create a test notification via the empty state button
     cy.get('[data-cy="create-test-notification"]', { timeout: 8000 }).click({ force: true });
 
-    cy.contains("1 new").should("be.visible");
+    cy.get('[data-cy="notification-unread"]').should("have.length", 1);
 
     // Mark all as read button should be enabled
     cy.get('[data-cy="mark-all-as-read-button"]').should("not.be.disabled").click();
 
-    cy.contains("Nothing new").should("be.visible");
     cy.get('[data-cy="notification-unread"]').should("not.exist");
     cy.get('[data-cy="mark-all-as-read-button"]').should("be.disabled");
   });

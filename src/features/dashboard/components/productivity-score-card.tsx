@@ -8,7 +8,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 export function ProductivityScoreCard() {
   const { stats, isLoading } = usePerformanceStats(useCurrentEmail());
   if (isLoading) return null;
-  if (!stats) return <Stat data-cy="productivity-score-card" label="Productivity" sub="No data yet" value="0" />;
+  if (!stats?.latestScore) return <Stat data-cy="productivity-score-card" label="Productivity" sub="Add a review to see your score" value={<span data-cy="productivity-score">0</span>} />;
 
   const { latestScore, trend, strongestMetric, weakestMetric } = stats;
   return (
@@ -18,7 +18,7 @@ export function ProductivityScoreCard() {
         sub={
           <>
             <span className="block">out of 100, {trend > 0 ? "+" : ""}{trend}% vs last week</span>
-            {strongestMetric && <span className="block">Strongest {strongestMetric}, weakest {weakestMetric}</span>}
+            {strongestMetric && strongestMetric !== weakestMetric && <span className="block">Strongest {strongestMetric}, weakest {weakestMetric}</span>}
             <AskAiLink domain="performance" question="Why did my score change?" />
           </>
         }

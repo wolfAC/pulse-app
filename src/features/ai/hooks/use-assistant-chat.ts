@@ -20,6 +20,7 @@ import { HINT_MESSAGES, judgeFrame, type FrameMetrics } from "../utils/frame-qua
 import { isAbort, OCR_PASS_SEPARATOR, readBillText, type BillReader } from "../utils/ocr";
 import { parsePrescriptionPasses } from "../utils/prescription-parser";
 import { buildFactsFallback, buildRetryNote, planAnswer } from "../utils/answer-planner";
+import type { SearchRecords } from "../search";
 import { verifyNumbers } from "../utils/number-verifier";
 import { buildMessages } from "../utils/prompts";
 import {
@@ -88,6 +89,8 @@ export interface ChatMessage {
   stopped?: boolean;
   /** How long the model took to answer, in milliseconds. */
   elapsedMs?: number;
+  /** When it was sent, or when the answer was finished. Missing on messages of earlier versions. */
+  at?: number;
   /** `performance.now()` when the model started on this reply; drives the live timer. */
   startedAt?: number;
   /** A transaction waiting for the user to confirm; nothing is saved until they do. */
@@ -99,7 +102,9 @@ export interface ChatMessage {
   /** Something to create, as a plan the user can edit and confirm. */
   plan?: PlanDraft;
   /** How a calculated answer was reached, so a wrong reading of the question is visible. */
-  calc?: { caption: string; steps: string[]; modelUsed: boolean };
+  calc?: { caption: string; steps: string[]; modelUsed: boolean; /** Read in code, from the transactions. */ fromData?: boolean };
+  /** The figures the search gave the model, to check its answer against. */
+  found?: string[];
 }
 
 /** What was read from a bill, kept next to its draft so the card can offer the other candidates. */
@@ -139,6 +144,8 @@ interface Options {
   /** True once the person has chosen a model in Settings. Without one, open questions cannot be answered. */
   modelSelected: boolean;
   analytics: AnalyticsInput | null | undefined;
+  /** Counts everything again. Asked before saying "no numbers yet": the saved summary can be missing or old. */
+  recount?: () => Promise<AnalyticsInput | null>;
   currency?: string;
   /** Saved category rules (merchant to category) from assistant memory. */
   categoryRules?: Record<string, string>;
@@ -147,6 +154,8 @@ interface Options {
   /** What the user has taught the assistant (names, defaults, wording, facts). */
   rules?: RuleSet;
   calc?: CalcOptions;
+  /** The stored records, searched before the model is asked. */
+  records?: SearchRecords;
   /** Reads the text on a bill photo. Defaults to the on-device reader; a parameter so tests can stand in. */
   readBill?: BillReader;
   /** Persists a confirmed draft. The screen owns the write and the toasts; throw to report failure. */
@@ -165,9 +174,9 @@ const emptyThreads = (): Record<AIDomain, ChatMessage[]> => ({ finance: [], heal
  * Chat orchestration. Each question is planned first (refuse, answer from data, or use the
  * model). Model answers stream, are checked against the data, retried once if a number cannot
  * be verified, and replaced by the plain figures if the retry fails too.
- * Threads are transient UI state, one per domain.
+ * Threads are kept by the session (../session), one per domain.
  */
-export function useAssistantChat({ llm, modelSelected, analytics, currency, categoryRules, context = "personal", rules = EMPTY_RULES, calc, readBill = readBillText, onSaveDraft, onSaveRule, onSavePlan, findRule }: Options) {
+export function useAssistantChat({ llm, modelSelected, analytics, recount, currency, categoryRules, context = "personal", rules = EMPTY_RULES, calc, records, readBill = readBillText, onSaveDraft, onSaveRule, onSavePlan, findRule }: Options) {
   const [threads, setThreads] = useState<Record<AIDomain, ChatMessage[]>>(emptyThreads);
   const [pending, setPending] = useState<Pending | null>(null);
   const busyRef = useRef(false);
@@ -177,10 +186,11 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
   llmRef.current = llm;
 
   const append = useCallback((domain: AIDomain, message: ChatMessage) => {
-    setThreads((prev) => ({ ...prev, [domain]: [...prev[domain], message] }));
+    setThreads((prev) => ({ ...prev, [domain]: [...prev[domain], { at: Date.now(), ...message }] }));
   }, []);
 
-  const patch = useCallback((domain: AIDomain, id: string, change: Partial<ChatMessage>) => {
+  const patch = useCallback((domain: AIDomain, id: string, patched: Partial<ChatMessage>) => {
+    const change = patched.streaming === false ? { at: Date.now(), ...patched } : patched;
     setThreads((prev) => ({
       ...prev,
       [domain]: prev[domain].map((m) => (m.id === id ? { ...m, ...change } : m)),
@@ -231,7 +241,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
             return;
           }
         }
-        patch(domain, replyId, { streaming: false, elapsedMs: took() });
+        patch(domain, replyId, { streaming: false, elapsedMs: took(), found: facts.found });
       } finally {
         busyRef.current = false;
       }
@@ -772,7 +782,18 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       const history = historyFor(domain);
       append(domain, { id: generateId(), role: "user", content: question });
       if (await handleCreation(domain, question)) return;
-      const planned = planAnswer({ domain, question, analytics, currency, rules, calc: !!calc });
+      let planned = planAnswer({ domain, question, analytics, currency, rules, calc: !!calc, records });
+      if (planned.kind === "no_data" && recount) {
+        busyRef.current = true;
+        try {
+          const counted = await recount();
+          if (counted) planned = planAnswer({ domain, question, analytics: counted, currency, rules, calc: !!calc, records });
+        } catch (e) {
+          console.error("[Assistant] Counting the numbers again failed:", e);
+        } finally {
+          busyRef.current = false;
+        }
+      }
 
       if (planned.kind === "calc" && planned.arithmetic) {
         const result = runCalc({ op: "calc", expr: planned.arithmetic }, [], { today: new Date(), currency });
@@ -782,6 +803,17 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
           content: result.ok ? result.text : result.message,
           source: "calc",
           calc: result.ok ? { caption: result.caption, steps: result.steps, modelUsed: false } : undefined,
+        });
+        return;
+      }
+      if (planned.kind === "calc" && planned.spec) {
+        const result = runCalc(planned.spec, records?.finance ?? [], { today: new Date(), currency });
+        append(domain, {
+          id: generateId(),
+          role: "assistant",
+          content: result.ok ? result.text : result.message,
+          source: "calc",
+          calc: result.ok ? { caption: result.caption, steps: result.steps, modelUsed: false, fromData: true } : undefined,
         });
         return;
       }
@@ -831,7 +863,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
       }
       await runModel(domain, plan.question, plan.facts, history);
     },
-    [analytics, append, calc, currency, handleCreation, runCalcFlow, runModel, draftTransaction, learnRule, modelSelected, rules],
+    [analytics, append, calc, currency, handleCreation, records, recount, runCalcFlow, runModel, draftTransaction, learnRule, modelSelected, rules],
   );
 
   /** Call when the model has just become ready: answers the question that was waiting. */
@@ -857,6 +889,7 @@ export function useAssistantChat({ llm, modelSelected, analytics, currency, cate
   }, []);
 
   return {
+    threads,
     messages: (domain: AIDomain) => threads[domain],
     loadThread,
     ask,

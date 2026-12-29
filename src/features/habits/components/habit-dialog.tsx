@@ -118,7 +118,7 @@ function HabitDialogInner({
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>{habit ? "Change this habit" : "What’s the habit?"}</DialogTitle>
-          <DialogDescription>{habit ? "Update habit details, frequency and reminders." : "Set up a daily or weekly habit."}</DialogDescription>
+          <DialogDescription>{habit ? "Change its details or reminders." : "Set up a daily or weekly habit."}</DialogDescription>
         </ResponsiveDialogHeader>
         <form
           id="habit-dialog-form"
@@ -380,7 +380,7 @@ function HabitDialogInner({
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{`Delete ${habit.name}?`}</AlertDialogTitle>
-                  <AlertDialogDescription>Its whole check-in history goes with it. This cannot be undone.</AlertDialogDescription>
+                  <AlertDialogDescription>Its check-in history is gone for good.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep it</AlertDialogCancel>

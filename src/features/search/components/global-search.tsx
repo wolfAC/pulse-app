@@ -30,6 +30,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useDebounce } from "@/hooks/useDebounce";
 import { SEARCH_ROUTE_MAP, SearchResultType } from "@/lib/search/routeMap";
+import { areaFor } from "@/features/navigation/constants/areas";
+import { useAreaOn } from "@/features/navigation/hooks/use-area-on";
 import { categoryIcons } from "../constants";
 import { Category, GlobalSearchProps, SearchResult } from "../types";
 import { usePerformance } from "../../performance/hooks/queries";
@@ -64,10 +66,12 @@ const CATEGORY_ROOTS: Partial<Record<Category, string>> = {
 };
 
 const QUICK_ACTIONS = [
-  { label: "Add transaction", path: "/finance/transaction/add", icon: Plus },
-  { label: "Create event", path: "/events/event/add", icon: CalendarPlus },
-  { label: "Set new goal", path: "/goals/goal/add", icon: Target },
-];
+  { area: "finance", label: "Add transaction", path: "/finance/transaction/add", icon: Plus },
+  { area: "events", label: "Create event", path: "/events/add", icon: CalendarPlus },
+  { area: "goals", label: "Set new goal", path: "/goals/add", icon: Target },
+] as const;
+
+const areaOf = (category: Category) => areaFor(CATEGORY_ROOTS[category] ?? "/").id;
 
 /** Bolds the first case-insensitive occurrence of the query in a result title. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -315,12 +319,16 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
 
   const hasQuery = debouncedQuery.trim() !== "";
   // With nothing typed: what was opened last.
-  const results = useMemo<SearchResult[]>(() => {
+  const found = useMemo<SearchResult[]>(() => {
     if (!debouncedQuery.trim()) return history.map((h) => ({ ...h, category: "History" }));
-    return searcher?.search(debouncedQuery).slice(0, 30) ?? [];
+    return searcher?.search(debouncedQuery) ?? [];
   }, [debouncedQuery, searcher, history]);
 
-  const grouped = useMemo(() => {
+  // Only of areas that are switched on; settings and alerts always are.
+  const isOn = useAreaOn();
+  const results = found.filter((r) => isOn(areaOf(r.category))).slice(0, 30);
+
+  const grouped = (() => {
     const map = new Map<Category, SearchResult[]>();
     for (const r of results) {
       const arr = map.get(r.category) ?? [];
@@ -328,7 +336,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
       map.set(r.category, arr);
     }
     return map;
-  }, [results]);
+  })();
 
   const handleAction = (id: string, category: Category) => {
       pathAtClick.current = pathname + searchParams.toString();
@@ -367,7 +375,8 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
       }
 
       if (targetPath) {
-        router.push(targetPath);
+        // The result takes the search's place in the history: Back goes to the page below.
+        router.replace(targetPath);
         if (targetPath.includes("#")) {
           setTimeout(() => {
             setLoadingId(null);
@@ -436,8 +445,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
   };
 
   const go = (path: string) => {
-    router.push(path);
-    onClose();
+    router.replace(path);
   };
 
   const type = (value: string) => {
@@ -450,7 +458,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
   let row = 0;
 
   return (
-    <ResponsiveDialog open onOpenChange={onClose} asPage plates="blue-pale">
+    <ResponsiveDialog open onOpenChange={onClose} asPage>
       <ResponsiveDialogContent
         data-cy="global-search-panel"
         onOpenAutoFocus={(e) => {
@@ -460,7 +468,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
       >
         <ResponsiveDialogHeader>
           <DialogTitle>Find anything</DialogTitle>
-          <DialogDescription>Search transactions, goals, habits, workouts, learning and more.</DialogDescription>
+          <DialogDescription>Payments, goals, habits and more.</DialogDescription>
         </ResponsiveDialogHeader>
 
         <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8">
@@ -565,7 +573,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
           </div>
 
           <Block title="Do something">
-            {QUICK_ACTIONS.map((action) => (
+            {QUICK_ACTIONS.filter((action) => isOn(action.area)).map((action) => (
               <Row key={action.path} icon={action.icon} title={action.label} onOpen={() => go(action.path)} />
             ))}
             {hasQuery && <AskAiLink domain="finance" question={`What about ${debouncedQuery.trim()}?`} label={`Ask about ${debouncedQuery.trim()}`} className="min-h-12 text-base" />}

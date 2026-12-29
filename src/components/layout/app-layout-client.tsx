@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { AssistantSessionRunner } from "@/features/ai/session/assistant-session-runner";
+import { useCallback, useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { usePopOpen } from "@/hooks/use-pop";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { AppUpdateHost } from "@/features/app-update/components/app-update-host";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
@@ -38,14 +40,14 @@ function useStalePointerEventsLockGuard() {
 
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const currentEmail = useCurrentEmail();
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = usePopOpen("search");
   useStalePointerEventsLockGuard();
   useAndroidBack();
   useKeyboardOpen();
   useEventReminderSync();
 
-  const openSearch = useCallback(() => setSearchOpen(true), []);
-  const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const openSearch = useCallback(() => setSearchOpen(true), [setSearchOpen]);
+  const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen]);
 
   useEffect(() => {
     reminderWorkerManager.init();
@@ -107,6 +109,7 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
       <PremiumPopupManager />
       <Toaster />
       <AppUpdateHost />
+      <AssistantSessionRunner />
     </>
   );
 }

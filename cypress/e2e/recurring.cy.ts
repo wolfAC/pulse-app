@@ -64,8 +64,9 @@ describe("Recurring payments", () => {
 
   it("shows an empty state with a way to add one", () => {
     openRecurringTab();
-    cy.contains("No recurring payments or loans yet").should("exist");
-    cy.get('[data-cy="recurring-empty-add"]').click();
+    cy.contains("No payments yet").should("exist");
+    cy.get('[data-cy="commitments-add"]').click();
+    cy.get('[data-cy="recurring-add"]').click();
     cy.get('[data-cy="recurring-dialog"]').should("be.visible");
   });
 

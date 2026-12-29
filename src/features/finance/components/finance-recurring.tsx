@@ -2,7 +2,7 @@
 
 import { ArrowDownLeft, Check, Landmark, Pencil, Plus, Repeat, SkipForward, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePop } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -26,8 +26,8 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
   const deleteRecurring = useDeleteRecurring();
   const postRecurring = usePostRecurring();
   const skipRecurring = useSkipRecurring();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [openId, setOpenId] = usePop("payment");
+  const [deletingId, setDeletingId] = usePop("delete-payment", { tapOnly: true });
 
   const today = todayLocal();
   const due = dueItems(recurring, today);
@@ -72,14 +72,19 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
     }
   };
 
+  const nothing = recurring.length === 0 && loans.length === 0;
   const add = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Add recurring payment or loan" data-cy="commitments-add">
-          <Plus aria-hidden="true" className="size-5" />
-        </Button>
+        {nothing ? (
+          <Button size="lg" className="w-full max-w-72" icon={<Plus aria-hidden="true" />} data-cy="commitments-add">Add payment</Button>
+        ) : (
+          <Button variant="ghost" size="icon" aria-label="Add recurring payment or loan" data-cy="commitments-add">
+            <Plus aria-hidden="true" className="size-5" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align={nothing ? "start" : "end"}>
         <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
           <Repeat aria-hidden="true" /> Recurring payment
         </DropdownMenuItem>
@@ -89,6 +94,14 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
       </DropdownMenuContent>
     </DropdownMenu>
   );
+
+  if (nothing) {
+    return (
+      <div data-cy="upcoming-section">
+        <EmptyState icon={Repeat} title="No payments yet" description="Rent, EMIs, loans and subscriptions." secondary={add} />
+      </div>
+    );
+  }
 
   return (
     <>
@@ -113,15 +126,7 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
         </Block>
       )}
 
-      <Block title="Coming up" data-cy="upcoming-section" action={add}>
-        {recurring.length === 0 && loans.length === 0 && (
-          <EmptyState
-            icon={Repeat}
-            title="No recurring payments or loans yet"
-            description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
-            action={{ label: "Add a payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
-          />
-        )}
+      <Block title="Payments" data-cy="upcoming-section" action={add}>
         {upcoming.map((item) => (
           <Row
             key={item.id}
@@ -150,9 +155,9 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
           ]}
           actions={[
             openDue && { label: "Post", icon: Check, cy: "recurring-post", disabled: busy, onClick: () => void handlePost(open) },
-            openDue && { label: "Change", icon: SlidersHorizontal, cy: "recurring-post-edit", onClick: () => { setOpenId(null); router.push(`/finance/recurring/post/${open.id}`); } },
+            openDue && { label: "Change", icon: SlidersHorizontal, cy: "recurring-post-edit", onClick: () => { router.replace(`/finance/recurring/post/${open.id}`); } },
             openDue && { label: "Skip", icon: SkipForward, cy: "recurring-skip", disabled: busy, onClick: () => void handleSkip(open) },
-            { label: "Edit", icon: Pencil, cy: "recurring-edit", onClick: () => { setOpenId(null); router.push(`/finance/recurring/edit/${open.id}`); } },
+            { label: "Edit", icon: Pencil, cy: "recurring-edit", onClick: () => { router.replace(`/finance/recurring/edit/${open.id}`); } },
             { label: "Delete", icon: Trash2, cy: "recurring-delete", danger: true, onClick: () => { setDeletingId(open.id); setOpenId(null); } },
           ]}
         />

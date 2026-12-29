@@ -1,3 +1,8 @@
+import { answerAboutPerson } from "../calc/person";
+import { readCalc } from "../calc/read";
+import type { CalcRow, CalcSpec } from "../calc/spec";
+import { type SearchRecords, searchRecords } from "../search";
+import { usualPeriod } from "../search/question";
 import { extractArithmetic } from "../calc/arithmetic";
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain, AIIntent } from "../types";
@@ -5,6 +10,8 @@ import {
   buildCrossDomainContext,
   buildDomainContext,
   crossDomainsOf,
+  DOMAIN_TITLE,
+  estimateTokens,
   withCurrency,
   type AnalyticsInput,
   type DomainContext,
@@ -33,7 +40,7 @@ export type AnswerPlan =
    * A calculation. With `arithmetic` it is plain maths answered in code, no model. Without it, the
    * model is asked for a calculation spec first and `model` is the plan to use if that fails.
    */
-  | { kind: "calc"; arithmetic?: string; model: ModelPlan | null };
+  | { kind: "calc"; arithmetic?: string; /** The calculation, when code could read it from the question: no model needed. */ spec?: CalcSpec; model: ModelPlan | null };
 
 export type ModelPlan = { kind: "model"; facts: DomainContext; question: string };
 
@@ -46,6 +53,8 @@ export interface PlanInput {
   rules?: RuleSet;
   /** True when the calculation engine is available. Off, planning behaves exactly as before. */
   calc?: boolean;
+  /** The stored records themselves, which are searched before any model is asked. */
+  records?: SearchRecords;
 }
 
 /** A cheap first test for "this wants arithmetic over transactions", before any model is asked. */
@@ -60,11 +69,21 @@ const NO_DATA: Record<AIDomain, string> = {
   performance: "I don't have any performance numbers yet. Add a review, then ask again.",
 };
 
+/** These have quick answers of their own, which come first. */
+const QUICK = new Set(["sum", "count", "change"]);
+
+const namesOf = (rows: readonly CalcRow[]) => ({
+  categories: [...new Set(rows.map((r) => r.category))],
+  payees: [...new Set(rows.flatMap((r) => (r.merchant ? [r.merchant] : [])))],
+});
+
+const foundFacts = (text: string, found: string[]): DomainContext => ({ text, tokenEstimate: estimateTokens(text), hasData: true, found });
+
 /**
  * Order of preference, cheapest and safest first: refuse what must not be answered, say so when
  * there is no data, answer common questions straight from the data, and only then use the model.
  */
-export function planAnswer({ domain, question: typed, analytics, currency, rules, calc }: PlanInput): AnswerPlan {
+export function planAnswer({ domain, question: typed, analytics, currency, rules, calc, records }: PlanInput): AnswerPlan {
   // Taught names are expanded for answering only. Greetings, refusals and "add a transaction" look at
   // the user's own words, and the refusals look at the expanded words too, so a name cannot be used to
   // smuggle a refused question past them.
@@ -96,17 +115,41 @@ export function planAnswer({ domain, question: typed, analytics, currency, rules
     if (arithmetic) return { kind: "calc", arithmetic, model: null };
   }
 
+  // Names are in the transactions only, not in the summary the model gets.
+  if (domain === "finance" && records?.finance?.length && !OPEN_QUESTION.test(question)) {
+    const about = answerAboutPerson(question, records.finance, { today: new Date(), currency });
+    if (about) return { kind: "shortcut", text: about };
+  }
+
+  const others = crossDomainsOf(domain, question);
+  const search = { today: new Date(), currency, preferred: rules?.defaults.period === "last_month" ? ("last_month" as const) : undefined };
+  const found = searchRecords(domain, question, records, search);
+  // "Spent on health" also sounds like another topic, but it names a category.
+  if (found?.answer && (!others.length || found.exact)) return { kind: "shortcut", text: found.answer };
+
   // A question that mentions another topic gets facts from both, and always goes to the model:
   // shortcuts answer one number from one topic and would hide the comparison being asked for.
-  const others = crossDomainsOf(domain, question);
-  const combined = others.length ? buildCrossDomainContext(domain, others, analytics) : null;
-  if (combined?.crossDomain) return { kind: "model", facts: withCurrency(combined, domain, currency), question };
+  if (others.length && !found?.exact) {
+    const parts = [domain, ...others].map((d) => ({ d, lines: (d === domain ? found : searchRecords(d, question, records, search))?.lines ?? [] }));
+    const combined = parts.every((p) => p.lines.length)
+      ? { ...foundFacts(parts.map((p) => `[${DOMAIN_TITLE[p.d]}]\n${p.lines.join("\n")}`).join("\n\n"), parts.flatMap((p) => p.lines)), crossDomain: true }
+      : buildCrossDomainContext(domain, others, analytics);
+    if (combined.crossDomain) return { kind: "model", facts: withCurrency(combined, domain, currency), question };
+  }
 
-  const facts = buildDomainContext(domain, analytics);
+  // Averages, shares, top lists and "what if": read in code when every word has a place, whatever model there is.
+  const rows = records?.finance;
+  const spec = calc && domain === "finance" && rows?.length ? readCalc(question, { ...namesOf(rows), today: search.today, usual: usualPeriod(rows, search.today, search.preferred) }) : null;
+  if (spec && !QUICK.has(spec.op) && !(spec.op === "top" && spec.by === "category" && spec.n === 1)) return { kind: "calc", spec, model: null };
+
+  // Only what the question is about, when the search found it: fewer words for the model to read than the whole summary.
+  const summary = buildDomainContext(domain, analytics);
+  const facts = found ? foundFacts(found.lines.join("\n"), found.lines) : summary;
   if (!facts.hasData) return { kind: "no_data", text: NO_DATA[domain] };
 
   const shortcut = answerShortcut(domain, question, analytics, { currency, defaultPeriod: rules?.defaults.period });
   if (shortcut) return { kind: "shortcut", text: shortcut };
+  if (spec) return { kind: "calc", spec, model: null };
   const model: ModelPlan = { kind: "model", facts: withCurrency(facts, domain, currency), question };
   if (calc && domain === "finance" && CALC_WORDS.test(question) && !OPEN_QUESTION.test(question)) return { kind: "calc", model };
   return model;

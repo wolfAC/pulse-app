@@ -5,9 +5,12 @@ import { keys } from "@/lib/query/keys";
 import { aiChatsRepo } from "@/repositories/aiChatsRepo";
 import { aiInsightsRepo, type FocusPick } from "@/repositories/aiInsightsRepo";
 import { aiMemoryRepo } from "@/repositories/aiMemoryRepo";
+import { healthRepo } from "@/repositories/healthRepo";
+import { performanceRepo } from "@/repositories/performanceRepo";
 import { transactionsRepo } from "@/repositories/transactionsRepo";
 
 import { buildCalcRows, calcWindowStart } from "../calc/rows";
+import { buildHealthRows, buildReviewRows } from "../search/rows";
 
 // Read-only query hooks. Writes live in ./mutations.ts and invalidate `keys.ai.all`.
 
@@ -73,4 +76,22 @@ export function useCalcRows(userEmail: string | undefined) {
     ...localQueryOptions,
   });
   return { rows: query.data, isLoading: query.isPending && !!userEmail };
+}
+
+/** The health logs and reviews as slim rows, for the assistant's search. */
+export function useSearchRows(userEmail: string | undefined) {
+  const email = userEmail ?? "";
+  const health = useQuery({
+    queryKey: [...keys.health.list(email), "search"],
+    queryFn: async () => buildHealthRows(...(await Promise.all([healthRepo.getEntries(email), healthRepo.getWorkouts(email)]))),
+    enabled: !!userEmail,
+    ...localQueryOptions,
+  });
+  const performance = useQuery({
+    queryKey: [...keys.performance.list(email), "search"],
+    queryFn: async () => buildReviewRows(await performanceRepo.getReviews(email)),
+    enabled: !!userEmail,
+    ...localQueryOptions,
+  });
+  return { health: health.data, performance: performance.data };
 }

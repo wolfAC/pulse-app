@@ -13,6 +13,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { usePopOpen } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
@@ -33,7 +34,7 @@ export function VoiceModelSection() {
   const voice = useVoiceModels();
   const [confirmModel, setConfirmModel] = useState<SttModelOption | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePopOpen("listening");
 
   const busy = voice.busy;
   const busyModel = busy ? voice.models.find((m) => m.id === busy.modelId) : undefined;

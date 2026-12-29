@@ -78,7 +78,7 @@ export function SplashScreen() {
     >
       <div className="splash-plate splash-lower absolute inset-0">
         <svg viewBox="0 0 120 120" className="splash-mark">
-          <path d={LOGO_LOWER} fill="#5468ff" />
+          <path d={LOGO_LOWER} fill="var(--splash-accent)" />
         </svg>
         <svg viewBox={LOGO_WORD_VIEWBOX} className="splash-word">
           <path d={LOGO_WORD} fill="var(--splash-word)" />

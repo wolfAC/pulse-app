@@ -134,3 +134,12 @@ export function createAndLoginUser(user: TestUser) {
   // The dashboard is heavy on a cold dev server; the default 4s is too tight for the first render.
   cy.url({ timeout: 20000 }).should("eq", Cypress.config().baseUrl + "/");
 }
+
+/** Says whether the device is in light or dark mode, also while a page is open. Every test starts in light (support/e2e.ts). */
+export const deviceTheme = (value: "light" | "dark") =>
+  cy.wrap(null, { log: false }).then(() =>
+    Cypress.automation("remote:debugger:protocol", {
+      command: "Emulation.setEmulatedMedia",
+      params: { features: [{ name: "prefers-color-scheme", value }] },
+    }),
+  );

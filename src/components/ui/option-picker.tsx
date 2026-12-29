@@ -84,7 +84,7 @@ export function OptionPicker<T extends string>({
           setOpen(true);
         }}
         className={cn(
-          "flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-4 text-left text-[1.0625rem] font-medium outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)]",
+          "flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-4 text-left text-[1.0625rem] font-medium outline-none transition-colors focus-visible:bg-(--tint-focus)",
           className,
         )}
       >
@@ -150,7 +150,7 @@ export function OptionPicker<T extends string>({
                         aria-selected={isSelected}
                         onClick={() => choose(o.value)}
                         className={cn(
-                          "flex min-h-13.5 w-full cursor-pointer items-center gap-3.5 border-b border-border text-left text-[1.0625rem] font-semibold outline-none focus-visible:shadow-[inset_0_-3px_0_var(--ring)]",
+                          "flex min-h-13.5 w-full cursor-pointer items-center gap-3.5 border-b border-border text-left text-[1.0625rem] font-semibold outline-none focus-visible:bg-(--tint-focus)",
                           isSelected && "text-primary-emphasis",
                         )}
                       >

@@ -58,7 +58,7 @@ export interface UseLLMOptions {
 /**
  * Local-model hook: capability check, model load with progress, streamed chat, abort and unload.
  * Engine state is transient UI state, so it stays in local `useState` (not a store).
- * The model is released when the component unmounts (route leave).
+ * The model is released when the component unmounts. For the chat that is the session, not the screen.
  */
 export function useLLM(options: UseLLMOptions = {}): UseLLMResult {
   const optionsRef = useRef(options);

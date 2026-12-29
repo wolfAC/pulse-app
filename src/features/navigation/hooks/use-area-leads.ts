@@ -80,7 +80,7 @@ export function useHabitsLead(): Lead {
     value: `${done} of ${due.length}`,
     label: "done today",
     note: best?.streak ? `${best.streak} ${plural(best.streak, "day")} of ${best.name}` : undefined,
-    progress: due.length ? done / due.length : 0,
+    progress: due.length ? done / due.length : undefined,
   };
 }
 
@@ -96,7 +96,7 @@ export function useGoalsLead(): Lead {
   return {
     value: `${Math.round(top.progress)}%`,
     label: `of the way to ${top.title}`,
-    note: next?.dueDate ? `${next.title} ends ${shortDate(new Date(next.dueDate).getTime())}` : undefined,
+    note: next?.dueDate ? `${next.id === top.id ? "Ends" : `${next.title} ends`} ${shortDate(new Date(next.dueDate).getTime())}` : undefined,
     progress: top.progress / 100,
   };
 }
@@ -110,7 +110,7 @@ export function useLearningLead(): Lead {
     value: `${Math.round(hours * 10) / 10} h`,
     label: "studied so far",
     note: exam?.examDate ? `Exam on ${shortDate(exam.examDate)}` : items.length ? `${finished} of ${items.length} finished` : undefined,
-    progress: items.length ? finished / items.length : 0,
+    progress: items.length ? finished / items.length : undefined,
   };
 }
 

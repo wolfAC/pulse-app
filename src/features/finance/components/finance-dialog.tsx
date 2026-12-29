@@ -32,8 +32,8 @@ interface FinanceDialogProps {
 const QUESTION: Record<FinanceTab, string> = { transaction: "How much?", budget: "How much may it cost?", savings: "What are you saving for?" };
 const SAVE: Record<FinanceTab, string> = { transaction: "Save expense", budget: "Save budget", savings: "Save goal" };
 const DELETE: Record<Exclude<FinanceTab, "savings">, { title: string; description: string }> = {
-  transaction: { title: "Delete this transaction?", description: "It leaves your balance and budgets. This cannot be undone." },
-  budget: { title: "Delete this budget?", description: "This budget is removed for good. Your transactions stay." },
+  transaction: { title: "Delete this transaction?", description: "It leaves your balance and budgets for good." },
+  budget: { title: "Delete this budget?", description: "Your transactions stay." },
 };
 
 function FinanceDialogInner({ open, onOpenChange, defaultTab = "budget", budgetProps, savingsProps, transactionProps, onDelete, onSplit }: FinanceDialogProps) {
@@ -60,7 +60,6 @@ function FinanceDialogInner({ open, onOpenChange, defaultTab = "budget", budgetP
   return (
     <ResponsiveDialog
       asPage
-      plates={defaultTab === "transaction" ? "pale-navy" : "blue-pale"}
       open={localOpen}
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >

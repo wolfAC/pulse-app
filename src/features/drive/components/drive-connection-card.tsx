@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { usePopOpen } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Row } from "@/components/ui/plate-parts";
@@ -26,7 +27,6 @@ import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 import { useAuth } from "@/providers/AuthProvider";
 import { Cloud, RefreshCw } from "lucide-react";
-import { useState } from "react";
 import { useDrive } from "../hooks/useDrive";
 import { ConflictDialog } from "./conflict-dialog";
 
@@ -46,7 +46,7 @@ export function DriveConnectionCard() {
     dismissConflict,
     syncSummary,
   } = useDrive();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = usePopOpen("drive");
 
   const autoSync = usePrefs((p) => p.driveAutoSync).data ?? true;
   const updatePrefs = useUpdatePrefs();
@@ -80,12 +80,12 @@ export function DriveConnectionCard() {
         onOpen={() => setOpen(true)}
       />
 
-      <ResponsiveDialog open={open} onOpenChange={setOpen} plates="blue-pale">
+      <ResponsiveDialog open={open} onOpenChange={setOpen}>
         <ResponsiveDialogContent data-cy="drive-dialog">
           <ResponsiveDialogHeader>
             <DialogTitle>Google Drive</DialogTitle>
             <DialogDescription data-cy="drive-sync-state">
-              {isConnected ? state : "Back up your data and sync it across devices."}
+              {isConnected ? state : "Back up and sync across devices."}
             </DialogDescription>
           </ResponsiveDialogHeader>
           <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
@@ -117,7 +117,7 @@ export function DriveConnectionCard() {
                     <AlertDialogHeader>
                       <AlertDialogTitle>Disconnect Google Drive?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Zenso stops backing up to Drive until you connect again. The data on this device stays.
+                        Backups stop. The data here stays.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

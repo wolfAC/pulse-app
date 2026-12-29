@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Pill, Repeat2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, Check, Pill, Plus, Repeat2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,6 +12,7 @@ import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { isDueOn } from "@/features/habits/utils/due";
 import { useLogMedicine } from "@/features/health/hooks/mutations";
 import { useHealth } from "@/features/health/hooks/queries";
+import { useAreaOn } from "@/features/navigation/hooks/use-area-on";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { capitalizeFirst } from "@/lib/utils";
@@ -23,9 +24,14 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d
 export function TodoToday() {
   const email = useCurrentEmail();
   const router = useRouter();
-  const { events, isLoading: eventsLoading } = useEvents({ userEmail: email });
-  const { medicines, medicineLogs, isLoading: healthLoading } = useHealth({ userEmail: email });
-  const { habits, isLoading: habitsLoading } = useHabits(email);
+  const isOn = useAreaOn();
+  const { events: allEvents, isLoading: eventsLoading } = useEvents({ userEmail: email });
+  const { medicines: allMedicines, medicineLogs, isLoading: healthLoading } = useHealth({ userEmail: email });
+  const { habits: allHabits, isLoading: habitsLoading } = useHabits(email);
+  // Only of areas that are switched on.
+  const events = isOn("events") ? allEvents : [];
+  const medicines = isOn("health") ? allMedicines : [];
+  const habits = isOn("habits") ? allHabits : [];
   const { checkInIds, isLoading: checkInsLoading } = useTodayCheckIns();
   const checkIn = useCheckInHabit();
   const logMedicine = useLogMedicine();
@@ -52,6 +58,7 @@ export function TodoToday() {
   };
 
   const loading = eventsLoading || healthLoading || habitsLoading || checkInsLoading;
+  const finished = medicines.filter((m) => taken.has(m.id)).length + habits.filter((h) => !h.isArchived && checkInIds.has(h.id)).length;
   const empty = !todaysEvents.length && !toTake.length && !toDo.length;
 
   return (
@@ -98,7 +105,18 @@ export function TodoToday() {
           }
         />
       ))}
-      {!loading && empty && <p className="py-4 text-muted-foreground">Nothing left for today.</p>}
+      {!loading && empty && (finished > 0 ? (
+        <Row icon={Check} title="All done" sub={`${finished} ${finished === 1 ? "thing" : "things"} ticked off today`} data-cy="home-todo-done" />
+      ) : (
+        <Row
+          icon={CalendarPlus}
+          title="Your day is free"
+          sub="Tap to plan something"
+          onOpen={() => router.push("/events/add")}
+          end={<Plus aria-hidden="true" className="size-5.5" />}
+          data-cy="home-todo-free"
+        />
+      ))}
     </Block>
   );
 }

@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 
 const SCALE_CLASSES = [
-  "ui-scale-minimal",
   "ui-scale-compact",
   "ui-scale-comfortable",
   "ui-scale-large",

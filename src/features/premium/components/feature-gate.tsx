@@ -42,7 +42,7 @@ export function FeatureGate({ feature, children, fallback }: FeatureGateProps) {
             <Lock className="size-3.5" aria-hidden="true" />
             Upgrade
           </button>
-          <section aria-label={`Unlock ${FEATURE_MAP[feature]}`} data-cy="premium-gate" className="hidden @min-[12rem]:block">
+          <section aria-label={`Unlock ${FEATURE_MAP[feature]}`} data-cy="premium-gate" className="hidden pt-6 @min-[12rem]:block">
             <Note
               title={`Unlock ${FEATURE_MAP[feature]}`}
               action={

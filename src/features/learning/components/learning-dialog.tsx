@@ -317,7 +317,7 @@ function LearningDialogInner({ open, onOpenChange, item, onSave, onDelete }: Lea
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>What are you learning?</DialogTitle>
-          <DialogDescription>{item ? "Update details, status and notes." : "Track a new course, book or skill."}</DialogDescription>
+          <DialogDescription>{item ? "Change its details or notes." : "Track a new course, book or skill."}</DialogDescription>
         </ResponsiveDialogHeader>
         <form id="learning-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
           <TypeStrip value={currentType} onChange={changeType} />
@@ -375,7 +375,7 @@ function LearningDialogInner({ open, onOpenChange, item, onSave, onDelete }: Lea
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{`Delete ${item.title}?`}</AlertDialogTitle>
-                  <AlertDialogDescription>Its progress and notes go with it. This cannot be undone.</AlertDialogDescription>
+                  <AlertDialogDescription>Its progress and notes are gone for good.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep it</AlertDialogCancel>

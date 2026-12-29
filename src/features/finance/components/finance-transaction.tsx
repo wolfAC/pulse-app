@@ -1,8 +1,9 @@
 "use client";
 
-import { CreditCard, Download, Lock, Pencil, Trash2, Users } from "lucide-react";
+import { CreditCard, Download, FileText, Lock, Pencil, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { usePop } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Block, Row, Stat } from "@/components/ui/plate-parts";
@@ -55,8 +56,8 @@ export function TransactionsSection({ currentEmail, month, transactions, hasData
   const upgrade = useOpenPremiumModal();
   const deleteTransaction = useDeleteTransaction();
   const { debts } = useDebts(currentEmail);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [openId, setOpenId] = usePop("transaction");
+  const [deletingId, setDeletingId] = usePop("delete-transaction", { tapOnly: true });
 
   // What others already owe on each expense you paid (a split), so rows can say so.
   const sharedByExpense = useMemo(() => {
@@ -70,23 +71,33 @@ export function TransactionsSection({ currentEmail, month, transactions, hasData
 
   if (transactions.length === 0) {
     const importButton = (locked: boolean) => (
-      <Button variant="outline" onClick={locked ? upgrade : onImportTransaction} data-cy={locked ? "transactions-import-locked" : "transactions-import-button"} aria-label={locked ? "Import statement. A Pro feature: upgrade to unlock." : undefined}>
-        {locked ? <Lock aria-hidden="true" className="size-4" /> : <Download aria-hidden="true" className="size-4" />}
+      <Button
+        size="lg"
+        className="w-full max-w-72"
+        icon={locked ? <Lock aria-hidden="true" /> : <Download aria-hidden="true" />}
+        onClick={locked ? upgrade : onImportTransaction}
+        data-cy={locked ? "transactions-import-locked" : "transactions-import-button"}
+        aria-label={locked ? "Import statement. A Pro feature: upgrade to unlock." : undefined}
+      >
         Import statement
       </Button>
     );
     return (
-      <EmptyState
-        icon={CreditCard}
-        title={hasData ? "No transactions found" : "No transactions yet"}
-        description={
-          hasData
-            ? `No transactions found for ${monthName(month)} ${month.slice(0, 4)}. Adjust filters or add a new transaction to your history.`
-            : "Add your first transaction, or import a bank statement to fill your history in one go."
-        }
-        action={{ label: "Add transaction", onClick: onAddTransaction }}
-        secondary={<FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT} fallback={importButton(true)}>{importButton(false)}</FeatureGate>}
-      />
+      <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-11 lg:[column-span:all]">
+        <EmptyState
+          icon={CreditCard}
+          title={hasData ? "No transactions found" : "No transactions yet"}
+          description={hasData ? `Nothing in ${monthName(month)} ${month.slice(0, 4)} with this filter.` : "Add what you spend and earn."}
+          action={{ label: "Add transaction", onClick: onAddTransaction }}
+        />
+        <EmptyState
+          className="max-lg:pt-4"
+          icon={FileText}
+          title="Have a bank statement?"
+          description="Fill your history in one go."
+          secondary={<FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT} fallback={importButton(true)}>{importButton(false)}</FeatureGate>}
+        />
+      </div>
     );
   }
 
@@ -169,8 +180,8 @@ export function TransactionsSection({ currentEmail, month, transactions, hasData
             sharedByExpense.has(open.id) && { label: "Others owe", value: money(sharedByExpense.get(open.id) ?? 0) },
           ]}
           actions={[
-            { label: "Edit", icon: Pencil, cy: "transaction-edit-button", onClick: () => { setOpenId(null); router.push(`/finance/transaction/edit/${open.id}`); } },
-            open.type === "expense" && { label: "Split", icon: Users, cy: "transaction-split-button", onClick: () => { setOpenId(null); router.push(`/finance/transaction/split/${open.id}`); } },
+            { label: "Edit", icon: Pencil, cy: "transaction-edit-button", onClick: () => { router.replace(`/finance/transaction/edit/${open.id}`); } },
+            open.type === "expense" && { label: "Split", icon: Users, cy: "transaction-split-button", onClick: () => { router.replace(`/finance/transaction/split/${open.id}`); } },
             { label: "Delete", icon: Trash2, cy: "transaction-delete-button", danger: true, onClick: () => { setDeletingId(open.id); setOpenId(null); } },
           ]}
         />

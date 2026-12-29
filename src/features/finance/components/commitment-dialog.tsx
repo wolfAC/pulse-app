@@ -28,7 +28,7 @@ function CommitmentDialogInner({ open, onOpenChange, defaultTab = "recurring", i
   const loan = tab === "loan";
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates={loan ? "pale-navy" : "navy-pale"}>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent data-cy={loan ? "loan-dialog" : "recurring-dialog"}>
         <ResponsiveDialogHeader
           actions={item ? undefined : (
@@ -44,7 +44,7 @@ function CommitmentDialogInner({ open, onOpenChange, defaultTab = "recurring", i
         >
           <DialogTitle>{loan ? "What are you paying off?" : "What repeats?"}</DialogTitle>
           <DialogDescription>
-            {loan ? "Track what you owe a lender and its EMI reminders." : "You get a reminder on each due date and confirm it before anything is recorded."}
+            {loan ? "What you owe, with EMI reminders." : "You confirm each payment when it is due."}
           </DialogDescription>
         </ResponsiveDialogHeader>
 

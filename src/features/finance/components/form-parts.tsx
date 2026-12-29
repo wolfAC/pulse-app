@@ -1,5 +1,3 @@
-"use client";
-
 /** The pieces the finance pop-ups share. */
 import { Check, Trash2 } from "lucide-react";
 import {

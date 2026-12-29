@@ -2,9 +2,10 @@
 
 import { ArrowDown, ArrowUp, HandCoins, Link2, Plus, ReceiptText, Trash2, Undo2, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePop } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Block, Row } from "@/components/ui/plate-parts";
 import type { Debt } from "@/db/types";
 import { toast } from "@/hooks/use-toast";
@@ -24,8 +25,8 @@ export function DebtsSection({ currentEmail, currency }: { currentEmail: string;
   const { debts, settled } = useDebts(currentEmail);
   const deleteDebt = useDeleteDebt();
   const writeOff = useWriteOffDebt();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [openId, setOpenId] = usePop("debt");
+  const [deletingId, setDeletingId] = usePop("delete-debt", { tapOnly: true });
 
   const stateOf = (d: Debt) => debtState(d, settled[d.id] ?? 0);
   // What is still open in each direction (settled and written-off ones are left out).
@@ -43,8 +44,7 @@ export function DebtsSection({ currentEmail, currency }: { currentEmail: string;
   const deleting = debts.find((d) => d.id === deletingId);
 
   const go = (href: string) => {
-    setOpenId(null);
-    router.push(href);
+    router.replace(href);
   };
 
   const handleWriteOff = async (debt: Debt, off: boolean) => {
@@ -84,35 +84,46 @@ export function DebtsSection({ currentEmail, currency }: { currentEmail: string;
     );
   };
 
+  const nothing = debts.length === 0;
+  const add = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        {nothing ? (
+          <Button size="lg" className="w-full max-w-72" icon={<Plus aria-hidden="true" />} data-cy="debt-add">Add money owed</Button>
+        ) : (
+          <Button variant="ghost" size="icon" aria-label="Add money owed" data-cy="debt-add">
+            <Plus aria-hidden="true" className="size-5" />
+          </Button>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={nothing ? "start" : "end"}>
+        <DropdownMenuItem onSelect={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
+          <ArrowDown aria-hidden="true" /> They owe me
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
+          <ArrowUp aria-hidden="true" /> I owe them
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
+  if (nothing) {
+    return (
+      <div data-cy="debts-section">
+        <EmptyState className="max-lg:pt-4" icon={HandCoins} title="No money owed yet" description="Money you lent or borrowed." secondary={add} />
+      </div>
+    );
+  }
+
   return (
     <Block
       title="Money owed"
       data-cy="debts-section"
-      action={
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label="Add money owed" data-cy="debt-add">
-              <Plus aria-hidden="true" className="size-5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => router.push("/finance/debt/lent/add")} data-cy="debt-add-owed">
-              <ArrowDown aria-hidden="true" /> They owe me
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push("/finance/debt/borrowed/add")} data-cy="debt-add-owe">
-              <ArrowUp aria-hidden="true" /> I owe them
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      }
+      action={add}
     >
-      {debts.length === 0 ? (
-        <Row icon={HandCoins} title="No money owed yet" sub="Track money you lent or borrowed, and friends' shares of things you paid for." onOpen={() => router.push("/finance/debt/lent/add")} openCy="debt-empty-add" />
-      ) : (
-        <p className="pb-1 text-[0.9375rem] text-muted-foreground" data-cy="debts-summary">
-          Owed to you {money(left("owed_to_me"))}, you owe {money(left("i_owe"))}
-        </p>
-      )}
+      <p className="pb-1 text-[0.9375rem] text-muted-foreground" data-cy="debts-summary">
+        Owed to you {money(left("owed_to_me"))}, you owe {money(left("i_owe"))}
+      </p>
       {owedToMe.length > 0 && <div data-cy="owed-to-me">{owedToMe.map(row)}</div>}
       {iOwe.length > 0 && <div data-cy="i-owe">{iOwe.map(row)}</div>}
 

@@ -28,4 +28,11 @@ describe("Drive token refresh client", () => {
     expect(pickRefreshClient(IOS_CLIENT, undefined, false)).to.deep.equal({ kind: "desktop" });
     expect(pickRefreshClient(undefined, undefined, true)).to.deep.equal({ kind: "reconnect" });
   });
+
+  it("renews an Android connection through the phone, and asks to reconnect on every other device", () => {
+    expect(pickRefreshClient("android", IOS_CLIENT, false, true)).to.deep.equal({ kind: "android" });
+    expect(pickRefreshClient("android", IOS_CLIENT, false)).to.deep.equal({ kind: "reconnect" });
+    expect(pickRefreshClient("android", IOS_CLIENT, true)).to.deep.equal({ kind: "reconnect" });
+    expect(pickRefreshClient(DESKTOP_CLIENT, IOS_CLIENT, false, true)).to.deep.equal({ kind: "desktop" });
+  });
 });

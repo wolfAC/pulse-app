@@ -93,6 +93,20 @@ describe("Assistant rules: category rules screen", () => {
     cy.get('[data-cy="assistant-settings-back"]').click();
   });
 
+  it("changes tabs without loading the page again, so a failed load can't restart the app", () => {
+    cy.visit("/settings/assistant?tab=voice", { onBeforeLoad: (win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1") });
+    cy.get('[data-cy="assistant-tab-voice"]').should("not.have.attr", "hidden");
+    cy.window().then((win) => Object.assign(win, { sameApp: true }));
+    cy.intercept({ url: /assistant\?.*_rsc/ }, { forceNetworkError: true });
+    for (const tab of ["Model", "Rules", "Voice", "Model"]) {
+      cy.contains('[role="tab"]', tab).click();
+      cy.location("search").should("eq", `?tab=${tab.toLowerCase()}`);
+      cy.get(`[data-cy="assistant-tab-${tab.toLowerCase()}"]`).should("not.have.attr", "hidden");
+    }
+    cy.wait(1000);
+    cy.window().should("have.property", "sameApp", true);
+  });
+
   it("shows an empty state and goes back to the assistant settings", () => {
     open();
     cy.get('[data-cy="category-rules-empty"]').should("be.visible");

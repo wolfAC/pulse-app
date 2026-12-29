@@ -6,6 +6,8 @@ declare global {
     PulseNative?: {
       googleSignIn?: (webClientId: string, callbackId: string) => void;
       setLightBars?: (top: boolean, bottom: boolean) => void;
+      /** The icon and opening screen of a pair of colours, or "" for the app's own (src/lib/desktop/app-look.ts). */
+      setAppLook?: (key: string) => void;
     };
     __pulseGoogleSignIn?: (
       callbackId: string,

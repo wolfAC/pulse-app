@@ -66,7 +66,7 @@ export function PremiumDialog({ open, onOpenChange, variant, onContinue }: Premi
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent data-cy="premium-plans">
-        <ResponsiveDialogHeader lead>
+        <ResponsiveDialogHeader lead="Plans">
           <DialogTitle>Premium</DialogTitle>
           <DialogDescription>Unlock everything Zenso can do.</DialogDescription>
         </ResponsiveDialogHeader>
@@ -106,45 +106,49 @@ function Plans({ plans, onChoose }: { plans: PricingPlan[]; onChoose: (planId: s
   };
 
   return (
-    <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
-      <div role="radiogroup" aria-label="Choose a plan" className="grid grid-cols-2 gap-1.5">
-        {plans.map((plan) => {
-          const kind = planKind(plan.id);
-          const checked = plan.id === selectedId;
-          return (
-            <label
-              key={plan.id}
-              className={cn(
-                "flex cursor-pointer flex-col px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
-                checked ? "bg-foreground text-background" : "bg-background/60",
-                kind === "lifetime" && "col-span-2 flex-row items-center justify-between gap-3",
-              )}
-            >
-              <input type="radio" name={groupId} value={plan.id} checked={checked} onChange={() => setSelectedId(plan.id)} data-cy={`premium-plan-${kind}`} className="sr-only" />
-              <span className={cn("flex flex-col", kind !== "lifetime" && "contents")}>
-                <span className="font-semibold">{plan.name}</span>
-                {kind === "lifetime" && <span className="text-[0.9375rem] opacity-75">{tagline(plan)}</span>}
-              </span>
-              <span className="text-[1.75rem] leading-tight font-bold tracking-[-0.045em] tabular-nums">
-                {priceOf(plan) !== plan.actualPrice && <s className="mr-2 text-base font-medium opacity-60">{rupees(plan.actualPrice)}</s>}
-                {rupees(priceOf(plan))}
-              </span>
-              {kind !== "lifetime" && <span className="text-[0.9375rem] opacity-75">{tagline(plan)}</span>}
-            </label>
-          );
-        })}
+    <>
+      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+        <div role="radiogroup" aria-label="Choose a plan" className="grid grid-cols-2 gap-1.5">
+          {plans.map((plan) => {
+            const kind = planKind(plan.id);
+            const checked = plan.id === selectedId;
+            return (
+              <label
+                key={plan.id}
+                className={cn(
+                  "flex cursor-pointer flex-col px-4 py-3 has-focus-visible:outline-2 has-focus-visible:outline-offset-2",
+                  checked ? "bg-foreground text-background" : "bg-background/60",
+                  kind === "lifetime" && "col-span-2 flex-row items-center justify-between gap-3",
+                )}
+              >
+                <input type="radio" name={groupId} value={plan.id} checked={checked} onChange={() => setSelectedId(plan.id)} data-cy={`premium-plan-${kind}`} className="sr-only" />
+                <span className={cn("flex flex-col", kind !== "lifetime" && "contents")}>
+                  <span className="font-semibold">{plan.name}</span>
+                  {kind === "lifetime" && <span className="text-[0.9375rem] opacity-75">{tagline(plan)}</span>}
+                </span>
+                <span className="text-[1.75rem] leading-tight font-bold tracking-[-0.045em] tabular-nums">
+                  {priceOf(plan) !== plan.actualPrice && <s className="mr-2 text-base font-medium opacity-60">{rupees(plan.actualPrice)}</s>}
+                  {rupees(priceOf(plan))}
+                </span>
+                {kind !== "lifetime" && <span className="text-[0.9375rem] opacity-75">{tagline(plan)}</span>}
+              </label>
+            );
+          })}
+        </div>
+        <Block title="What you get">
+          {selected.features.map((f) => (
+            <Row key={f} icon={Check} title={f} className="min-h-14" />
+          ))}
+        </Block>
       </div>
-      <Button size="lg" icon={<ArrowRight />} className="mt-3 w-full" data-cy="premium-continue" onClick={() => onChoose(selected.id)}>
-        Get Premium
-      </Button>
-      <p className="mt-2 text-[0.9375rem] text-muted-foreground">
-        Secure payment by Razorpay.{planKind(selected.id) !== "lifetime" && " Cancel any time."}
-      </p>
-      <Block title="What you get">
-        {selected.features.map((f) => (
-          <Row key={f} icon={Check} title={f} className="min-h-14" />
-        ))}
-      </Block>
-    </div>
+      <ResponsiveDialogFooter>
+        <p className="text-[0.9375rem] text-muted-foreground">
+          Secure payment by Razorpay.{planKind(selected.id) !== "lifetime" && " Cancel any time."}
+        </p>
+        <Button size="lg" icon={<ArrowRight />} data-cy="premium-continue" onClick={() => onChoose(selected.id)}>
+          Get Premium
+        </Button>
+      </ResponsiveDialogFooter>
+    </>
   );
 }

@@ -105,19 +105,41 @@ describe("Calc: in the chat", () => {
   const say = (text: string) => cy.get('[data-cy="assistant-input"]').type(`${text}{enter}`);
   const chatCalls = () => cy.window().then((win) => (win as unknown as { __chatCalls?: number }).__chatCalls ?? 0);
 
+  it("answers from the transactions without the model, and gives it only what was found when it has to explain", () => {
+    open(["You ordered in more often."]);
+    say("how much did I spend on food last month");
+    assistantReplies().last().should("have.attr", "data-cy-source", "shortcut").and("contain.text", "Food & Dining: ₹1,500");
+    chatCalls().should("equal", 0);
+
+    say("why did I spend so much on food last month");
+    assistantReplies().last().should("contain.text", "You ordered in more often.").find('[data-cy="chat-found"]').should("contain.text", "Food & Dining").and("contain.text", "1,500");
+    // Only what is about food (what the model gets is checked in assistant-search).
+    assistantReplies().last().find('[data-cy="chat-found"]').should("not.contain.text", "Shopping");
+  });
+
+  it("works out averages, shares and what-ifs with the 1.5B model, without asking it", () => {
+    open(["should not be used"], "Qwen2.5-1.5B-Instruct-q4f16_1-MLC");
+    say("what if I cut shopping by 50% last month");
+    assistantReplies().last().should("have.attr", "data-cy-source", "calc").and("contain.text", "400");
+    assistantReplies().last().find('[data-cy="calc-caption"]').should("contain.text", "Shopping");
+    say("average shopping payment last month");
+    assistantReplies().last().should("have.attr", "data-cy-source", "calc").and("contain.text", "800");
+    chatCalls().should("equal", 0);
+  });
+
   it("does plain arithmetic without calling the model", () => {
     open(["should not be used"]);
     say("what is 18% of 4500");
     assistantReplies().last().should("have.attr", "data-cy-source", "calc");
     assistantReplies().last().should("contain.text", "810");
     assistantReplies().last().find('[data-cy="calc-caption"]').should("not.exist");
-    assistantReplies().last().should("contain.text", "No AI model was used");
+    assistantReplies().last().should("contain.text", "no AI used");
     chatCalls().should("equal", 0);
   });
 
   it("answers from the model's spec with exact figures, and shows how it was read", () => {
     open(['{"op":"sum","measure":"expense","category":"Food & Dining","period":"last_month"}']);
-    say("how much was spent on dining out in the previous month in total");
+    say("how much did I splurge on dining in the previous month in total");
     assistantReplies().last().should("have.attr", "data-cy-source", "calc");
     assistantReplies().last().should("contain.text", "1,500");
     assistantReplies().last().find('[data-cy="calc-caption"]').should("contain.text", "Food");
@@ -149,7 +171,7 @@ describe("Calc: in the chat", () => {
 
   it("keeps a smaller model on the ordinary path, with plain arithmetic still instant", () => {
     open(['{"op":"sum","measure":"expense","category":"Food & Dining","period":"last_month"}'], "Qwen2.5-1.5B-Instruct-q4f16_1-MLC");
-    say("how much was spent on dining out in the previous month in total");
+    say("how much did I splurge on dining in the previous month in total");
     assistantReplies().last().should("have.attr", "data-cy-source", "model");
     assistantReplies().last().find('[data-cy="calc-detail"]').should("not.exist");
     say("what is 18% of 4500");

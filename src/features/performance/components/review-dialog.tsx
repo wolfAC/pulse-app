@@ -134,12 +134,12 @@ function ReviewDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates="pale-navy">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>{`How was your ${{ daily: "day", weekly: "week", monthly: "month" }[period]}?`}</DialogTitle>
           <DialogDescription>
-            {isEditing ? "Update your review and reflect on progress." : "Record your performance and progress."}
+            {isEditing ? "Change your scores or notes." : "Score yourself and note why."}
           </DialogDescription>
         </ResponsiveDialogHeader>
 

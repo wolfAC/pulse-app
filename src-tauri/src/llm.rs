@@ -285,6 +285,16 @@ pub(crate) async fn ensure_model_file(
             if final_path.with_extension("gguf.ok").exists() {
                 return Ok(());
             }
+            // Complete but not marked: check it here. It is far too big to fetch again without a reason.
+            let size = spec.size_bytes.max(1);
+            let digest = hash_file(final_path, |done| report(done as f32 / size as f32, "Checking the model"))?;
+            if digest.eq_ignore_ascii_case(&spec.sha256) {
+                // A leftover second download has no use any more.
+                let _ = fs::remove_file(final_path.with_extension("gguf.part"));
+                fs::write(final_path.with_extension("gguf.ok"), b"").map_err(|e| e.to_string())?;
+                return Ok(());
+            }
+            fs::remove_file(final_path).map_err(|e| e.to_string())?;
         }
     }
 
@@ -366,7 +376,7 @@ pub async fn llm_load(
         let backend = backend()?;
         let params = LlamaModelParams::default().with_n_gpu_layers(gpu_layers());
         LlamaModel::load_from_file(backend, &path, &params).map_err(|e| {
-            // A damaged or unsupported file is never worth keeping.
+            // Have it checked again next time: a damaged file is replaced, a good one is kept.
             let _ = fs::remove_file(path.with_extension("gguf.ok"));
             format!("The model could not be loaded: {e}")
         })
@@ -520,12 +530,17 @@ pub fn llm_delete_models(
     keep_file: Option<String>,
 ) -> Result<u64, String> {
     let dir = models_dir(&app)?;
-    let mut freed = 0u64;
     if keep_file.is_none() {
         state.loaded.lock().map_err(|_| "state poisoned")?.take();
     }
-    for entry in fs::read_dir(&dir).map_err(|e| e.to_string())?.flatten() {
-        if keep_file.as_deref().is_some_and(|k| entry.file_name().to_string_lossy() == k) {
+    delete_models_in(&dir, keep_file.as_deref()).map_err(|e| e.to_string())
+}
+
+/// The kept model keeps its `.ok` mark too. Without it the next start would take the file for unchecked.
+fn delete_models_in(dir: &Path, keep_file: Option<&str>) -> std::io::Result<u64> {
+    let mut freed = 0u64;
+    for entry in fs::read_dir(dir)?.flatten() {
+        if keep_file.is_some_and(|k| entry.file_name().to_string_lossy().starts_with(k)) {
             continue;
         }
         freed += entry.metadata().map(|m| m.len()).unwrap_or(0);
@@ -553,6 +568,46 @@ mod tests {
         let digest = hash_file(&path, |_| {}).unwrap();
         let _ = fs::remove_file(&path);
         assert_eq!(digest, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
+
+    /// "abc" as a finished model, with an address that can't be reached: any download fails the test.
+    fn finished_model(name: &str) -> (std::path::PathBuf, std::path::PathBuf, ModelSpec) {
+        let dir = std::env::temp_dir().join(name);
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("m.gguf");
+        fs::write(&path, b"abc").unwrap();
+        let spec = ModelSpec {
+            id: "x".into(),
+            url: "http://127.0.0.1:1/unused".into(),
+            file_name: "m.gguf".into(),
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
+            size_bytes: 3,
+        };
+        (dir, path, spec)
+    }
+
+    #[test]
+    fn a_finished_model_without_its_mark_is_checked_not_downloaded() {
+        let (dir, path, spec) = finished_model("pulse-llm-no-mark");
+        fs::write(path.with_extension("gguf.part"), b"a").unwrap();
+        let abort = AtomicBool::new(false);
+        tauri::async_runtime::block_on(ensure_model_file(&spec, &path, &abort, &|_, _| {})).unwrap();
+        assert!(path.exists() && path.with_extension("gguf.ok").exists());
+        assert!(!path.with_extension("gguf.part").exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn freeing_space_keeps_the_mark_of_the_kept_model() {
+        let (dir, path, _) = finished_model("pulse-llm-keep-mark");
+        fs::write(path.with_extension("gguf.ok"), b"").unwrap();
+        fs::write(dir.join("old.gguf"), b"12345").unwrap();
+        fs::write(dir.join("old.gguf.ok"), b"").unwrap();
+        assert_eq!(delete_models_in(&dir, Some("m.gguf")).unwrap(), 5);
+        assert!(path.exists() && path.with_extension("gguf.ok").exists());
+        assert!(!dir.join("old.gguf").exists() && !dir.join("old.gguf.ok").exists());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePopOpen } from "@/hooks/use-pop";
 import { PlateScreen, type Lead } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,7 +50,7 @@ export default function EventTracker() {
   const { events, isLoading } = useEvents({ userEmail: currentEmail });
   const upcomingLead = useEventsLead();
   const [tab, setTab] = useState<EventTab>("upcoming");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = usePopOpen("filter");
   const [category, setCategory] = useState<EventCategory | "all">("all");
   const [impact, setImpact] = useState("all");
 

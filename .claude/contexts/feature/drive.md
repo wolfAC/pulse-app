@@ -44,3 +44,11 @@ Users can connect their Google account via the **Drive Connection Card** in the 
 - **Conflict resolution**: Last-write-wins (LWW) by `updatedAt` for business-key duplicates (`sync.worker.ts`). True ID collisions where both sides changed since the last sync surface a `SyncConflict` in the conflict dialog for the user to resolve manually.
 - **Validation**: Every import is validated using Zod schemas to prevent database corruption from malformed backups.
 - **Atomic Operations**: Merges are written within a Dexie transaction to ensure the database remains consistent even if the import is interrupted.
+
+## Connecting on Android
+
+- The app asks Google Play services (`driveToken` in `MainActivity.kt`, wrapped by `src/lib/desktop/drive-android.ts`), which
+  shows its own sheet in the app. The browser is only used when that fails.
+- No token is stored. The Firestore document has `clientId: "android"` and empty tokens, and `getElectronDriveToken` asks the
+  phone for a fresh one each time. Other devices can't use such a connection: they ask to reconnect (`pickRefreshClient`).
+- It needs the Android OAuth client (package name and SHA-1) in the same Google Cloud project as the web client.

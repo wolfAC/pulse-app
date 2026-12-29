@@ -193,15 +193,19 @@ export function clearAnalytics(email: string) {
 }
 
 /**
- * The app recomputes analytics on every load and overwrites the cache. Wait until it has written
- * the finance entry, so data seeded afterwards is not overwritten by that run.
+ * The app recomputes analytics on every load and overwrites the cache, all areas at once. Wait until this page has written
+ * its own, so data seeded afterwards stays. An entry from before the page opened doesn't count: the page left a moment ago
+ * can still write one after clearAnalytics.
  */
 export function waitForAnalytics(email: string, attemptsLeft = 40): void {
-  cy.wrap(null).then(() => typedDb.analyticsCache.get(`fin_${email}`)).then((entry) => {
-    if (entry) return;
-    if (attemptsLeft <= 0) throw new Error("The app never wrote its analytics entry");
-    cy.wait(500);
-    waitForAnalytics(email, attemptsLeft - 1);
+  cy.window().then((win) => {
+    const opened = win.performance.timeOrigin;
+    cy.wrap(null).then(() => typedDb.analyticsCache.get(`fin_${email}`)).then((entry) => {
+      if (entry && entry.createdAt >= opened) return;
+      if (attemptsLeft <= 0) throw new Error("The app never wrote its analytics entry");
+      cy.wait(500);
+      waitForAnalytics(email, attemptsLeft - 1);
+    });
   });
 }
 

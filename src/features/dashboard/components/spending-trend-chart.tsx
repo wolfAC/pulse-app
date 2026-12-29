@@ -32,28 +32,36 @@ export function SpendingTrendChart() {
     return { data, totalIncome: data.reduce((s, d) => s + d.income, 0) };
   }, [transactions]);
 
+  const empty = data.every((d) => !d.income && !d.expenses);
+
   return (
     <Block title="Income and expenses" action={<AskAiLink domain="finance" question="Why is my spending changing?" />} data-cy="spending-trend-chart">
-      <p className="text-[0.9375rem] text-muted-foreground">{fmt(totalIncome)} came in over 6 months</p>
-      <div className="h-44 w-full pt-2">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 13 }} />
-            <Tooltip
-              cursor={{ fill: "var(--tint)" }}
-              formatter={(value: number) => fmt(value)}
-              contentStyle={{ backgroundColor: "var(--popover)", border: "1px solid var(--border)", borderRadius: 0, color: "var(--popover-foreground)" }}
-              labelStyle={{ color: "var(--popover-foreground)" }}
-            />
-            <Bar dataKey="income" name="Income" fill="var(--plate-rest)" />
-            <Bar dataKey="expenses" name="Expenses" fill="var(--foreground)" />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <div className="mt-2 flex gap-4 text-[0.8125rem] text-muted-foreground" aria-hidden="true">
-        <span className="flex items-center gap-1.5"><i className="size-3 bg-plate-rest" />Income</span>
-        <span className="flex items-center gap-1.5"><i className="size-3 bg-foreground" />Expenses</span>
-      </div>
+      <p className="text-[0.9375rem] text-muted-foreground">
+        {empty ? "Shows once you add a payment" : `${fmt(totalIncome)} came in over 6 months`}
+      </p>
+      {!empty && (
+        <>
+          <div className="h-44 w-full pt-2">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data} margin={{ top: 0, right: 0, left: 0, bottom: 0 }} barGap={2}>
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 13 }} />
+                <Tooltip
+                  cursor={{ fill: "var(--tint)" }}
+                  formatter={(value: number) => fmt(value)}
+                  contentStyle={{ backgroundColor: "var(--popover)", border: "1px solid var(--border)", borderRadius: 0, color: "var(--popover-foreground)" }}
+                  labelStyle={{ color: "var(--popover-foreground)" }}
+                />
+                <Bar dataKey="income" name="Income" fill="var(--plate-rest)" />
+                <Bar dataKey="expenses" name="Expenses" fill="var(--foreground)" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 flex gap-4 text-[0.8125rem] text-muted-foreground" aria-hidden="true">
+            <span className="flex items-center gap-1.5"><i className="size-3 bg-plate-rest" />Income</span>
+            <span className="flex items-center gap-1.5"><i className="size-3 bg-foreground" />Expenses</span>
+          </div>
+        </>
+      )}
     </Block>
   );
 }

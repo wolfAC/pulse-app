@@ -38,7 +38,6 @@ export function AddChooserRoute() {
   return (
     <ResponsiveDialog
       open
-      plates="blue-navy"
       onOpenChange={(open) => {
         if (!open) close();
       }}
@@ -46,7 +45,7 @@ export function AddChooserRoute() {
       <ResponsiveDialogContent data-cy="add-chooser">
         <ResponsiveDialogHeader>
           <DialogTitle>Add what?</DialogTitle>
-          <DialogDescription className="sr-only">Pick what to add to your finances.</DialogDescription>
+          <DialogDescription>Pick what to add to your finances.</DialogDescription>
         </ResponsiveDialogHeader>
         <div className="no-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 pb-5">
           {ADD_CHOICES.map(({ label, icon: Icon, href, cy }) => (

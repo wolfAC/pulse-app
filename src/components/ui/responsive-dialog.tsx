@@ -4,23 +4,13 @@ import { X } from "lucide-react";
 import * as React from "react";
 
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import { LastWords } from "@/components/ui/last-words";
 import { cn } from "@/lib/utils";
-
-/** Upper and lower plate. */
-export type PlatePair = "blue-pale" | "navy-pale" | "pale-navy" | "blue-navy";
-
-// Full class names, so that Tailwind finds them.
-const TONES: Record<PlatePair, { upper: string; lower: string }> = {
-  "blue-pale": { upper: "on-blue", lower: "on-pale" },
-  "navy-pale": { upper: "on-navy", lower: "on-pale" },
-  "pale-navy": { upper: "on-pale", lower: "on-navy" },
-  "blue-navy": { upper: "on-blue", lower: "on-navy" },
-};
 
 /** `ask` is a yes or no: more than half the screen for the question. */
 type Kind = "form" | "ask" | "show";
 
-const PopContext = React.createContext<{ plates: PlatePair; kind: Kind; preventDismiss: boolean }>({ plates: "navy-pale", kind: "show", preventDismiss: false });
+const PopContext = React.createContext<{ kind: Kind; preventDismiss: boolean }>({ kind: "show", preventDismiss: false });
 
 interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   children: React.ReactNode;
@@ -30,7 +20,6 @@ interface ResponsiveDialogProps extends React.ComponentProps<typeof Dialog> {
   asPage?: boolean;
   /** A yes or no question. */
   ask?: boolean;
-  plates?: PlatePair;
 }
 
 /** Time for the plates to part before the page behind takes over (plates.css). */
@@ -40,7 +29,7 @@ const CLOSE_MS = 300;
  * Every pop-up of the app: two plates that close over the page, full screen on phones and a column at the right on
  * desktop. The title stands on the upper plate as a question, the rest on the lower one.
  */
-export function ResponsiveDialog({ children, open, onOpenChange, preventDismiss = false, asPage = false, ask = false, plates, ...props }: ResponsiveDialogProps) {
+export function ResponsiveDialog({ children, open, onOpenChange, preventDismiss = false, asPage = false, ask = false, ...props }: ResponsiveDialogProps) {
   const [internalOpen, setInternalOpen] = React.useState(open);
   React.useEffect(() => {
     setInternalOpen(open);
@@ -54,8 +43,7 @@ export function ResponsiveDialog({ children, open, onOpenChange, preventDismiss 
   };
 
   const kind: Kind = ask ? "ask" : asPage ? "form" : "show";
-  const pair = plates ?? (ask ? "pale-navy" : asPage ? "blue-pale" : "navy-pale");
-  const context = React.useMemo(() => ({ plates: pair, kind, preventDismiss }), [pair, kind, preventDismiss]);
+  const context = React.useMemo(() => ({ kind, preventDismiss }), [kind, preventDismiss]);
 
   return (
     <PopContext.Provider value={context}>
@@ -79,9 +67,9 @@ function CloseX() {
 }
 
 export function ResponsiveDialogContent({ children, className, ...props }: React.ComponentProps<typeof DialogContent>) {
-  const { plates, kind } = React.useContext(PopContext);
+  const { kind } = React.useContext(PopContext);
   return (
-    <DialogContent data-kind={kind} className={cn(TONES[plates].lower, className)} {...props}>
+    <DialogContent data-kind={kind} className={cn("on-pale", className)} {...props}>
       {children}
     </DialogContent>
   );
@@ -90,28 +78,43 @@ export function ResponsiveDialogContent({ children, className, ...props }: React
 const isDescription = (node: React.ReactNode) =>
   React.isValidElement(node) && (node.type === ResponsiveDialogDescription || node.type === DialogDescription);
 
-/** Draws both plates. A description goes to the lower one; forms keep it for screen readers only. */
+/** What fits beside the diagonal, in letters. */
+const HINT_MAX = 45;
+const textOf = (node: React.ReactNode): string =>
+  typeof node === "string" || typeof node === "number" ? String(node)
+    : Array.isArray(node) ? node.map(textOf).join("")
+      : React.isValidElement<{ children?: React.ReactNode }>(node) ? textOf(node.props.children) : "";
+
+/**
+ * Draws both plates: the title at the top left, the description at the lower right, along the diagonal. One that is too long
+ * for that goes to the lower plate; forms then keep it for screen readers only.
+ */
 export function ResponsiveDialogHeader({ className, actions, lead, children, ...props }: React.ComponentProps<typeof DialogHeader> & {
   /** Shown at the top left, across from the close button. */
   actions?: React.ReactNode;
-  /** Looks like a page: the cut at the same height, a big one-word title and the description on one line (about 32 letters) below it. */
-  lead?: boolean;
+  /** Looks like a page without a number (Alerts): its low header and this word in the notch. */
+  lead?: string;
 }) {
-  const { plates, kind, preventDismiss } = React.useContext(PopContext);
+  const { kind, preventDismiss } = React.useContext(PopContext);
   const parts = React.Children.toArray(children);
   const description = parts.find(isDescription);
+  const hidden = React.isValidElement<{ className?: string }>(description) && !!description.props.className?.includes("sr-only");
+  const text = textOf(description).trim();
+  const hint = !hidden && text.length > 0 && text.length <= HINT_MAX;
   return (
     <>
       <div className="plate-pop-up">
-        <div data-lead={lead || undefined} data-actions={!!actions || undefined} className={cn("plate-pop-top plate", TONES[plates].upper)}>
+        <div data-lead={lead ? "" : undefined} data-actions={!!actions || undefined} className="plate-pop-top plate on-blue">
           {actions && <div className="absolute top-[calc(env(safe-area-inset-top)+0.125rem)] left-3 flex h-11 items-center">{actions}</div>}
-          <DialogHeader className={className} {...props}>{lead ? parts : parts.filter((p) => p !== description)}</DialogHeader>
+          <DialogHeader className={className} {...props}>{parts.filter((p) => p !== description)}</DialogHeader>
+          {hint && <div className="plate-pop-hint">{React.cloneElement(description as React.ReactElement<{ children?: React.ReactNode }>, undefined, <LastWords>{text}</LastWords>)}</div>}
           {!preventDismiss && <CloseX />}
         </div>
         <div className="plate-pop-back" />
         <div className="plate-line" style={{ "--p": 1 } as React.CSSProperties} />
+        {lead && <p className="plate-pop-notch" aria-hidden="true">{lead}</p>}
       </div>
-      {!lead && description && <div className={kind === "form" ? "sr-only" : cn("shrink-0 px-5 pb-4 text-muted-foreground", kind === "ask" ? "text-xl leading-snug text-foreground" : "text-base")}>{description}</div>}
+      {!hint && description && <div className={kind === "form" ? "sr-only" : cn("shrink-0 px-5 pb-4 text-muted-foreground", kind === "ask" ? "text-xl leading-snug text-foreground" : "text-base")}>{description}</div>}
     </>
   );
 }

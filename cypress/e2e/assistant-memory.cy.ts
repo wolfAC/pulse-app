@@ -147,10 +147,17 @@ describe("Assistant memory: settings screen", () => {
     createAndLoginUser(testUser);
   });
 
-  it("is hidden until the assistant has remembered something", () => {
+  it("offers Premium for the model and voice, and shows the rules once there are some", () => {
     cy.visit("/settings");
-    cy.contains("h2", "Profile").should("exist");
+    cy.contains("h2", "Assistant").should("exist");
     cy.get('[data-cy="assistant-settings-menu"]').should("not.exist");
+    cy.get('[data-cy="assistant-settings-upgrade"]').click();
+    cy.contains("Unlock everything Zenso can do").should("be.visible");
+
+    cy.wrap(null).then(() => seed());
+    cy.visit("/settings");
+    cy.get('[data-cy="assistant-settings-upgrade"]').should("exist");
+    cy.get('[data-cy="assistant-settings-summary"]').should("have.text", "1 rule");
   });
 
   it("lists, edits, deletes and clears memory with feedback", () => {

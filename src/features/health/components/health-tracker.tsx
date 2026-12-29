@@ -49,7 +49,7 @@ function useTabLead(tab: Tab, userEmail: string | undefined): Lead {
     };
   }
   if (tab === "medicines") {
-    if (!medicines.length) return { value: "0", label: "medicines set up", progress: 0 };
+    if (!medicines.length) return { value: "0", label: "medicines set up" };
     const today = toDateStr(new Date());
     const taken = new Set(medicineLogs.filter((l) => l.scheduledDate === today).map((l) => l.medicineId));
     const left = medicines.filter((m) => !taken.has(m.id));

@@ -3,14 +3,18 @@
 import { Bars, Block } from "@/components/ui/plate-parts";
 import { useHabits, useWeekCheckIns } from "@/features/habits/hooks/queries";
 import { useHealth } from "@/features/health/hooks/queries";
+import { useAreaOn } from "@/features/navigation/hooks/use-area-on";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 
 /** What was done on each of the last seven days: habit check-ins, medicines and workouts. */
 export function WeeklyActivityChart() {
   const email = useCurrentEmail();
-  const { habits } = useHabits(email);
+  const isOn = useAreaOn();
+  const { habits: allHabits } = useHabits(email);
+  const habits = isOn("habits") ? allHabits : [];
   const { checkInDatesByHabit } = useWeekCheckIns(habits.filter((h) => !h.isArchived).map((h) => h.id));
-  const { workouts, medicineLogs } = useHealth({ userEmail: email });
+  const health = useHealth({ userEmail: email });
+  const { workouts, medicineLogs } = isOn("health") ? health : { workouts: [], medicineLogs: [] };
 
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
@@ -39,10 +43,12 @@ export function WeeklyActivityChart() {
       <div className="pt-2">
         <Bars data={data} label="Things done each day" />
       </div>
-      <p className="mt-2 text-[0.9375rem] text-muted-foreground">
-        Workouts this week: {(minutes(week) / 60).toFixed(1)} h{kcal > 0 && `, ${kcal} kcal`}
-        {change !== null && `, ${change >= 0 ? "+" : ""}${change}% on the week before`}
-      </p>
+      {isOn("health") && (
+        <p className="mt-2 text-[0.9375rem] text-muted-foreground">
+          Workouts this week: {(minutes(week) / 60).toFixed(1)} h{kcal > 0 && `, ${kcal} kcal`}
+          {change !== null && `, ${change >= 0 ? "+" : ""}${change}% on the week before`}
+        </p>
+      )}
     </Block>
   );
 }

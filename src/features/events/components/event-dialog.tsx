@@ -129,12 +129,12 @@ function EventDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates="navy-pale">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>{event ? "Change this event" : "What is happening?"}</DialogTitle>
           <DialogDescription>
-            {event ? "Update the details of this event." : "Add an event, its date and its reminders."}
+            {event ? "Change its details." : "Set its date and reminders."}
           </DialogDescription>
         </ResponsiveDialogHeader>
         <form id="event-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
@@ -455,7 +455,7 @@ function EventDialogInner({
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>{`Delete ${event.title}?`}</AlertDialogTitle>
-                  <AlertDialogDescription>The event and its reminders are removed for good.</AlertDialogDescription>
+                  <AlertDialogDescription>Its reminders go too, for good.</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Keep it</AlertDialogCancel>

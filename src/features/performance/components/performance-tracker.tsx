@@ -1,5 +1,6 @@
 "use client";
 
+import { usePopOpen } from "@/hooks/use-pop";
 import { PlateScreen, type Lead } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -41,7 +42,7 @@ const monthName = (at: number) => new Date(at).toLocaleDateString("en-GB", { mon
 
 /** The last score of a period, against the one before. */
 function reviewLead(period: ReviewPeriod, [last, before]: Review[]): Lead {
-  if (!last) return { value: "0", label: `${period} reviews so far`, progress: 0 };
+  if (!last) return { value: "0", label: `${period} reviews so far` };
   const date = new Date(last.createdAt);
   const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
   const when = {
@@ -79,7 +80,7 @@ export function PerformanceTracker() {
   const schedule = usePrefs((p) => p.workSchedule).data ?? null;
   const updatePrefs = useUpdatePrefs();
   const importWork = useImportWorkHistory();
-  const [importOpen, setImportOpen] = useState(false);
+  const [importOpen, setImportOpen] = usePopOpen("import");
   const [filter, setFilter] = useState<Tab>("weekly");
 
   if (reviewsLoading) return <ScreenSkeleton />;

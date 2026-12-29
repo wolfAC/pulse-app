@@ -32,11 +32,11 @@ export function LoanScheduleDialog({ loan, paidCount, remaining, currency, onOpe
   const money = (n: number) => formatMoney(n, currency);
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} plates="navy-pale">
+    <ResponsiveDialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent data-cy="loan-schedule">
         <ResponsiveDialogHeader>
           <DialogTitle>{`${paidCount} of ${rows.length} paid`}</DialogTitle>
-          <DialogDescription className="sr-only">{`Instalments of ${loan.title}. Interest and balance are estimates.`}</DialogDescription>
+          <DialogDescription>Interest and balance are estimates.</DialogDescription>
         </ResponsiveDialogHeader>
         <div className={POP_BODY}>
           <p className="text-[3.5rem] leading-none font-bold tracking-[-0.055em]">{money(remaining)}</p>

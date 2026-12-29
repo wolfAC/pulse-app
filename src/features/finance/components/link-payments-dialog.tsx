@@ -4,7 +4,7 @@ import { Banknote, Link2 } from "lucide-react";
 import { useState } from "react";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Row, Tick } from "@/components/ui/plate-parts";
-import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader, type PlatePair } from "@/components/ui/responsive-dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
 import type { Transaction } from "@/db/types";
 import { CATEGORY_ICONS } from "../utils/category-icons";
 import type { LinkCandidate } from "../utils/loan-link";
@@ -27,7 +27,6 @@ export interface LinkPaymentsDialogProps<S extends LinkSubject> {
   question?: string;
   /** What ticking a payment means. */
   description?: string;
-  plates?: PlatePair;
   onOpenChange: (open: boolean) => void;
   /** Counts the chosen payments towards the subject. */
   onConfirm: (subject: S, txIds: string[]) => Promise<void>;
@@ -38,7 +37,7 @@ export interface LinkPaymentsDialogProps<S extends LinkSubject> {
 const LOAN_DESCRIPTION =
   'Ticked payments count as paid EMIs. If you had entered some as "already paid", that number goes down by the same amount, so nothing is counted twice.';
 
-function LinkPaymentsForm<S extends LinkSubject>({ subject, candidates, isLoading, currency, question, description, plates = "blue-pale", emptyText, onOpenChange, onConfirm }: Omit<LinkPaymentsDialogProps<S>, "subject"> & { subject: S }) {
+function LinkPaymentsForm<S extends LinkSubject>({ subject, candidates, isLoading, currency, question, description, emptyText, onOpenChange, onConfirm }: Omit<LinkPaymentsDialogProps<S>, "subject"> & { subject: S }) {
   // Strong matches (the name and the amount both fit) start ticked; the rest are the user's call.
   const [selected, setSelected] = useState<Set<string>>(() => new Set(candidates.filter((c) => c.score >= 3).map((c) => c.tx.id)));
   const [saving, setSaving] = useState(false);
@@ -65,7 +64,7 @@ function LinkPaymentsForm<S extends LinkSubject>({ subject, candidates, isLoadin
   };
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} plates={plates}>
+    <ResponsiveDialog open onOpenChange={onOpenChange}>
       <ResponsiveDialogContent data-cy="link-payments-dialog">
         <ResponsiveDialogHeader>
           <DialogTitle>{question ?? `Which are for ${subject.title}?`}</DialogTitle>

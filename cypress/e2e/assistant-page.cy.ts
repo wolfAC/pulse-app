@@ -18,6 +18,10 @@ describe("Assistant page: access, navigation and deep links", () => {
   it("locks the page behind the premium gate for free users", () => {
     visitAssistant("", { premium: false });
     cy.get('[data-cy="premium-gate"]', { timeout: 15000 }).should("be.visible").and("contain", "Upgrade to Premium");
+    cy.viewport(390, 844);
+    cy.contains(".plate-notch", "Chat").should("be.visible"); // the page's own frame keeps the button clear of the header
+    cy.get('[data-cy="premium-gate-upgrade"]').click();
+    cy.contains("Unlock everything Zenso can do").should("be.visible");
     cy.get('[data-cy="assistant-input"]').should("not.exist");
   });
 
@@ -36,7 +40,7 @@ describe("Assistant page: access, navigation and deep links", () => {
   it("shows all three topics at once, without scrolling the row", () => {
     visitAssistant();
     cy.get('[data-cy="assistant-tab-finance"]', { timeout: 15000 }).should("exist");
-    cy.get('[aria-label="Topic"]').should(($list) => {
+    cy.get('[data-cy="page-tabs"]').should(($list) => {
       const list = $list[0].getBoundingClientRect();
       for (const d of ["health", "finance", "performance"]) {
         const tab = Cypress.$(`[data-cy="assistant-tab-${d}"]`)[0].getBoundingClientRect();
@@ -58,6 +62,35 @@ describe("Assistant page: access, navigation and deep links", () => {
     cy.get('[data-cy="assistant-tab-finance"]').click();
     cy.location("search").should("contain", "domain=finance");
     cy.get('[data-cy="assistant-input"]').should("exist");
+  });
+
+  it("switches topics like the tabs of the other screens on a phone", () => {
+    cy.viewport(390, 844);
+    visitAssistant("?domain=finance");
+    // The notch names the open topic; the others stand in the row.
+    cy.contains(".plate-notch", "Finance", { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="assistant-input"]').type("half a question");
+    cy.get('[data-cy="page-tabs"] [data-cy="assistant-tab-health"]').click();
+    cy.contains(".plate-notch", "Health").should("be.visible");
+    cy.location("search").should("contain", "domain=health");
+    cy.get('[data-cy="assistant-input"]').should("have.value", "half a question");
+
+    // A swipe on the page goes to the next topic, a swipe in the history sheet does not.
+    const swipe = (selector: string) => {
+      const at = (x: number) => [{ identifier: 0, clientX: x, clientY: 300 }];
+      cy.get(selector).trigger("touchstart", { touches: at(320), changedTouches: at(320), force: true });
+      cy.get(selector).trigger("touchend", { touches: [], changedTouches: at(80), force: true });
+    };
+    visitAssistant("?domain=health");
+    cy.contains(".plate-notch", "Health", { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="assistant-history"]').click();
+    cy.get('[data-cy="history-sheet"]').should("be.visible");
+    swipe('[data-cy="history-sheet"]');
+    cy.location("search").should("contain", "domain=health");
+    cy.get("body").type("{esc}");
+    cy.get('[data-cy="history-sheet"]').should("not.exist");
+    swipe('[data-cy="assistant-body"]');
+    cy.location("search").should("not.contain", "domain=health");
   });
 
   it("opens a topic from a link and asks its question once", () => {

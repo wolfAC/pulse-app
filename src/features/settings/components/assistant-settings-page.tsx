@@ -62,7 +62,8 @@ export function AssistantSettingsPage() {
   const selectTab = (next: Tab) => {
     const search = new URLSearchParams(params.toString());
     search.set("tab", next);
-    router.replace(`${pathname}?${search.toString()}`, { scroll: false });
+    // Not the router: it fetches the page again, and when that fails it restarts the whole app.
+    window.history.replaceState(null, "", `${pathname}?${search.toString()}`);
   };
 
   const fail = (title: string) => (error: unknown) =>

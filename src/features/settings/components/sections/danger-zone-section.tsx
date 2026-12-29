@@ -37,7 +37,7 @@ export function DangerZoneSection({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Sign out?</AlertDialogTitle>
-            <AlertDialogDescription>Your data stays on this device. You need your PIN to come back.</AlertDialogDescription>
+            <AlertDialogDescription>Your data stays. Your PIN lets you back in.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Stay</AlertDialogCancel>
@@ -51,7 +51,7 @@ export function DangerZoneSection({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete everything?</AlertDialogTitle>
             <AlertDialogDescription>
-              Every payment, habit, goal and entry on this device goes. A backup in Google Drive stays.
+              Erases this device. A Drive backup stays.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

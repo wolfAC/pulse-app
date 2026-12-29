@@ -15,6 +15,12 @@
 
 // Import commands.js using ES2015 syntax:
 import './commands'
+import { deviceTheme } from './constants'
+
+// The app starts in the device's own light or dark, so the computer's setting must not decide how a test ends.
+beforeEach(() => {
+  deviceTheme('light')
+})
 
 // Ignore ResizeObserver loop errors — harmless browser warnings that Cypress treats as failures
 Cypress.on('uncaught:exception', (err) => {

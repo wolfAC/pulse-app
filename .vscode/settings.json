@@ -1,0 +1,4 @@
+{
+  // Tailwind's own rules (@custom-variant, @theme, @utility, @apply) are unknown to the built-in CSS check.
+  "css.lint.unknownAtRules": "ignore"
+}

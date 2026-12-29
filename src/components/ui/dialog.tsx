@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 
+import { useExitCopy } from '@/hooks/use-exit-copy'
 import { cn } from '@/lib/utils'
 import { fitTitle } from '@/utils/fit-text'
 
@@ -36,10 +37,11 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 
 /** The two plates (plates.css). Use it through ResponsiveDialog, which brings their colours. */
 function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const exitCopy = useExitCopy()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content data-slot="dialog-content" className={cn(className, 'plate-pop')} style={{ pointerEvents: 'auto' }} {...props}>
+      <DialogPrimitive.Content ref={exitCopy} data-slot="dialog-content" className={cn(className, 'plate-pop')} style={{ pointerEvents: 'auto' }} {...props}>
         {children}
       </DialogPrimitive.Content>
     </DialogPortal>

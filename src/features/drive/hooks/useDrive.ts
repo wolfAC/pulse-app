@@ -11,12 +11,14 @@ import { driveService } from "../services/drive.service";
 import { requestGoogleToken } from "@/lib/desktop/google-token";
 import { generateCodeVerifier, generateCodeChallenge } from "@/lib/pkce";
 import { authorizeWithGoogleIOS } from "@/lib/firebase/auth-ios";
+import { hasNativeDrive, requestDriveToken } from "@/lib/desktop/drive-android";
 import { isIOS } from "@/lib/desktop/tauri-bridge";
 import { DriveToken } from "../types";
 import { BackupData } from "../workers/backup.worker";
 import { SyncConflict, SyncResult } from "../workers/sync.worker";
 import { FieldChoices } from "../types";
 import { performBackup } from "../services/backup.service";
+import { ANDROID_DRIVE_ISSUER } from "../services/refresh-client";
 import { nextConflict } from "../services/conflict-queue";
 import { commitSync, prepareSync, type SyncContext } from "../services/drive-sync.service";
 import {
@@ -185,6 +187,34 @@ export function useDrive() {
     });
   };
 
+  // Android: Google's own permission sheet inside the app. No token is stored, Android renews it by itself. Returns false
+  // when the phone can't do it (no Play services, account not on the phone), so the browser can.
+  const connectDriveAndroid = async (): Promise<boolean> => {
+    const { auth, db } = await import("@/lib/firebase/firebase");
+    const { doc, setDoc } = await import("firebase/firestore");
+    const current = auth.currentUser;
+    if (!current?.email) throw new Error("User must be signed in");
+
+    const res = await requestDriveToken(current.email, { interactive: true });
+    if (res.cancelled) throw new Error("Drive connection cancelled");
+    if (!res.accessToken) {
+      console.warn("Native Drive access unavailable, using browser:", res.error);
+      return false;
+    }
+    await setDoc(doc(db, "users", current.uid, "integrations", "googleDrive"), {
+      accessToken: "",
+      refreshToken: "",
+      clientId: ANDROID_DRIVE_ISSUER,
+      expiry: 0,
+      connected: true,
+      updatedAt: Date.now(),
+    });
+
+    setConnected(true);
+    toast({ title: "Drive connected", description: "Google Drive connected successfully!" });
+    return true;
+  };
+
   // iOS: the system's in-app sign-in sheet with the iOS client (public, no secret). The loopback flow
   // above can't run there because iOS suspends the app while the browser is in front. The refresh
   // token is tagged with this client so any device refreshes it with the right one.
@@ -281,6 +311,8 @@ export function useDrive() {
     try {
       if (typeof window !== "undefined" && window.desktop && isIOS()) {
         await connectDriveIOS();
+      } else if (hasNativeDrive() && (await connectDriveAndroid())) {
+        // Done: connected through the phone.
       } else if (typeof window !== "undefined" && typeof window.desktop?.startOAuthServer === "function") {
         // Electron: PKCE loopback + in-app BrowserWindow popup.
         await connectDriveElectron();
@@ -319,6 +351,8 @@ export function useDrive() {
         try {
           const token = await getElectronDriveToken();
           await fetch(`https://oauth2.googleapis.com/revoke?token=${token}`, { method: "POST" });
+          // Android keeps handing out the revoked token until it is told to drop it.
+          if (hasNativeDrive()) await requestDriveToken(auth.currentUser?.email ?? "", { staleToken: token });
         } catch {
           // Revoke is best-effort; proceed to delete the Firestore doc either way
         }

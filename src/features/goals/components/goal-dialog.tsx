@@ -257,7 +257,7 @@ function GoalDialogInner({
       <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <DialogTitle>What do you want to reach?</DialogTitle>
-          <DialogDescription>{isEditing ? "Update goal details and steps." : "Set an outcome-based goal and track progress."}</DialogDescription>
+          <DialogDescription>{isEditing ? "Update goal details and steps." : "Pick an outcome and track it."}</DialogDescription>
         </ResponsiveDialogHeader>
         <form id="goal-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
           <Controller

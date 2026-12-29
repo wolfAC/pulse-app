@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CURRENCY_FIELD_PADDING, CurrencySymbol } from "@/components/ui/currency-input";

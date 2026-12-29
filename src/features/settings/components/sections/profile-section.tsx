@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useState } from "react";
 
+import { usePopOpen } from "@/hooks/use-pop";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { BigInput } from "@/components/ui/form-card";
@@ -49,7 +50,7 @@ function NameForm({ initial, onSave }: { initial: string; onSave: (name: string)
 }
 
 export function ProfileSection({ name, email, onSaveName, premiumStatus, onUpgrade, className }: ProfileSectionProps) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = usePopOpen("name");
   const { isPremium, plan, expiresAt } = premiumStatus;
   const expiresAtMs = expiresAt != null ? Number(expiresAt) : NaN;
   const planLabel = plan ? plan.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Premium";
@@ -57,7 +58,7 @@ export function ProfileSection({ name, email, onSaveName, premiumStatus, onUpgra
   return (
     <Block title="Profile" id="profile" lifted className={className}>
       <LinkRow title="Name" value={name} onOpen={() => setEditing(true)} openCy="settings-name" />
-      <LinkRow title="Email" data-cy="settings-email" value={email} sub="Contact support to change your email" />
+      <LinkRow title="Email" data-cy="settings-email" value={email} />
       <LinkRow
         id="plan"
         title="Plan"

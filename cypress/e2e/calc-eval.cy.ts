@@ -7,6 +7,9 @@
 import { calcGrammar } from "../../src/features/ai/calc/grammar";
 import { buildInterpretMessages, parseInterpretReply, vetSpec } from "../../src/features/ai/calc/interpret";
 import { type CalcSpec, parseCalcSpec } from "../../src/features/ai/calc/spec";
+import { readCalc } from "../../src/features/ai/calc/read";
+import blind from "../fixtures/calc-eval-blind.json";
+import loose from "../fixtures/calc-eval-loose.json";
 import cases from "../fixtures/calc-eval.json";
 
 const CATEGORIES = [
@@ -35,6 +38,27 @@ const stable = (value: unknown): string =>
       ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
       : v,
   );
+
+// The app reads these itself, without a model. "blind" was written by somebody who had not seen the reader; it got 53 of the 70
+// right and 2 wrong at first, before the misses were fixed.
+describe("Calc eval: read in code", () => {
+  for (const [name, list] of Object.entries({ first: cases, loose, blind })) {
+    it(`reads the ${name} questions, and never one of them wrongly`, () => {
+      (list as unknown as Case[]).forEach(({ q, want }) => {
+        // Plain arithmetic is handled before this.
+        if (want.op === "calc") return;
+        const read = readCalc(q, { today: TODAY, categories: CATEGORIES, payees: ["Swiggy", "Amazon", "Uber", "Zomato", "Landlord"], usual: "this_month" });
+        expect(stable(read ?? { op: "unsupported" }), q).to.equal(stable(want));
+      });
+    });
+  }
+
+  it("passes on what it can't place, instead of leaving it out", () => {
+    ["how much did I spend excluding rent this month", "expenses over 500 last month", "food spending on weekends last month", "how much did I spend on my cat this year", "food and shopping together this month"].forEach((q) =>
+      expect(readCalc(q, { today: TODAY, categories: CATEGORIES, payees: ["Swiggy"], usual: "this_month" }), q).to.equal(null),
+    );
+  });
+});
 
 describe("Calc eval: the question set", () => {
   it("has 60 questions whose expected specs are all valid", () => {

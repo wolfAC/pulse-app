@@ -48,7 +48,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.contains('[data-cy="assistant-suggestion"]', "How much did I spend this month?").click();
       assistantReplies().last().should("contain.text", "62,000");
       assistantReplies().last().should("have.attr", "data-cy-source", "shortcut");
-      cy.get('[data-cy="chat-source"]').should("contain.text", "No AI model was used");
+      cy.get('[data-cy="chat-source"]').should("contain.text", "From your");
       cy.get('[data-cy="assistant-load-card"]').should("not.exist");
       cy.window().its("__loadedModel").should("be.undefined");
     });
@@ -66,6 +66,41 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).type("Why is my spending changing?{enter}");
       assistantReplies().last().should("have.attr", "data-cy-source", "no_data");
       assistantReplies().last().should("contain.text", "don't have any finance numbers");
+    });
+
+    it("counts the transactions itself when the saved summary is still empty", () => {
+      clearAnalytics(testUser.email);
+      visitAssistant("");
+      cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
+      waitForAnalytics(testUser.email);
+      // Written past Dexie, so nothing tells the app that its summary is old.
+      cy.window().then(
+        (win) =>
+          new Cypress.Promise<void>((resolve, reject) => {
+            const open = win.indexedDB.open("PulseFinanceDB");
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const tx = open.result.transaction("transactions", "readwrite");
+              const now = new Date();
+              const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 10, 12);
+              const day = `${lastMonth.getFullYear()}-${String(lastMonth.getMonth() + 1).padStart(2, "0")}-10`;
+              [["income", 50000, "Salary"], ["expense", 12345, "Shopping"]].forEach(([type, amount, category], i) =>
+                tx.objectStore("transactions").put({
+                  id: `raw-${i}`, userEmail: testUser.email, type, amount, category, note: "", tags: [], account: "",
+                  transactionDate: day, createdAt: lastMonth.getTime(), updatedAt: lastMonth.getTime(), deleted: false,
+                }),
+              );
+              tx.oncomplete = () => {
+                open.result.close();
+                resolve();
+              };
+              tx.onerror = () => reject(tx.error);
+            };
+          }),
+      );
+      cy.get('[data-cy="assistant-input"]').type("how much i spent in previous month{enter}");
+      assistantReplies().last().should("have.attr", "data-cy-source", "shortcut");
+      assistantReplies().last().should("contain.text", "12,345");
     });
 
     it("answers about last month when this month has no transactions yet", () => {
@@ -88,7 +123,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
       assistantReplies().last().should("contain.text", "Food is your biggest category.");
       assistantReplies().last().should("have.attr", "data-cy-source", "model");
-      cy.get('[data-cy="chat-source"]').should("contain.text", "on-device model");
+      cy.get('[data-cy="chat-source"]').invoke("text").should("match", /^On-device AI, your (finance data|data, \w+ \d{4} till now)$/);
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
       // There is no setup step on this page any more.
       cy.get('[data-cy="assistant-load-card"]').should("not.exist");
@@ -187,7 +222,7 @@ describe("Assistant: chat and on-device model", () => {
       openWithData("", { engine: { replies: ["You spent 99,999 in total."] } });
       cy.get('[data-cy="assistant-input"]').type("Why is my spending changing?{enter}");
       assistantReplies().last().should("have.attr", "data-cy-source", "fallback");
-      assistantReplies().last().should("contain.text", "Expenses: 62000").and("not.contain.text", "99,999");
+      assistantReplies().last().should("contain.text", "Spending in").and("contain.text", "62,000").and("not.contain.text", "99,999");
       cy.get('[data-cy="chat-source"]').should("contain.text", "couldn't be checked");
     });
 

@@ -40,10 +40,13 @@ export function EmptyState({
   return (
     <div
       ref={ref}
+      data-slot="empty"
       className={cn(
         // safe-centre: when space is short, content starts at the top and the
         // parent scrolls instead of the icon/button being clipped off both ends
         "flex flex-col items-start justify-center-safe space-y-4",
+        // On phones it stands in the middle; app/plates.css centres it from top to bottom when the page has nothing else.
+        "max-md:items-center max-md:text-center max-md:text-balance",
         centered ? "min-h-full py-12" : "py-12",
         className,
       )}
@@ -56,7 +59,7 @@ export function EmptyState({
         </p>
       </div>
       {(action || secondary) && (
-        <div className="mt-1 flex w-full max-w-xs flex-col items-start gap-3">
+        <div className="mt-1 flex w-full max-w-xs flex-col items-start gap-3 max-md:items-center">
           {action && (
             <Button
               variant={action.variant || "default"}

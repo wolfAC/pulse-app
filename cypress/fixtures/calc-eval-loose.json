@@ -1,0 +1,329 @@
+[
+ {
+  "q": "on average how much goes on food each month this year",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "this_year",
+   "per": "month"
+  }
+ },
+ {
+  "q": "daily average spend last week",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "period": "last_week",
+   "per": "day"
+  }
+ },
+ {
+  "q": "what's my typical spend per week this year",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "period": "this_year",
+   "per": "week"
+  }
+ },
+ {
+  "q": "avg amount I pay at Swiggy this year",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "merchant": "Swiggy",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "average daily expense in november",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "period": {
+    "month": "2026-11"
+   },
+   "per": "day"
+  }
+ },
+ {
+  "q": "how much do I normally spend on transport a week, going by the last 30 days",
+  "want": {
+   "op": "avg",
+   "measure": "expense",
+   "category": "Transportation",
+   "period": "last_30_days",
+   "per": "week"
+  }
+ },
+ {
+  "q": "what percentage of last month's spending was bills",
+  "want": {
+   "op": "share",
+   "category": "Bills & Utilities",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "how big a part of my spending is entertainment this year",
+  "want": {
+   "op": "share",
+   "category": "Entertainment",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "food as a percent of everything I spent in october",
+  "want": {
+   "op": "share",
+   "category": "Food & Dining",
+   "period": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "which 5 categories took most of my money last month",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "expense",
+   "period": "last_month",
+   "n": 5
+  }
+ },
+ {
+  "q": "where did most of my money go last month",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "expense",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "who did I pay the most this year",
+  "want": {
+   "op": "top",
+   "by": "merchant",
+   "measure": "expense",
+   "period": "this_year",
+   "n": 1
+  }
+ },
+ {
+  "q": "top 3 shops this year",
+  "want": {
+   "op": "top",
+   "by": "merchant",
+   "measure": "expense",
+   "period": "this_year",
+   "n": 3
+  }
+ },
+ {
+  "q": "my most expensive day in october",
+  "want": {
+   "op": "top",
+   "by": "day",
+   "measure": "expense",
+   "period": {
+    "month": "2026-10"
+   },
+   "n": 1
+  }
+ },
+ {
+  "q": "list my five biggest categories this month",
+  "want": {
+   "op": "top",
+   "by": "category",
+   "measure": "expense",
+   "period": "this_month",
+   "n": 5
+  }
+ },
+ {
+  "q": "if I halve my shopping how much do I save compared to last month",
+  "want": {
+   "op": "whatif",
+   "category": "Shopping",
+   "direction": "cut",
+   "percent": 50,
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "suppose I spend 20% less on food than last month, what do I save",
+  "want": {
+   "op": "whatif",
+   "category": "Food & Dining",
+   "direction": "cut",
+   "percent": 20,
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "what happens if transport costs rise by 10 percent this year",
+  "want": {
+   "op": "whatif",
+   "category": "Transportation",
+   "direction": "raise",
+   "percent": 10,
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "are my bills up on last month",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "category": "Bills & Utilities",
+   "period": "this_month",
+   "versus": "last_month"
+  }
+ },
+ {
+  "q": "am I spending less this year than last year",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "period": "this_year",
+   "versus": "last_year"
+  }
+ },
+ {
+  "q": "difference between october and november food spending",
+  "want": {
+   "op": "change",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": {
+    "month": "2026-11"
+   },
+   "versus": {
+    "month": "2026-10"
+   }
+  }
+ },
+ {
+  "q": "how much did shopping cost me in september",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": {
+    "month": "2026-09"
+   }
+  }
+ },
+ {
+  "q": "money that came in last month",
+  "want": {
+   "op": "sum",
+   "measure": "income",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "how much was left over last month",
+  "want": {
+   "op": "sum",
+   "measure": "net",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "how much have I kept after expenses this year",
+  "want": {
+   "op": "sum",
+   "measure": "net",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "how often did I use Uber last month",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "merchant": "Uber",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "number of food orders this month",
+  "want": {
+   "op": "count",
+   "measure": "expense",
+   "category": "Food & Dining",
+   "period": "this_month"
+  }
+ },
+ {
+  "q": "what was the priciest thing I bought last month",
+  "want": {
+   "op": "max",
+   "measure": "expense",
+   "period": "last_month"
+  }
+ },
+ {
+  "q": "cheapest shopping purchase this year",
+  "want": {
+   "op": "min",
+   "measure": "expense",
+   "category": "Shopping",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "largest payment I received this year",
+  "want": {
+   "op": "max",
+   "measure": "income",
+   "period": "this_year"
+  }
+ },
+ {
+  "q": "total for Amazon in november",
+  "want": {
+   "op": "sum",
+   "measure": "expense",
+   "merchant": "Amazon",
+   "period": {
+    "month": "2026-11"
+   }
+  }
+ },
+ {
+  "q": "will food prices go up next month",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "can I afford a new phone",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "what should I do about my spending",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "is my bank safe",
+  "want": {
+   "op": "unsupported"
+  }
+ },
+ {
+  "q": "how can I save more money",
+  "want": {
+   "op": "unsupported"
+  }
+ }
+]

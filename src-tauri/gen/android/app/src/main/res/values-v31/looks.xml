@@ -1,0 +1,87 @@
+<!-- Written by scripts/android-looks.mjs -->
+<resources>
+    <style name="Theme.pulse.indigo" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#e6eaff</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_indigo</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.ocean" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#dff0f3</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_ocean</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.forest" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#f1ecda</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_forest</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.clay" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#fbe9dc</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_clay</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.wine" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#fbe5e6</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_wine</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.plum" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#f1e6f8</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_plum</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.black_and_white" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#ffffff</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_black_and_white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="Theme.pulse.midnight" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#0c1024</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_midnight</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.lagoon" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#0a171e</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_lagoon</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.mint" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#0b1a15</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_mint</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.amber" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#19130a</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_amber</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.coral" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#1d0f10</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_coral</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.lilac" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#150f1f</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_lilac</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="Theme.pulse.white_and_black" parent="Theme.pulse">
+        <item name="android:windowSplashScreenBackground">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/look_mark_white_and_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>
