@@ -1,140 +1,41 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { DEFAULT_PRIMARY_COLOR } from "@/lib/prefs/types";
+// Shown when the root layout itself fails, so nothing of the app can be used here: no providers, no stylesheet, no
+// fonts. The same two plates as app/error.tsx, drawn by hand.
+const CSS = `
+body { margin: 0; font-family: Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+.ge { --c: 54vh; --d: 5rem; --g: .5625rem; position: fixed; inset: 0; background: #fff; color: #fff }
+.ge > div { position: absolute; inset: 0; box-sizing: border-box; padding: 0 1.75rem }
+.ge-top { background: #0b1736; clip-path: polygon(0 0, 100% 0, 100% calc(var(--c) + var(--d)), calc(50% - 4rem) calc(var(--c) + var(--d)), calc(50% + 4rem) var(--c), 0 var(--c)) }
+.ge-low { background: #4661f8; clip-path: polygon(0 calc(var(--c) + var(--g)), calc(50% + 2.04rem) calc(var(--c) + var(--g)), calc(50% - 5.96rem) calc(var(--c) + var(--d) + var(--g)), 100% calc(var(--c) + var(--d) + var(--g)), 100% 100%, 0 100%) }
+.ge h1 { position: absolute; bottom: calc(100% - var(--c) + 1.5rem); margin: 0; max-width: 11ch; font-size: clamp(2.75rem, 7vw, 6rem); line-height: 1.02; letter-spacing: -.045em }
+.ge p { position: absolute; top: calc(var(--c) + var(--d) + 2.25rem); margin: 0; font-size: 1.125rem; font-weight: 500; line-height: 1.4 }
+.ge button { position: absolute; right: 1.75rem; bottom: max(1.75rem, env(safe-area-inset-bottom)); left: 1.75rem; height: 4rem; padding: 0 1.375rem; border: 0; border-radius: 0; background: #fff; color: #0b1736; font-family: inherit; font-size: 1.1875rem; font-weight: 700; text-align: left; cursor: pointer }
+.ge button:focus-visible { outline: 2px solid #fff; outline-offset: 3px }
+@media (min-width: 48rem) { .ge button { left: auto; width: 25rem } }
+`;
 
-// Rendered outside all providers, so it can't read prefs; use the default brand color.
-function readTheme() {
-  const primary = DEFAULT_PRIMARY_COLOR;
-  if (typeof window === "undefined") {
-    return { isDark: true, primary };
-  }
-  try {
-    // next-themes persists the chosen theme under "theme".
-    const t = localStorage.getItem("theme") || "dark";
-    const isDark =
-      t === "dark" ||
-      (t === "system" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    return { isDark, primary };
-  } catch {
-    return { isDark: true, primary };
-  }
-}
-
-export default function GlobalError({
-  error,
-}: {
-  error: Error & { digest?: string };
-}) {
-  const [theme, setTheme] = useState({
-    isDark: true,
-    primary: "oklch(0.65 0.2 250)",
-  });
-
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     Sentry.captureException(error);
-    setTheme(readTheme());
   }, [error]);
-
-  const bg = theme.isDark ? "oklch(0.098 0 0)" : "oklch(0.98 0 0)";
-  const fg = theme.isDark ? "oklch(0.95 0 0)" : "oklch(0.1 0 0)";
-  const muted = theme.isDark ? "oklch(0.55 0 0)" : "oklch(0.5 0 0)";
-  const destructiveBg =
-    "color-mix(in oklch, oklch(0.55 0.22 25) 15%, transparent)";
 
   return (
     <html lang="en">
-      <body
-        style={{
-          margin: 0,
-          backgroundColor: bg,
-          color: fg,
-          fontFamily: "system-ui, sans-serif",
-        }}
-      >
-        <div
-          style={{
-            minHeight: "100vh",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "1.5rem",
-            padding: "1rem",
-            textAlign: "center",
-          }}
-        >
-          <div
-            style={{
-              width: "10rem",
-              height: "10rem",
-              borderRadius: "1.5rem",
-              backgroundColor: destructiveBg,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              style={{
-                width: "5rem",
-                height: "5rem",
-                color: "oklch(0.55 0.22 25)",
-              }}
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-              <path d="M12 9v4" />
-              <path d="M12 17h.01" />
-            </svg>
+      <body>
+        <style>{CSS}</style>
+        <main className="ge">
+          <div className="ge-top">
+            <h1>Something went wrong</h1>
           </div>
-
-          <div
-            style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}
-          >
-            <h1 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>
-              Something went wrong
-            </h1>
-            <p
-              style={{
-                margin: 0,
-                fontSize: "0.875rem",
-                color: muted,
-                maxWidth: "24rem",
-              }}
-            >
-              An unexpected error occurred. It has been reported and we&apos;ll
-              look into it.
-            </p>
+          <div className="ge-low">
+            <p>Your data is safe. Load the app again.</p>
+            <button type="button" onClick={() => window.location.reload()}>Reload</button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            style={{
-              height: "2.25rem",
-              padding: "0 1rem",
-              borderRadius: "0.5rem",
-              fontSize: "0.875rem",
-              fontWeight: 500,
-              backgroundColor: theme.primary,
-              color: "oklch(0.98 0 0)",
-              border: "none",
-              cursor: "pointer",
-            }}
-          >
-            Try Again
-          </button>
-        </div>
+        </main>
       </body>
     </html>
   );

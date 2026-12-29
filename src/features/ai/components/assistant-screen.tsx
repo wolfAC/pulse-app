@@ -395,9 +395,10 @@ export function AssistantScreen() {
     <PlateScreen
       single
       fill
+      heading="Chat"
       add={{ label: "New chat", onClick: newChat, disabled: chat.isBusy || messages.length === 0, dataCy: "assistant" }}
     >
-      <PageTitle sub="Answers from your own data, on this device" />
+      <PageTitle sub="Your data stays on this device" />
       {hydrated &&
         createPortal(
           <>
@@ -413,7 +414,7 @@ export function AssistantScreen() {
 
       <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col" data-cy="assistant-page">
         <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
-          <TabsList aria-label="Topic" className="no-scrollbar -ml-2.5 h-11 w-full justify-start gap-0 overflow-x-auto bg-transparent p-0" data-swipe-lock>
+          <TabsList aria-label="Topic" className="no-scrollbar h-11 w-full justify-start gap-0 overflow-x-auto bg-transparent p-0" data-swipe-lock>
             {DOMAINS.map((d) => (
               <TabsTrigger
                 key={d}

@@ -384,7 +384,7 @@ function EventDialogInner({
                 )}
             </div>
             <div data-slot="plain" className="space-y-2 border-b border-border py-3">
-              <Label htmlFor="tags">Tags</Label>
+              <Label htmlFor="tags" className="text-base font-medium text-muted-foreground">Tags</Label>
               <Controller
                   control={control}
                   name="tags"

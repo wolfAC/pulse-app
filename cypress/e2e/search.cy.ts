@@ -36,7 +36,7 @@ describe("Global Search", () => {
 
     cy.visit("/learning");
     cy.get('[data-cy="learning-add-button"]').click();
-    cy.get('[data-cy="learning-category"]').contains("Book").click();
+    cy.get('[data-cy^="learning-category-"]').contains("Book").click();
     cy.get('[data-cy="learning-title-input"]').type("Clean Code");
     cy.get('input[placeholder="Author name"]').type("Robert C. Martin");
     cy.get('[data-cy="learning-save-button"]').click();

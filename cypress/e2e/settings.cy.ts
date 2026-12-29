@@ -140,7 +140,7 @@ describe("Settings", () => {
       if ($html.hasClass("dark")) {
         cy.get("body")
           .invoke("css", "background-color")
-          .should("match", /^(rgb\(0, 0, 0\)|oklch\(0 0 0\))$/);
+          .should("match", /^(rgb\(0, 0, 0\)|(ok)?(lch|lab)\(0 0 0\))$/);
       }
     });
   });

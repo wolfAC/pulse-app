@@ -51,7 +51,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="dialog-footer" className={cn('flex flex-col gap-1.5 px-5 pt-3 pb-5', className)} {...props} />
+  return <div data-slot="dialog-footer" className={cn('flex flex-col gap-1.5 px-5 pt-4.5 pb-5', className)} {...props} />
 }
 
 /** Its size follows the length of the text: two lines on the upper plate. */
@@ -59,7 +59,7 @@ function DialogTitle({ className, children, ...props }: React.ComponentProps<typ
   const text = React.Children.toArray(children).filter((c) => typeof c === 'string' || typeof c === 'number').join('')
   const size = text ? fitTitle(text, { max: 64, width: 335, lines: 2 }) : 46
   return (
-    <DialogPrimitive.Title data-slot="dialog-title" className={className} style={{ '--fs': `${size / 16}rem` } as React.CSSProperties} {...props}>
+    <DialogPrimitive.Title data-slot="dialog-title" className={className} style={{ '--fs': `min(${size / 16}rem, ${size / 3.9}vw)` } as React.CSSProperties} {...props}>
       {children}
     </DialogPrimitive.Title>
   )

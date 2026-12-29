@@ -49,3 +49,11 @@ turns into a row by itself (label left, answer right). `Segments` for 2–4 choi
 - Tones: `plate on-navy | on-blue | on-pale` on an element recolours every token inside it.
 - A sideways scrolling strip needs `data-swipe-lock`, or it switches tabs.
 - Animations always run. Never gate them on reduced motion.
+- Spacing: content starts about 1.1rem below the cut (`.plate-pop-up`, never extra `pt-*` in a pop-up), the big figure keeps
+  clear of the edge and the upright line through `--fs`, and icon buttons in a heading line up by their icon.
+- Dates in words: `formatDate` ("28 December", the year only when it is another one). A word at the right (a category) is
+  muted, only figures are bold.
+- Check 320px too: names, hints and switches get smaller below 22.5rem instead of being cut off.
+- Errors: `app/error.tsx` and `app/not-found.tsx` are `CutScreen`s, `app/(app)/error.tsx` keeps the menu and shows a `Note`,
+  `SectionErrorBoundary` puts a `Note` in place of one part, `app/global-error.tsx` draws the plates without the stylesheet.
+  Waiting for a whole screen is `LogoLoader` or `ScreenSkeleton`, never a spinner alone.

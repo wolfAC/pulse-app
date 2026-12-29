@@ -530,8 +530,8 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   pointer-events: none;
   clip-path: polygon(0 var(--y1), calc(50% + var(--out)) var(--y1), calc(50% - var(--in)) var(--y2), 100% var(--y2), 100% calc(var(--y2) + var(--w)), calc(50% - var(--out)) calc(var(--y2) + var(--w)), calc(50% + var(--in)) calc(var(--y1) + var(--w)), 0 calc(var(--y1) + var(--w)));
   background:
-    linear-gradient(var(--cut-line) 0 0) 0 calc(var(--y1) - 1px) / clamp(0px, var(--run), 50vw + var(--out)) calc(var(--w) + 2px),
-    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - 50vw - var(--cut-d) * .6333) / 1.6138, var(--cut-d) - var(--w) + 1px),
+    linear-gradient(var(--cut-line) 0 0) 0 calc(var(--y1) - 1px) / clamp(0px, var(--run) + clamp(0px, var(--run) - 50vw - var(--in), var(--w) * 1.44), 50vw + var(--out)) calc(var(--w) + 2px),
+    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - 50vw - var(--cut-d) * .6333) / 1.6138, var(--cut-d) - var(--w) - .5px),
     linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y2) - 1px) / clamp(0px, var(--run) - 50vw - var(--cut-d) * 2.2472, 50vw + var(--out)) calc(var(--w) + 2px),
     linear-gradient(var(--cut-rest) 0 0);
   background-repeat: no-repeat;

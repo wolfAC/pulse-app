@@ -72,7 +72,7 @@ export function TagInput({
           placeholder={placeholder}
           autoComplete="off"
           maxLength={40}
-          className={cn("pr-14", inputClass)}
+          className={cn("pr-14 text-left!", inputClass)}
           onChange={(e) => {
             const text = e.target.value;
             if (text.includes(",")) {
@@ -101,7 +101,7 @@ export function TagInput({
           onClick={commit}
           disabled={!draft.trim()}
           aria-label="Add tag"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg"
+          className="absolute -right-2 top-1/2 -translate-y-1/2 rounded-lg"
         >
           <Plus className="size-4" aria-hidden="true" />
         </Button>
@@ -135,7 +135,7 @@ export function TagInput({
         <div className="space-y-2">
           <button
             type="button"
-            className="flex w-full items-center justify-between px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="flex w-full items-center justify-between py-1 text-[0.8125rem] font-medium text-muted-foreground transition-colors hover:text-foreground"
             onClick={() => setShowSuggestions((s) => !s)}
             aria-expanded={showSuggestions}
           >
@@ -151,7 +151,7 @@ export function TagInput({
                     key={s}
                     type="button"
                     onClick={() => add([s])}
-                    className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
+                    className="min-h-9 bg-tint px-3 text-[0.8125rem] font-medium transition-colors hover:bg-foreground/15"
                   >
                     + {s}
                   </button>

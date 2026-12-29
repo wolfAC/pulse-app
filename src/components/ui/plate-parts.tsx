@@ -8,11 +8,12 @@ const at = (p: number) => ({ "--p": Math.min(1, Math.max(0, Number.isFinite(p) ?
 /** A part of a page: a heading over a list or a chart. `lifted` sits right under the notch, whose text is its heading. */
 export function Block({ title, action, lifted, className, children, ...props }: Omit<React.ComponentProps<"section">, "title"> & { title?: string; action?: React.ReactNode; lifted?: boolean }) {
   return (
-    <section aria-label={title} className={cn("pb-1", lifted ? "pt-0" : "pt-6.5 md:pt-3.5 md:pb-3", className)} {...props}>
+    <section aria-label={title} className={cn("pb-1", lifted ? "pt-0 md:pt-3.5 md:pb-3" : "pt-6.5 md:pt-3.5 md:pb-3", className)} {...props}>
       {title && (
         <div className={cn("mb-1.5 flex items-center justify-between gap-3", lifted && "max-md:sr-only")}>
           <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">{title}</h2>
-          {action}
+          {/* An icon button lines up with the figures below it by its icon, not by its box. */}
+          {action && <div className="flex shrink-0 items-center has-[>.size-11:last-child]:-mr-2.75">{action}</div>}
         </div>
       )}
       {children}
@@ -124,7 +125,7 @@ export function Bars({ data, label, format = String }: { data: { label: string; 
       {data.map((d, i) => (
         <div key={`${d.label}${i}`} className="flex min-w-0 flex-1 flex-col justify-end text-center">
           <b className="truncate text-sm">{d.value ? format(d.value) : ""}</b>
-          <i className={cn("mt-1 mb-1.5 transition-[height] duration-700 [clip-path:polygon(0_0.5625rem,100%_0,100%_100%,0_100%)]", d.now ? "bg-(--level)" : "bg-plate-rest")} style={{ height: `${Math.max(d.value ? 10 : 2, (d.value / max) * 112)}px` }} />
+          <i className={cn("mt-1 mb-1.5 transition-[height] duration-700", d.value > 0 && "[clip-path:polygon(0_0.5625rem,100%_0,100%_100%,0_100%)]", d.now ? "bg-(--level)" : "bg-plate-rest")} style={{ height: `${Math.max(d.value ? 10 : 2, (d.value / max) * 112)}px` }} />
           <small className={cn("truncate text-[0.8125rem]", d.now ? "font-semibold" : "text-muted-foreground")}>{d.label}</small>
         </div>
       ))}
@@ -143,7 +144,7 @@ export function WeekGrid({ rows, days, dataCy }: { rows: { id: string; name: str
       </div>
       {rows.map((r) => (
         <div key={r.id} role="list" aria-label={`${r.name}, last 7 days, ${r.done.filter(Boolean).length} done`} data-cy={dataCy} className={grid}>
-          <span className="truncate text-[0.9375rem]" aria-hidden="true">{r.name}</span>
+          <span className="line-clamp-2 pr-2 text-[0.9375rem] leading-tight wrap-break-word" aria-hidden="true">{r.name}</span>
           {r.done.map((done, i) => (
             <span key={i} role="listitem" aria-label={`${days[i]}: ${done ? "done" : "not done"}`} className={cn("h-7", done ? "bg-(--level) [clip-path:polygon(0_0,100%_0,72%_100%,0_100%)]" : "bg-tint")} />
           ))}

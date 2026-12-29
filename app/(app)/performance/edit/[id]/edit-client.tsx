@@ -2,7 +2,7 @@
 
 import { useCloseRoute } from "@/hooks/use-close-route";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { LogoLoader } from "@/components/ui/logo-loader";
 import { useReview } from "@/features/performance/hooks/queries";
 import type { Review } from "@/features/performance/types";
 import { useDeleteReview, useUpdateReview } from "@/features/performance/hooks/mutations";
@@ -67,7 +67,7 @@ export default function EditReviewPage() {
   if (!review || isFetching) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
-        <Spinner className="size-8 text-primary" />
+        <LogoLoader />
       </div>
     );
   }

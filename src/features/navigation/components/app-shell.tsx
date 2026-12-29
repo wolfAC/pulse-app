@@ -18,7 +18,7 @@ function SideNav({ current }: { current: string }) {
   const { main, more } = useOrderedAreas();
   const item = "outline-none focus-visible:underline aria-[current=page]:slant aria-[current=page]:bg-foreground aria-[current=page]:text-background";
   return (
-    <nav aria-label="Main navigation" className="no-scrollbar mb-auto flex min-h-0 flex-col items-start overflow-y-auto pb-4 max-md:hidden" data-cy="side-nav">
+    <nav aria-label="Main navigation" className="no-scrollbar mb-auto -ml-2.5 flex min-h-0 flex-col items-start overflow-y-auto pb-4 pl-2.5 max-md:hidden" data-cy="side-nav">
       <div className="mb-5 flex items-center gap-2.5" data-cy="sidebar-logo">
         <ZensoIcon className="size-7.5" />
         <span className="text-[1.375rem] leading-none font-bold tracking-[-0.035em]" data-cy="sidebar-wordmark">zenso</span>
@@ -36,7 +36,7 @@ function SideNav({ current }: { current: string }) {
         ))}
         <SignOutButton className="-ml-2 flex h-9 items-center gap-2 px-2 font-medium whitespace-nowrap outline-none focus-visible:underline [&_svg]:hidden" />
       </div>
-      <ContextSegments className="mt-3 w-60 max-w-full shrink-0" />
+      <ContextSegments className="mt-3 w-60 max-w-full shrink-0 max-lg:*:flex-auto max-lg:*:px-1.5 max-lg:*:text-[0.8125rem]" />
     </nav>
   );
 }

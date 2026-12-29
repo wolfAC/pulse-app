@@ -65,7 +65,7 @@ const CURRENCY_OPTIONS: PickerOption<string>[] = currencies.map((c) => ({
 }));
 const PINNED_HREF = "/";
 
-const swatch = "size-9 shrink-0 cursor-pointer outline-offset-2 outline-ring focus-visible:outline-2 aria-checked:outline-3 aria-checked:outline-foreground";
+const swatch = "aspect-square w-full max-w-10 cursor-pointer outline-offset-2 outline-ring focus-visible:outline-2 aria-checked:outline-3 aria-checked:outline-foreground";
 const field = "mb-1.5 text-[0.9375rem] font-semibold";
 
 export function AppearanceSection({
@@ -99,7 +99,7 @@ export function AppearanceSection({
       </div>
       <div className="pt-4">
         <p className={field}>Size</p>
-        <Segments label="Display density" dataCy="ui-scale" value={uiScale} onValueChange={onUiScaleChange} options={SIZES} className="*:px-0 *:text-[0.8125rem] *:[[value=comfortable]]:flex-[1.45]" />
+        <Segments label="Display density" dataCy="ui-scale" value={uiScale} onValueChange={onUiScaleChange} options={SIZES} className="*:px-0 *:text-[0.8125rem] *:flex-auto" />
       </div>
       <div className="pt-4">
         <p className={field}>Show</p>
@@ -146,7 +146,7 @@ export function AppearanceSection({
             {colours.map((c) => (
               <div key={c.label}>
                 <p className={field}>{c.label}</p>
-                <div role="radiogroup" aria-label={`${c.label} accent color`} className="flex flex-wrap gap-3 p-1">
+                <div role="radiogroup" aria-label={`${c.label} accent color`} className="grid grid-cols-8 gap-2.5 p-1">
                   {colorPresets.map((p) => (
                     <button key={p.label} type="button" role="radio" title={p.label} aria-label={p.label} aria-checked={c.value === p.value} onClick={() => c.onChange(p.value)} className={swatch} style={{ background: p.value }} />
                   ))}

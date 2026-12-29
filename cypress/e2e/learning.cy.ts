@@ -1,7 +1,7 @@
 import { clearIDB, createAndLoginUser } from "../support/constants";
 // Every type stands in a strip at the top of the form.
 const pickCategory = (label: string) => {
-  cy.get('[data-cy="learning-category"]').contains(label).click();
+  cy.get('[data-cy^="learning-category-"]').contains(label).click();
 };
 const openAdd = () => cy.get('[data-cy="learning-add-button"]').click();
 const typeTitle = (title: string) => cy.get('[data-cy="learning-title-input"]').type(title);

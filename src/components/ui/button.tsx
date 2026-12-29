@@ -48,7 +48,11 @@ type ButtonProps = React.ComponentProps<"button"> &
   };
 
 function Button({ className, variant, size, asChild = false, icon, children, ...props }: ButtonProps) {
-  const Comp = asChild ? SlotPrimitive.Slot : "button";
+  // `asChild` hands its look to exactly one element. With anything else the Slot throws and takes the whole page down, so
+  // the button stays a button and says so in the console.
+  const child = asChild && React.Children.count(children) === 1 && !!children && typeof children === "object" && !Array.isArray(children);
+  if (asChild && !child) console.error("Button asChild needs exactly one element inside, got:", children);
+  const Comp = child ? SlotPrimitive.Slot : "button";
   const cut = !!icon && !asChild;
   return (
     <Comp

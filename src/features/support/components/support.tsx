@@ -99,7 +99,7 @@ export default function SupportPage() {
 
   return (
     <PlateScreen heading="Write to us" single>
-      <PageTitle sub="Tell us what went wrong or what is missing" />
+      <PageTitle sub="Report a problem or an idea" />
       {status === "success" ? (
         <EmptyState
           icon={Check}

@@ -547,7 +547,7 @@ export function GlobalSearch({ onClose }: GlobalSearchProps) {
                         aria-selected={active}
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => handleAction(item.id, item.category)}
-                        className={active ? "cursor-pointer bg-tint" : "cursor-pointer"}
+                        className={active ? "cursor-pointer bg-tint shadow-[-0.625rem_0_0_var(--tint),0.625rem_0_0_var(--tint)]" : "cursor-pointer"}
                         icon={categoryIcons[item.category]}
                         title={<Highlight text={item.title} query={debouncedQuery} />}
                         sub={item.subtitle}

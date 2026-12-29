@@ -32,7 +32,7 @@ export function Segments<T extends string>({ value, onValueChange, options, labe
           key={o.value}
           value={o.value}
           data-cy={dataCy && `${dataCy}-${o.value}`}
-          className="min-w-0 flex-1 cursor-pointer truncate px-2 text-[0.9375rem] font-semibold text-muted-foreground outline-none transition-colors duration-200 focus-visible:underline disabled:opacity-50 data-[state=checked]:slant-both data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
+          className="min-w-0 flex-1 cursor-pointer truncate px-2 text-[0.9375rem] max-[22.5rem]:px-1.5 max-[22.5rem]:text-[0.8125rem] font-semibold text-muted-foreground outline-none transition-colors duration-200 focus-visible:underline disabled:opacity-50 data-[state=checked]:slant-both data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground"
         >
           {o.label}
         </RadioGroup.Item>

@@ -105,7 +105,7 @@ export function PlateScreen<T extends string>({
   };
 
   const content = (
-    <div key={value} className={cn("plate-in", fill ? "flex min-h-0 flex-1 flex-col" : !single && "lg:columns-2 lg:gap-11 lg:*:break-inside-avoid")}>
+    <div key={value} className={cn("plate-in", fill ? "flex min-h-0 flex-1 flex-col" : !single && "lg:columns-2 lg:gap-11 lg:has-[>:only-child]:columns-1 lg:*:break-inside-avoid")}>
       {children}
     </div>
   );
@@ -144,7 +144,7 @@ export function PlateScreen<T extends string>({
         </>
       )}
       <div ref={body} className={fill ? "plate-fill" : "plate-body"} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {!fill && <p className="plate-notch" aria-hidden="true">{notch}</p>}
+        {(!fill || notch) && <p className="plate-notch" aria-hidden="true">{notch}</p>}
         {tabs ? (
           <Tabs.Root value={value} onValueChange={(v) => onValueChange?.(v as T)} className={cn(fill && "flex min-h-0 flex-1 flex-col")}>
             <div className="-mx-5 mb-1.5 flex min-h-12 shrink-0 items-center md:mx-0">
@@ -165,13 +165,13 @@ export function PlateScreen<T extends string>({
                   </Tabs.Trigger>
                 ))}
               </Tabs.List>
-              {tools && <div className="flex shrink-0 items-center pr-2 md:pr-0">{tools}</div>}
+              {tools && <div className="flex shrink-0 items-center pr-2 md:-mr-2.75 md:pr-0">{tools}</div>}
             </div>
             <Tabs.Content value={value ?? ""} className={cn("outline-none", fill && "flex min-h-0 flex-1 flex-col")}>{content}</Tabs.Content>
           </Tabs.Root>
         ) : (
           <>
-            {tools && <div className="mb-1.5 flex items-center justify-end">{tools}</div>}
+            {tools && <div className="-mr-2.75 mb-1.5 flex items-center justify-end">{tools}</div>}
             {content}
           </>
         )}

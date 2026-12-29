@@ -102,4 +102,11 @@ describe("Add and edit pages opened by their address", () => {
       shouldEndOn("/goals");
     });
   });
+
+  it("a savings goal opened by address shows what was saved", () => {
+    const at = { userEmail: user.email, createdAt: Date.now(), updatedAt: Date.now(), deleted: false, sourceDevice: "test", syncVersion: 1 };
+    cy.wrap(null).then(() => typedDb.savingsGoals.put({ ...at, id: "goa", title: "Goa trip", targetAmount: 60000, currentAmount: 42000, currency: "INR", icon: "Target" }));
+    cy.visit("/finance/savings/edit/goa");
+    cy.get('[data-slot="big-input"]', { timeout: 30000 }).should("have.value", "Goa trip");
+  });
 });

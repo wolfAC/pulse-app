@@ -383,7 +383,7 @@ describe("Net figures with shared expenses", () => {
         .then((entry) => {
           const found = entry as unknown as Cache | undefined;
           // The run started by logging in may still save its result, which knows none of these rows.
-          if (found?.data?.owed?.owedToMe.total || tries <= 0) return cy.wrap(found);
+          if ((found?.data?.owed?.owedToMe.total && found.data.owed.iOwe.total) || tries <= 0) return cy.wrap(found);
           return cy.wait(500).then(() => poll(tries - 1));
         });
     poll(40).then((entry) => {

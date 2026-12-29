@@ -27,7 +27,7 @@ export function GoalRow({ goal, onEdit }: { goal: Goal; onEdit: () => void }) {
       data-cy="goal-card"
       icon={Target}
       title={<span data-cy="goal-title">{title}</span>}
-      sub={sub && <span className="line-clamp-1">{sub}</span>}
+      sub={sub && <span className="line-clamp-2">{sub}</span>}
       value={`${progress}%`}
       valueSub={goal.status !== "completed" && goal.dueDate ? goalDate(goal.dueDate) : undefined}
       onOpen={onEdit}

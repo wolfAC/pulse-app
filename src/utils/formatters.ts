@@ -7,19 +7,15 @@ export function formatCurrency(amount: number, currency: string = 'USD'): string
   }).format(amount)
 }
 
+/** "28 December", with the year when it is not this one: "5 January 2027". */
 export function formatDate(
   dateValue: string | number | Date,
   options?: { includeWeekday?: boolean; includeYear?: boolean },
 ) {
   const date = new Date(dateValue);
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const formatted = `${dd}-${mm}-${date.getFullYear()}`;
-  if (options?.includeWeekday) {
-    const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return `${weekdays[date.getDay()]}, ${formatted}`;
-  }
-  return formatted;
+  const withYear = options?.includeYear || date.getFullYear() !== new Date().getFullYear();
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(withYear && { year: "numeric" }) });
+  return options?.includeWeekday ? `${date.toLocaleDateString("en-GB", { weekday: "short" })}, ${day}` : day;
 }
 
 export function formatSimpleDate(dateStr: string | Date): string {

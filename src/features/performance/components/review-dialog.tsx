@@ -35,7 +35,7 @@ function ItemInput({ label, type, items, onChange, dataCy }: { label: string; ty
   };
   return (
     <div data-slot="plain" className="border-b border-border py-3" data-cy={dataCy}>
-      <Label htmlFor={`review-${type}-input`} className="text-muted-foreground">{label}</Label>
+      <Label htmlFor={`review-${type}-input`} className="text-base font-medium text-muted-foreground">{label}</Label>
       <div className="flex items-center gap-2">
         <Input
           id={`review-${type}-input`}
@@ -43,16 +43,16 @@ function ItemInput({ label, type, items, onChange, dataCy }: { label: string; ty
           onChange={(e) => setDraft(e.target.value)}
           placeholder={`Add ${type}...`}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
-          className="bg-transparent px-0 font-semibold"
+          className="bg-transparent px-0 text-left! font-semibold"
         />
-        <Button type="button" size="icon" variant="ghost" onClick={add} aria-label={`Add ${type}`}>
+        <Button type="button" size="icon" variant="ghost" className="-mr-2.75" onClick={add} aria-label={`Add ${type}`}>
           <Plus aria-hidden="true" />
         </Button>
       </div>
       {items.map((item, i) => (
         <div key={i} className="flex items-center gap-2">
           <span className="min-w-0 flex-1 wrap-break-word">{item}</span>
-          <Button type="button" size="icon" variant="ghost" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${item}`}>
+          <Button type="button" size="icon" variant="ghost" className="-mr-2.75" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${item}`}>
             <X aria-hidden="true" />
           </Button>
         </div>

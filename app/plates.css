@@ -76,8 +76,9 @@ html[data-keyboard="open"] .plate-shell { --y0: 5.25rem; --d0: 2rem }
   padding: calc(var(--top) + var(--y0) - 1.375rem) 1.25rem calc(6.75rem + env(safe-area-inset-bottom));
 }
 /* Pages that lay themselves out below the header (chat) */
-.plate-fill { display: flex; flex-direction: column; height: 100%; padding: calc(var(--top) + var(--y0) + var(--d0) / 2 + .75rem) 1.25rem calc(5.5rem + env(safe-area-inset-bottom)) }
+.plate-fill { display: flex; flex-direction: column; height: 100%; padding: calc(var(--top) + var(--y0) + var(--d0) / 2 + 1.25rem) 1.25rem calc(5.5rem + env(safe-area-inset-bottom)) }
 html[data-keyboard="open"] .plate-fill { padding-bottom: .75rem }
+.plate-fill > .plate-notch { position: absolute; top: calc(var(--top) + var(--y0) - 1.375rem); left: 1.25rem }
 
 /* The bar on top: the page's name and its tools. It lies above the plate, not in it, so one title serves both layouts. */
 .plate-bar { position: absolute; inset: 0 0 auto; z-index: 4; pointer-events: none }
@@ -94,13 +95,13 @@ html[data-keyboard="open"] .plate-fill { padding-bottom: .75rem }
 /* The number and what it says */
 .plate-lead { position: absolute; left: 1.125rem; right: .75rem; bottom: calc(100% - var(--u1) + .625rem - .25rem * var(--pk)); animation: plate-wipe .55s .1s var(--ease-plate) backwards }
 .plate-lead strong {
-  --fs: min(6rem, calc((100vw - 2.25rem) / var(--em)));
-  display: block; white-space: nowrap; font-weight: 700; letter-spacing: -.06em; font-variant-numeric: tabular-nums;
+  --fs: min(5.5rem, calc((100vw - 2.5rem) / var(--em)));
+  display: block; white-space: nowrap; font-weight: 700; letter-spacing: -.04em;
   font-size: calc(var(--fs) * (1 - var(--pk)) + min(2rem, var(--fs)) * var(--pk)); line-height: calc(.94 + .1 * var(--pk));
 }
 .plate-lead span {
   display: block; overflow: hidden; margin-left: .1875rem; font-size: 1.5rem; line-height: 1.15; font-weight: 600; letter-spacing: -.03em;
-  opacity: calc(1 - var(--pk) * 2); max-height: calc(3.875rem * (1 - var(--pk))); margin-top: calc(.5rem * (1 - var(--pk)));
+  opacity: calc(1 - var(--pk) * 2); max-height: calc(3.875rem * (1 - var(--pk))); margin-top: calc(.75rem * (1 - var(--pk)));
 }
 .plate-note {
   position: absolute; right: 1.25rem; top: calc(var(--u1) + 1.875rem); width: 8.25rem; text-align: right;
@@ -121,8 +122,8 @@ html[data-keyboard="open"] .plate-fill { padding-bottom: .75rem }
   position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: calc(1 - var(--pk) * 6);
   clip-path: polygon(0 var(--l1), calc(50% + var(--out)) var(--l1), calc(50% - var(--in)) var(--l2), 100% var(--l2), 100% calc(var(--l2) + var(--w)), calc(50% - var(--out)) calc(var(--l2) + var(--w)), calc(50% + var(--in)) calc(var(--l1) + var(--w)), 0 calc(var(--l1) + var(--w)));
   background:
-    linear-gradient(var(--ink) 0 0) 0 calc(var(--l1) - 1px) / clamp(0px, var(--run), var(--half) + var(--out)) calc(var(--w) + 2px),
-    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - var(--half) - var(--d) * .6333) / 1.6138, var(--d) - var(--w) + 1px),
+    linear-gradient(var(--ink) 0 0) 0 calc(var(--l1) - 1px) / clamp(0px, var(--run) + clamp(0px, var(--run) - var(--half) - var(--in), var(--w) * 1.44), var(--half) + var(--out)) calc(var(--w) + 2px),
+    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - var(--half) - var(--d) * .6333) / 1.6138, var(--d) - var(--w) - .5px),
     linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l2) - 1px) / clamp(0px, var(--run) - var(--half) - var(--d) * 2.2472, var(--half) + var(--out)) calc(var(--w) + 2px),
     linear-gradient(var(--rest) 0 0);
   background-repeat: no-repeat;
@@ -148,6 +149,13 @@ html:not(.dark) .plate-shell:has(> .plate-upper.on-navy) .plate-line:not([data-o
 }
 .plate-dock-add:active { transform: translateX(4px) }
 .plate-dock:not(:has(.plate-dock-add)) .plate-dock-menu { padding-right: 1.125rem; clip-path: none }
+/* Narrow phones: names and hints stay clear of the diagonal, and the dock shows its whole name */
+@media (max-width: 22.5rem) {
+  .plate-notch { max-width: 7.5rem; font-size: 1.1875rem }
+  .plate-note { width: 6.75rem; font-size: .8125rem }
+  .plate-dock-menu { gap: .5rem; padding-left: .875rem; font-size: 1rem }
+  .cut-l { padding-left: .875rem }
+}
 html[data-keyboard="open"] .plate-dock { display: none }
 @keyframes plate-plus { from { transform: translateX(7rem) } }
 
@@ -183,8 +191,11 @@ html[data-keyboard="open"] .plate-dock { display: none }
   .plate-title h1, [data-lead="false"] .plate-title h1 { padding: 0; font-size: 2.25rem; font-weight: 700; letter-spacing: -.045em; line-height: 1.15; opacity: 1 }
   .plate-hello { position: static; opacity: 1 }
   .plate-hello { min-width: 0 }
-  .plate-hello b { display: block; overflow: hidden; padding-bottom: .125rem; font-size: 2.25rem; letter-spacing: -.045em; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap }
+  .plate-hello b { display: block; overflow: hidden; padding-bottom: .125rem; font-size: clamp(1.5rem, 3.4vw, 2.25rem); letter-spacing: -.045em; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap }
   .plate-bar:has(.plate-hello) { padding-bottom: 1.625rem }
+  @media (max-width: 63.99rem) { .plate-hello, .plate-hello b { white-space: normal; text-wrap: balance } }
+  /* Three buttons or more leave no room for the title beside them on a tablet */
+  @media (max-width: 63.99rem) { .plate-bar:has(#plate-actions > :nth-child(3)) { flex-wrap: wrap; row-gap: .5rem; & .plate-title { flex-basis: 100% } } }
   .plate-title:has(.plate-hello) h1 { position: absolute; width: 1px; height: 1px; clip-path: inset(50%) }
   .plate-tools { position: static; height: auto; gap: .375rem }
   .plate-content { position: relative; inset: auto; grid-area: 2 / 2; min-height: 0 }
@@ -192,8 +203,8 @@ html[data-keyboard="open"] .plate-dock { display: none }
   .plate-fill, html[data-keyboard="open"] .plate-fill { padding: .5rem 2.25rem 1.5rem 0 }
   .plate-note { position: static; order: 1; width: auto; max-width: 14rem; margin-bottom: 1rem; text-align: left; opacity: 1 }
   .plate-lead { position: static; order: 2 }
-  .plate-lead strong { --fs: min(5.25rem, calc((var(--side) - var(--step) - 2.75rem) / var(--em))) }
-  .plate-lead span { max-width: 13rem; max-height: none; margin-top: .5rem; font-size: 1.25rem; opacity: 1 }
+  .plate-lead strong { --fs: min(5.25rem, calc((var(--side) - var(--step) - 4rem) / var(--em))) }
+  .plate-lead span { max-width: 13rem; max-height: none; margin-top: .75rem; font-size: 1.25rem; opacity: 1 }
   .plate-notch, .plate-dock { display: none }
 }
 
@@ -202,7 +213,7 @@ html[data-keyboard="open"] .plate-dock { display: none }
   .plate-note { display: none }
   .plate-upper { padding-block: 1.25rem }
   .plate-upper nav > a { height: 2.25rem; font-size: 1.5rem }
-  .plate-lead strong { --fs: min(4rem, calc((var(--side) - var(--step) - 2.75rem) / var(--em))) }
+  .plate-lead strong { --fs: min(4rem, calc((var(--side) - var(--step) - 4rem) / var(--em))) }
   .plate-lead span { margin-top: .25rem; font-size: 1.0625rem }
 }
 
@@ -214,7 +225,7 @@ html[data-keyboard="open"] .plate-dock { display: none }
   position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow: clip; outline: none; padding-bottom: env(safe-area-inset-bottom);
 }
 .plate-pop > :not(.plate-pop-up), .plate-pop > .contents > * { position: relative; z-index: 1 }
-.plate-pop-up { position: relative; z-index: 0; display: flex; flex: none; flex-direction: column; margin-bottom: calc(var(--g) + .25rem) }
+.plate-pop-up { position: relative; z-index: 0; display: flex; flex: none; flex-direction: column; margin-bottom: calc(var(--g) + 1.125rem) }
 .plate-pop[data-kind="ask"] .plate-pop-up { min-height: 56% }
 .plate-pop-top {
   position: relative; display: flex; flex: 1; flex-direction: column; justify-content: flex-end; gap: .375rem;
@@ -228,6 +239,7 @@ html[data-keyboard="open"] .plate-dock { display: none }
 .plate-pop .plate-line { --ink: #fff; --y: calc(var(--d) / 2 + var(--g) / 2); inset: auto 0 calc(var(--g) * -1); height: calc(var(--d) + var(--g)) }
 .plate-pop [data-slot="dialog-title"] { font-size: var(--fs, 2.875rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere }
 /* A pop-up that looks like a page: the cut at the height of the pages, a big title and one line below it. */
+.plate-pop-top[data-actions] { padding-top: calc(var(--top) + 3.875rem) }
 .plate-pop-top[data-lead] { min-height: calc(var(--top) + 17.125rem + var(--d) / 2 - var(--g) / 2); padding-bottom: calc(var(--d) + .625rem) }
 .plate-pop .plate-pop-top[data-lead] [data-slot="dialog-title"] { font-size: min(4.5rem, calc((var(--width) - 2.625rem) / 4.1)); margin-left: -.125rem; line-height: .94 }
 .plate-pop-top[data-lead] [data-slot="dialog-description"] { margin-top: .5rem; color: var(--foreground); font-size: min(1.5rem, calc((var(--width) - 2.625rem) / 15)); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap }

@@ -240,5 +240,8 @@ function SavingsFormInner({
 }
 
 export function SavingsForm(props: SavingsFormProps) {
+  const { goals } = useSavingsGoals({ userEmail: useCurrentEmail() });
+  // The form takes its values once, so it waits for the goal it edits.
+  if (props.editingGoalId && !goals.some((g) => String(g.id) === props.editingGoalId)) return null;
   return <SavingsFormInner key={props.editingGoalId ?? "new"} {...props} />;
 }

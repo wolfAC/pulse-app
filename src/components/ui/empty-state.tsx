@@ -43,7 +43,7 @@ export function EmptyState({
       className={cn(
         // safe-centre: when space is short, content starts at the top and the
         // parent scrolls instead of the icon/button being clipped off both ends
-        "flex flex-col items-center justify-center-safe px-6 text-center space-y-4",
+        "flex flex-col items-start justify-center-safe space-y-4",
         centered ? "min-h-full py-12" : "py-12",
         className,
       )}
@@ -51,12 +51,12 @@ export function EmptyState({
       <Icon aria-hidden="true" className="size-11 text-primary-emphasis" strokeWidth={1.75} />
       <div className="space-y-1.5">
         <h3 className="text-[1.625rem] leading-tight font-bold tracking-[-0.035em]">{title}</h3>
-        <p className="mx-auto max-w-xs text-muted-foreground">
+        <p className="max-w-sm text-muted-foreground">
           {description}
         </p>
       </div>
       {(action || secondary) && (
-        <div className="mt-1 flex w-full max-w-xs flex-col items-center gap-3">
+        <div className="mt-1 flex w-full max-w-xs flex-col items-start gap-3">
           {action && (
             <Button
               variant={action.variant || "default"}

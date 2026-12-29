@@ -72,7 +72,7 @@ function DebtDialogInner({ open, onOpenChange, defaultDirection = "owed_to_me", 
               value={direction}
               onValueChange={(value) => setValue("direction", value, { shouldValidate: true })}
               options={[{ value: "owed_to_me", label: "They owe me" }, { value: "i_owe", label: "I owe them" }]}
-              className="h-9 w-56"
+              className="h-9 w-64"
             />
           }
         >

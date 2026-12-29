@@ -50,7 +50,7 @@ export function AddChooserRoute() {
         </ResponsiveDialogHeader>
         <div className="no-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 pb-5">
           {ADD_CHOICES.map(({ label, icon: Icon, href, cy }) => (
-            <Button key={href} variant="secondary" size="lg" className="flex w-full" icon={<Plus aria-hidden="true" />} onClick={() => router.replace(href)} data-cy={`add-choose-${cy}`}>
+            <Button key={href} variant="secondary" size="lg" className="flex w-full max-[22.5rem]:text-[0.9375rem]" icon={<Plus aria-hidden="true" />} onClick={() => router.replace(href)} data-cy={`add-choose-${cy}`}>
               <Icon aria-hidden="true" />
               {label}
             </Button>

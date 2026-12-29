@@ -103,7 +103,7 @@ export function ResponsiveDialogHeader({ className, actions, lead, children, ...
   return (
     <>
       <div className="plate-pop-up">
-        <div data-lead={lead || undefined} className={cn("plate-pop-top plate", TONES[plates].upper)}>
+        <div data-lead={lead || undefined} data-actions={!!actions || undefined} className={cn("plate-pop-top plate", TONES[plates].upper)}>
           {actions && <div className="absolute top-[calc(env(safe-area-inset-top)+0.125rem)] left-3 flex h-11 items-center">{actions}</div>}
           <DialogHeader className={className} {...props}>{lead ? parts : parts.filter((p) => p !== description)}</DialogHeader>
           {!preventDismiss && <CloseX />}

@@ -73,7 +73,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
         </Button>
       }
     >
-      <PageTitle title="Category rules" sub="Where payments go by themselves" />
+      <PageTitle title="Category rules" sub="Where payments go" />
       <div data-cy="category-rules-screen">
         {entries.length === 0 ? (
           <div data-cy="category-rules-empty">
@@ -90,7 +90,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
               data-cy="category-rules-search"
             />
             {categories.length > 1 && (
-              <div role="group" aria-label="Filter by category" data-swipe-lock className="no-scrollbar -mx-2.5 mt-1.5 flex overflow-x-auto">
+              <div role="group" aria-label="Filter by category" data-swipe-lock className="no-scrollbar mt-1.5 -mr-2.5 flex overflow-x-auto">
                 {[[ALL, entries.length] as const, ...categories].map(([name, count]) => {
                   const selected = name === activeCategory;
                   return (
@@ -123,7 +123,7 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
                   key={entry.id}
                   icon={Tag}
                   title={<span data-cy="category-rule-merchant">{titleCase(entry.subject)}</span>}
-                  value={<span data-cy="category-rule-category">{entry.content}</span>}
+                  value={<span className="text-[0.9375rem] font-normal tracking-normal text-muted-foreground" data-cy="category-rule-category">{entry.content}</span>}
                   onOpen={() => {
                     setEditing(entry);
                     setDraft(entry.content);

@@ -119,7 +119,7 @@ export function RecurringSection({ currentEmail, currency }: { currentEmail: str
             icon={Repeat}
             title="No recurring payments or loans yet"
             description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
-            action={{ label: "Add a recurring payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
+            action={{ label: "Add a payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
           />
         )}
         {upcoming.map((item) => (

@@ -291,7 +291,7 @@ export default function UpgradePage() {
     return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   };
   const title = !firebaseUser
-    ? "Sign in with Google to continue"
+    ? "Sign in to continue"
     : plan
       ? `${price} ${{ yearly: "for a year", monthly: "a month", lifetime: "for life" }[kind]}`
       : "Which plan?";

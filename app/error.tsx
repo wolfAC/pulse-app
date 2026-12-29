@@ -1,46 +1,33 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
+import { RotateCw } from "lucide-react";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/button";
 
-export default function Error({
-  error,
-}: {
-  error: Error & { digest?: string };
-}) {
+import { CUT_TEXT_ACTION, CutButton, CutChoice, CutScreen, CutTitle } from "@/components/layout/cut-screen";
+
+/** The whole page failed, menu included. Errors inside a page are caught by app/(app)/error.tsx. */
+export default function Error({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 text-center">
-      <div>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="size-20 text-destructive"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-        </svg>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.045em]">Something went wrong</h1>
-        <p className="max-w-sm text-muted-foreground">
-          An unexpected error occurred. It has been reported and we&apos;ll
-          look into it.
-        </p>
-      </div>
-
-      <Button onClick={() => window.location.reload()}>Reload</Button>
-    </div>
+    <CutScreen
+      screen="welcome"
+      tones={["cover", "blue"]}
+      line={{ at: 1, from: 0 }}
+      upper={<CutTitle autoFocus data-cy="error-title">Something went wrong</CutTitle>}
+      lower={
+        <CutChoice text="Your data is safe. Load the page again, or start from Home.">
+          <CutButton icon={<RotateCw className="size-20" strokeWidth={2.4} aria-hidden="true" />} onClick={() => window.location.reload()} data-cy="error-reload">
+            Reload
+          </CutButton>
+          <button type="button" className={CUT_TEXT_ACTION} onClick={() => window.location.assign("/")} data-cy="error-home">
+            Go to Home
+          </button>
+        </CutChoice>
+      }
+    />
   );
 }

@@ -214,7 +214,7 @@ describe("Premium Payment Flow", () => {
       },
     });
 
-    cy.contains("Sign in with Google to continue").should("be.visible");
+    cy.contains("Sign in to continue").should("be.visible");
     cy.contains("Google sign-in failed").should("not.exist");
     cy.get("@consoleError").should("not.be.calledWithMatch", "Google redirect sign-in error");
   });

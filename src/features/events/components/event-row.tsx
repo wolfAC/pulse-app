@@ -51,7 +51,7 @@ export function EventRow({ event, onOpen }: { event: Event; onOpen: () => void }
           {impact && <span>{impact} impact</span>}
         </span>
       }
-      value={category?.label ?? capitalizeFirst(event.category ?? "")}
+      value={<span className="text-[0.9375rem] font-normal tracking-normal text-muted-foreground">{category?.label ?? capitalizeFirst(event.category ?? "")}</span>}
       onOpen={onOpen}
       openLabel={`Edit ${event.title}`}
       openCy="event-edit-trigger"

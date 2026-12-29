@@ -6,7 +6,8 @@ import { useAuth } from "@/providers/AuthProvider";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "@/hooks/use-toast";
-import { Cloud, Loader2 } from "lucide-react";
+import { CutChoice, CutScreen, CutTitle } from "@/components/layout/cut-screen";
+import { LogoLoader } from "@/components/ui/logo-loader";
 
 export default function DriveCallbackPage() {
   const router = useRouter();
@@ -88,26 +89,16 @@ export default function DriveCallbackPage() {
   }, [searchParams, router, loading]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="flex flex-col items-center w-full max-w-sm gap-6">
-        <div>
-          <Cloud className="size-11 text-primary" />
-        </div>
-
-        {/* Text */}
-        <div className="space-y-1.5 text-center">
-          <h2 className="text-[1.625rem] leading-tight font-bold tracking-[-0.035em]">Connecting Google Drive</h2>
-          <p className="text-muted-foreground">
-            Securing your connection — this only takes a moment.
-          </p>
-        </div>
-
-        {/* Spinner row */}
-        <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="size-5 animate-spin text-primary" />
-          <span>Please wait…</span>
-        </div>
-      </div>
-    </div>
+    <CutScreen
+      screen="welcome"
+      tones={["cover", "pale"]}
+      line={{ at: 1, from: 0 }}
+      upper={<CutTitle>Connecting Google Drive</CutTitle>}
+      lower={
+        <CutChoice text="This only takes a moment.">
+          <LogoLoader />
+        </CutChoice>
+      }
+    />
   );
 }

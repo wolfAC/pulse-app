@@ -181,5 +181,8 @@ function BudgetFormInner({
 }
 
 export function BudgetForm(props: BudgetFormProps) {
+  const { budgets } = useBudgets();
+  // The form takes its values once, so it waits for the budget it edits.
+  if (props.editingBudgetId && !props.budget && !budgets.some((b) => String(b.id) === props.editingBudgetId)) return null;
   return <BudgetFormInner key={props.editingBudgetId ?? "new"} {...props} />;
 }

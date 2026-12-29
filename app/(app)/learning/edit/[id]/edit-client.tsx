@@ -1,7 +1,7 @@
 "use client";
 import { useCloseRoute } from "@/hooks/use-close-route";
 import { LearningDialog } from "@/features/learning/components/learning-dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { LogoLoader } from "@/components/ui/logo-loader";
 import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
 import { useLearningItem } from "@/features/learning/hooks/queries";
 import { useDeleteLearningItem, useUpdateLearningItem } from "@/features/learning/hooks/mutations";
@@ -62,7 +62,7 @@ export default function EditLearningPage() {
   if (isLoading) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
-        <Spinner className="size-8 text-primary" />
+        <LogoLoader />
       </div>
     );
   }
