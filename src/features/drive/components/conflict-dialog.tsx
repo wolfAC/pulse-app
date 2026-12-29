@@ -1,7 +1,9 @@
 "use client";
 
+import { Check } from "lucide-react";
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { DialogTitle } from "@/components/ui/dialog";
 import {
   ResponsiveDialog,
@@ -10,9 +12,8 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
-import { cn } from "@/lib/utils";
-import { ArrowRightLeft, Cloud, Smartphone } from "lucide-react";
-import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { capitalizeFirst } from "@/lib/utils";
 import { SyncConflict } from "../workers/sync.worker";
 import { FieldChoices } from "../types";
 
@@ -27,6 +28,15 @@ interface ConflictDialogProps {
   conflictProgress?: { current: number; total: number } | null;
   onResolve: (resolution: "local" | "remote" | "merge", fieldChoices?: FieldChoices) => void;
   onClose: () => void;
+}
+
+const fieldName = (key: string) => capitalizeFirst(key.replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase());
+
+/** A stored value as a person reads it. */
+function show(value: unknown) {
+  if (value === undefined || value === null || value === "") return "empty";
+  if (typeof value === "number" && value > 1e11) return new Date(value).toLocaleString();
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
 export function ConflictDialog({
@@ -62,114 +72,52 @@ export function ConflictDialog({
 
   const chooseField = (field: string, source: "local" | "remote") =>
     setFieldChoices((prev) => ({ ...prev, [field]: source }));
+  const name = String(local.title ?? local.name ?? local.description ?? entityType);
 
   return (
-    <ResponsiveDialog
-      open
-      onOpenChange={(open) => !open && onClose()}
-      preventDismiss
-    >
-        <ResponsiveDialogContent
-          className="max-w-3xl max-h-[80vh] md:max-h-[64vh] overflow-y-auto"
-          onEscapeKeyDown={(e) => e.preventDefault()}
-          onPointerDownOutside={(e) => e.preventDefault()}
-        >
+    <ResponsiveDialog open onOpenChange={(open) => !open && onClose()}>
+      <ResponsiveDialogContent
+        data-cy="conflict-dialog"
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+      >
         <ResponsiveDialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <span className="icon-tile size-8 rounded-xl text-primary-emphasis">
-              <ArrowRightLeft className="size-4" aria-hidden="true" />
-            </span>
-            Sync Conflict: {entityType}
-            {conflictProgress && (
-              <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">
-                Conflict {conflictProgress.current} of {conflictProgress.total}
-              </span>
-            )}
-          </DialogTitle>
+          <DialogTitle>Which one is right?</DialogTitle>
           <ResponsiveDialogDescription>
-            Both this device and Google Drive have modified this record since
-            the last sync. Pick which version wins for each field, or keep one
-            side entirely.
+            {name} changed here and in Google Drive.
+            {conflictProgress && <span className="block">Conflict {conflictProgress.current} of {conflictProgress.total}</span>}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 py-4">
-          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-0 bg-foreground/4 shadow-none">
-            <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-foreground">
-              <Smartphone className="size-4" aria-hidden="true" />
-              Local Version
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+          {diffs.map((d) => (
+            <div key={d.field} className="flex min-h-14 items-center justify-between gap-3 border-b border-border">
+              <span className="shrink-0 text-[1.0625rem]">{fieldName(d.field)}</span>
+              <Select value={fieldChoices[d.field]} onValueChange={(v) => chooseField(d.field, v as "local" | "remote")}>
+                <SelectTrigger aria-label={fieldName(d.field)} data-cy={`conflict-field-${d.field}`} className="min-w-0 border-0 bg-transparent px-0 text-[1.0625rem] font-semibold shadow-none dark:bg-transparent">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="local">{show(d.localValue)}, this device</SelectItem>
+                  <SelectItem value="remote">{show(d.remoteValue)}, Drive</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
-            <div className="space-y-3">
-              {diffs.map((d) => (
-                <div key={d.field} className="text-sm">
-                  <span className="mb-1 text-muted-foreground block text-xs font-medium">
-                    {d.field}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => chooseField(d.field, "local")}
-                    className={cn(
-                      "w-full min-h-11 text-left px-3 py-2 rounded-lg bg-background border border-border transition-colors ease-ios",
-                      fieldChoices[d.field] === "local"
-                        ? "border-primary ring-1 ring-primary"
-                        : "hover:border-foreground/30",
-                    )}
-                    aria-pressed={fieldChoices[d.field] === "local"}
-                  >
-                    {String(d.localValue ?? "empty")}
-                  </button>
-                </div>
-              ))}
-            </div>
-            <Button className="w-full" onClick={() => onResolve("local")}>
-              Keep Local Version
-            </Button>
-          </Card>
-
-          <Card data-glass="off" className="gap-0 p-4 space-y-4 rounded-xl border-primary/20 bg-primary/6 shadow-none">
-            <div className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight text-primary-emphasis">
-              <Cloud className="size-4" aria-hidden="true" />
-              Drive Version
-            </div>
-            <div className="space-y-3">
-              {diffs.map((d) => (
-                <div key={d.field} className="text-sm">
-                  <span className="mb-1 text-muted-foreground block text-xs font-medium">
-                    {d.field}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => chooseField(d.field, "remote")}
-                    className={cn(
-                      "w-full min-h-11 text-left px-3 py-2 rounded-lg bg-background border border-border transition-colors ease-ios",
-                      fieldChoices[d.field] === "remote"
-                        ? "border-primary ring-1 ring-primary"
-                        : "hover:border-foreground/30",
-                    )}
-                    aria-pressed={fieldChoices[d.field] === "remote"}
-                  >
-                    {String(d.remoteValue ?? "empty")}
-                  </button>
-                </div>
-              ))}
-            </div>
-            <Button className="w-full" onClick={() => onResolve("remote")}>
-              Keep Drive Version
-            </Button>
-          </Card>
+          ))}
         </div>
 
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <p className="flex-1 self-center text-xs text-muted-foreground">
-            Tap a field above to choose its source, then save the merge.
-          </p>
-          <Button
-            variant="secondary"
-            className="shrink-0"
-            onClick={() => onResolve("merge", fieldChoices)}
-          >
-            Save Merged Version
+        <ResponsiveDialogFooter>
+          <Button size="lg" icon={<Check />} onClick={() => onResolve("merge", fieldChoices)} data-cy="conflict-merge">
+            Keep these
           </Button>
+          <div className="flex justify-center gap-2">
+            <Button variant="ghost" onClick={() => onResolve("local")} data-cy="conflict-keep-local">
+              All from here
+            </Button>
+            <Button variant="ghost" onClick={() => onResolve("remote")} data-cy="conflict-keep-remote">
+              All from Drive
+            </Button>
+          </div>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

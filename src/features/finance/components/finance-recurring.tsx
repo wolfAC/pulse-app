@@ -1,90 +1,55 @@
 "use client";
 
-import { ArrowDownLeft, CalendarClock, Landmark, LineChart, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
+import { ArrowDownLeft, Check, Landmark, Pencil, Plus, Repeat, SkipForward, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { toast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
-import { usePrefs } from "@/lib/prefs/usePrefs";
-import { DEFAULT_PREFS } from "@/lib/prefs/types";
+import { Block, Row } from "@/components/ui/plate-parts";
 import type { RecurringTransaction } from "@/db/types";
-import {
-  useDeleteLoan,
-  useDeleteRecurring,
-  usePostRecurring,
-  useSetCashBalance,
-  useSkipRecurring,
-} from "../hooks/mutations";
-import { useDebts, useLoans, useRecurring } from "../hooks/queries";
-import { dueItems, dueLabel, FREQUENCY_LABELS, missedCount, todayLocal } from "../utils/recurrence";
+import { getCategoryIcon } from "@/features/finance/utils";
+import { toast } from "@/hooks/use-toast";
+import { useDeleteRecurring, usePostRecurring, useSkipRecurring } from "../hooks/mutations";
+import { useLoans, useRecurring } from "../hooks/queries";
 import { formatMoney } from "../utils/money";
-import { LoanCard } from "./loan-card";
-import { DebtsSection } from "./finance-debts";
-import { DebtOverviewCard, debtOverviewSummary, ForecastCard, forecastSummary, hasDebtOverview } from "./forecast-card";
-import type { Outlook } from "../utils/forecast";
-import { AccordionSection } from "./commitments-accordion";
-import { GroupLabel, IconTile } from "./commitments-ui";
+import { dueItems, dueLabel, FREQUENCY_LABELS, missedCount, todayLocal } from "../utils/recurrence";
+import { ConfirmDelete, DetailPop } from "./detail-pop";
+import { dayMonth, errorText } from "./finance-format";
 
-interface RecurringSectionProps {
-  currentEmail: string;
-  /** The forecast, worked out once by the screen (it also needs it to know which sections exist). */
-  outlook: Outlook;
-  horizon: number;
-  onHorizonChange: (months: number) => void;
-}
-
-const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
-
-export function RecurringSection({ currentEmail, outlook, horizon, onHorizonChange }: RecurringSectionProps) {
-  const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
+/** What is due now and what is coming up. A loan's EMI is edited from its loan, so it is not listed twice. */
+export function RecurringSection({ currentEmail, currency }: { currentEmail: string; currency: string }) {
+  const router = useRouter();
   const money = (n: number) => formatMoney(n, currency);
-
   const { recurring } = useRecurring(currentEmail);
-  const { loans, paid } = useLoans(currentEmail);
-  const { debts } = useDebts(currentEmail);
+  const { loans } = useLoans(currentEmail);
   const deleteRecurring = useDeleteRecurring();
   const postRecurring = usePostRecurring();
   const skipRecurring = useSkipRecurring();
-  const deleteLoan = useDeleteLoan();
-  const setCashBalance = useSetCashBalance();
-  const cashBalance = usePrefs((p) => p.cashBalance).data ?? null;
-
-  const router = useRouter();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const today = todayLocal();
-  const due = useMemo(() => dueItems(recurring, today), [recurring, today]);
+  const due = dueItems(recurring, today);
   const dueIds = new Set(due.map((d) => d.id));
-  const upcoming = recurring.filter((r) => !dueIds.has(r.id));
-  // A loan's EMI is also listed here (tagged), so its amount or due date can be corrected.
   const loanRecurringIds = new Set(loans.map((l) => l.recurringId));
+  const upcoming = recurring
+    .filter((r) => !dueIds.has(r.id) && !loanRecurringIds.has(r.id))
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.nextDueDate.localeCompare(b.nextDueDate));
+  const open = recurring.find((r) => r.id === openId);
+  const openDue = !!open && dueIds.has(open.id);
+  const deleting = recurring.find((r) => r.id === deletingId);
+  const busy = postRecurring.isPending || skipRecurring.isPending;
+  const iconOf = (r: RecurringTransaction) => (r.type === "income" ? ArrowDownLeft : getCategoryIcon(r.category).icon);
 
-  const handlePosted = async (item: RecurringTransaction, values?: { amount: number; date: string }) => {
+  const handlePost = async (item: RecurringTransaction) => {
     try {
-      const result = await postRecurring.mutateAsync({ id: item.id, due: item.nextDueDate, amount: values?.amount, date: values?.date });
-      toast({
-        title: "Payment recorded",
-        description: `${item.title}: ${money(values?.amount ?? item.amount)} added to your transactions.`,
-      });
+      const result = await postRecurring.mutateAsync({ id: item.id, due: item.nextDueDate });
+      toast({ title: "Payment recorded", description: `${item.title}: ${money(item.amount)} added to your transactions.` });
       if (result.loanClosed) toast({ title: "Loan fully paid", description: `That was the last EMI of ${item.title.replace(/ EMI$/, "")}.` });
+      setOpenId(null);
     } catch (e) {
-      toast({ variant: "destructive", title: "Could not record the payment", description: errorText(e, "Something went wrong.") });
-      throw e;
+      toast({ variant: "destructive", title: "Could not record the payment", description: errorText(e) });
     }
   };
 
@@ -92,201 +57,115 @@ export function RecurringSection({ currentEmail, outlook, horizon, onHorizonChan
     try {
       await skipRecurring.mutateAsync({ id: item.id, due: item.nextDueDate });
       toast({ title: "Skipped", description: `${item.title} for ${item.nextDueDate} was skipped. Nothing was recorded.` });
+      setOpenId(null);
     } catch (e) {
-      toast({ variant: "destructive", title: "Could not skip", description: errorText(e, "Something went wrong.") });
+      toast({ variant: "destructive", title: "Could not skip", description: errorText(e) });
     }
   };
 
-  const handleDeleteRecurring = async (item: RecurringTransaction) => {
+  const handleDelete = async (item: RecurringTransaction) => {
     try {
       await deleteRecurring.mutateAsync(item.id);
       toast({ title: "Recurring payment deleted", description: `${item.title} was removed. Past transactions stay.` });
     } catch (e) {
-      toast({ variant: "destructive", title: "Could not delete", description: errorText(e, "Something went wrong.") });
+      toast({ variant: "destructive", title: "Could not delete", description: errorText(e) });
     }
   };
 
-  const handleSaveBalance = async (amount: number | null) => {
-    try {
-      await setCashBalance.mutateAsync({ userEmail: currentEmail, amount });
-      toast(amount === null ? { title: "Balance cleared", description: "Shortfall warnings are off until you set it again." } : { title: "Balance saved", description: `${money(amount)} is the starting point for the forecast.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not save the balance", description: errorText(e, "Something went wrong.") });
-      throw e;
-    }
-  };
-
-  const handleDeleteLoan = async (loan: { id: string; title: string }) => {
-    try {
-      await deleteLoan.mutateAsync(loan.id);
-      toast({ title: "Loan deleted", description: `${loan.title} and its reminder were removed.` });
-    } catch (e) {
-      toast({ variant: "destructive", title: "Could not delete the loan", description: errorText(e, "Something went wrong.") });
-    }
-  };
-
-  const nothing = recurring.length === 0 && loans.length === 0 && debts.length === 0;
-
-  const dueTotal = due.reduce((sum, d) => sum + d.amount, 0);
-  const forecast = forecastSummary(outlook, horizon, money);
+  const add = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Add recurring payment or loan" data-cy="commitments-add">
+          <Plus aria-hidden="true" className="size-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
+          <Repeat aria-hidden="true" /> Recurring payment
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push("/finance/loan/add")} data-cy="loan-add">
+          <Landmark aria-hidden="true" /> Loan
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   return (
     <>
       {due.length > 0 && (
-        <AccordionSection
-          id="due"
-          dataCy="due-section"
-          icon={CalendarClock}
-          tone="warning"
-          title="Due now"
-          summary={`${due.length} ${due.length === 1 ? "payment" : "payments"} · ${money(dueTotal)}`}
-          summaryTone="warning"
-        >
+        <Block title="Due now" data-cy="due-section">
           {due.map((item) => {
             const missed = missedCount(item, today);
             return (
-              <Card key={item.id} data-cy="due-row" data-title={item.title} className="gap-0 rounded-3xl border-warning/30 bg-warning/5 py-0">
-                <CardContent className="space-y-4 p-4">
-                  <div className="flex items-center gap-3">
-                    <IconTile icon={CalendarClock} tone="warning" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{item.title}</p>
-                      <p className="text-xs text-muted-foreground" data-cy="due-label">
-                        {dueLabel(item.nextDueDate, today)} · {item.nextDueDate}
-                        {missed > 1 && ` · ${missed} due in total`}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-lg font-semibold tabular-nums" data-cy="due-amount">{money(item.amount)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button className="flex-1" disabled={postRecurring.isPending || skipRecurring.isPending} onClick={() => void handlePosted(item).catch(() => undefined)} data-cy="recurring-post">
-                      Post
-                    </Button>
-                    <Button variant="outline" onClick={() => router.push(`/finance/recurring/post/${item.id}`)} data-cy="recurring-post-edit">
-                      Change
-                    </Button>
-                    <Button variant="ghost" disabled={postRecurring.isPending || skipRecurring.isPending} onClick={() => void handleSkip(item)} data-cy="recurring-skip">
-                      Skip
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              <Row
+                key={item.id}
+                data-cy="due-row"
+                data-title={item.title}
+                icon={iconOf(item)}
+                title={item.title}
+                over
+                sub={<span data-cy="due-label">{dueLabel(item.nextDueDate, today)}, {dayMonth(item.nextDueDate)}{missed > 1 && `, ${missed} due in total`}</span>}
+                value={<span data-cy="due-amount">{money(item.amount)}</span>}
+                onOpen={() => setOpenId(item.id)}
+              />
             );
           })}
-        </AccordionSection>
+        </Block>
       )}
 
-      {!nothing && (
-        <AccordionSection
-          id="outlook"
-          dataCy="outlook-section"
-          icon={LineChart}
-          tone={forecast.tone === "danger" ? "danger" : "primary"}
-          title="Outlook"
-          // A shortfall comes first; otherwise what is still owed; otherwise just the horizon.
-          summary={forecast.tone === "danger" || !hasDebtOverview(outlook) ? forecast.text : debtOverviewSummary(outlook, money)}
-          summaryTone={forecast.tone}
-        >
-          {hasDebtOverview(outlook) && <DebtOverviewCard outlook={outlook} currency={currency} />}
-          <ForecastCard outlook={outlook} currency={currency} horizon={horizon} onHorizonChange={onHorizonChange} balance={cashBalance} onSaveBalance={handleSaveBalance} />
-        </AccordionSection>
-      )}
-
-      <DebtsSection currentEmail={currentEmail} currency={currency} />
-
-      <AccordionSection
-        id="recurring"
-        dataCy="upcoming-section"
-        icon={Repeat}
-        tone="primary"
-        title="Recurring payments & loans"
-        summary={nothing ? "Nothing set up yet" : `${upcoming.length + due.length} recurring · ${loans.length} ${loans.length === 1 ? "loan" : "loans"}`}
-        action={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon-sm" variant="outline" className="rounded-full" data-cy="commitments-add">
-                <Plus aria-hidden="true" className="size-4" />
-                <span className="sr-only">Add recurring payment or loan</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => router.push("/finance/recurring/add")} data-cy="recurring-add">
-                <Repeat aria-hidden="true" /> Recurring payment
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => router.push("/finance/loan/add")} data-cy="loan-add">
-                <Landmark aria-hidden="true" /> Loan
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-      >
-        {nothing && (
+      <Block title="Coming up" data-cy="upcoming-section" action={add}>
+        {recurring.length === 0 && loans.length === 0 && (
           <EmptyState
-            className="min-h-72 flex-1 py-6"
             icon={Repeat}
             title="No recurring payments or loans yet"
             description="Add an EMI, rent or a subscription. You'll get a reminder on each due date and confirm it before it's recorded."
             action={{ label: "Add a recurring payment", onClick: () => router.push("/finance/recurring/add"), dataCy: "recurring-empty-add" }}
           />
         )}
+        {upcoming.map((item) => (
+          <Row
+            key={item.id}
+            data-cy="recurring-row"
+            data-title={item.title}
+            icon={iconOf(item)}
+            title={item.title}
+            done={!item.isActive}
+            sub={<span data-cy="recurring-next">{item.isActive ? `${dueLabel(item.nextDueDate, today)}, ${dayMonth(item.nextDueDate)}` : "Ended, no more payments"}</span>}
+            value={`${item.type === "income" ? "+" : ""}${money(item.amount)}`}
+            onOpen={() => setOpenId(item.id)}
+          />
+        ))}
+      </Block>
 
-        {loans.length > 0 && (
-          <div className="space-y-2" data-cy="loans-wrap">
-            <GroupLabel>Loans</GroupLabel>
-            <div className="grid gap-3 md:grid-cols-2" data-cy="loans-section">
-              {loans.map((loan) => (
-                <LoanCard key={loan.id} loan={loan} paid={paid[loan.id] ?? { count: 0, amount: 0 }} currency={currency} onDelete={handleDeleteLoan} onLinkPayments={(l) => router.push(`/finance/loan/link/${l.id}`)} />
-              ))}
-            </div>
-          </div>
-        )}
-        {upcoming.length > 0 && (
-          <div className="space-y-2">
-            <GroupLabel>Payments</GroupLabel>
-            <ul className="divide-y divide-border/60 overflow-hidden rounded-3xl border border-border bg-card/60 shadow-surface">
-              {upcoming.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-4 py-3.5" data-cy="recurring-row" data-title={item.title}>
-                  <IconTile icon={item.type === "income" ? ArrowDownLeft : Repeat} tone={item.type === "income" ? "success" : "primary"} />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 font-medium">
-                      <span className="truncate">{item.title}</span>
-                      {!item.isActive && <Badge variant="neutral">Ended</Badge>}
-                      {loanRecurringIds.has(item.id) && <Badge variant="soft">Loan EMI</Badge>}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      <span data-cy="recurring-next">{item.isActive ? `${dueLabel(item.nextDueDate, today)} · ${item.nextDueDate}` : "No more payments"}</span>
-                      <span> · {FREQUENCY_LABELS[item.frequency]}</span>
-                    </p>
-                  </div>
-                  <span className={cn("shrink-0 text-[0.9375rem] font-semibold tabular-nums", item.type === "income" && "text-success")}>{money(item.amount)}</span>
-                  <div className="flex shrink-0 items-center">
-                    <Button size="icon-sm" variant="ghost" className="rounded-lg text-muted-foreground hover:text-foreground" aria-label={`Edit ${item.title}`} onClick={() => router.push(`/finance/recurring/edit/${item.id}`)} data-cy="recurring-edit">
-                      <Pencil aria-hidden="true" className="size-4" />
-                    </Button>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button size="icon-sm" variant="ghost" aria-label={`Delete ${item.title}`} className="rounded-lg text-muted-foreground hover:text-destructive" data-cy="recurring-delete">
-                          <Trash2 aria-hidden="true" className="size-4" />
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Delete {item.title}?</AlertDialogTitle>
-                          <AlertDialogDescription>No more reminders. Payments you already recorded stay in your transactions.</AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => void handleDeleteRecurring(item)} data-cy="recurring-delete-confirm">Delete</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </AccordionSection>
+      {open && (
+        <DetailPop
+          cy="recurring-detail"
+          title={open.title}
+          amount={money(open.amount)}
+          when={open.isActive ? `${dueLabel(open.nextDueDate, today)}, ${dayMonth(open.nextDueDate)}` : "No more payments"}
+          onClose={() => setOpenId(null)}
+          facts={[
+            { label: "Repeats", value: FREQUENCY_LABELS[open.frequency] },
+            { label: "Category", value: open.category },
+          ]}
+          actions={[
+            openDue && { label: "Post", icon: Check, cy: "recurring-post", disabled: busy, onClick: () => void handlePost(open) },
+            openDue && { label: "Change", icon: SlidersHorizontal, cy: "recurring-post-edit", onClick: () => { setOpenId(null); router.push(`/finance/recurring/post/${open.id}`); } },
+            openDue && { label: "Skip", icon: SkipForward, cy: "recurring-skip", disabled: busy, onClick: () => void handleSkip(open) },
+            { label: "Edit", icon: Pencil, cy: "recurring-edit", onClick: () => { setOpenId(null); router.push(`/finance/recurring/edit/${open.id}`); } },
+            { label: "Delete", icon: Trash2, cy: "recurring-delete", danger: true, onClick: () => { setDeletingId(open.id); setOpenId(null); } },
+          ]}
+        />
+      )}
+      {deleting && (
+        <ConfirmDelete
+          name={deleting.title}
+          description="No more reminders. Payments you already recorded stay in your transactions."
+          cy="recurring-delete-confirm"
+          onConfirm={() => void handleDelete(deleting)}
+          onClose={() => setDeletingId(null)}
+        />
+      )}
     </>
   );
 }

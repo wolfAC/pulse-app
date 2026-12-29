@@ -1,30 +1,45 @@
 "use client";
 
+import { formatDistanceToNow } from "date-fns";
+import { Bell, BookOpen, Calendar, CheckCheck, Heart, ListFilter, Repeat2, Star, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+
+import { PlateScreen } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
-import { useAuth } from "@/providers/AuthProvider";
-import { NotificationEmptyState } from "@/features/notifications/components/notification-empty-state";
-import { NotificationFilters } from "@/features/notifications/components/notification-filter";
-import { NotificationList } from "@/features/notifications/components/notification-list";
-import { useNotifications } from "@/features/notifications/hooks/queries";
-import {
-  NotificationCategory,
-  NotificationPriority,
-} from "@/features/notifications/types";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Block, Row } from "@/components/ui/plate-parts";
+import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
+import { PageTitle } from "@/features/settings/components/page-title";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { toast } from "@/hooks/use-toast";
+import { capitalizeFirst, cn } from "@/lib/utils";
+import { useNotifications } from "../hooks/queries";
 import {
   useCreateNotification,
   useDeleteNotification,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
 } from "../hooks/mutations";
-import { toast } from "@/hooks/use-toast";
-import { useMobileContext } from "@/src/contexts/mobile-context";
-import { Bell, CheckCheck } from "lucide-react";
-import { NotificationsTrackerSkeleton } from "./notifications-tracker-skeleton";
-import { useMemo, useState } from "react";
+import { Notification, NotificationCategory, NotificationFilter } from "../types";
+import { NotificationDialog } from "./notification-dialog";
+import { NotificationFilters } from "./notification-filter";
+
+const ICONS: Record<NotificationCategory, LucideIcon> = {
+  goals: Target,
+  finance: Wallet,
+  health: Heart,
+  productivity: TrendingUp,
+  performance: Star,
+  habits: Repeat2,
+  learning: BookOpen,
+  events: Calendar,
+  general: Bell,
+};
+
+const NO_FILTER: NotificationFilter = { status: "all", category: "all", priority: "all" };
 
 export function NotificationsTracker() {
-  const { currentEmail } = useAuth();
+  const currentEmail = useCurrentEmail();
   const { notifications, unreadCount, isLoading } = useNotifications({
     userEmail: currentEmail ?? undefined,
   });
@@ -32,15 +47,10 @@ export function NotificationsTracker() {
   const markAllRead = useMarkAllNotificationsRead();
   const removeNotification = useDeleteNotification();
   const createNotification = useCreateNotification();
-  const { isMobile } = useMobileContext();
 
-  const [selectedStatus, setSelectedStatus] = useState<"all" | "unread" | "read">("all");
-  const [selectedCategory, setSelectedCategory] = useState<
-    NotificationCategory | "all"
-  >("all");
-  const [selectedPriority, setSelectedPriority] = useState<
-    NotificationPriority | "all"
-  >("all");
+  const [filter, setFilter] = useState<NotificationFilter>(NO_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const markAsRead = async (id: string) => {
     try {
@@ -104,88 +114,73 @@ export function NotificationsTracker() {
     }
   };
 
-  const filteredNotifications = useMemo(() => {
-    if (!notifications) return [];
-    return notifications.filter((n) => {
-      const matchesStatus =
-        selectedStatus === "all" ||
-        (selectedStatus === "unread" ? !n.read : n.read);
-      const matchesCategory =
-        selectedCategory === "all" || n.category === selectedCategory;
-      const matchesPriority =
-        selectedPriority === "all" || n.priority === selectedPriority;
-      return matchesStatus && matchesCategory && matchesPriority;
-    });
-  }, [notifications, selectedStatus, selectedCategory, selectedPriority]);
+  const shown = notifications.filter(
+    (n) =>
+      (filter.status === "all" || (filter.status === "unread") === !n.read) &&
+      (filter.category === "all" || n.category === filter.category) &&
+      (filter.priority === "all" || n.priority === filter.priority),
+  );
+  const open = notifications.find((n) => n.id === openId);
+  const filtered = filter.status !== "all" || filter.category !== "all" || filter.priority !== "all";
 
-  const filters = (
-    <NotificationFilters
-      selectedStatus={selectedStatus}
-      onStatusChange={setSelectedStatus}
-      selectedCategory={selectedCategory}
-      onCategoryChange={setSelectedCategory}
-      selectedPriority={selectedPriority}
-      onPriorityChange={setSelectedPriority}
+  if (isLoading) return <ScreenSkeleton />;
+
+  const newest = [...shown].sort((a, b) => b.createdAt - a.createdAt);
+  const groups = [
+    { title: "New", items: newest.filter((n) => !n.read) },
+    { title: "Earlier", items: newest.filter((n) => n.read) },
+  ].filter((g) => g.items.length);
+
+  const row = (n: Notification) => (
+    <Row
+      key={n.id}
+      data-cy="notification-card"
+      icon={ICONS[n.category] ?? Bell}
+      title={<span className={cn(n.type === "warning" && !n.read && "text-destructive")}>{capitalizeFirst(n.title)}</span>}
+      sub={
+        <>
+          {n.message && <span className="line-clamp-2">{n.message}</span>}
+          <time dateTime={new Date(n.createdAt).toISOString()}>{formatDistanceToNow(n.createdAt, { addSuffix: true })}</time>
+          {!n.read && <span className="sr-only" data-cy="notification-unread">Unread</span>}
+        </>
+      }
+      onOpen={() => setOpenId(n.id)}
+      openCy="notification-open"
     />
   );
 
-  if (isLoading) return <NotificationsTrackerSkeleton />;
-
   return (
-    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
-      <div className="flex flex-col gap-4 px-4 pt-4 lg:px-6 lg:pt-6">
-        <div className="flex items-start justify-between gap-2">
-          <PageHeader
-            title={
-              <div className="flex items-center gap-2 flex-wrap">
-                <div>Notifications</div>
-                {unreadCount > 0 && (
-                  <div className="px-2 py-0.5 rounded-full bg-primary text-primary-foreground text-xs font-semibold tabular-nums">
-                    {unreadCount} unread
-                  </div>
-                )}
-              </div>
-            }
-            description="Manage your alerts and system reminders."
-          />
-
-          <Button
-            variant="ghost"
-            size={isMobile ? "icon" : "default"}
-            className={isMobile ? "shrink-0" : "text-xs"}
-            onClick={markAllAsRead}
-            disabled={unreadCount === 0}
-            title="Mark all as read"
-            data-cy="mark-all-as-read-button"
-          >
-            {isMobile ? <CheckCheck className="size-4" /> : "Mark all as read"}
+    <PlateScreen
+      heading={groups[0]?.title ?? "Alerts"}
+      single
+      tools={
+        <>
+          <Button variant="ghost" size="icon" aria-label="Filter alerts" data-active={filtered || undefined} onClick={() => setFilterOpen(true)} data-cy="notification-filter-button">
+            <ListFilter aria-hidden="true" />
           </Button>
-        </div >
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden no-scrollbar mt-4 px-4 lg:px-6">
-        <div className="shrink-0">{filters}</div>
-        {/* -mx/px: the unread ring sits 4px outside each icon; widen the
-            scroll area into the page padding so it isn't clipped while the
-            cards stay aligned with the filters. */}
-        <div className="-mx-1.5 min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar px-1.5">
-          {filteredNotifications.length > 0 ? (
-            <NotificationList
-              notifications={filteredNotifications}
-              onMarkRead={markAsRead}
-              onDelete={deleteNotification}
-            />
-          ) : (
-            <NotificationEmptyState
-              onCreate={process.env.NODE_ENV !== "production" ? handleTestNotification : undefined}
-              title={selectedStatus === "unread" ? "No unread notifications" : "No notifications found"}
-              description={selectedStatus === "unread" ? "You're all caught up!" : "Adjust your filters to find notifications."}
-              icon={Bell}
-              centered
-            />
-          )}
-        </div>
-      </div>
-    </div>
+          <Button variant="ghost" size="icon" aria-label="Mark all as read" title="Mark all as read" onClick={markAllAsRead} disabled={unreadCount === 0} data-cy="mark-all-as-read-button">
+            <CheckCheck aria-hidden="true" />
+          </Button>
+        </>
+      }
+    >
+      <PageTitle sub={unreadCount > 0 ? `${unreadCount} new` : "Nothing new"} />
+      {groups.length === 0 ? (
+        <EmptyState
+          icon={Bell}
+          title={filtered ? "No notifications found" : "No notifications"}
+          description={filtered ? "Change the filter to find notifications." : "You're all caught up."}
+          action={process.env.NODE_ENV !== "production" ? { label: "Test Notification", onClick: handleTestNotification, dataCy: "create-test-notification" } : undefined}
+        />
+      ) : (
+        groups.map((group, i) => (
+          <Block key={group.title} title={group.title} lifted={i === 0}>
+            {group.items.map(row)}
+          </Block>
+        ))
+      )}
+      <NotificationFilters open={filterOpen} onOpenChange={setFilterOpen} value={filter} onChange={setFilter} />
+      {open && <NotificationDialog notification={open} onClose={() => setOpenId(null)} onMarkRead={markAsRead} onDelete={deleteNotification} />}
+    </PlateScreen>
   );
 }

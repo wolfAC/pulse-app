@@ -6,11 +6,8 @@ import {
   BarChart,
   ResponsiveContainer,
   XAxis,
-  YAxis,
   Tooltip,
-  Legend,
 } from "recharts";
-import { INCOME_COLOR, EXPENSE_COLOR } from "@/features/finance/constants";
 import { Transaction } from "@/db/entities";
 import { fmt } from "@/features/finance/utils";
 
@@ -50,70 +47,33 @@ export function OverviewChart({
     });
   }, [transactions]);
 
+  const key = (label: string, color: string) => (
+    <span className="flex items-center gap-2">
+      <i aria-hidden="true" className={`size-3 ${color}`} />
+      {label}
+    </span>
+  );
+
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <BarChart data={data} barGap={4}>
-        <defs>
-          <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={INCOME_COLOR} stopOpacity={1} />
-            <stop offset="100%" stopColor={INCOME_COLOR} stopOpacity={0.7} />
-          </linearGradient>
-          <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={EXPENSE_COLOR} stopOpacity={1} />
-            <stop offset="100%" stopColor={EXPENSE_COLOR} stopOpacity={0.7} />
-          </linearGradient>
-        </defs>
-        <XAxis
-          dataKey="month"
-          axisLine={false}
-          tickLine={false}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-        />
-        <YAxis
-          axisLine={false}
-          tickLine={false}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-          tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
-        />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "var(--popover)",
-            border: "1px solid var(--border)",
-            borderRadius: "12px",
-            boxShadow: "var(--elevation-float)",
-            fontSize: "12px",
-          }}
-          labelStyle={{ color: "var(--popover-foreground)" }}
-          itemStyle={{ color: "var(--popover-foreground)" }}
-          formatter={(value: number, name: string) => [
-            fmt(value),
-            name === "income" ? "Income" : "Expenses",
-          ]}
-        />
-        <Legend
-          iconType="circle"
-          iconSize={8}
-          formatter={(value) => (
-            <span style={{ color: "var(--foreground)", fontSize: "12px" }}>
-              {value === "income" ? "Income" : "Expenses"}
-            </span>
-          )}
-        />
-        <Bar
-          dataKey="income"
-          name="income"
-          fill="url(#incomeGrad)"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={28}
-        />
-        <Bar
-          dataKey="expenses"
-          name="expenses"
-          fill="url(#expenseGrad)"
-          radius={[4, 4, 0, 0]}
-          maxBarSize={28}
-        />
-      </BarChart>
-    </ResponsiveContainer>
+    <>
+      <ResponsiveContainer width="100%" height={150}>
+        <BarChart data={data} barGap={2} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+          <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 13 }} />
+          <Tooltip
+            cursor={{ fill: "var(--tint)" }}
+            contentStyle={{ backgroundColor: "var(--popover)", border: 0, fontSize: "13px" }}
+            labelStyle={{ color: "var(--popover-foreground)" }}
+            itemStyle={{ color: "var(--popover-foreground)" }}
+            formatter={(value: number, name: string) => [fmt(value), name]}
+          />
+          <Bar dataKey="income" name="Income" fill="var(--plate-rest)" />
+          <Bar dataKey="expenses" name="Expenses" fill="var(--foreground)" />
+        </BarChart>
+      </ResponsiveContainer>
+      <div className="flex gap-4 pt-1 text-[0.9375rem] text-muted-foreground">
+        {key("Income", "bg-plate-rest")}
+        {key("Expenses", "bg-foreground")}
+      </div>
+    </>
   );
 }

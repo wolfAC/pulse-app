@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2, Volume2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -14,7 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { SettingsSection } from "@/features/settings/components/settings-ui";
+import { DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { LinkRow } from "@/features/settings/components/settings-ui";
 import { cn } from "@/lib/utils";
 
 import { useTransferSpeed } from "../hooks/use-transfer-speed";
@@ -26,23 +28,30 @@ import { TransferPanel } from "./model-setup-card";
 const SAMPLE = "Hi, this is how I will sound. You spent twelve hundred rupees on food this week, ten percent less than last week.";
 
 /** Settings: the natural voice that reads replies aloud. Downloaded once, runs on this device. */
-export function ReplyVoiceSection({ id }: { id?: string }) {
+export function ReplyVoiceSection() {
   const tts = useTtsVoice();
   const speech = useVoiceOutput();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [open, setOpen] = useState(false);
   const transfer = useTransferSpeed(tts.busy ? tts.progress : null, TTS_DOWNLOAD_MB);
   if (!tts.available) return null;
 
   return (
-    <SettingsSection id={id} title="Reply voice" description="The voice that reads the assistant's replies aloud.">
-      <div className="space-y-3" data-cy="reply-voice">
-        <p className="text-xs text-muted-foreground">
+    <>
+      <LinkRow title="Voice" value={tts.downloaded ? `Natural, ${TTS_DOWNLOAD_MB} MB` : "Built in"} openCy="reply-voice-row" onOpen={() => setOpen(true)} />
+      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <DialogTitle>Which voice?</DialogTitle>
+          </ResponsiveDialogHeader>
+          <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-6" data-cy="reply-voice">
+        <p className="text-[0.9375rem] text-muted-foreground">
           The natural voice sounds like a person and runs on this device; your replies are never sent anywhere. Download it once (about {TTS_DOWNLOAD_MB} MB, use
           Wi-Fi). Until then the built-in voice is used. Tap a voice to hear it.
         </p>
 
         {tts.downloaded && (
-          <div className="grid gap-2" role="radiogroup" aria-label="Voice" data-cy="reply-voice-list">
+          <div role="radiogroup" aria-label="Voice" data-cy="reply-voice-list">
             {TTS_VOICES.map((v) => (
               <button
                 key={v.id}
@@ -60,8 +69,8 @@ export function ReplyVoiceSection({ id }: { id?: string }) {
                   tts.voiceId === v.id ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
                 )}
               >
-                <span className="font-medium">{v.label}</span>
-                <span className="text-xs text-muted-foreground">{v.note}</span>
+                <span className="text-[1.0625rem] font-semibold">{v.label}</span>
+                <span className="text-[0.9375rem] text-muted-foreground">{v.note}</span>
               </button>
             ))}
           </div>
@@ -70,19 +79,17 @@ export function ReplyVoiceSection({ id }: { id?: string }) {
         {!tts.busy && tts.downloaded && (
           <>
             <Button
-              type="button"
-              variant="destructive"
-              className="h-11 w-full bg-destructive text-white hover:bg-destructive/90"
+              type="button" variant="ghost"
+              className="w-full text-destructive"
               data-cy="reply-voice-delete"
               onClick={() => setConfirmDelete(true)}
             >
-              <Trash2 className="size-4" aria-hidden="true" />
               Delete natural voice
             </Button>
           </>
         )}
         {!tts.busy && !tts.downloaded && (
-          <Button type="button" className="h-11 w-full" data-cy="reply-voice-download" onClick={() => void tts.download()}>
+          <Button type="button" size="lg" icon={<Download />} className="w-full" data-cy="reply-voice-download" onClick={() => void tts.download()}>
             Download natural voice
           </Button>
         )}
@@ -96,18 +103,20 @@ export function ReplyVoiceSection({ id }: { id?: string }) {
             {tts.error}
           </p>
         )}
-      </div>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent data-cy="reply-voice-delete-confirm">
-          <AlertDialogHeader icon={Volume2}>
+          <AlertDialogHeader>
             <AlertDialogTitle>Delete the natural voice?</AlertDialogTitle>
             <AlertDialogDescription>This frees the space it uses. Replies will be read in the built-in voice until you download it again.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              tone="danger"
               data-cy="reply-voice-delete-confirm-button"
               onClick={() => void tts.remove()}
             >
@@ -116,6 +125,6 @@ export function ReplyVoiceSection({ id }: { id?: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SettingsSection>
+    </>
   );
 }

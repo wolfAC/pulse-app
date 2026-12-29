@@ -1,3 +1,4 @@
+import { actAsPremium } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 import { selectMonthYear } from "../support/date-picker";
 
@@ -27,27 +28,11 @@ describe("Finance Management", () => {
     cy.reload();
   });
 
-  // Click a Radix Select option by opening the trigger then clicking the option in the portal.
-  // Scope to [data-radix-popper-content-wrapper] to avoid matching text elsewhere on the page.
-  function selectOption(triggerSelector: string, optionText: string) {
-    // The trigger is frequently the first element interacted with right
-    // after a dialog-opening navigation (e.g. clicking "+ Add New"), which
-    // in dev mode can occasionally take longer than the default command
-    // timeout to mount — same allowance used elsewhere in this suite for
-    // post-navigation content (e.g. drive-sync.cy.ts, insights.cy.ts).
-    cy.get(triggerSelector, { timeout: 10000 }).click();
-    cy.get('[data-radix-popper-content-wrapper]').should('be.visible')
-      .contains(optionText).click();
-    // Radix gives focus back to the select a moment after it closes; typing into the next field
-    // before then goes to the select instead.
-    cy.get('[data-radix-popper-content-wrapper]').should('not.exist');
-  }
-
   it("should show validation errors and prevent saving invalid transactions", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Clearing the amount back to 0 keeps Save disabled, but no longer shows
@@ -68,8 +53,8 @@ describe("Finance Management", () => {
   it("should prevent creating duplicate transactions", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Create first transaction
@@ -84,8 +69,8 @@ describe("Finance Management", () => {
     // what resets activeTab. Waiting out that known, fixed delay first means
     // our own tab click below can't be raced and clobbered by it.
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
     // Try to create duplicate
     cy.get('[data-cy="finance-add-button"]').click();
@@ -101,21 +86,20 @@ describe("Finance Management", () => {
   it("should manage budgets", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
 
     // Add Budget — category Select (data-cy added to SelectTrigger), then CurrencyInput for limit
     cy.get('[data-cy="finance-add-button"]').click();
     pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
-    cy.get('[placeholder="0.00"]').first().type("500");
+    cy.get('#finance-budget-form-limit').type("500");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
 
     // Feedback: create success toast
     cy.contains("Budget added").should("be.visible");
     cy.get('[data-cy="budget-item"]').should("contain", "Food & Dining");
-    // Ledger card: "% spent" ring, "On track" pill, "Left" figure, readable month (not "2026-10")
-    cy.get('[data-cy="budget-item"]').first().should("contain", "0%").and("contain", "Left").and("contain", "On track");
-    cy.get('[data-cy="budget-item"]').first().find('[role="img"][aria-label*="percent spent"]').should("exist");
-    cy.get('[data-cy="budget-item"]').first().find('[data-cy="budget-delete-button"]').should("have.attr", "aria-label", "Delete budget");
+    // Budget row: what is left, the limit, a level for the share spent, no raw month ("2026-10")
+    cy.get('[data-cy="budget-item"]').first().should("contain", "left").and("contain", "of ₹500");
+    cy.get('[data-cy="budget-item"]').first().find('[role="progressbar"][aria-label*="percent spent"]').should("exist");
     cy.get('[data-cy="budget-item"]').first().find('[data-cy="budget-daily"]').should("contain", "a day");
     cy.get('[data-cy="budget-item"]').first().invoke("text").should("not.match", /\d{4}-\d{2}/);
 
@@ -131,7 +115,7 @@ describe("Finance Management", () => {
     // (same pattern/timeout used elsewhere in this suite, e.g. drive-sync.cy.ts,
     // insights.cy.ts, stress.cy.ts).
     cy.get('[data-cy="budget-edit-button"]').first().click();
-    cy.get('[placeholder="0.00"]', { timeout: 10000 }).first().clear().type("600");
+    cy.get('#finance-budget-form-limit', { timeout: 10000 }).clear().type("600");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     // Feedback: update success toast
     cy.contains("Budget updated").should("be.visible");
@@ -139,12 +123,13 @@ describe("Finance Management", () => {
 
     // The edit dialog's own close is delayed the same way (see the activeTab
     // race comments above) — router.back() firing late can land right as we
-    // click Delete and remount the page, wiping out the AlertDialog's
+    // open the row and remount the page, wiping out the AlertDialog's
     // freshly-toggled open state before it ever paints. Wait it out first.
     cy.wait(400);
 
     // Delete Budget
-    cy.get('[data-cy="budget-delete-button"]').first().click();
+    cy.get('[data-cy="budget-edit-button"]').first().click();
+    cy.get('[data-cy="budget-delete-button"]', { timeout: 10000 }).click();
     cy.get('[data-cy="budget-confirm-delete"]', { timeout: 10000 }).click();
     // Feedback: delete success toast
     cy.contains("Budget deleted").should("be.visible");
@@ -154,7 +139,7 @@ describe("Finance Management", () => {
   it("allows selecting a different month and year when creating a budget", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
 
     // Regression: the Month field used a native <input type="month"> popup
     // opened via showPicker(). It's a real, reported bug — the popup doesn't
@@ -173,22 +158,23 @@ describe("Finance Management", () => {
     cy.get('[data-cy="budget-month-input"]').should("contain", "November 2027");
 
     pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
-    cy.get('[placeholder="0.00"]').first().type("400");
+    cy.get('#finance-budget-form-limit').type("400");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");
   });
 
   it("shows budget vs actual spend on the Analytics tab, tracking its month/year filter", () => {
     createAndLoginUser(testUser);
+    actAsPremium();
     cy.visit("/finance");
 
     // Regression: the Analytics tab's month+year filter only ever drove
     // transaction-based charts — it never touched budgets at all, so it had
     // no visible effect on anything a user would call their "budget".
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
     cy.get('[data-cy="finance-add-button"]').click();
     pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
-    cy.get('[placeholder="0.00"]').first().type("500");
+    cy.get('#finance-budget-form-limit').type("500");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");
 
@@ -203,18 +189,18 @@ describe("Finance Management", () => {
     // of before it. Waiting out the known, fixed delay first means our own
     // tab click below can't be raced and clobbered by it.
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
     cy.get('[data-cy="finance-add-button"]').click();
     cy.get('[data-cy="currency-amount-input"]', { timeout: 10000 }).type("150");
     selectCategory("Food & Dining");
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
     cy.contains("Transaction added").should("be.visible");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
     // Scope to this specific card — "Food & Dining" and its amounts also
     // appear (off-screen but still mounted) in the Budgets tab's own view.
-    cy.contains('[data-slot="card"]', "Budget vs Actual")
+    cy.get('[data-cy="budget-vs-actual"]')
       .scrollIntoView()
       .should("be.visible")
       .within(() => {
@@ -226,8 +212,8 @@ describe("Finance Management", () => {
   it("should format currency correctly in transactions", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
     cy.get('[data-cy="finance-add-button"]').click();
 
     // Default currency is INR — test INR formatting (Indian numbering system)
@@ -241,8 +227,8 @@ describe("Finance Management", () => {
   it("should manage transactions", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -255,17 +241,19 @@ describe("Finance Management", () => {
     // duplicate transactions" for why the wait is needed (not arbitrary — it
     // matches finance-dialog.tsx's own coded close-animation delay).
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]').should("contain", "Shopping");
 
     // Filter by Type
-    cy.get('[data-cy="finance-type-filter"]').click();
-    cy.get('[data-radix-popper-content-wrapper]').should('be.visible')
-      .contains("Expense").click();
+    cy.get('[data-cy="finance-filter-button"]').click();
+    cy.get('[data-cy="finance-type-filter-expense"]').click();
+    cy.get('[data-cy="finance-filter-done"]').click();
+    cy.get('[data-cy="finance-filter"]').should("not.exist");
     cy.get('[data-cy="transaction-item"]').should("exist");
 
     // Delete Transaction
-    cy.get('[data-cy="transaction-delete-button"]').first().click();
+    cy.get('[data-cy="transaction-open"]').first().click();
+    cy.get('[data-cy="transaction-delete-button"]').click();
     cy.get('[data-cy="transaction-confirm-delete"]', { timeout: 10000 }).click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
   });
@@ -273,8 +261,8 @@ describe("Finance Management", () => {
   it("allows editing all fields of an existing transaction, not just the note", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
     // Add Transaction
     cy.get('[data-cy="finance-add-button"]').click();
@@ -287,15 +275,16 @@ describe("Finance Management", () => {
     // duplicate transactions" for why the wait is needed (not arbitrary — it
     // matches finance-dialog.tsx's own coded close-animation delay).
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]').should("contain", "Shopping");
 
     // Open the Edit dialog — regression guard for the bug where every field
     // except Note was disabled while editing, even though the dialog says
     // "Edit Transaction" / "Save Changes". Timeout bumped: this is the first
     // element touched right after the dialog-opening click.
-    cy.get('[data-cy="transaction-edit-button"]').first().click();
-    cy.contains("Edit Transaction", { timeout: 10000 }).should("be.visible");
+    cy.get('[data-cy="transaction-open"]').first().click();
+    cy.get('[data-cy="transaction-edit-button"]').click();
+    cy.contains("How much?", { timeout: 10000 }).should("be.visible");
     cy.get('[data-cy="transaction-category-select"]').should("not.be.disabled");
     cy.get('[data-cy="currency-amount-input"]').should("not.be.disabled");
     cy.get('[data-cy="transaction-date-input"]').should("not.be.disabled");
@@ -309,7 +298,7 @@ describe("Finance Management", () => {
     // activeTab race as the earlier "re-click Transactions tab" steps.
     cy.contains("Transaction updated").should("be.visible");
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]')
       .should("contain", "Food & Dining")
       .and("contain", "250");
@@ -319,8 +308,8 @@ describe("Finance Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
     // Savings goals and commitments share one tab; "Add New" asks which one.
-    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
-    cy.get('[data-cy="finance-add-button"]').should("contain", "Add New");
+    cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add commitment");
 
     // Add Savings Goal
     cy.get('[data-cy="finance-add-button"]').click();
@@ -329,28 +318,22 @@ describe("Finance Management", () => {
     cy.get('[data-cy="savings-target-amount-input"]').type("10000");
     cy.get('button[form="finance-savings-form"]').should("not.be.disabled").click();
 
-    // After save, router.back() resets to overview tab — re-click Commitments.
-    // Same delayed-close activeTab race as the transaction tests above.
+    // Savings goals are listed on the Budgets tab.
     cy.wait(400);
-    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
-    cy.contains("New Car").should("exist");
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="savings-card"]').should("contain", "New Car").and("contain", "to go").find("button").click();
 
     // Open contribution UI (hidden by default), then add contribution
-    cy.get('[data-cy="savings-open-contribution-button"]').first().click();
+    cy.get('[data-cy="savings-open-contribution-button"]').click();
     cy.get('[data-cy="savings-contribution-input"]').type("1000");
     cy.get('[data-cy="savings-contribution-add-button"]').click();
 
-    // Verify progress updated (1000/10000 = 10%)
-    cy.contains("h3", "New Car").closest('[data-slot="card"]').should("be.visible").and("contain", "10%");
-    // Clean card: "saved of target" line and "to go" meta; the contribution form closes after adding
-    cy.contains("h3", "New Car")
-      .closest('[data-slot="card"]')
-      .should("contain", " of ")
-      .and("contain", "to go");
+    // Verify progress updated (1000/10000 = 10%); the contribution form closes after adding
+    cy.get('[data-cy="savings-percent"]').should("have.text", "10%");
     cy.get('[data-cy="savings-contribution-input"]').should("not.exist");
 
     // Delete Savings Goal
-    cy.get('[data-cy="savings-delete-button"]').first().click();
+    cy.get('[data-cy="savings-delete-button"]').click();
     cy.get('[data-cy="savings-confirm-delete"]', { timeout: 10000 }).click();
     cy.contains("New Car").should("not.exist");
   });
@@ -358,59 +341,36 @@ describe("Finance Management", () => {
   it("should navigate between finance tabs", () => {
     createAndLoginUser(testUser);
     cy.visit("/finance");
-
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.url().should("include", "/finance");
-    cy.get('[data-cy="finance-type-filter"]').should("be.visible");
-
-    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
     cy.contains("No savings goals yet").should("be.visible");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.url().should("include", "/finance");
-    cy.get('[data-cy="finance-add-button"]').should("be.disabled");
+    cy.get('[data-cy="finance-filter-button"]').should("be.visible");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.get('[data-cy="finance-add-button"]').should("not.be.disabled");
+    cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
+    cy.contains("No recurring payments or loans yet").should("be.visible");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add commitment");
 
-    // Round-trip the other direction too — Analytics disables the button no
-    // matter which tab you land on next, and re-entering Analytics from a
-    // fresh tab disables it again (not just a one-time toggle from the first
-    // pairing above).
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
-    cy.get('[data-cy="finance-add-button"]').should("not.be.disabled");
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
-    cy.get('[data-cy="finance-add-button"]').should("be.disabled");
-
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
-    cy.get('[data-cy="finance-add-button"]').should("not.be.disabled");
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add budget");
   });
 
-  it("should work with the FAB on mobile", () => {
+  it("should add from the dock on mobile", () => {
     createAndLoginUser(testUser);
-    // Set viewport BEFORE visiting so isMobile starts as true (avoids re-render timing)
+    // Set viewport BEFORE visiting so the phone layout is there from the start
     cy.viewport("iphone-xr");
     cy.visit("/finance");
 
-    // The FAB mirrors the desktop "+ Add New" button's Analytics-tab gating —
-    // there's nothing to "add" on a read-only analytics view, on either layout.
-    // Note: for a non-premium account the Analytics tab also renders the
-    // premium paywall overlay (FeatureGate, backdrop-blur) on top of it, so
-    // this asserts the `disabled` state directly rather than `.should("be.visible")`
-    // — the button is legitimately present-but-covered here, which is a
-    // separate, pre-existing FeatureGate/backdrop-blur stacking quirk outside
-    // the finance feature, not something this gating change caused.
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
-    // The FAB stays mounted on the read-only Analytics tab (so the page does not repaint) but is hidden and disabled.
-    cy.get('[data-cy="finance-fab-button"]').should("have.css", "opacity", "0").and("be.disabled");
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
+    cy.get('[data-cy="finance-fab-button"]').should("have.attr", "aria-label", "Add expense");
 
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
-    // New account: the empty Budgets tab shows its own button instead of the FAB.
-    cy.get('[data-cy="finance-fab-button"]').should("not.exist");
-    cy.contains("button", "Add Budget").click();
-    // FAB with activeTab="overview" navigates to /finance/budget/add → FinanceDialog title
-    cy.contains("Create Budget").should("be.visible");
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="finance-fab-button"]').should("have.attr", "aria-label", "Add budget").click();
+    cy.contains("How much may it cost?").should("be.visible");
   });
 });
 
@@ -473,7 +433,7 @@ describe("Fix B1 — Finance month bucketing", () => {
     });
 
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
 
     // Fixed: filtering now buckets by transactionDate (not createdAt), so a
     // transaction dated last month is absent from the current month's view
@@ -488,11 +448,15 @@ describe("Fix B1 — Finance month bucketing", () => {
     // silently testing nothing. Now that DateFilter's month variant is a
     // real Popover (see selectMonthYear), the interaction genuinely drives
     // the filter, confirming the transactionDate-based bucketing end to end.
+    cy.get('[data-cy="finance-filter-button"]').click();
     selectMonthYear('[data-cy="transaction-month-filter"]', priorMonthKey);
+    cy.get('[data-cy="finance-filter-done"]').click();
     cy.wait(500);
     cy.contains("B1-PriorMonth").should("exist");
 
+    cy.get('[data-cy="finance-filter-button"]').click();
     selectMonthYear('[data-cy="transaction-month-filter"]', currentMonthKey);
+    cy.get('[data-cy="finance-filter-done"]').click();
     cy.wait(500);
     cy.contains("B1-PriorMonth").should("not.exist");
   });
@@ -552,7 +516,7 @@ describe("Fix C1 & C2 — Soft-delete", () => {
     });
 
     cy.visit("/finance");
-    cy.contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]').should("have.length.at.least", 1);
 
     cy.window().then((win) => {
@@ -573,7 +537,8 @@ describe("Fix C1 & C2 — Soft-delete", () => {
       });
     });
 
-    cy.get('[data-cy="transaction-delete-button"]').first().click();
+    cy.get('[data-cy="transaction-open"]').first().click();
+    cy.get('[data-cy="transaction-delete-button"]').click();
     cy.get('[data-cy="transaction-confirm-delete"]', { timeout: 10000 }).click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
 
@@ -599,7 +564,7 @@ describe("Fix C1 & C2 — Soft-delete", () => {
 
     cy.reload();
     cy.visit("/finance");
-    cy.contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]').should("not.exist");
   });
 });
@@ -621,19 +586,6 @@ describe("Fix — Finance uses full transaction history (not a capped subset)", 
     clearIDB();
     cy.reload();
   });
-
-  // Local copy of the top-level `selectOption` helper — that one is scoped to
-  // the "Finance Management" describe block above and isn't visible here.
-  function selectOption(triggerSelector: string, optionText: string) {
-    // The trigger is frequently the first element interacted with right
-    // after a dialog-opening navigation (e.g. clicking "+ Add New"), which
-    // in dev mode can occasionally take longer than the default command
-    // timeout to mount — same allowance used elsewhere in this suite for
-    // post-navigation content (e.g. drive-sync.cy.ts, insights.cy.ts).
-    cy.get(triggerSelector, { timeout: 10000 }).click();
-    cy.get('[data-radix-popper-content-wrapper]').should('be.visible')
-      .contains(optionText).click();
-  }
 
   it("Budgets spent total and Transactions list reflect all 60 transactions in the month, not just the first 50", () => {
     createAndLoginUser(user);
@@ -680,35 +632,18 @@ describe("Fix — Finance uses full transaction history (not a capped subset)", 
 
     cy.visit("/finance");
 
-    // Transactions tab: all 60 rows for the current month must be counted,
-    // not capped at the hook's old default limit of 50. The list paginates
-    // at 10/page (see finance-transaction.tsx), so verify completeness via
-    // the header count plus by paging to the last page and confirming every
-    // row is actually reachable, rather than assuming an unpaginated render.
-    cy.get('[data-cy="finance-tabs"]').contains("Transactions").click();
-    cy.contains(`${TOTAL_TX} transactions`).should("be.visible");
-
-    const entriesPerPage = 10;
-    const totalPages = Math.ceil(TOTAL_TX / entriesPerPage);
-    cy.get('[data-cy="transaction-item"]').should("have.length", entriesPerPage);
-    cy.contains(`Showing 1–${entriesPerPage} of ${TOTAL_TX}`).should("be.visible");
-
-    for (let page = 2; page <= totalPages; page++) {
-      cy.get('[aria-label="Next page of transactions"]').click();
-    }
-    const lastPageCount = TOTAL_TX - entriesPerPage * (totalPages - 1);
-    cy.get('[data-cy="transaction-item"]').should("have.length", lastPageCount);
-    cy.contains(
-      `Showing ${entriesPerPage * (totalPages - 1) + 1}–${TOTAL_TX} of ${TOTAL_TX}`,
-    ).should("be.visible");
-    cy.get('[aria-label="Next page of transactions"]').should("be.disabled");
+    // Transactions tab: all 60 rows of the month are listed, not capped at the hook's old default of 50.
+    cy.get('[data-cy="page-tabs"]').contains("Transactions").click();
+    cy.get('[data-cy="transaction-item"]').should("have.length", TOTAL_TX);
+    cy.get('[data-cy="finance-filter-button"]').click();
+    cy.get('[data-cy="finance-filter-done"]').should("contain", `${TOTAL_TX} transactions`).click();
 
     // Budgets tab: spent total for the category must sum all 60 transactions
     // (₹6,000), not an arbitrary <=50-row subset (which would under-report).
-    cy.get('[data-cy="finance-tabs"]').contains("Budgets").click();
+    cy.get('[data-cy="page-tabs"]').contains("Budgets").click();
     cy.get('[data-cy="finance-add-button"]').click();
     pickFromPicker('[data-cy="budget-category-select"]', "Food & Dining");
-    cy.get('[placeholder="0.00"]').first().type("100000");
+    cy.get('#finance-budget-form-limit').type("100000");
     cy.get('button[form="finance-budget-form"]').should("not.be.disabled").click();
     cy.contains("Budget added").should("be.visible");
 

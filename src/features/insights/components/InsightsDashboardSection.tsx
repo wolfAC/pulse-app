@@ -4,8 +4,10 @@ import { Loader2, Sparkles } from "lucide-react";
 import React, { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
+import { AskAiLink } from "@/features/ai/components/ask-ai-link";
 import { useAIFocus, useAINarratives } from "@/features/ai/hooks/queries";
 import { useDashboardSummaries } from "@/features/ai/hooks/use-dashboard-summaries";
+import { usePremium } from "@/features/premium/hooks/usePremium";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -15,28 +17,36 @@ import { collectCandidates, pickFocus } from "../utils/focus";
 import { InsightsCard } from "./InsightsCard";
 import { InsightsFocus } from "./insights-focus";
 
+/** The few insights to look at first, high up on the home page. */
+export function InsightsNote() {
+  const currentEmail = useCurrentEmail();
+  const { hasFeature } = usePremium();
+  const { result } = useAnalytics(currentEmail);
+  const { focus: storedFocus } = useAIFocus(currentEmail);
+  const candidates = useMemo(() => collectCandidates(result), [result]);
+  // One insight has nothing to be put ahead of; from two on, the strip helps.
+  const focus = useMemo(() => pickFocus(candidates, storedFocus), [candidates, storedFocus]);
+  if (!hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS) || candidates.length < 2) return null;
+  return <InsightsFocus focus={focus} />;
+}
+
 export function InsightsDashboardSection() {
   const currentEmail = useCurrentEmail();
   const { result, isLoading } = useAnalytics(currentEmail);
   const { narratives } = useAINarratives(currentEmail);
-  const { focus: storedFocus } = useAIFocus(currentEmail);
   const summaries = useDashboardSummaries({ email: currentEmail ?? undefined, analytics: result });
-
-  const candidates = useMemo(() => collectCandidates(result), [result]);
-  // One insight has nothing to be put ahead of; from two on, the strip helps.
-  const focus = useMemo(() => pickFocus(candidates, storedFocus), [candidates, storedFocus]);
 
   return (
     <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
-      <section className="mt-8 space-y-4" data-cy="insights-section">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[0.9375rem] font-semibold tracking-tight">Insights</h2>
+      <section className="pt-6.5" data-cy="insights-section">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">Insights</h2>
+          <AskAiLink domain="finance" question="What stands out in my finances this month?" label="Assistant" className="mr-auto" />
           {(summaries.available || summaries.running) && (
             <Button
               variant="outline"
               size="sm"
-              className="h-9"
-              data-cy="insights-write"
+                            data-cy="insights-write"
               disabled={summaries.running}
               onClick={summaries.start}
             >
@@ -46,12 +56,11 @@ export function InsightsDashboardSection() {
           )}
         </div>
         {summaries.failed && (
-          <p role="alert" className="text-xs text-destructive" data-cy="insights-write-error">
+          <p role="alert" className="pt-2 text-[0.9375rem] text-destructive" data-cy="insights-write-error">
             The model could not start, so the summaries were not written. Your insights below are unchanged.
           </p>
         )}
-        {candidates.length >= 2 && <InsightsFocus focus={focus} />}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="lg:columns-2 lg:gap-11 lg:*:break-inside-avoid">
           <InsightsCard
             module="finance"
             narrative={narratives.finance?.content}

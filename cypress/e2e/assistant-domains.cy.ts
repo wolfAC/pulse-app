@@ -183,9 +183,11 @@ describe("Assistant: health and performance in the app", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email, analytics.finance);
+    // New transactions make the app work everything out again after a pause; the other areas go in after that run.
+    cy.wait(3000);
     seedModuleAnalytics(testUser.email, "hel", analytics.health);
     seedModuleAnalytics(testUser.email, "per", analytics.performance);
-    cy.wait(800);
+    cy.wait(500);
   }
 
   beforeEach(() => {

@@ -4,12 +4,12 @@ import { Clock, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { usePickerRoute } from "@/hooks/use-picker-route";
 import { cn } from "@/lib/utils";
+import { Segments } from "@/components/ui/segments";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
 } from "@/components/ui/responsive-dialog";
 import {
-  PICKER_CONTENT_CLASS,
   PickerFooter,
   PickerHeader,
 } from "@/components/ui/date-filter";
@@ -78,12 +78,12 @@ function Wheel({
 
   return (
     <div className="min-w-0 space-y-1.5">
-      <p className="text-center text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="text-[0.9375rem] font-medium text-muted-foreground">{label}</p>
       <div
         ref={listRef}
         role="group"
         aria-label={label}
-        className="h-56 snap-y snap-mandatory space-y-0.5 overflow-y-auto overscroll-contain rounded-xl bg-foreground/4 p-1"
+        className="no-scrollbar relative h-55 snap-y snap-mandatory overflow-y-auto overscroll-contain bg-tint"
       >
         {values.map((v) => {
           const isSelected = selected === v;
@@ -95,10 +95,10 @@ function Wheel({
               aria-pressed={isSelected}
               onClick={() => onSelect(v)}
               className={cn(
-                "flex h-11 w-full snap-center items-center justify-center rounded-lg text-base font-medium tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+                "flex h-11 w-full cursor-pointer snap-center items-center justify-center text-[1.0625rem] font-semibold tabular-nums outline-none focus-visible:underline",
                 isSelected
                   ? "bg-primary text-primary-foreground"
-                  : "text-foreground hover:bg-foreground/6",
+                  : "hover:bg-tint",
               )}
             >
               {pad2(v)}
@@ -157,89 +157,50 @@ export function TimeFilter({ value, onChange, disabled = false, dataCy }: TimeFi
         disabled={disabled}
         data-cy={dataCy}
         data-slot="date-trigger"
-        className="flex h-14.5 w-full items-center gap-2 rounded-xl border border-input bg-card px-3 text-left text-base font-medium text-foreground transition-colors outline-none md:text-sm dark:bg-foreground/4 dark:hover:bg-foreground/7 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-3.5 text-left text-[1.0625rem] font-medium text-foreground outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Clock className="size-4 shrink-0 text-muted-foreground" />
-        <span className={cn("flex-1 truncate", !value && "text-muted-foreground")}>
+        <Clock className="size-4.5 shrink-0 text-muted-foreground in-data-[slot=form-card]:hidden" />
+        <span className={cn("flex-1 truncate in-data-[slot=form-card]:text-right", !value && "text-muted-foreground")}>
           {formatTime(value)}
         </span>
         <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
       </button>
 
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className={cn("sm:max-w-xs", PICKER_CONTENT_CLASS)}>
-          <PickerHeader title="Select Time" description="Choose the hour, minute and AM or PM." />
+        <ResponsiveDialogContent>
+          <PickerHeader title="What time?" description="Choose the hour, minute and AM or PM." />
 
           {/* Live readout of what Done will save, with AM / PM beside it. */}
-          <div className="mt-5 flex items-center justify-between gap-3">
-            <p
-              className="text-3xl font-semibold tracking-tight tabular-nums"
-              aria-live="polite"
-              data-cy="time-picker-readout"
-            >
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+            <p className="pb-3 text-[3.5rem] leading-none font-bold tracking-[-0.055em] tabular-nums" aria-live="polite" data-cy="time-picker-readout">
               {draftReady ? `${draftHour12}:${pad2(draftMinute)}` : "--:--"}
             </p>
-            <div
-              role="group"
-              aria-label="AM or PM"
-              className="grid grid-cols-2 gap-1 rounded-xl bg-foreground/6 p-1"
-            >
-              {PERIODS.map((p) => (
+            <Segments
+              label="AM or PM"
+              value={draftPeriod ?? undefined}
+              onValueChange={(p) => setDraftPeriod(p)}
+              options={PERIODS.map((p) => ({ value: p, label: p }))}
+            />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Wheel label="Hour" values={HOURS} selected={draftHour12} attr="data-hour" onSelect={setDraftHour12} open={open} />
+              <Wheel label="Minute" values={MINUTES} selected={draftMinute} attr="data-minute" onSelect={setDraftMinute} open={open} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Quick times">
+              {PRESETS.map((p) => (
                 <button
-                  key={p}
+                  key={p.value}
                   type="button"
-                  data-period={p}
-                  aria-pressed={draftPeriod === p}
-                  onClick={() => setDraftPeriod(p)}
+                  onClick={() => applyPreset(p.value)}
+                  aria-pressed={draft24 === p.value}
                   className={cn(
-                    "h-9 min-w-12 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-                    draftPeriod === p
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground",
+                    "h-10 cursor-pointer px-3 text-[0.9375rem] font-medium outline-none focus-visible:underline",
+                    draft24 === p.value ? "bg-foreground text-background" : "bg-tint",
                   )}
                 >
-                  {p}
+                  {p.label}
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Wheel
-              label="Hour"
-              values={HOURS}
-              selected={draftHour12}
-              attr="data-hour"
-              onSelect={setDraftHour12}
-              open={open}
-            />
-            <Wheel
-              label="Minute"
-              values={MINUTES}
-              selected={draftMinute}
-              attr="data-minute"
-              onSelect={setDraftMinute}
-              open={open}
-            />
-          </div>
-
-          <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Quick times">
-            {PRESETS.map((p) => (
-              <button
-                key={p.value}
-                type="button"
-                onClick={() => applyPreset(p.value)}
-                aria-pressed={draft24 === p.value}
-                className={cn(
-                  "h-9 rounded-full px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-                  draft24 === p.value
-                    ? "bg-primary/15 text-primary-emphasis ring-1 ring-primary/30"
-                    : "bg-foreground/6 text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {p.label}
-              </button>
-            ))}
           </div>
 
           <PickerFooter

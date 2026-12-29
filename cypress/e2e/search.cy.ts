@@ -18,7 +18,7 @@ describe("Global Search", () => {
 
     // Add a goal
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     cy.get('[data-cy="goal-save-button"]').click();
 
@@ -26,7 +26,7 @@ describe("Global Search", () => {
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
 
-    cy.get('input[placeholder*="Search"]').type("Learn TypeScript");
+    cy.get('[data-cy="global-search-input"]').type("Learn TypeScript");
     cy.get('[role="dialog"]').contains("Learn TypeScript").should("be.visible");
     cy.get('[role="dialog"]').contains("Goals").should("be.visible");
   });
@@ -35,16 +35,15 @@ describe("Global Search", () => {
     createAndLoginUser(testUser);
 
     cy.visit("/learning");
-    cy.get("button").contains("Add Item").click();
-    cy.get('[data-cy="learning-category-trigger"]').click();
-    cy.get('[role="option"]').contains("Book").click();
-    cy.get('input[placeholder="Advanced React Patterns"]').type("Clean Code");
+    cy.get('[data-cy="learning-add-button"]').click();
+    cy.get('[data-cy="learning-category"]').contains("Book").click();
+    cy.get('[data-cy="learning-title-input"]').type("Clean Code");
     cy.get('input[placeholder="Author name"]').type("Robert C. Martin");
     cy.get('[data-cy="learning-save-button"]').click();
 
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
-    cy.get('input[placeholder*="Search"]').type("Robert C. Martin");
+    cy.get('[data-cy="global-search-input"]').type("Robert C. Martin");
 
     cy.get('[role="dialog"]').contains("Clean Code").should("be.visible");
     cy.get('[role="dialog"]').contains("Learning").should("be.visible");
@@ -54,7 +53,7 @@ describe("Global Search", () => {
     createAndLoginUser(testUser);
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
-    cy.get('input[placeholder*="Search"]').type("non-existent-item-123");
+    cy.get('[data-cy="global-search-input"]').type("non-existent-item-123");
     cy.contains("No results for").should("be.visible");
   });
 
@@ -63,7 +62,7 @@ describe("Global Search", () => {
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
     cy.get('[role="dialog"]').should("be.visible");
-    cy.get('[data-cy="global-search-close"]').click();
+    cy.get('[data-cy="dialog-close-button"]').click();
     cy.get('[role="dialog"]').should("not.exist");
   });
 
@@ -72,19 +71,19 @@ describe("Global Search", () => {
 
     // Add a goal so there is at least one result to navigate to
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
 
-    cy.get('input[placeholder*="Search"]')
+    cy.get('[data-cy="global-search-input"]')
       .should("have.attr", "role", "combobox")
       .and("have.attr", "aria-label", "Search")
       .and("have.attr", "aria-controls", "global-search-listbox");
 
-    cy.get('input[placeholder*="Search"]').type("Learn TypeScript");
+    cy.get('[data-cy="global-search-input"]').type("Learn TypeScript");
 
     // Results container is an accessible listbox with option rows
     cy.get("#global-search-listbox").should("have.attr", "role", "listbox");
@@ -94,7 +93,7 @@ describe("Global Search", () => {
       .and("have.attr", "aria-selected", "true");
 
     // The input tracks the active option and reports the list as expanded
-    cy.get('input[placeholder*="Search"]')
+    cy.get('[data-cy="global-search-input"]')
       .should("have.attr", "aria-expanded", "true")
       .and("have.attr", "aria-activedescendant", "search-option-0");
   });
@@ -115,14 +114,14 @@ describe("Global Search", () => {
       "Zzzsearchgap Six",
     ];
     titles.forEach((title) => {
-      cy.get('[data-cy="goals-create-button"]').click();
+      cy.get('[data-cy="goals-add-button"]').click();
       cy.get('[data-cy="goal-title-input"]').type(title);
       cy.get('[data-cy="goal-save-button"]').click();
     });
 
     cy.visit("/");
     cy.get('[data-cy="global-search-trigger"]').click();
-    cy.get('input[placeholder*="Search"]').type("Zzzsearchgap");
+    cy.get('[data-cy="global-search-input"]').type("Zzzsearchgap");
 
     // 6 goals match, but only the first 5 render as DOM rows.
     cy.get("#global-search-listbox").should("contain", "5 of 6");
@@ -130,13 +129,13 @@ describe("Global Search", () => {
     cy.get('[id="search-option-5"]').should("not.exist");
 
     // Drive arrow-down well past the number of rendered rows (5).
-    cy.get('input[placeholder*="Search"]').type(
+    cy.get('[data-cy="global-search-input"]').type(
       "{downarrow}{downarrow}{downarrow}{downarrow}{downarrow}{downarrow}{downarrow}{downarrow}",
     );
 
     // The active-descendant must stay pinned to the last REAL row (index 4)
     // — never advance to an id with no corresponding DOM element.
-    cy.get('input[placeholder*="Search"]').should(
+    cy.get('[data-cy="global-search-input"]').should(
       "have.attr",
       "aria-activedescendant",
       "search-option-4",
@@ -154,7 +153,7 @@ describe("Global Search", () => {
 
         // Enter must activate exactly the item that was visibly highlighted
         // — not a 6th, unrendered result the user never saw highlighted.
-        cy.get('input[placeholder*="Search"]').type("{enter}");
+        cy.get('[data-cy="global-search-input"]').type("{enter}");
 
         cy.url().should("include", "/goals/edit/");
         cy.get('[data-cy="goal-title-input"]').should(
@@ -164,32 +163,25 @@ describe("Global Search", () => {
       });
   });
 
-  it("on mobile, searches full-screen from the header input while keeping the header", () => {
+  it("on mobile, opens the same pop-up with its own search field", () => {
     createAndLoginUser(testUser);
     cy.viewport("iphone-xr");
 
     cy.visit("/goals");
-    cy.contains("button", "Add Goal").click();
+    cy.get('[data-cy="goals-fab-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.visit("/");
-    // The header pill is the input itself
-    cy.get('[data-cy="global-search-trigger"]').should("match", "input").click();
-    cy.get('[data-cy="global-search-panel"]').should("be.visible");
-    cy.get("header").should("be.visible");
-    cy.get('[data-cy="global-search-close"]').should("be.visible");
-    cy.get('[data-cy="global-search-panel"]').contains("Search everything").should("be.visible");
-    cy.get('[data-cy="global-search-panel"]').should("not.contain", "Browse");
-
-    // No separate input in the panel — typing happens in the header
-    cy.get('[data-cy="global-search-panel"] input').should("not.exist");
-    cy.get('[data-cy="global-search-trigger"]').type("Learn TypeScript");
+    cy.get('[data-cy="global-search-trigger"]').click();
+    cy.get('[data-cy="global-search-panel"]').should("be.visible").and("contain", "Find anything").and("contain", "Do something");
+    cy.get('[data-cy="global-search-input"]').should("be.focused").type("Learn TypeScript");
     cy.get("#global-search-listbox").contains("Learn TypeScript").should("be.visible");
     cy.get('[data-cy="global-search-panel"]').contains("Goals").should("be.visible");
 
-    cy.get('[data-cy="global-search-close"]').click();
+    cy.get('[data-cy="dialog-close-button"]').click();
     cy.get('[data-cy="global-search-panel"]').should("not.exist");
-    cy.get('[data-cy="global-search-trigger"]').should("have.value", "");
+    cy.get('[data-cy="global-search-trigger"]').click();
+    cy.get('[data-cy="global-search-input"]').should("have.value", "");
   });
 });

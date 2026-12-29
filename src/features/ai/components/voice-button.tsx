@@ -25,7 +25,7 @@ export function VoiceButton({ status, level, disabled, onStart, onStop }: VoiceB
     <Button
       variant={listening ? "default" : "ghost"}
       size="icon"
-      className="size-11 shrink-0 rounded-full"
+      className="size-13 shrink-0"
       aria-label={listening ? "Stop listening" : busy ? "Working on it" : "Talk to the assistant"}
       aria-pressed={listening}
       data-cy="assistant-mic"
@@ -53,7 +53,7 @@ interface VoiceStatusLineProps {
 export function VoiceStatusLine({ status, model, error, progress, onDownload, onNotNow }: VoiceStatusLineProps) {
   if (status === "needs_model") {
     return (
-      <div className="space-y-2 rounded-xl border bg-background p-3 text-sm" data-cy="voice-setup">
+      <div className="space-y-2 bg-tint p-3 text-sm" data-cy="voice-setup">
         <p>
           Talking to the assistant works on this device. Download the voice model once ({model.label}, {model.downloadMB} MB). You can pick another in Settings. Your voice is turned into text here and is
           never recorded or uploaded.

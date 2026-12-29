@@ -1,3 +1,4 @@
+import { todayLocal } from "../../src/features/finance/utils/recurrence";
 // Guided creation by chat (goals): reading a message in code, asking only what is missing,
 // the plan card, corrections, and that nothing is saved until the user confirms.
 import { typedDb } from "../../src/db/dexie";
@@ -200,7 +201,7 @@ describe("Goal creation: in the chat", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
   };
   const say = (text: string) => sayToAssistant(text);
   const goals = () => cy.wrap(null).then(() => typedDb.goals.toArray());
@@ -286,7 +287,11 @@ describe("Goal creation: in the chat", () => {
   });
 
   it("uses the on-device model to read the message and suggest steps, and code checks both", () => {
-    const reading = '{"action":"create_goal","args":{"title":"Learn Spanish","dueDate":"2027-01-19","priority":"high","context":"work"}}';
+    // The same day next month, or its last day when that month is shorter.
+    const now = new Date();
+    const last = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+    const nextMonth = todayLocal(new Date(now.getFullYear(), now.getMonth() + 1, Math.min(now.getDate(), last)));
+    const reading = `{"action":"create_goal","args":{"title":"Learn Spanish","dueDate":"${nextMonth}","priority":"high","context":"work"}}`;
     const steps = '{"steps":["Pick a course","Practice daily","Talk to a native speaker","Take a test"]}';
     open({
       engine: {
@@ -305,7 +310,7 @@ describe("Goal creation: in the chat", () => {
     cy.get('[data-cy="plan-field-title"]').should("have.value", "Learn Spanish");
     // "work" was not in the message, so the model's guess is dropped; the date is, so it stays.
     cy.get('[data-cy="plan-field-context-personal"]').should("have.attr", "aria-pressed", "true");
-    cy.get('[data-cy="plan-field-dueDate"]').should("have.value", "2027-01-19");
+    cy.get('[data-cy="plan-field-dueDate"]').should("have.value", nextMonth);
     cy.get('[data-cy="plan-item"]').should("have.length", 4);
     cy.get('[data-cy="plan-steps-source"]').should("contain.text", "on-device model");
     goals().should("have.length", 0);

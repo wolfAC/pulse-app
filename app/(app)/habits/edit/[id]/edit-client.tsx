@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
 import { useHabit } from "@/features/habits/hooks/queries";
-import { useUpdateHabit } from "@/features/habits/hooks/mutations";
+import { useDeleteHabit, useUpdateHabit } from "@/features/habits/hooks/mutations";
 import type { HabitInput } from "@/features/habits/types";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,6 +14,7 @@ export default function EditHabitPage() {
   const { toast } = useToast();
   const { habit, isLoading } = useHabit(id);
   const updateHabit = useUpdateHabit();
+  const deleteHabit = useDeleteHabit();
 
   const handleSave = async (habitData: HabitInput) => {
     if (!habit) return;
@@ -33,6 +34,21 @@ export default function EditHabitPage() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!habit) return;
+    try {
+      await deleteHabit.mutateAsync(habit.id);
+      toast({ title: "Habit deleted", description: "The habit has been removed." });
+      router.back();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Failed to delete habit",
+        description: error instanceof Error ? error.message : "Could not delete the habit.",
+      });
+    }
+  };
+
   if (isLoading) return null;
 
   return (
@@ -43,6 +59,7 @@ export default function EditHabitPage() {
       }}
       habit={habit}
       onSave={handleSave}
+      onDelete={handleDelete}
     />
   );
 }

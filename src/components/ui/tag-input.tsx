@@ -113,7 +113,7 @@ export function TagInput({
             <li
               key={tag}
               className={cn(
-                "inline-flex max-w-full items-center gap-1 rounded-full border border-transparent py-0.5 pr-1 pl-3 text-xs font-medium",
+                "inline-flex max-w-full items-center gap-1 border border-transparent py-0.5 pr-1 pl-3 text-xs font-medium",
                 chipClass,
               )}
             >
@@ -121,7 +121,7 @@ export function TagInput({
               <button
                 type="button"
                 onClick={() => remove(tag)}
-                className="flex size-6 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex size-6 items-center justify-center opacity-60 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 aria-label={`Remove ${tag}`}
               >
                 <X className="size-3" aria-hidden="true" />

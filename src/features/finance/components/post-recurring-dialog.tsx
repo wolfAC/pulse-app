@@ -2,19 +2,15 @@
 
 import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FormCard } from "@/components/ui/form-card";
 import { Label } from "@/components/ui/label";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-import { usePrefs } from "@/lib/prefs/usePrefs";
-import { DEFAULT_PREFS } from "@/lib/prefs/types";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
 import type { RecurringTransaction } from "@/db/types";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { AmountInput, POP_BODY, SaveButton } from "./form-parts";
 
 interface PostValues {
   amount: number;
@@ -26,10 +22,12 @@ export interface PostRecurringDialogProps {
   item: RecurringTransaction | null;
   onOpenChange: (open: boolean) => void;
   /** Records it. `amount` and `date` are what the user confirmed for this one payment. */
-  onConfirm: (item: RecurringTransaction, values: { amount: number; date: string }) => Promise<void>;
+  onConfirm: (item: RecurringTransaction, values: PostValues) => Promise<void>;
+  /** Moves it to the next date without recording anything. */
+  onSkip: (item: RecurringTransaction) => Promise<void>;
 }
 
-function PostRecurringForm({ item, onOpenChange, onConfirm }: Omit<PostRecurringDialogProps, "item"> & { item: RecurringTransaction }) {
+function PostRecurringForm({ item, onOpenChange, onConfirm, onSkip }: Omit<PostRecurringDialogProps, "item"> & { item: RecurringTransaction }) {
   const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
   const {
     control,
@@ -39,6 +37,7 @@ function PostRecurringForm({ item, onOpenChange, onConfirm }: Omit<PostRecurring
   } = useForm<PostValues>({ defaultValues: { amount: item.amount, date: item.nextDueDate } });
 
   const amount = watch("amount");
+  const due = new Date(`${item.nextDueDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
   const submit = async (values: PostValues) => {
     try {
       await onConfirm(item, values);
@@ -47,55 +46,49 @@ function PostRecurringForm({ item, onOpenChange, onConfirm }: Omit<PostRecurring
     }
     onOpenChange(false);
   };
+  const skip = async () => {
+    try {
+      await onSkip(item);
+    } catch {
+      return;
+    }
+    onOpenChange(false);
+  };
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange}>
-      <ResponsiveDialogContent className="max-w-md flex flex-col p-0 gap-0" data-cy="post-recurring-dialog">
-        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
-          <DialogTitle>Record {item.title}</DialogTitle>
-          <DialogDescription>
-            Change the amount or date if this one was different. It is saved as a transaction.
-          </DialogDescription>
+    <ResponsiveDialog open onOpenChange={onOpenChange} asPage>
+      <ResponsiveDialogContent data-cy="post-recurring-dialog">
+        <ResponsiveDialogHeader>
+          <DialogTitle>{item.type === "income" ? `Did ${item.title} come in?` : `Did you pay ${item.title}?`}</DialogTitle>
+          <DialogDescription>Change the amount or date if this one was different. It is saved as a transaction.</DialogDescription>
         </ResponsiveDialogHeader>
-        <form id="post-recurring-form" onSubmit={handleSubmit(submit)} className="px-6 py-4 space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="post-amount">Amount</Label>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field }) => (
-                <CurrencyInput
-                  id="post-amount"
-                  data-cy="post-amount-input"
-                  value={field.value}
-                  currency={currency}
-                  onValueChange={field.onChange}
-                />
-              )}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label>Paid on</Label>
-            <Controller
-              control={control}
-              name="date"
-              render={({ field }) => <DateFilter value={field.value} onChange={field.onChange} variant="full" dataCy="post-date-input" />}
-            />
-          </div>
+        <form id="post-recurring-form" onSubmit={handleSubmit(submit)} className={POP_BODY}>
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <AmountInput id="post-amount" aria-label="Amount" data-cy="post-amount-input" value={field.value} currency={currency} onValueChange={field.onChange} />
+            )}
+          />
+          <p className="mb-2 text-[0.9375rem] text-muted-foreground">due on {due}</p>
+          <FormCard>
+            <div>
+              <Label>Paid on</Label>
+              <Controller
+                control={control}
+                name="date"
+                render={({ field }) => (
+                  <div>
+                    <DateFilter value={field.value} onChange={field.onChange} variant="full" dataCy="post-date-input" />
+                  </div>
+                )}
+              />
+            </div>
+          </FormCard>
         </form>
-        <ResponsiveDialogFooter className="px-6 py-4 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button
-            className="flex-1"
-            form="post-recurring-form"
-            type="submit"
-            data-cy="post-confirm"
-            disabled={!(amount > 0) || isSubmitting}
-          >
-            Record payment
-          </Button>
+        <ResponsiveDialogFooter>
+          <SaveButton form="post-recurring-form" data-cy="post-confirm" disabled={!(amount > 0) || isSubmitting}>Yes, record it</SaveButton>
+          <Button type="button" variant="ghost" onClick={() => void skip()} data-cy="post-skip">Skip this time</Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

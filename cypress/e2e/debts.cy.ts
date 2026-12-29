@@ -3,7 +3,7 @@ import type { Debt } from "../../src/db/types";
 import { buildDomainContext, type AnalyticsInput } from "../../src/features/ai/utils/ai-context";
 import { debtKeyOf, normalizePerson } from "../../src/features/finance/utils/debts";
 import { todayLocal } from "../../src/features/finance/utils/recurrence";
-import { financeAnalytics } from "../support/assistant";
+import { actAsPremium, financeAnalytics } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 const user = { email: "debts-test@example.com", name: "Debts Tester", pin: "123456" };
@@ -61,10 +61,19 @@ const txRows = () => cy.wrap(null).then(() => typedDb.transactions.where("userEm
 
 const openCommitments = () => {
   cy.visit("/finance");
-  cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+  cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Commitments").click();
   cy.get('[data-cy="debts-section"]', { timeout: 10000 }).should("exist");
 };
 const card = (person: string) => cy.get(`[data-cy="debt-card"][data-person="${person}"]`);
+/** A record's figures and actions are in the pop-up its row opens. An open one is closed first. */
+const openDebt = (person: string) => {
+  cy.get("body").then(($body) => {
+    if ($body.find('[data-cy="debt-detail"]').length) cy.get('[data-cy="debt-detail"] [data-cy="dialog-close-button"]').click();
+  });
+  cy.get('[data-cy="debt-detail"]').should("not.exist");
+  card(person).find("button").click();
+  return cy.get('[data-cy="debt-detail"]');
+};
 
 describe("Money owed to and by people", () => {
   beforeEach(() => {
@@ -90,12 +99,12 @@ describe("Money owed to and by people", () => {
       expect(rows[0]).to.include({ person: "Amrish", normalizedPerson: "amrish", direction: "owed_to_me", amount: 2000, reason: "lent for a trip", deleted: false });
       expect(rows[0].debtKey).to.equal(`amrish|owed_to_me|2000|${todayLocal()}|`);
     });
-    card("Amrish").within(() => {
+    openDebt("Amrish").within(() => {
       cy.get('[data-cy="debt-direction"]').should("have.text", "Owes you");
       cy.get('[data-cy="debt-remaining"]').should("have.text", "₹2,000 left");
       cy.get('[data-cy="debt-paid"]').should("contain", "₹0 of ₹2,000");
     });
-    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹2,000 · You owe ₹0");
+    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹2,000, you owe ₹0");
   });
 
   it("adds money you owe, in its own list", () => {
@@ -107,16 +116,16 @@ describe("Money owed to and by people", () => {
     cy.get('[data-cy="debt-amount-input"]').type("25000");
     cy.get('[data-cy="debt-save"]').should("not.be.disabled").click();
     cy.get('[data-cy="i-owe"]').within(() => {
-      card("Aditya").should("contain", "You owe").and("contain", "₹25,000 left");
+      card("Aditya").should("contain", "You owe").and("contain", "₹25,000");
     });
     cy.get('[data-cy="owed-to-me"]').should("not.exist");
-    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹0 · You owe ₹25,000");
+    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹0, you owe ₹25,000");
   });
 
   it("records a payment as a real transaction and counts it down, then settles", () => {
     seedDebt({ id: "d1", person: "Amrish", amount: 2000 });
     openCommitments();
-    card("Amrish").find('[data-cy="debt-record"]').click();
+    openDebt("Amrish").find('[data-cy="debt-record"]').click();
     cy.get('[data-cy="debt-pay-amount"]').should("have.value", "2,000").clear().type("500");
     cy.get('[data-cy="debt-pay-confirm"]').click();
     cy.contains("Payment recorded").should("exist");
@@ -124,15 +133,15 @@ describe("Money owed to and by people", () => {
       expect(rows).to.have.length(1);
       expect(rows[0]).to.include({ type: "income", amount: 500, category: "Reimbursement", counterParty: "Amrish", debtId: "d1" });
     });
-    card("Amrish").within(() => {
+    openDebt("Amrish").within(() => {
       cy.get('[data-cy="debt-paid"]').should("contain", "₹500 of ₹2,000");
       cy.get('[data-cy="debt-remaining"]').should("have.text", "₹1,500 left");
     });
-    card("Amrish").find('[data-cy="debt-record"]').click();
+    openDebt("Amrish").find('[data-cy="debt-record"]').click();
     cy.get('[data-cy="debt-pay-amount"]').should("have.value", "1,500");
     cy.get('[data-cy="debt-pay-confirm"]').click();
     cy.contains("Payment recorded").should("exist");
-    card("Amrish").within(() => {
+    openDebt("Amrish").within(() => {
       cy.get('[data-cy="debt-status"]').should("have.text", "Settled");
       cy.get('[data-cy="debt-remaining"]').should("have.text", "Nothing left");
       cy.get('[data-cy="debt-record"]').should("not.exist");
@@ -142,12 +151,12 @@ describe("Money owed to and by people", () => {
   it("records a repayment of money you owe as money out, counted as a fixed commitment", () => {
     seedDebt({ id: "d2", person: "Aditya", direction: "i_owe", amount: 25000 });
     openCommitments();
-    card("Aditya").find('[data-cy="debt-record"]').should("contain", "I paid").click();
+    openDebt("Aditya").find('[data-cy="debt-record"]').should("contain", "I paid").click();
     cy.get('[data-cy="debt-pay-amount"]').clear().type("10000");
     cy.get('[data-cy="debt-pay-confirm"]').click();
     cy.contains("Payment recorded").should("exist");
     txRows().then((rows) => expect(rows[0]).to.include({ type: "expense", amount: 10000, category: "EMI & Loans", counterParty: "Aditya", debtId: "d2" }));
-    card("Aditya").find('[data-cy="debt-remaining"]').should("have.text", "₹15,000 left");
+    openDebt("Aditya").find('[data-cy="debt-remaining"]').should("have.text", "₹15,000 left");
   });
 
   it("counts saved payments towards a person by linking them", () => {
@@ -158,52 +167,51 @@ describe("Money owed to and by people", () => {
       { id: "r3", type: "expense", amount: 100, counterParty: "Ravi Kumar" }, // wrong way round for money owed to you
     ]);
     openCommitments();
-    card("Ravi Kumar").find('[data-cy="debt-link"]').click();
+    openDebt("Ravi Kumar").find('[data-cy="debt-link"]').click();
     cy.get('[data-cy="link-row"]').should("have.length", 1);
     cy.get('[data-cy="link-check"]').should("have.attr", "data-state", "checked"); // both words of the name match
     cy.get('[data-cy="link-confirm"]').should("contain", "Link 1").click();
     cy.contains("1 payment linked").should("exist");
     cy.wrap(null).then(() => typedDb.transactions.get("r1")).then((t) => expect(t?.debtId).to.equal("d3"));
-    card("Ravi Kumar").find('[data-cy="debt-status"]').should("have.text", "Settled");
+    openDebt("Ravi Kumar").find('[data-cy="debt-status"]').should("have.text", "Settled");
   });
 
   it("marks the payment that started a loan, so it stops counting as spending", () => {
     seedDebt({ id: "d4", person: "Amrish", amount: 2000 });
     seedTx([{ id: "lent", type: "expense", amount: 2000, counterParty: "AMRISH" }]);
     openCommitments();
-    card("Amrish").find('[data-cy="debt-link-origin"]').should("contain", "Link the payment I made").click();
+    openDebt("Amrish").find('[data-cy="debt-link-origin"]').should("contain", "Link the payment I made").click();
     cy.get('[data-cy="link-check"]').click();
     cy.get('[data-cy="link-confirm"]').click();
     cy.contains("Payment linked").should("exist");
     debtRows().then((rows) => expect(rows[0].originTxId).to.equal("lent"));
-    card("Amrish").find('[data-cy="debt-link-origin"]').should("not.exist");
+    openDebt("Amrish").find('[data-cy="debt-link-origin"]').should("not.exist");
   });
 
   it("writes off what is left, and can undo it", () => {
     seedDebt({ id: "d5", person: "Amrish", amount: 2000 });
     openCommitments();
-    card("Amrish").find('[data-cy="debt-writeoff"]').click();
+    openDebt("Amrish").find('[data-cy="debt-writeoff"]').click();
     cy.contains("Written off").should("exist");
     debtRows().then((rows) => expect(rows[0].writtenOff).to.equal(true));
-    card("Amrish").within(() => {
+    openDebt("Amrish").within(() => {
       cy.get('[data-cy="debt-status"]').should("have.text", "Written off");
       cy.get('[data-cy="debt-record"]').should("not.exist");
     });
-    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹0 · You owe ₹0");
-    card("Amrish").find('[data-cy="debt-undo-writeoff"]').click();
+    cy.get('[data-cy="debts-summary"]').should("have.text", "Owed to you ₹0, you owe ₹0");
+    openDebt("Amrish").find('[data-cy="debt-undo-writeoff"]').click();
     cy.contains("Write-off undone").should("exist");
-    card("Amrish").find('[data-cy="debt-remaining"]').should("have.text", "₹2,000 left");
+    openDebt("Amrish").find('[data-cy="debt-remaining"]').should("have.text", "₹2,000 left");
   });
 
-  it("shows the ledger card: repaid ring, direction pill and a delete icon only", () => {
+  it("shows the record's pop-up: share repaid, direction and its actions", () => {
     seedDebt({ id: "d-ledger", person: "Amrish", amount: 2000 });
     seedTx([{ id: "pl", type: "income", amount: 1200, counterParty: "Amrish", debtId: "d-ledger" }]);
     openCommitments();
-    cy.get('[data-cy="acc-trigger-debts"]').click();
-    card("Amrish").within(() => {
-      cy.get('[role="img"][aria-label*="60 percent"]').should("exist");
+    openDebt("Amrish").within(() => {
+      cy.get('[data-cy="debt-paid"]').should("contain", "60%");
       cy.get('[data-cy="debt-direction"]').should("have.text", "Owes you");
-      cy.get('[data-cy="debt-delete"]').should("have.attr", "aria-label", "Delete record for Amrish");
+      cy.get('[data-cy="debt-delete"]').should("contain", "Delete");
       cy.get('[data-cy="debt-record"]').scrollIntoView().should("be.visible");
       cy.get('[data-cy="debt-link"]').scrollIntoView().should("be.visible");
     });
@@ -213,7 +221,7 @@ describe("Money owed to and by people", () => {
     seedDebt({ id: "d6", person: "Amrish", amount: 2000 });
     seedTx([{ id: "p", type: "income", amount: 500, counterParty: "Amrish", debtId: "d6" }]);
     openCommitments();
-    card("Amrish").find('[data-cy="debt-delete"]').click();
+    openDebt("Amrish").find('[data-cy="debt-delete"]').click();
     cy.get('[data-cy="debt-delete-confirm"]').click();
     cy.contains("Deleted").should("exist");
     cy.get('[data-cy="debt-card"]').should("not.exist");
@@ -245,15 +253,16 @@ describe("Splitting an expense", () => {
 
   const openTransactions = () => {
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Transactions").click();
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Transactions").click();
     cy.get('[data-cy="transaction-item"]', { timeout: 10000 }).should("exist");
   };
 
   it("splits the rent between friends and shows what you are left paying", () => {
     seedTx([{ id: "rent", type: "expense", amount: 16000, counterParty: "Landlord", category: "Bills & Utilities" }]);
     openTransactions();
+    cy.get('[data-cy="transaction-open"]').first().click();
     cy.get('[data-cy="transaction-split-button"]').click();
-    cy.get('[data-cy="split-dialog"]').should("contain", "You paid ₹16,000");
+    cy.get('[data-cy="split-dialog"]').should("contain", "₹16,000");
     cy.get('[data-cy="split-person"]').eq(0).type("Ravi");
     cy.get('[data-cy="split-amount"]').eq(0).type("3493");
     cy.get('[data-cy="split-add"]').click();
@@ -279,6 +288,7 @@ describe("Splitting an expense", () => {
   it("can split evenly with you, and will not take more than the expense", () => {
     seedTx([{ id: "rent", type: "expense", amount: 16000, counterParty: "Landlord" }]);
     openTransactions();
+    cy.get('[data-cy="transaction-open"]').first().click();
     cy.get('[data-cy="transaction-split-button"]').click();
     cy.get('[data-cy="split-person"]').eq(0).type("Ravi");
     cy.get('[data-cy="split-add"]').click();
@@ -298,6 +308,7 @@ describe("Splitting an expense", () => {
     seedDebt({ id: "s1", person: "Ravi", amount: 12000, expenseId: "rent" });
     openTransactions();
     cy.get('[data-cy="split-dialog"]').should("not.exist");
+    cy.get('[data-cy="transaction-open"]').first().click();
     cy.get('[data-cy="transaction-split-button"]').click();
     cy.get('[data-cy="split-dialog"]').should("contain", "₹12,000 is already split off");
     cy.get('[data-cy="split-person"]').eq(0).type("Deena");
@@ -310,6 +321,7 @@ describe("Splitting an expense", () => {
   it("offers a split only for expenses", () => {
     seedTx([{ id: "pay", type: "income", amount: 45000, counterParty: "Acme", category: "Salary" }]);
     openTransactions();
+    cy.get('[data-cy="transaction-open"]').first().click();
     cy.get('[data-cy="transaction-split-button"]').should("not.exist");
   });
 });
@@ -321,6 +333,7 @@ describe("Net figures with shared expenses", () => {
     clearIDB();
     cy.reload();
     createAndLoginUser(user);
+    actAsPremium();
   });
 
   const rent = () =>
@@ -337,7 +350,7 @@ describe("Net figures with shared expenses", () => {
   it("shows spending after shared expenses on the Analytics tab, leaving the bank totals alone", () => {
     rent();
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Analytics").click();
     cy.get('[data-cy="shared-card"]', { timeout: 10000 }).within(() => {
       cy.get('[data-cy="shared-net-spending"]').should("have.text", "₹5,519"); // 16,000 less 10,481 owed by three friends
       cy.get('[data-cy="shared-net-income"]').should("have.text", "₹45,000"); // two repayments are not income
@@ -348,8 +361,8 @@ describe("Net figures with shared expenses", () => {
   it("is absent when nothing was shared", () => {
     seedTx([{ id: "e", type: "expense", amount: 500, counterParty: "Swiggy" }]);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Analytics").click();
-    cy.contains("Budget vs Actual", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Analytics").click();
+    cy.contains("Budget vs actual", { timeout: 10000 }).should("exist");
     cy.get('[data-cy="shared-card"]').should("not.exist");
   });
 

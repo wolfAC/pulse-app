@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, readRecord } from "../support/constants";
 import { selectTime } from "../support/date-picker";
 describe("Habits Management", () => {
   const testUser = {
@@ -33,7 +33,7 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-name-input"]').type("Gym Session");
 
     cy.get('button[role="combobox"]').first().click();
-    cy.get('[role="option"]').contains("Custom Days").click();
+    cy.get('[role="option"]').contains("Custom days").click();
 
     // Click the <label> itself rather than a sibling checkbox element —
     // native label-click-forwarding toggles the associated control via
@@ -46,7 +46,7 @@ describe("Habits Management", () => {
 
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.contains(/^Active/).click();
+    cy.get('[data-cy="habits-tab-active"]').click();
     cy.contains("Gym Session").should("be.visible");
   });
 
@@ -59,8 +59,65 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-submit-button"]').click();
 
     cy.get('[data-cy="habit-checkin-button"]').first().click();
-    // After check-in, habit is removed from Today tab — count drops to 0
-    cy.contains(/^Today \(0\)/).should("be.visible");
+    cy.get('[data-cy="habit-checkin-button"]').first().should("have.attr", "aria-checked", "true");
+    cy.get('[data-cy="page-lead"]').should("contain", "1 of 1").and("contain", "done today");
+  });
+
+  it("counts a checked-in habit on the dashboard right away, and stops counting it after an undo", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Evening Walk");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.get('[data-cy="habit-checkin-button"]').first().click();
+    cy.contains("Checked in").should("be.visible");
+
+    // Through the app's own link: a reload would recalculate everything and hide a stale number.
+    cy.get('a[href="/"]:visible').first().click();
+    cy.contains('[data-cy="home-habits"]', "1 of 1").should("be.visible");
+
+    cy.go("back");
+    cy.get('[data-cy="habits-tab-active"]').click();
+    cy.get('[data-cy="habit-checkin-button"][aria-checked="true"]').click();
+    cy.contains("Check-in undone").should("be.visible");
+    cy.get('a[href="/"]:visible').first().click();
+    cy.contains('[data-cy="home-habits"]', "0 of 1").should("be.visible");
+  });
+
+  it("feeds check-ins into the analytics the assistant and the insights read", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Stretching");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.get('[data-cy="habit-checkin-button"]').first().click();
+    cy.contains("Checked in").should("be.visible");
+
+    // The analytics are worked out when the app starts.
+    cy.visit("/");
+    readRecord("PulseFinanceDB", "analyticsCache", `hab_${testUser.email}`, (entry) => {
+      const habits = (entry as { data?: { completedToday: number; longestCurrentStreak: number; atRiskHabits: string[] } })?.data;
+      return habits?.completedToday === 1 && habits.longestCurrentStreak === 1 && habits.atRiskHabits.length === 0;
+    });
+  });
+
+  it("can be checked in again after an undo on the same day", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Journal");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.get('[data-cy="habits-tab-active"]').click();
+
+    const button = '[data-cy="habit-checkin-button"]:visible';
+    cy.get(`${button}[aria-checked="false"]`).click();
+    cy.get(`${button}[aria-checked="true"]`).click();
+    cy.get(`${button}[aria-checked="false"]`).click();
+    cy.get(`${button}[aria-checked="true"]`).should("be.visible");
+    cy.contains("Check-in failed").should("not.exist");
   });
 
   it("should delete a habit", () => {
@@ -71,7 +128,8 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-name-input"]').type("Habit to Delete");
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.get('[data-cy="habit-delete-trigger"]').first().click();
+    cy.get('[data-cy="habit-edit-trigger"]').first().click();
+    cy.get('[data-cy="habit-delete-trigger"]').click();
     cy.get('[data-cy="habit-confirm-delete"]').click();
 
     // Feedback: delete success toast
@@ -91,7 +149,7 @@ describe("Habits Management", () => {
     cy.get('button[role="checkbox"]#isArchived').click();
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.contains(/^Archived/).click();
+    cy.get('[data-cy="habits-tab-archived"]').click();
     cy.contains("Old Habit").should("exist");
   });
 
@@ -140,7 +198,7 @@ describe("Habits Management", () => {
     cy.contains("Habit Reminder", { timeout: 15000 }).scrollIntoView().should("be.visible");
     cy.contains('Time to check in on "Reminder Habit".').scrollIntoView().should("be.visible");
   });
-  it("should show the Ledger habit card: week strip, Mark done toggle, delete only", () => {
+  it("shows a habit as a row with a tick, and its last 7 days", () => {
     createAndLoginUser(testUser);
     cy.visit("/habits");
 
@@ -148,15 +206,13 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-name-input"]').type("Ledger Habit");
     cy.get('[data-cy="habit-submit-button"]').click();
 
-    cy.get('[role="list"][aria-label^="Last 7 days"]').first().within(() => {
+    cy.get('[data-cy="habit-week-strip"]').first().within(() => {
       cy.get('[role="listitem"]').should("have.length", 7);
     });
-    cy.get('[aria-label="Delete habit"]').should("be.visible");
     cy.get("svg.lucide-pencil").should("not.exist");
-    cy.contains('[data-cy="habit-checkin-button"]', "Mark done").click();
-    // A checked-in habit leaves the Today tab, so the toggled state is read on Active.
-    cy.contains(/^Active/).click();
-    cy.contains('[data-cy="habit-checkin-button"]', "Done · undo").should("exist");
+    cy.get('[data-cy="habit-checkin-button"][aria-checked="false"]').click();
+    // A checked-in habit stays in its place, ticked.
+    cy.get('[data-cy="habit-checkin-button"]').should("have.attr", "aria-checked", "true");
   });
 });
 
@@ -187,8 +243,8 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
 
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
-    cy.contains(/^Active/).click();
-    cy.contains('[data-cy="habit-streak"]', "1 day").should("contain", "current streak");
+    cy.get('[data-cy="habits-tab-active"]').click();
+    cy.contains('[data-cy="habit-streak"]', "1 day in a row").should("be.visible");
   });
 
   it("seeding 3 consecutive IDB check-ins shows '3 day streak' on card", () => {
@@ -248,9 +304,9 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
     });
 
     cy.visit("/habits");
-    cy.contains(/^Active/).click();
+    cy.get('[data-cy="habits-tab-active"]').click();
     cy.contains("Seeded Streak Habit").should("exist");
-    cy.contains('[data-cy="habit-streak"]', "3 days").should("contain", "current streak");
+    cy.contains('[data-cy="habit-streak"]', "3 days in a row").should("be.visible");
   });
 
   it("weekCompletions reflects real check-ins: shows '1 this week' after checking in today", () => {
@@ -263,8 +319,8 @@ describe("Fix B2 — Habit analytics non-zero values", () => {
 
     cy.get('[data-cy="habit-checkin-button"]').first().click();
 
-    cy.contains(/^Active/).click();
-    cy.contains("1 of 7 this week").should("exist");
+    cy.get('[data-cy="habits-tab-active"]').click();
+    cy.get('[data-cy="habit-week-strip"]').should("have.attr", "aria-label").and("contain", "1 done");
   });
 });
 
@@ -326,8 +382,8 @@ describe("Fix A2 — habitCheckIns uniqueness", () => {
     cy.get('[data-cy="habit-submit-button"]').click();
 
     cy.get('[data-cy="habit-checkin-button"]').first().click();
-    cy.contains(/^Active/).click();
-    cy.contains('[data-cy="habit-checkin-button"]', "Done").should("exist");
+    cy.get('[data-cy="habits-tab-active"]').click();
+    cy.get('[data-cy="habit-checkin-button"][aria-checked="true"]').should("exist");
 
     cy.window().then((win) => {
       return new Cypress.Promise<void>((resolve) => {

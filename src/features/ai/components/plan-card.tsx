@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ClipboardList, Lock, Plus, X } from "lucide-react";
+import { Check, Lock, Plus, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,13 +53,10 @@ export function PlanCard({ id, noun, fields, planned, problem, args, items, stat
   const setItem = (i: number, value: string) => onChange({ items: items.map((it, n) => (n === i ? value : it)) });
 
   return (
-    <div role="group" aria-label={`New ${noun}`} className={cn("w-full space-y-3 rounded-2xl border bg-card p-3.5 text-card-foreground shadow-sm sm:p-4", CHAT_CARD_FIELDS)} data-cy="plan-card">
+    <div role="group" aria-label={`New ${noun}`} className={cn("w-full space-y-3 bg-tint p-3.5 sm:p-4", CHAT_CARD_FIELDS)} data-cy="plan-card">
       <div className="flex items-center gap-2.5">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-          <ClipboardList className="size-3.5" />
-        </span>
-        <p className="text-sm font-semibold capitalize leading-tight">New {noun}</p>
-        <span className="ml-auto rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Draft</span>
+        <p className="text-[1.0625rem] leading-tight font-semibold">New {noun}</p>
+        <span className="ml-auto text-[0.9375rem] text-muted-foreground">Draft</span>
       </div>
       {/* Two columns at every size: short fields (dose + unit, date + time) share a row, long ones take both */}
       <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5">
@@ -74,7 +71,7 @@ export function PlanCard({ id, noun, fields, planned, problem, args, items, stat
         <ol className="space-y-2" data-cy="plan-items">
           {items.map((item, i) => (
             <li key={i} className="flex items-center gap-2">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">{i + 1}</span>
+              <span className="w-5 shrink-0 font-semibold tabular-nums">{i + 1}</span>
               <Input
                 aria-label={`Step ${i + 1}`}
                 data-cy="plan-item"

@@ -308,7 +308,7 @@ describe("Prescription: scanning in the assistant", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
   };
   const scan = () => {
     cy.get('[data-cy="assistant-scan"]', { timeout: 15000 }).should("have.attr", "data-cy-kind", "prescription").click();

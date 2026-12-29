@@ -5,16 +5,16 @@ export interface SearchResult {
   title: string;
   subtitle: string;
   category: Category;
-  badge?: string;
-  badgeColor?: string;
+  /** At the right of the row: an amount, and what it is out of. */
+  value?: string;
+  valueSub?: string;
+  /** 0 to 1, for budgets. */
+  level?: number;
+  over?: boolean;
   /** Extra terms matched during fuzzy search but not shown in the row (e.g. tags, author). */
   keywords?: string;
 }
 
 export interface GlobalSearchProps {
-  open: boolean;
   onClose: () => void;
-  /** Lifted to the app layout so the mobile header input and the results panel share it. */
-  query: string;
-  onQueryChange: (query: string) => void;
 }

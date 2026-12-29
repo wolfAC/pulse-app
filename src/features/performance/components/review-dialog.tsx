@@ -1,126 +1,72 @@
 "use client";
 
-import { FormCard, FormColumns } from "@/components/ui/form-card";
-import { Button } from "@/components/ui/button";
-import { DateFilter } from "@/components/ui/date-filter";
 import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { ContextPicker } from "@/components/ui/context-picker";
+import { DateFilter } from "@/components/ui/date-filter";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { FormCard } from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  ReviewDialogProps,
-  ReviewFormData,
-  ReviewMetrics,
-} from "@/features/performance/types";
-import { cn } from "@/lib/utils";
+import type { ReviewDialogProps, ReviewFormData, ReviewMetrics } from "@/features/performance/types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
 import { reviewSchema } from "@/lib/validation/schemas/review.schema";
+import { fromLocalDateKey, toLocalDateKey } from "@/utils/date-key";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, X } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { metricIcons, metricLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
-import { ContextPicker } from "@/components/ui/context-picker";
-import { fromLocalDateKey, toLocalDateKey } from "@/utils/date-key";
-import { MetricLineChart } from "./metric-line-chart";
-import { usePrefs } from "@/lib/prefs/usePrefs";
+import { metricLabels, periodLabels, periodTabs, WORK_METRICS, PERSONAL_METRICS } from "../constants";
+import { formatReviewDate } from "../utils";
 
-const ItemInput = ({
-  label,
-  value,
-  onChange,
-  onAdd,
-  items,
-  onRemove,
-  type,
-  labelClass,
-  chipClass,
-  inputClass,
-  dataCy,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  onAdd: () => void;
-  items: string[];
-  onRemove: (index: number) => void;
-  type: string;
-  labelClass: string;
-  chipClass: string;
-  inputClass: string;
-  dataCy?: string;
-}) => {
-  const inputId = `review-${type}-input`;
+/** A list of short lines: type one, press enter. */
+function ItemInput({ label, type, items, onChange, dataCy }: { label: string; type: string; items: string[]; onChange: (items: string[]) => void; dataCy: string }) {
+  const [draft, setDraft] = useState("");
+  const add = () => {
+    if (!draft.trim()) return;
+    onChange([...items, draft.trim()]);
+    setDraft("");
+  };
   return (
-  <div className="space-y-2" data-cy={dataCy}>
-    <Label htmlFor={inputId} className={cn("text-sm font-medium", labelClass)}>{label}</Label>
-    <div className="relative">
-      <Input
-        id={inputId}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={`Add ${type}...`}
-        onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-        className={cn("pr-14", inputClass)}
-      />
-      <Button
-        type="button"
-        size="icon-sm"
-        variant="ghost"
-        onClick={onAdd}
-        aria-label={`Add ${type}`}
-        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg"
-      >
-        <Plus className="size-4" aria-hidden="true" />
-      </Button>
-    </div>
-    {items.length > 0 && (
-      <div className="flex flex-wrap gap-1.5">
-        {items.map((item, idx) => (
-          <span
-            key={idx}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-full border border-transparent px-2.5 py-0.5 text-xs font-medium",
-              chipClass,
-            )}
-          >
-            {item}
-            <button
-              type="button"
-              onClick={() => onRemove(idx)}
-              className="opacity-60 hover:opacity-100 transition-opacity"
-              aria-label={`Remove ${item}`}
-            >
-              <X className="size-3" aria-hidden="true" />
-            </button>
-          </span>
-        ))}
+    <div data-slot="plain" className="border-b border-border py-3" data-cy={dataCy}>
+      <Label htmlFor={`review-${type}-input`} className="text-muted-foreground">{label}</Label>
+      <div className="flex items-center gap-2">
+        <Input
+          id={`review-${type}-input`}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={`Add ${type}...`}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), add())}
+          className="bg-transparent px-0 font-semibold"
+        />
+        <Button type="button" size="icon" variant="ghost" onClick={add} aria-label={`Add ${type}`}>
+          <Plus aria-hidden="true" />
+        </Button>
       </div>
-    )}
-  </div>
+      {items.map((item, i) => (
+        <div key={i} className="flex items-center gap-2">
+          <span className="min-w-0 flex-1 wrap-break-word">{item}</span>
+          <Button type="button" size="icon" variant="ghost" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label={`Remove ${item}`}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+      ))}
+    </div>
   );
-};
+}
 
 function ReviewDialogInner({
   open,
   onOpenChange,
   review,
   onSave,
+  onDelete,
   currentEmail,
 }: ReviewDialogProps) {
   const isEditing = !!review;
@@ -148,7 +94,7 @@ function ReviewDialogInner({
         }
       : {
           createdAt: Date.now(),
-          period: "daily",
+          period: "weekly",
           context: defaultContext,
           metrics: {
             productivity: 75,
@@ -167,47 +113,10 @@ function ReviewDialogInner({
   const reviewContext = watch("context") ?? "work";
   const activeMetrics = reviewContext === "personal" ? PERSONAL_METRICS : WORK_METRICS;
 
-  const [newHighlight, setNewHighlight] = useState("");
-  const [newBlocker, setNewBlocker] = useState("");
-  const [newImprovement, setNewImprovement] = useState("");
-
-  const highlights = watch("highlights") ?? [];
-  const blockers = watch("blockers") ?? [];
-  const improvements = watch("improvements") ?? [];
-
-  const handleAddItem = (
-    type: "highlight" | "blocker" | "improvement",
-    value: string,
-    setValueLocal: (v: string) => void,
-  ) => {
-    if (!value.trim()) return;
-    const field =
-      type === "highlight"
-        ? "highlights"
-        : type === "blocker"
-          ? "blockers"
-          : "improvements";
-    const current = watch(field) ?? [];
-    setValue(field, [...current, value.trim()]);
-    setValueLocal("");
-  };
-
-  const handleRemoveItem = (
-    type: "highlight" | "blocker" | "improvement",
-    index: number,
-  ) => {
-    const field =
-      type === "highlight"
-        ? "highlights"
-        : type === "blocker"
-          ? "blockers"
-          : "improvements";
-    const current = watch(field) ?? [];
-    setValue(
-      field,
-      current.filter((_, i) => i !== index),
-    );
-  };
+  const period = watch("period");
+  const metrics = watch("metrics");
+  const values = Object.values(metrics).filter((v): v is number => typeof v === "number");
+  const score = values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : 0;
 
   const onSubmit: SubmitHandler<ReviewFormData> = async (data) => {
     if (!currentEmail) return;
@@ -225,73 +134,40 @@ function ReviewDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
-          <DialogTitle>
-            {isEditing ? "Edit Review" : "Add Performance Review"}
-          </DialogTitle>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage plates="pale-navy">
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <DialogTitle>{`How was your ${{ daily: "day", weekly: "week", monthly: "month" }[period]}?`}</DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? "Update your review and reflect on progress."
-              : "Record your performance and progress."}
+            {isEditing ? "Update your review and reflect on progress." : "Record your performance and progress."}
           </DialogDescription>
         </ResponsiveDialogHeader>
 
-        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 [--fc-top:-1rem]">
-          <FormColumns>
-            <FormCard title="Review">
-              <div className="space-y-2">
-                <Label>Context</Label>
-                <Controller
-                  control={control}
-                  name="context"
-                  render={({ field }) => (
-                    <ContextPicker
-                      value={field.value as "work" | "personal" | undefined}
-                      lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
-                      onChange={(ctx) => {
-                        field.onChange(ctx);
-                        const defaults = ctx === "personal"
-                          ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
-                          : { productivity: 75, quality: 75, communication: 75, learning: 75 };
-                        setValue("metrics", defaults);
-                      }}
-                    />
-                  )}
-                />
+        <form id="review-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+          <p className="pb-2">
+            <b className="block text-[4.5rem] leading-none tracking-[-0.06em] tabular-nums">{score}</b>
+            <span className="text-muted-foreground">out of 100</span>
+          </p>
+          {activeMetrics.map((key) => (
+            <div key={key} className="py-2.5">
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="font-semibold">{metricLabels[key]}</span>
+                <b className="text-xl tabular-nums">{metrics[key] ?? 75}</b>
               </div>
-
-              {/* Date + Period — single row */}
-              <div className="flex items-start gap-5">
-                <div className="space-y-2 flex-1">
-                  <Label>Date</Label>
-                  <Controller
-                    control={control}
-                    name="createdAt"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <DateFilter
-                          value={toLocalDateKey(field.value)}
-                          onChange={(v) => field.onChange(v ? fromLocalDateKey(v) : Date.now())}
-                          dataCy="review-date-input"
-                        />
-                        {errors.createdAt && field.value && (
-                          <p
-                            id="createdAt-error"
-                            role="alert"
-                            className="text-xs text-destructive"
-                          >
-                            {errors.createdAt.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-                <div className="space-y-2 w-36">
-                  <Label>Period</Label>
-                  <Controller
+              <Slider
+                aria-label={`${metricLabels[key]} score`}
+                value={[metrics[key] ?? 75]}
+                onValueChange={([value]) =>
+                  setValue(`metrics.${key as keyof ReviewMetrics}`, value, { shouldDirty: true, shouldValidate: true })
+                }
+                className="h-7 **:data-[slot=slider-thumb]:h-6 **:data-[slot=slider-thumb]:w-2.5 **:data-[slot=slider-thumb]:rounded-none **:data-[slot=slider-thumb]:border-0 **:data-[slot=slider-thumb]:bg-foreground"
+              />
+            </div>
+          ))}
+          <FormCard title="Review">
+            <div>
+              <Label>Period</Label>
+              <Controller
                     control={control}
                     name="period"
                     render={({ field }) => (
@@ -327,20 +203,66 @@ function ReviewDialogInner({
                       </div>
                     )}
                   />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Additional Notes</Label>
-                <Controller
+            </div>
+            <div>
+              <Label>Date</Label>
+              <Controller
+                    control={control}
+                    name="createdAt"
+                    render={({ field }) => (
+                      <div className="space-y-1.5">
+                        <DateFilter
+                          value={toLocalDateKey(field.value)}
+                          onChange={(v) => field.onChange(v ? fromLocalDateKey(v) : Date.now())}
+                          dataCy="review-date-input"
+                        />
+                        {errors.createdAt && field.value && (
+                          <p
+                            id="createdAt-error"
+                            role="alert"
+                            className="text-xs text-destructive"
+                          >
+                            {errors.createdAt.message}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  />
+            </div>
+            <div>
+              <Label>For</Label>
+              <Controller
+                  control={control}
+                  name="context"
+                  render={({ field }) => (
+                    <ContextPicker
+                      value={field.value as "work" | "personal" | undefined}
+                      lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
+                      onChange={(ctx) => {
+                        field.onChange(ctx);
+                        const defaults = ctx === "personal"
+                          ? { wellbeing: 75, creativity: 75, relationships: 75, fitness: 75 }
+                          : { productivity: 75, quality: 75, communication: 75, learning: 75 };
+                        setValue("metrics", defaults);
+                      }}
+                    />
+                  )}
+                />
+            </div>
+            <ItemInput label="Highlights" type="highlight" items={watch("highlights") ?? []} onChange={(v) => setValue("highlights", v)} dataCy="review-highlight-section" />
+            <ItemInput label="Blockers" type="blocker" items={watch("blockers") ?? []} onChange={(v) => setValue("blockers", v)} dataCy="review-blocker-section" />
+            <ItemInput label="To improve" type="improvement" items={watch("improvements") ?? []} onChange={(v) => setValue("improvements", v)} dataCy="review-improvement-section" />
+            <div>
+              <Label>Note</Label>
+              <Controller
                   control={control}
                   name="notes"
                   render={({ field }) => (
                     <div className="space-y-1.5">
                       <Textarea
                         {...field}
-                        placeholder="Any additional notes..."
-                        rows={3}
+                        placeholder="Anything else"
+                        rows={2}
                         data-cy="review-notes-input"
                         aria-invalid={!!errors.notes && !!field.value}
                         aria-describedby={
@@ -359,85 +281,40 @@ function ReviewDialogInner({
                     </div>
                   )}
                 />
-              </div>
-            </FormCard>
-            <FormCard title="Performance">
-              {/* Performance Metrics — editable line/area chart */}
-              <div className="space-y-2" role="group" aria-labelledby="metrics-group-label">
-                <Label id="metrics-group-label">Performance Metrics</Label>
-                <MetricLineChart
-                  items={activeMetrics.map((key) => ({
-                    key,
-                    label: metricLabels[key],
-                    icon: metricIcons[key],
-                    value: watch(`metrics.${key}`) ?? 75,
-                  }))}
-                  onChange={(key, value) =>
-                    setValue(`metrics.${key as keyof ReviewMetrics}`, value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                />
-              </div>
-
-              <ItemInput
-                label="Highlights"
-                value={newHighlight}
-                onChange={setNewHighlight}
-                onAdd={() => handleAddItem("highlight", newHighlight, setNewHighlight)}
-                items={highlights}
-                onRemove={(idx) => handleRemoveItem("highlight", idx)}
-                type="highlight"
-                labelClass="text-success"
-                chipClass="bg-success/12 text-success"
-                inputClass="border-success/30 focus:ring-success/40"
-                dataCy="review-highlight-section"
-              />
-
-              <ItemInput
-                label="Blockers"
-                value={newBlocker}
-                onChange={setNewBlocker}
-                onAdd={() => handleAddItem("blocker", newBlocker, setNewBlocker)}
-                items={blockers}
-                onRemove={(idx) => handleRemoveItem("blocker", idx)}
-                type="blocker"
-                labelClass="text-destructive"
-                chipClass="bg-destructive/12 text-destructive"
-                inputClass="border-destructive/30 focus:ring-destructive/40"
-                dataCy="review-blocker-section"
-              />
-
-              <ItemInput
-                label="Areas for Improvement"
-                value={newImprovement}
-                onChange={setNewImprovement}
-                onAdd={() => handleAddItem("improvement", newImprovement, setNewImprovement)}
-                items={improvements}
-                onRemove={(idx) => handleRemoveItem("improvement", idx)}
-                type="improvement"
-                labelClass="text-warning"
-                chipClass="bg-warning/12 text-warning"
-                inputClass="border-warning/30 focus:ring-warning/40"
-                dataCy="review-improvement-section"
-              />
-
-            </FormCard>
-          </FormColumns>
+            </div>
+          </FormCard>
         </form>
 
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter>
           <Button
+            size="lg"
+            icon={<Check aria-hidden="true" />}
             type="submit"
             form="review-dialog-form"
-            className="flex-1"
             disabled={!isValid || isSubmitting}
             data-cy="review-save-button"
           >
-            {isSubmitting && "Saving..."}
-            {!isSubmitting && "Save"}
+            {isSubmitting ? "Saving..." : "Save review"}
           </Button>
+          {review && onDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" data-cy="review-delete-trigger">Delete review</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this review?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {`The ${periodLabels[review.period].toLowerCase()} review from ${formatReviewDate(review.createdAt)} is removed for good.`}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction tone="danger" onClick={() => onDelete(review)} data-cy="review-confirm-delete">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

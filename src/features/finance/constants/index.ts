@@ -11,15 +11,6 @@ import {
 } from "lucide-react";
 import { ParserState, Transaction } from "../types";
 
-export const COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-5)",
-  "var(--chart-4)",
-  "var(--info)",
-];
-
 export const ICON_MAP: Record<string, LucideIcon> = {
   Target,
   Plane,
@@ -43,9 +34,6 @@ export const ICON_OPTIONS = [
 
 export const WK_LABELS = ["Wk 1", "Wk 2", "Wk 3", "Wk 4"];
 
-export const TREND_COLOR = "var(--chart-1)";
-export const INCOME_COLOR = "var(--success)";
-export const EXPENSE_COLOR = "var(--destructive)";
 
 export const currencies = [
   { value: "USD", label: "US Dollar ($)" },

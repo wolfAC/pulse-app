@@ -1,6 +1,6 @@
 "use client";
 
-import { Mic, Trash2 } from "lucide-react";
+import { Download } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -14,7 +14,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { SettingsSection } from "@/features/settings/components/settings-ui";
+import { DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { LinkRow } from "@/features/settings/components/settings-ui";
 
 import type { SttModelOption } from "../constants";
 import { useTransferSpeed } from "../hooks/use-transfer-speed";
@@ -27,10 +29,11 @@ import { VoiceModelPicker } from "./voice-model-picker";
  * The same steps as the assistant model: choosing a model that is not on the device asks to download it.
  * Shown wherever the speech model can run on the device (the apps and, with three models, browsers).
  */
-export function VoiceModelSection({ id }: { id?: string }) {
+export function VoiceModelSection() {
   const voice = useVoiceModels();
   const [confirmModel, setConfirmModel] = useState<SttModelOption | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const busy = voice.busy;
   const busyModel = busy ? voice.models.find((m) => m.id === busy.modelId) : undefined;
@@ -48,9 +51,15 @@ export function VoiceModelSection({ id }: { id?: string }) {
   };
 
   return (
-    <SettingsSection id={id} title="Voice model" description="Choose the on-device model that turns your voice into text for the assistant.">
-      <div className="space-y-3" data-cy="voice-models">
-        <p className="text-xs text-muted-foreground">
+    <>
+      <LinkRow title="Listening" value={`${selected.label}, ${selected.downloadMB} MB`} openCy="voice-model-row" onOpen={() => setOpen(true)} />
+      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <DialogTitle>What should it listen with?</DialogTitle>
+          </ResponsiveDialogHeader>
+          <div className="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-6" data-cy="voice-models">
+        <p className="text-[0.9375rem] text-muted-foreground">
           Your voice is turned into text on this device. It is never recorded, stored or uploaded. A bigger model hears numbers and names better but
           takes longer and more memory. Choose one, then download it once; it works offline after that, so use Wi-Fi.
         </p>
@@ -67,22 +76,20 @@ export function VoiceModelSection({ id }: { id?: string }) {
         {/* One action at a time: check the device, then download, then (once it is on the device) delete. */}
         {!busy && selectedDownloaded && (
           <Button
-            type="button"
-            variant="destructive"
-            className="h-11 w-full bg-destructive text-white hover:bg-destructive/90"
+            type="button" variant="ghost"
+            className="w-full text-destructive"
             data-cy="voice-delete-models"
             onClick={() => setConfirmDelete(true)}
           >
-            <Trash2 className="size-4" aria-hidden="true" />
             Delete downloaded voice models
           </Button>
         )}
         {!busy && !selectedDownloaded && (!hasBenchmark && !voice.error ? (
-          <Button type="button" className="h-11 w-full" data-cy="voice-check-device" onClick={() => void voice.check()}>
+          <Button type="button" size="lg" icon={<Download />} className="w-full" data-cy="voice-check-device" onClick={() => void voice.check()}>
             Check my device
           </Button>
         ) : (
-          <Button type="button" className="h-11 w-full" data-cy="voice-download-model" onClick={() => void voice.download(selected)}>
+          <Button type="button" size="lg" icon={<Download />} className="w-full" data-cy="voice-download-model" onClick={() => void voice.download(selected)}>
             Download model
           </Button>
         ))}
@@ -114,11 +121,13 @@ export function VoiceModelSection({ id }: { id?: string }) {
             {voice.error}
           </p>
         )}
-      </div>
+          </div>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
 
       <AlertDialog open={confirmModel !== null} onOpenChange={(open) => !open && setConfirmModel(null)}>
         <AlertDialogContent data-cy="voice-download-confirm">
-          <AlertDialogHeader icon={Mic}>
+          <AlertDialogHeader>
             <AlertDialogTitle>Download {confirmModel?.label ?? "the voice model"} first?</AlertDialogTitle>
             <AlertDialogDescription>
               This voice model has to be downloaded before the mic can use it (about {confirmModel?.downloadMB ?? "?"} MB). It downloads once and then
@@ -143,7 +152,7 @@ export function VoiceModelSection({ id }: { id?: string }) {
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent data-cy="voice-delete-confirm">
-          <AlertDialogHeader icon={Mic}>
+          <AlertDialogHeader>
             <AlertDialogTitle>Delete the voice models?</AlertDialogTitle>
             <AlertDialogDescription>
               This frees the space they use on this device. The mic will ask to download a voice model again before it listens.
@@ -152,7 +161,7 @@ export function VoiceModelSection({ id }: { id?: string }) {
           <AlertDialogFooter>
             <AlertDialogCancel data-cy="voice-delete-cancel">Keep them</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              tone="danger"
               data-cy="voice-delete-confirm-button"
               onClick={() => void voice.removeAll()}
             >
@@ -161,6 +170,6 @@ export function VoiceModelSection({ id }: { id?: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SettingsSection>
+    </>
   );
 }

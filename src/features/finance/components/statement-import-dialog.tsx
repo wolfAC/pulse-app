@@ -1,9 +1,9 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/plate-parts";
 import { Progress } from "@/components/ui/progress";
 import {
   ResponsiveDialog,
@@ -30,29 +30,17 @@ import {
 } from "@/features/finance/types";
 import { mapCategory } from "@/lib/finance/category-mapper";
 import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
-import { DialogDescription, DialogTitle } from "@/src/components/ui/dialog";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { toTimestamp } from "@/utils/date";
 import {
   formatINR as formatCurrency,
   formatDuration,
 } from "@/utils/formatters"; //’ Note: formatCurrency is actually formatINR now, I'll fix the import.
 import type { ParsedRow } from "@/workers/statement-parser.worker";
-import {
-  AlertCircle,
-  ArrowDownRight,
-  ArrowLeftRight,
-  ArrowUpRight,
-  CheckCircle2,
-  ChevronLeft,
-  Clock,
-  FileText,
-  Loader2,
-  Lock,
-  Timer,
-  Upload,
-} from "lucide-react";
+import { ArrowDownRight, ArrowLeftRight, ArrowUpRight, Banknote, Landmark, Lock, Search, Upload } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { PROVIDERS, categories } from "../constants";
+import { POP_BODY, SaveButton } from "./form-parts";
 import { formatMoney } from "../utils/money";
 import { todayLocal } from "../utils/recurrence";
 import {
@@ -83,7 +71,6 @@ function StatementImportStepContent({
   setIncludeSelf,
   handleFile,
   onDrop,
-  onBack,
   onSelectProvider, // ← new
   password,
   setPassword,
@@ -102,51 +89,15 @@ function StatementImportStepContent({
 }: ContentProps) {
   /* ── Select provider ── */
   if (derivedStatementImportStep === "select-provider") {
-    return (
-      <div className="space-y-3">
-        {PROVIDERS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => onSelectProvider(p.id)} // ← direct, no delegation
-            data-cy={`provider-${p.id}`}
-            className="pressable flex w-full items-center gap-3 rounded-xl bg-foreground/4 p-4 text-left transition-colors hover:bg-foreground/7 active:bg-foreground/9 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring min-h-16"
-          >
-            <div aria-hidden="true" className="icon-tile size-10 rounded-xl text-primary-emphasis font-semibold text-lg">
-              {p.icon}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold">{p.label}</p>
-              <p className="text-xs text-muted-foreground leading-snug mt-0.5">
-                {p.description}
-              </p>
-            </div>
-          </button>
-        ))}
-        <p className="text-xs text-center text-muted-foreground pt-1">
-          Don&apos;t see your bank?{" "}
-          <span
-            onClick={() => onSelectProvider("")} // ← auto-detect
-            className="text-primary cursor-pointer underline underline-offset-2"
-          >
-            Auto-detect from PDF
-          </span>
-        </p>
-      </div>
-    );
+    return PROVIDERS.map((p) => (
+      <Row key={p.id} icon={p.id === "gpay" ? Banknote : Landmark} title={p.label} sub={p.description} onOpen={() => onSelectProvider(p.id)} openCy={`provider-${p.id}`} />
+    ));
   }
 
   /* ── Upload ── */
   if (derivedStatementImportStep === "upload") {
     return (
-      <div className="space-y-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground active:text-foreground transition-colors"
-        >
-          <ChevronLeft aria-hidden="true" className="size-3.5" /> Change provider
-        </button>
+      <>
         <input
           ref={fileRef}
           type="file"
@@ -171,28 +122,14 @@ function StatementImportStepContent({
               fileRef.current?.click();
             }
           }}
-          className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-foreground/3 px-6 py-12 text-center transition-colors hover:border-primary hover:bg-foreground/6 active:bg-foreground/8 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex cursor-pointer flex-col items-center gap-3 bg-tint px-6 py-12 text-center outline-none focus-visible:outline-2 focus-visible:outline-ring"
         >
-          <div className="icon-tile size-14 rounded-2xl text-primary-emphasis">
-            <Upload aria-hidden="true" className="size-6" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold">
-              Drop your{selectedProvider ? ` ${selectedProvider.label}` : ""}{" "}
-              statement here
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              or tap to browse · PDF only
-            </p>
-          </div>
+          <Upload aria-hidden="true" className="size-8" />
+          <p className="text-[1.0625rem] font-semibold">Drop your{selectedProvider ? ` ${selectedProvider.label}` : ""} statement here</p>
+          <p className="text-[0.9375rem] text-muted-foreground">or tap to browse. PDF only.</p>
         </div>
-        {parser.status === "error" && (
-          <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-            {parser.errorMsg}
-          </div>
-        )}
-      </div>
+        {parser.status === "error" && <p role="alert" className="mt-3 text-destructive">{parser.errorMsg}</p>}
+      </>
     );
   }
 
@@ -200,41 +137,33 @@ function StatementImportStepContent({
   if (derivedStatementImportStep === "password") {
     return (
       <form
-        className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (password) onUnlock();
         }}
         data-cy="statement-password-form"
       >
-        <div className="flex items-start gap-3 rounded-xl bg-foreground/4 p-4">
-          <Lock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-          <div className="text-sm">
-            <p className="font-medium">{fileName || "This statement"} is locked</p>
-            <p className="mt-1 text-xs text-muted-foreground leading-snug">
-              Enter its password to read it. The password is used only to open the file, on this device, and is not saved.
-            </p>
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="statement-password">Password</Label>
-          <Input
-            id="statement-password"
-            data-cy="statement-password"
-            type="password"
-            autoComplete="off"
-            autoFocus
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={parser.passwordIncorrect}
-            aria-describedby={parser.passwordIncorrect ? "statement-password-error" : undefined}
-          />
-          {parser.passwordIncorrect && (
-            <p id="statement-password-error" role="alert" className="text-xs text-destructive" data-cy="statement-password-error">
-              That password did not open the file. Check it and try again.
-            </p>
-          )}
-        </div>
+        <p className="mb-3 text-muted-foreground">
+          {fileName || "This statement"} is locked. The password is used only to open the file, on this device, and is not saved.
+        </p>
+        <Label htmlFor="statement-password" className="sr-only">Password</Label>
+        <Input
+          id="statement-password"
+          data-cy="statement-password"
+          type="password"
+          autoComplete="off"
+          autoFocus
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={parser.passwordIncorrect}
+          aria-describedby={parser.passwordIncorrect ? "statement-password-error" : undefined}
+        />
+        {parser.passwordIncorrect && (
+          <p id="statement-password-error" role="alert" className="mt-2 text-destructive" data-cy="statement-password-error">
+            That password did not open the file. Check it and try again.
+          </p>
+        )}
       </form>
     );
   }
@@ -242,17 +171,9 @@ function StatementImportStepContent({
   /* ── Parsing ── */
   if (derivedStatementImportStep === "parsing") {
     return (
-      <div className="flex flex-col items-center gap-5 py-8 text-center">
-        <Loader2 aria-hidden="true" className="size-12 animate-spin text-primary" />
-        <div>
-          <p className="text-sm font-semibold">Parsing {fileName}…</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Running in background — UI stays responsive
-          </p>
-        </div>
-        <div className="w-full max-w-xs">
-          <Progress value={parser.progress} className="h-2" />
-        </div>
+      <div className="py-4">
+        <p className="mb-3 text-muted-foreground">Reading {fileName}. You can keep using the app.</p>
+        <Progress value={parser.progress} />
       </div>
     );
   }
@@ -260,76 +181,63 @@ function StatementImportStepContent({
   /* ── Preview ── */
   if (derivedStatementImportStep === "preview") {
     return (
-      <div className="space-y-3">
-        <div className="grid grid-cols-3 gap-2">
-          {[
-            { label: "Found", value: String(visibleRows.length), color: "" },
-            {
-              label: "Received",
-              value: `+${formatCurrency(income)}`,
-              color: "text-success",
-            },
-            {
-              label: "Sent",
-              value: `−${formatCurrency(expenses)}`,
-              color: "text-destructive",
-            },
-          ].map(({ label, value, color }) => (
-            <div
-              key={label}
-              className="rounded-xl bg-foreground/4 p-3 text-center"
-            >
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <p className={`text-base font-semibold tabular-nums tracking-tight mt-0.5 ${color}`}>{value}</p>
-            </div>
-          ))}
-        </div>
+      <>
+        <p className="text-muted-foreground">
+          {fileName} from {selectedProvider?.label ?? "your bank"}. {formatCurrency(income)} came in, {formatCurrency(expenses)} went out.
+          {parseDurationMs > 0 && ` Read in ${formatDuration(parseDurationMs)}.`}
+        </p>
 
         {parser.check && (
-          <div
-            className={`flex items-start gap-2 rounded-xl border p-3 text-xs leading-snug ${parser.check.ok ? "border-success/40 bg-success/10" : "border-destructive/40 bg-destructive/10 text-destructive"}`}
+          <p
+            className={`mt-2 text-[0.9375rem] ${parser.check.ok ? "" : "text-destructive"}`}
             role={parser.check.ok ? "status" : "alert"}
             data-cy="statement-check"
             data-ok={parser.check.ok}
           >
-            {parser.check.ok ? <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" /> : <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />}
-            <span>{parser.check.message}</span>
-          </div>
+            {parser.check.message}
+          </p>
         )}
 
         {canSetBalance && parser.closing && (
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground/4 px-3 py-3" data-cy="statement-balance">
+          <div className="flex items-center justify-between gap-3 border-b border-border py-3" data-cy="statement-balance">
             <div className="min-w-0">
-              <Label className="text-xs font-medium cursor-pointer" htmlFor="use-balance">
+              <Label className="cursor-pointer text-[1.0625rem] font-semibold" htmlFor="use-balance">
                 Use {formatMoney(parser.closing.amount)} as your bank balance
               </Label>
-              <p className="text-xs text-muted-foreground leading-snug">The balance after the newest row ({parser.closing.date}). It is the starting point for the forecast.</p>
+              <p className="text-[0.9375rem] text-muted-foreground">The balance after the newest row ({parser.closing.date}). The forecast starts from it.</p>
             </div>
             <Switch id="use-balance" checked={useBalance} onCheckedChange={setUseBalance} />
           </div>
         )}
 
+        {selfRows.length > 0 && (
+          <div className="flex items-center justify-between gap-3 border-b border-border py-3">
+            <div className="min-w-0">
+              <Label className="cursor-pointer text-[1.0625rem] font-semibold" htmlFor="self-toggle">
+                Include {selfRows.length} self-transfer{selfRows.length > 1 ? "s" : ""}
+              </Label>
+              <p className="text-[0.9375rem] text-muted-foreground">Transfers between your own accounts</p>
+            </div>
+            <Switch id="self-toggle" checked={includeSelf} onCheckedChange={setIncludeSelf} />
+          </div>
+        )}
+
         {labelGroups.length > 0 && (
-          <details open className="rounded-xl bg-foreground/4 px-3 py-3" data-cy="label-panel">
-            <summary className="cursor-pointer select-none text-xs font-medium">
-              Needs a label · {labelGroups.length} {labelGroups.length === 1 ? "person" : "people"}
-            </summary>
-            <p className="mt-2 text-xs text-muted-foreground leading-snug">
-              A bank statement shows only a name for these, not what the payment was for. Say what each was, or leave them as Other. Nothing is assumed.
-            </p>
-            <div className="mt-3 space-y-2">
-              {labelGroups.slice(0, 15).map((g) => (
-                <div key={g.key} className="flex items-center justify-between gap-3" data-cy="label-row" data-person={g.person}>
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-medium">{g.person}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {g.count} {g.count === 1 ? "payment" : "payments"}
-                      {g.out > 0 ? ` · ${formatMoney(g.out)} out` : ""}
-                      {g.in > 0 ? ` · ${formatMoney(g.in)} in` : ""}
-                    </p>
-                  </div>
+          <section aria-label="Needs a label" data-cy="label-panel">
+            <h3 className="mt-4 text-xl font-bold">
+              {labelGroups.length} {labelGroups.length === 1 ? "person needs" : "people need"} a label
+            </h3>
+            <p className="text-[0.9375rem] text-muted-foreground">A statement shows only a name for these. Say what each was, or leave them as Other.</p>
+            {labelGroups.slice(0, 15).map((g) => (
+              <Row
+                key={g.key}
+                title={g.person}
+                sub={[`${g.count} ${g.count === 1 ? "payment" : "payments"}`, g.out > 0 ? `${formatMoney(g.out)} out` : "", g.in > 0 ? `${formatMoney(g.in)} in` : ""].filter(Boolean).join(", ")}
+                data-cy="label-row"
+                data-person={g.person}
+                end={
                   <Select value={choices[g.key] ?? NO_LABEL} onValueChange={(v) => setChoice(g.key, v)}>
-                    <SelectTrigger className="h-8 w-44 shrink-0 text-xs" data-cy="label-select" aria-label={`What were the payments with ${g.person}?`}>
+                    <SelectTrigger className="h-11 w-40" data-cy="label-select" aria-label={`What were the payments with ${g.person}?`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -364,144 +272,41 @@ function StatementImportStepContent({
                       )}
                     </SelectContent>
                   </Select>
-                </div>
-              ))}
-              {labelGroups.length > 15 && <p className="text-[11px] text-muted-foreground">{labelGroups.length - 15} more are left as Other.</p>}
-            </div>
-            <div className="mt-3 flex items-center gap-2">
+                }
+              />
+            ))}
+            {labelGroups.length > 15 && <p className="py-2 text-[0.9375rem] text-muted-foreground">{labelGroups.length - 15} more are left as Other.</p>}
+            <div className="flex items-center justify-between gap-3 border-b border-border py-3">
+              <Label htmlFor="remember-labels" className="cursor-pointer text-[1.0625rem] font-semibold">Remember for next time</Label>
               <Switch id="remember-labels" checked={remember} onCheckedChange={setRemember} />
-              <Label htmlFor="remember-labels" className="text-xs cursor-pointer">Remember the categories I pick for next time</Label>
             </div>
-          </details>
+          </section>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <FileText aria-hidden="true" className="size-3.5 text-muted-foreground shrink-0" />
-            <span className="text-xs text-muted-foreground truncate max-w-36">
-              {fileName}
-            </span>
-            <Badge variant="secondary" className="shrink-0 text-[11px]">
-              {selectedProvider?.label ?? "Auto"}
-            </Badge>
-          </div>
-          {parseDurationMs > 0 && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground ml-auto">
-              <Timer aria-hidden="true" className="size-3" />
-              {formatDuration(parseDurationMs)}
-            </div>
-          )}
-        </div>
-
-        {selfRows.length > 0 && (
-          <div className="flex items-center justify-between rounded-xl bg-foreground/4 px-3 py-3 gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <ArrowLeftRight aria-hidden="true" className="size-4 text-muted-foreground shrink-0" />
-              <div className="min-w-0">
-                <Label
-                  className="text-xs font-medium cursor-pointer"
-                  htmlFor="self-toggle"
-                >
-                  Include {selfRows.length} self-transfer
-                  {selfRows.length > 1 ? "s" : ""}
-                </Label>
-                <p className="text-xs text-muted-foreground leading-snug">
-                  Transfers between your own accounts
-                </p>
-              </div>
-            </div>
-            <Switch
-              id="self-toggle"
-              checked={includeSelf}
-              onCheckedChange={setIncludeSelf}
-            />
-          </div>
-        )}
-
-        <div className="max-h-[36vh] divide-y divide-border overflow-y-auto overscroll-contain rounded-xl bg-foreground/4">
-          {visibleRows.map((row, idx) => (
-            <div
-              key={idx}
-              className={`flex items-center gap-3 px-3 py-2.5 ${
-                row.type === "self"
-                  ? "bg-foreground/3"
-                  : ""
-              }`}
-            >
-              <div
-                className={`icon-tile size-9 rounded-xl ${
-                  row.type === "income"
-                    ? "text-success"
-                    : row.type === "self"
-                      ? "text-muted-foreground"
-                      : "text-destructive"
-                }`}
-              >
-                {row.type === "income" ? (
-                  <ArrowUpRight aria-hidden="true" className="size-4" />
-                ) : row.type === "self" ? (
-                  <ArrowLeftRight aria-hidden="true" className="size-4" />
-                ) : (
-                  <ArrowDownRight aria-hidden="true" className="size-4" />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium">
-                  {row.counterParty || "—"}
-                </p>
-                <p className="text-[11px] text-muted-foreground leading-snug">
-                  {row.date}
-                  {row.bank ? ` · ${row.bank}` : ""}
-                  {row.type === "self"
-                    ? " · Self Transfer"
-                    : ` · ${categoryOf(row)}`}
-                </p>
-              </div>
-              <span
-                className={`shrink-0 text-xs font-semibold tabular-nums ${
-                  row.type === "income"
-                    ? "text-success"
-                    : row.type === "self"
-                      ? "text-muted-foreground"
-                      : "text-foreground"
-                }`}
-              >
-                {row.type === "income" ? "+" : "−"}
-                {formatCurrency(row.amount)}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+        <h3 className="mt-4 text-xl font-bold">In this file</h3>
+        {visibleRows.map((row, idx) => (
+          <Row
+            key={idx}
+            icon={row.type === "income" ? ArrowUpRight : row.type === "self" ? ArrowLeftRight : ArrowDownRight}
+            title={row.counterParty || "Unknown"}
+            sub={[row.date, row.bank, row.type === "self" ? "Self Transfer" : categoryOf(row)].filter(Boolean).join(", ")}
+            value={`${row.type === "income" ? "+" : "−"}${formatCurrency(row.amount)}`}
+          />
+        ))}
+      </>
     );
   }
 
   /* ── Done ── */
   if (derivedStatementImportStep === "done") {
     return (
-      <div className="flex flex-col items-center gap-4 py-8 text-center">
-        <div className="icon-tile size-16 rounded-2xl text-success">
-          <CheckCircle2 aria-hidden="true" className="size-8" />
-        </div>
-        <div>
-          <p className="text-base font-semibold">Import successful!</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {importedCount > 0
-              ? `${importedCount} transaction${importedCount === 1 ? "" : "s"} added${
-                  duplicateCount > 0 ? `, and ${duplicateCount} duplicates were skipped` : ""
-                }.`
-              : duplicateCount > 0
-                ? `No new transactions added. ${duplicateCount} duplicates were skipped.`
-                : "No transactions were imported."}
-          </p>
-          {parseDurationMs > 0 && (
-            <p className="mt-1 flex items-center justify-center gap-1 text-xs text-muted-foreground">
-              <Clock aria-hidden="true" className="size-3" /> Parsed in{" "}
-              {formatDuration(parseDurationMs)}
-            </p>
-          )}
-        </div>
-      </div>
+      <p className="text-xl leading-snug">
+        {importedCount > 0
+          ? `${importedCount} transaction${importedCount === 1 ? "" : "s"} added${duplicateCount > 0 ? `, and ${duplicateCount} duplicates were skipped` : ""}.`
+          : duplicateCount > 0
+            ? `No new transactions added. ${duplicateCount} duplicates were skipped.`
+            : "No transactions were imported."}
+      </p>
     );
   }
 
@@ -766,82 +571,78 @@ export function StatementImportDialog({
   };
 
   const titles: Record<StatementImportStep, string> = {
-    "select-provider": "Import Statement",
-    upload: `Import · ${selectedProvider?.label ?? "Statement"}`,
+    "select-provider": "Where is it from?",
+    upload: "Add the PDF",
     password: "Locked statement",
-    parsing: "Reading PDF…",
-    preview: `Preview · ${selectedProvider?.label ?? "Statement"}`,
-    done: "Import Complete",
+    parsing: "Reading the file",
+    preview: `${visibleRows.length} ${visibleRows.length === 1 ? "payment" : "payments"} in this file`,
+    done: "Import successful!",
   };
 
   const descriptions: Partial<Record<StatementImportStep, string>> = {
-    "select-provider": "Choose your bank or payment app.",
-    upload: `Upload your ${selectedProvider?.description ?? "statement PDF"}.`,
-    password: "This PDF is password protected.",
-    preview: "Review transactions before importing.",
+    "select-provider": "Pick the bank or app, then the PDF.",
+    upload: selectedProvider?.description ?? "Any bank statement PDF.",
   };
 
-  const footerButtons = (
-    <>
-      {(derivedStatementImportStep === "select-provider" ||
-        derivedStatementImportStep === "upload") && (
-        <Button variant="outline" className="w-full sm:w-auto" onClick={close}>
-          Cancel
+  const footerButtons = {
+    "select-provider": (
+      <SaveButton type="button" icon={<Search aria-hidden="true" />} onClick={() => handleSelectProvider("")}>Find the bank for me</SaveButton>
+    ),
+    upload: (
+      <>
+        <SaveButton type="button" icon={<Upload aria-hidden="true" />} onClick={() => fileRef.current?.click()}>Choose the PDF</SaveButton>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            parser.reset();
+            setStatementImportStep("select-provider");
+          }}
+        >
+          Change bank
         </Button>
-      )}
-      {derivedStatementImportStep === "password" && (
-        <>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              parser.reset();
-              setPassword("");
-              setPendingFile(null);
-              setStatementImportStep("upload");
-            }}
-          >
-            Back
-          </Button>
-          <Button className="w-full sm:w-auto" onClick={handleUnlock} disabled={!password} data-cy="statement-unlock">
-            Unlock
-          </Button>
-        </>
-      )}
-      {derivedStatementImportStep === "preview" && (
-        <>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={() => {
-              parser.reset();
-              setStatementImportStep("upload");
-              setParseDurationMs(0);
-            }}
-          >
-            Back
-          </Button>
-          <Button className="w-full sm:w-auto" onClick={handleImport}>
-            Import {visibleRows.length} transactions
-          </Button>
-        </>
-      )}
-      {derivedStatementImportStep === "done" && (
-        <>
-          <Button
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={reset}
-          >
-            Import another
-          </Button>
-          <Button className="w-full sm:w-auto" onClick={close}>
-            Done
-          </Button>
-        </>
-      )}
-    </>
-  );
+      </>
+    ),
+    password: (
+      <>
+        <SaveButton type="button" icon={<Lock aria-hidden="true" />} onClick={handleUnlock} disabled={!password} data-cy="statement-unlock">Unlock</SaveButton>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            parser.reset();
+            setPassword("");
+            setPendingFile(null);
+            setStatementImportStep("upload");
+          }}
+        >
+          Back
+        </Button>
+      </>
+    ),
+    parsing: null,
+    preview: (
+      <>
+        <SaveButton type="button" onClick={handleImport}>
+          Import {visibleRows.length} {visibleRows.length === 1 ? "payment" : "payments"}
+        </SaveButton>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            parser.reset();
+            setStatementImportStep("upload");
+            setParseDurationMs(0);
+          }}
+        >
+          Back
+        </Button>
+      </>
+    ),
+    done: (
+      <>
+        <SaveButton type="button" onClick={close}>Done</SaveButton>
+        <Button variant="ghost" onClick={reset}>Import another</Button>
+      </>
+    ),
+  }[derivedStatementImportStep];
 
   const stepContent = (
     <StatementImportStepContent
@@ -864,10 +665,6 @@ export function StatementImportDialog({
       setIncludeSelf={setIncludeSelf}
       handleFile={handleFile}
       onDrop={onDrop}
-      onBack={() => {
-        parser.reset();
-        setStatementImportStep("select-provider");
-      }}
       onReset={reset}
       onSelectProvider={handleSelectProvider} // ← passed directly
       password={password}
@@ -890,25 +687,20 @@ export function StatementImportDialog({
   return (
     <ResponsiveDialog
       open={open}
+      plates={derivedStatementImportStep === "select-provider" || derivedStatementImportStep === "upload" ? "blue-pale" : "navy-pale"}
       onOpenChange={(o) => {
         if (!o) close();
       }}
     >
-      <ResponsiveDialogContent className="max-h-[92dvh] md:max-h-[74dvh] flex flex-col">
-        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
           <DialogTitle>{titles[derivedStatementImportStep]}</DialogTitle>
-          {descriptions[derivedStatementImportStep] && (
-            <DialogDescription>
-              {descriptions[derivedStatementImportStep]}
-            </DialogDescription>
-          )}
+          <DialogDescription className={descriptions[derivedStatementImportStep] ? undefined : "sr-only"}>
+            {descriptions[derivedStatementImportStep] ?? "Import a bank statement."}
+          </DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-4 py-3 overscroll-contain">
-          {stepContent}
-        </div>
-        <ResponsiveDialogFooter className="px-4 py-6 flex flex-col gap-2 border-t border-border">
-          {footerButtons}
-        </ResponsiveDialogFooter>
+        <div className={POP_BODY}>{stepContent}</div>
+        {footerButtons && <ResponsiveDialogFooter>{footerButtons}</ResponsiveDialogFooter>}
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

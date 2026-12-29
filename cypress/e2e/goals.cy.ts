@@ -14,30 +14,25 @@ describe("Goals Management", () => {
     cy.reload();
   });
 
-  it("opens the add form inside the app shell on desktop", () => {
+  it("opens the add form as a column beside the page on desktop", () => {
     cy.viewport(1400, 800);
     createAndLoginUser(testUser);
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
 
-    // The form lives in the content area, so the sidebar and top bar stay put.
-    cy.get('#app-content [data-slot="dialog-content"]').should("be.visible");
-    cy.get('[data-cy="sidebar-logo"]').should("be.visible");
-    cy.get("header").should("be.visible");
-
-    // Navigating from the sidebar still works while the form is open.
-    cy.contains("a", "Habits").click();
-    cy.url().should("include", "/habits");
+    cy.get('[data-slot="dialog-content"]').should("be.visible").then(($pop) => {
+      expect($pop[0].getBoundingClientRect().left, "the form stands at the right").to.be.greaterThan(700);
+    });
+    cy.get('[data-cy="dialog-close-button"]').click();
+    cy.url().should("eq", Cypress.config().baseUrl + "/goals");
   });
 
-  it("opens the add form inside the app shell on mobile, using the full height", () => {
+  it("opens the add form over the whole screen on mobile", () => {
     cy.viewport("iphone-x");
     createAndLoginUser(testUser);
     cy.visit("/goals/add");
 
-    cy.get('#app-content [data-slot="dialog-content"]').should("be.visible");
-    // The floating dock is hidden so the form gets the whole height.
-    cy.get('[data-cy="bottom-nav"]').should("not.be.visible");
+    cy.get('[data-slot="dialog-content"]').should("be.visible");
     cy.get('[data-cy="goal-save-button"]').then(($save) => {
       expect($save[0].getBoundingClientRect().bottom, "Save bottom vs viewport").to.be.at.least(
         Cypress.config("viewportHeight") - 40,
@@ -50,18 +45,17 @@ describe("Goals Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals/add");
     cy.get('[data-cy="goal-title-input"]').type("Steps Goal");
-    cy.contains("Progress").click();
 
     // A step is a task by default; the flag makes the next one a milestone.
     cy.get('[data-cy="goal-step-input"]').type("Write first test{enter}");
     cy.get('[data-cy="goal-step-kind-toggle"]').click().should("have.attr", "aria-pressed", "true");
     cy.get('[data-cy="goal-step-input"]').type("Ship v1{enter}");
 
-    cy.contains('[role="checkbox"]', "Write first test").should("have.attr", "data-kind", "task");
-    cy.contains('[role="checkbox"]', "Ship v1").should("have.attr", "data-kind", "milestone");
+    cy.get('[role="checkbox"][aria-label="Write first test"]').should("have.attr", "data-kind", "task");
+    cy.get('[role="checkbox"][aria-label="Ship v1"]').should("have.attr", "data-kind", "milestone");
 
     // Ticking a step updates the shared count.
-    cy.contains('[role="checkbox"]', "Ship v1").click();
+    cy.get('[role="checkbox"][aria-label="Ship v1"]').click();
     cy.contains("1 of 2 steps done").should("be.visible");
   });
 
@@ -69,7 +63,7 @@ describe("Goals Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
 
     // Emptying a required field keeps Save disabled, but shouldn't nag with
     // an inline error until the user has actually entered something invalid.
@@ -88,13 +82,13 @@ describe("Goals Management", () => {
     cy.visit("/goals");
 
     // Create first goal
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Learn TypeScript");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Try to create duplicate goal with different casing
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("LEARN TYPESCRIPT");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -105,24 +99,22 @@ describe("Goals Management", () => {
 
     // Close the dialog (it stays open after duplicate rejection) with Escape, then verify count
     cy.get("body").type("{esc}");
-    cy.get('[data-cy="goals-tabs"]').should("contain", "Active (1)");
+    cy.get('[data-cy="goal-card"]').should("have.length", 1);
   });
 
   it("should create a new goal with details, milestones, and tasks", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
 
     cy.get('[data-cy="goal-title-input"]').type("Learn Cypress");
     cy.get('[data-cy="goal-description-input"]').type("Master E2E testing");
-    // Priority is a three-way toggle, not a dropdown.
+    cy.get('[data-cy="goal-priority-select"]').click();
     cy.get('[data-cy="goal-priority-high"]').click();
-    cy.get('[data-cy="goal-priority-high"]').should("have.attr", "aria-pressed", "true");
+    cy.get('[data-cy="goal-priority-select"]').should("contain", "High");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
-    // Switch to Progress tab to access milestone and task inputs
-    cy.contains("Progress").click();
 
     // Add a milestone (flag on), then a task (flag off)
     cy.get('[data-cy="goal-step-kind-toggle"]').click();
@@ -140,12 +132,12 @@ describe("Goals Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("drink more water");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
-    cy.get('[data-cy="goal-card"]').find("h3").should("have.text", "Drink more water");
+    cy.get('[data-cy="goal-card"]').find('[data-cy="goal-title"]').should("have.text", "Drink more water");
   });
 
   it("should edit an existing goal", () => {
@@ -153,7 +145,7 @@ describe("Goals Management", () => {
     cy.visit("/goals");
 
     // Create first to edit
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Original Title");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -175,12 +167,13 @@ describe("Goals Management", () => {
     cy.visit("/goals");
 
     // Create first
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("To Be Deleted");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
-    cy.get('[data-cy="goal-delete-trigger"]').first().click();
+    cy.get('[data-cy="goal-edit-button"]').first().click();
+    cy.get('[data-cy="goal-delete-trigger"]').click();
     cy.get('[data-cy="goal-confirm-delete"]').click();
 
     // Feedback: delete success toast
@@ -193,17 +186,17 @@ describe("Goals Management", () => {
     cy.visit("/goals");
 
     // Create an active goal
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Active Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     // Filter by active
-    cy.get('[data-cy="goals-tabs"]').contains("Active").click();
+    cy.get('[data-cy="goals-tab-active"]').click();
     cy.get('[data-cy="goal-card"]').should("contain", "Active Goal");
 
     // Filter by completed (should be empty)
-    cy.get('[data-cy="goals-tabs"]').contains("Completed").click();
+    cy.get('[data-cy="goals-tab-completed"]').click();
     cy.get('[data-cy="goal-card"]:visible').should("not.exist");
   });
 
@@ -211,11 +204,10 @@ describe("Goals Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Pending Item Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
-    cy.contains("Progress").click();
 
     // Commit one task, then type a milestone but don't press enter or click
     // add: the save button must stay enabled and clicking Save should still
@@ -261,12 +253,10 @@ describe("Goals Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Progress Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
 
-    // Use the "Progress" tab to add milestone
-    cy.get('[role="dialog"]').contains("Progress").click();
     cy.get('[data-cy="goal-step-kind-toggle"]').click();
     cy.get('[data-cy="goal-step-input"]').type("Milestone 1{enter}");
     // Wait for milestone to be added (milestoneInput cleared → save button enabled)
@@ -277,17 +267,16 @@ describe("Goals Management", () => {
 
     // Edit to complete milestone
     cy.get('[data-cy="goal-edit-button"]').first().click();
-    // Use scoped selector: GoalCard also has "Progress" text, must scope to dialog
-    cy.get('[role="dialog"]').contains("Progress").click();
 
-    // Each milestone is a tinted chip that acts as a checkbox (role="checkbox").
-    cy.contains('[role="checkbox"]', "Milestone 1").click();
+    // Each step is a row with a tick (role="checkbox").
+    cy.get('[role="checkbox"][aria-label="Milestone 1"]').click();
 
     cy.get('[data-cy="goal-save-button"]').click();
 
-    // Verify 100% progress (1/1)
+    // Every step done: the goal moves to Completed, at 100% (1/1)
+    cy.get('[data-cy="goals-tab-completed"]').click();
     cy.get('[data-cy="goal-card"]').should("contain", "100%");
-    // Clean-bar layout: a single progressbar reflecting the goal's progress
+    // A single progressbar reflecting the goal's progress
     cy.get('[data-cy="goal-card"]').first().find('[role="progressbar"]').should("have.attr", "aria-valuenow", "100");
   });
 
@@ -296,21 +285,15 @@ describe("Goals Management", () => {
     cy.visit("/goals");
 
     // New goal defaults to "personal" context (activeContext starts as "all").
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Context Consistency Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
     cy.get('[data-cy="goal-card"]').should("contain", "Context Consistency Goal");
 
+    // The switch in the menu, as a person would.
     const setActiveContext = (context: "work" | "personal") => {
-      cy.window().then((win) => {
-        const stored = JSON.parse(win.localStorage.getItem("persist:pulse-app") || "{}");
-        const app = JSON.parse(stored.app || "{}");
-        app.activeContext = context;
-        stored.app = JSON.stringify(app);
-        win.localStorage.setItem("persist:pulse-app", JSON.stringify(stored));
-      });
-      cy.reload();
+      cy.get(`[data-cy="context-switch-${context}"]:visible`).click().should("have.attr", "aria-checked", "true");
     };
 
     // Regression: GoalsProgress (dashboard card) used to ignore activeContext
@@ -349,7 +332,7 @@ describe("Goals Management", () => {
     cy.reload();
 
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Work Context Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -357,22 +340,22 @@ describe("Goals Management", () => {
     cy.get('[data-cy="goal-card"]').should("contain", "Work Context Goal");
   });
 
-  it("should show the Ledger goal card: ring, priority pill, delete only", () => {
+  it("shows a goal as one row, with delete in its pop-up", () => {
     createAndLoginUser(testUser);
     cy.visit("/goals");
 
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Ledger Goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
 
     cy.get('[data-cy="goal-card"]').within(() => {
-      cy.get('[role="img"][aria-label*="percent of the goal reached"]').should("exist");
+      cy.contains("0%").should("be.visible");
+      cy.contains("31 December").should("be.visible");
       cy.get('[role="progressbar"][aria-label="Goal progress"]').should("exist");
-      cy.contains("priority").should("be.visible");
-      cy.get('[aria-label="Delete goal"]').should("be.visible");
-      cy.contains("button", "Update progress").should("be.visible");
-      cy.get("svg.lucide-pencil").should("not.exist");
+      cy.get('[data-cy="goal-delete-trigger"]').should("not.exist");
     });
+    cy.get('[data-cy="goal-edit-button"]').click();
+    cy.get('[data-cy="goal-delete-trigger"]').should("be.visible");
   });
 });

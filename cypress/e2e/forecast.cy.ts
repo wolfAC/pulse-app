@@ -78,7 +78,7 @@ const seedScenario = (opts: { salary?: boolean; weekly?: boolean; emiDue?: strin
 
 const openCommitments = () => {
   cy.visit("/finance");
-  cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+  cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Commitments").click();
   cy.get('[data-cy="recurring-section"]', { timeout: 10000 }).should("exist");
 };
 

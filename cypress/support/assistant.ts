@@ -7,6 +7,8 @@ import { installFakeVoice, type FakeVoiceOptions } from "./voice";
 export const TEST_ENGINE_KEY = "__PULSE_AI_TEST_ENGINE__";
 /** Dev-only premium override read by usePremium (never active in production builds). */
 export const E2E_PREMIUM_KEY = "pulse:e2e-premium";
+/** Opens the Premium parts for this test. Only works on `next dev`. */
+export const actAsPremium = () => cy.window().then((win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1"));
 
 export const financeAnalytics = {
   currentMonth: {
@@ -180,6 +182,11 @@ export function visitModelSettings(options: VisitOptions = {}) {
   visitWithAssistant(`/settings/assistant?tab=${options.voice ? "voice" : "model"}`, { model: null, ...options });
 }
 
+/** Saved prices, so the Premium check does not wait for Firestore when a test blocks it. */
+export function seedPrices() {
+  cy.wrap(null).then(() => typedDb.pricingCache.put({ id: "current", data: { plans: {}, updatedAt: Date.now() }, updatedAt: Date.now() }));
+}
+
 /** Drops the cached analytics so the next page load's own run is the one waitForAnalytics sees. */
 export function clearAnalytics(email: string) {
   cy.wrap(null).then(() => typedDb.analyticsCache.where("userEmail").equals(email).delete());
@@ -198,6 +205,29 @@ export function waitForAnalytics(email: string, attemptsLeft = 40): void {
   });
 }
 
+type MonthFigures = (typeof financeAnalytics.monthly)[number];
+
+/** Transactions that add up to a month's figures: the top category first, the rest spread so none overtakes it. */
+function entriesOf(m: MonthFigures, email: string) {
+  const parts: [string, number][] = [];
+  if (m.topSpendingAmount) parts.push([m.topSpendingCategory, m.topSpendingAmount]);
+  let left = m.expense - m.topSpendingAmount;
+  for (const category of ["Rent & Home", "Shopping", "Travel", "Health", "Other"]) {
+    const amount = Math.min(left, m.topSpendingAmount - 1000);
+    if (amount > 0) parts.push([category, amount]);
+    left -= Math.max(0, amount);
+  }
+  const at = Date.parse(`${m.month}-01T06:00:00`);
+  const entry = (id: string, type: "income" | "expense", category: string, amount: number) => ({
+    id: `seed-${m.month}-${id}`, userEmail: email, type, amount, category, transactionDate: new Date(at).toISOString(),
+    createdAt: at, updatedAt: at, deleted: false, sourceDevice: "web" as const, syncVersion: 1, syncStatus: "pending" as const,
+  });
+  return [
+    ...(m.income ? [entry("income", "income", "Salary", m.income)] : []),
+    ...parts.map(([category, amount], i) => entry(String(i), "expense", category, amount)),
+  ];
+}
+
 /**
  * Writes the finance analytics the assistant reads (the `fin_<email>` analyticsCache entry).
  * Goes through Dexie so the app's data bridge sees the change and refreshes the screen.
@@ -205,6 +235,9 @@ export function waitForAnalytics(email: string, attemptsLeft = 40): void {
 export function seedFinanceAnalytics(email: string, data: unknown = financeAnalytics) {
   cy.wrap(null).then(async () => {
     const now = Date.now();
+    // The app works these figures out again from the saved entries when the assistant opens, so the entries must say the same.
+    const months = (data as { monthly?: MonthFigures[] }).monthly ?? [];
+    await typedDb.transactions.bulkPut(months.flatMap((m) => entriesOf(m, email)));
     await typedDb.analyticsCache.put({
       id: `fin_${email}`,
       period: "monthly",

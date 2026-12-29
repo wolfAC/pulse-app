@@ -1,4 +1,7 @@
-import { Button } from "@/components/ui/button";
+"use client";
+
+import { RefreshCw } from "lucide-react";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,8 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Eraser, Info, Loader2, RefreshCw } from "lucide-react";
-import { SettingsSection, SettingsRow } from "../settings-ui";
+import { Block } from "@/components/ui/plate-parts";
+import { LinkRow } from "../settings-ui";
 
 interface AppInfoSectionProps {
   version: string;
@@ -21,93 +24,50 @@ interface AppInfoSectionProps {
   setClearDialogOpen: (open: boolean) => void;
   onCheckUpdate: () => void;
   onClearCache: () => void;
-  id?: string;
+  className?: string;
 }
 
 export function AppInfoSection({
-  version,
-  lastChecked,
-  isChecking,
-  isClearing,
-  clearDialogOpen,
-  setClearDialogOpen,
-  onCheckUpdate,
-  onClearCache,
-  id,
+  version, lastChecked, isChecking, isClearing, clearDialogOpen, setClearDialogOpen, onCheckUpdate, onClearCache, className,
 }: AppInfoSectionProps) {
   return (
-    <SettingsSection
-      icon={Info}
-      title="About"
-      description="Version, updates and app storage"
-      id={id}
-    >
-      <SettingsRow label="Version" hint="The version of Zenso you're running">
-        <span
-          data-cy="app-version"
-          className="text-sm font-medium tabular-nums text-foreground"
-        >
-          v{version.replace(/^v/, "")}
-        </span>
-      </SettingsRow>
-
-      <SettingsRow
-        label="Check for updates"
-        hint={
-          lastChecked
-            ? `Last checked ${new Date(lastChecked).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-            : "See if a newer version is available"
+    <Block title="About" id="about" className={className}>
+      <LinkRow
+        title="Version"
+        value={<span data-cy="app-version">v{version.replace(/^v/, "")}</span>}
+        sub={
+          isChecking
+            ? "Checking for updates…"
+            : lastChecked
+              ? `Last checked ${new Date(lastChecked).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+              : "Tap to check for updates"
         }
-      >
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={onCheckUpdate}
-          disabled={isChecking}
-          className="size-11 shrink-0"
-          data-cy="check-update-button"
-          title="Check now"
-        >
-          {isChecking ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
-          <span className="sr-only">{isChecking ? "Checking..." : "Check now"}</span>
-        </Button>
-      </SettingsRow>
-
-      <SettingsRow
-        label="Clear cache"
-        hint="Remove downloaded app files. Your data is kept."
-      >
-        <Button
-          size="icon"
-          variant="outline"
-          onClick={() => setClearDialogOpen(true)}
-          disabled={isClearing}
-          className="size-11 shrink-0"
-          data-cy="clear-cache-button"
-          title="Clear cache"
-        >
-          {isClearing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Eraser className="size-4" aria-hidden="true" />}
-          <span className="sr-only">{isClearing ? "Clearing..." : "Clear cache"}</span>
-        </Button>
-      </SettingsRow>
+        openCy="check-update-button"
+        onOpen={() => !isChecking && onCheckUpdate()}
+      />
+      <LinkRow
+        title="Clear cache"
+        sub={isClearing ? "Clearing…" : "Removes downloaded app files"}
+        openCy="clear-cache-button"
+        onOpen={() => !isClearing && setClearDialogOpen(true)}
+      />
 
       <AlertDialog open={clearDialogOpen} onOpenChange={setClearDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Clear cache?</AlertDialogTitle>
+            <AlertDialogTitle>Clear the cache?</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes downloaded app files and reloads Zenso. Your goals,
-              logs, settings and account stay exactly as they are.
+              Downloaded app files load again and Zenso reloads. Your data stays.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={onClearCache} data-cy="clear-cache-confirm">
-              Clear and reload
+            <AlertDialogCancel>Leave it</AlertDialogCancel>
+            <AlertDialogAction onClick={onClearCache} icon={<RefreshCw aria-hidden="true" />} data-cy="clear-cache-confirm">
+              Clear the cache
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SettingsSection>
+    </Block>
   );
 }

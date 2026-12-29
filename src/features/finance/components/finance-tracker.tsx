@@ -1,175 +1,112 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { NavTabs } from "@/components/ui/nav-tabs";
-import { PageHeader } from "@/components/ui/page-header";
-import { useMobileContext } from "@/contexts/mobile-context";
-import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { CalendarClock, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
+import { PlateScreen, type ScreenTab } from "@/components/layout/plate-screen";
+import { Row } from "@/components/ui/plate-parts";
+import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
+import { useBudgets, useDueRecurring, useTransactions } from "@/features/finance/hooks/queries";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { usePremium } from "@/features/premium/hooks/usePremium";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { PREMIUM_FEATURES } from "@/lib/premium";
-import { BudgetsOverview } from "./finance-overview";
-import { TransactionsSection } from "./finance-transaction";
-import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
+import { getLocalMonthKey } from "@/utils/date";
 import BudgetAnalytics from "./finance-analytics";
-import { useBudgets, useDueRecurring } from "@/features/finance/hooks/queries";
 import { CommitmentsScreen } from "./finance-commitments";
+import { defaultFilters, FinanceFilter, type FinanceFilters } from "./finance-filter";
+import { BudgetsOverview } from "./finance-overview";
 import { RiskSection } from "./finance-risk";
-import { FinanceTrackerSkeleton } from "./finance-tracker-skeleton";
+import { TransactionsSection } from "./finance-transaction";
+import { useTabLead } from "./use-finance-leads";
+
+type Tab = "overview" | "transactions" | "recurring" | "analytics";
+
+const TABS: readonly ScreenTab<Tab>[] = [
+  { value: "overview", label: "Budgets" },
+  { value: "transactions", label: "Transactions" },
+  { value: "recurring", label: "Commitments" },
+  { value: "analytics", label: "Analytics" },
+];
+
+const ADD: Record<Tab, { label: string; href: string }> = {
+  overview: { label: "Add budget", href: "/finance/budget/add" },
+  transactions: { label: "Add expense", href: "/finance/transaction/add" },
+  // Recurring payments and savings goals are both added from here, so ask which one.
+  recurring: { label: "Add commitment", href: "/finance/add" },
+  analytics: { label: "Add expense", href: "/finance/transaction/add" },
+};
 
 export function FinanceTracker() {
-  const { isMobile } = useMobileContext();
-  // The empty state has its own add button, so skip the FAB while it shows.
-  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
-  const [isLoading, startNavigation] = useTransition();
-
-  const [activeTab, setActiveTab] = useState("overview");
-  // The floating add button is not needed on Analytics (read-only) or Commitments (each section has its own add control).
-  const hideFab = activeTab === "analytics" || activeTab === "recurring";
-  const { due } = useDueRecurring(currentEmail);
-
-  const { isLoading: dataLoading } = useBudgets({ userEmail: currentEmail });
-
   const router = useRouter();
+  const [isNavigating, startNavigation] = useTransition();
+  const navigate = (href: string) => startNavigation(() => router.push(href));
+  const [tab, setTab] = useState<Tab>("overview");
+  const [filters, setFilters] = useState(defaultFilters);
+  const changeFilters = (next: Partial<FinanceFilters>) => setFilters((f) => ({ ...f, ...next }));
+  const { due } = useDueRecurring(currentEmail);
+  const { isLoading } = useBudgets({ userEmail: currentEmail });
+  const { transactions } = useTransactions({ userEmail: currentEmail, all: true });
+  const { hasFeature } = usePremium();
+  const lead = useTabLead(tab, filters.month, currentEmail);
 
-  if (dataLoading) return <FinanceTrackerSkeleton />;
+  const categories = useMemo(() => [...new Set(transactions.map((t) => t.category))].sort(), [transactions]);
+  const shown = useMemo(
+    () =>
+      transactions.filter(
+        (t) =>
+          getLocalMonthKey(new Date(t.transactionDate)) === filters.month &&
+          (filters.type === "all" || t.type === filters.type) &&
+          (filters.category === "all" || t.category === filters.category),
+      ),
+    [transactions, filters],
+  );
 
-  const handleAdd = () => {
-    if (activeTab === "recurring") {
-      // Savings goals and recurring payments live on this tab, so ask which one.
-      startNavigation(() => router.push("/finance/add"));
-      return;
-    }
-    const href = activeTab === "overview" ? "/finance/budget/add" : "/finance/transaction/add";
-    startNavigation(() => router.push(href));
-  };
+  if (isLoading) return <ScreenSkeleton />;
+
+  const safety = <RiskSection currentEmail={currentEmail} />;
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
-      {/* Sticky top section */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
-        <PageHeader
-          title="Finance Tracker"
-          description="Manage your budgets, transactions, savings and commitments"
-          className="mb-0"
+    <PlateScreen
+      lead={lead}
+      tabs={TABS}
+      value={tab}
+      onValueChange={setTab}
+      add={{ label: ADD[tab].label, onClick: () => navigate(ADD[tab].href), disabled: isNavigating, dataCy: "finance" }}
+      tools={tab !== "recurring" && <FinanceFilter key={tab} tab={tab} filters={filters} onChange={changeFilters} categories={categories} count={shown.length} />}
+    >
+      {due.length > 0 && tab !== "recurring" && (
+        <Row
+          className="lg:[column-span:all]"
+          title={due.length === 1 ? `${due[0].title} is due` : `${due.length} payments are due`}
+          value="Review"
+          onOpen={() => setTab("recurring")}
+          openCy="due-banner"
         />
-        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
-          <div data-cy="finance-tabs" className="min-w-0 flex-1 lg:flex-none">
-            <NavTabs
-              value={activeTab}
-              onValueChange={setActiveTab}
-              tabs={[
-                { value: "overview", label: "Budgets" },
-                { value: "transactions", label: "Transactions" },
-                { value: "recurring", label: "Commitments" },
-                { value: "analytics", label: "Analytics" },
-              ]}
-            />
-          </div>
-          {isMobile === false && (
-            <Button
-              onClick={handleAdd}
-              disabled={isLoading || activeTab === "analytics"}
-              className="gap-2 min-w-35"
-              data-cy="finance-add-button"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus aria-hidden="true" className="size-4" />
-                  Add New
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {due.length > 0 && activeTab !== "recurring" && (
-        <button
-          type="button"
-          onClick={() => setActiveTab("recurring")}
-          className="mx-4 lg:mx-6 mb-3 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-left text-sm"
-          data-cy="due-banner"
-        >
-          <CalendarClock aria-hidden="true" className="size-4 shrink-0 text-primary" />
-          <span className="flex-1">
-            {due.length === 1 ? `${due[0].title} is due` : `${due.length} payments are due`}
-          </span>
-          <span className="font-medium text-primary">Review</span>
-        </button>
       )}
-
-      {/* Scrollable content */}
-      <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
-      >
-        <TabbedCarousel
-          value={activeTab}
-          onValueChange={setActiveTab}
-          tabs={[
-            { value: "overview", label: "Budgets" },
-            { value: "transactions", label: "Transactions" },
-            { value: "recurring", label: "Commitments" },
-            { value: "analytics", label: "Analytics" },
-          ]}
-        >
-          <div className="size-full overflow-hidden">
-            <BudgetsOverview
-              viewMode="grid"
-              currentEmail={currentEmail}
-              onAddBudget={() => router.push("/finance/budget/add")}
-            />
-          </div>
-          <div className="size-full overflow-hidden">
-            <TransactionsSection
-              viewMode="grid"
-              currentEmail={currentEmail}
-              onImportTransaction={() => router.push("/finance/import")}
-              onAddTransaction={handleAdd}
-            />
-          </div>
-          <div className="size-full">
-            <CommitmentsScreen currentEmail={currentEmail} onAddSavingsGoal={() => router.push("/finance/savings/add")} />
-          </div>
-          <div className="size-full overflow-y-auto no-scrollbar space-y-4">
-            <RiskSection currentEmail={currentEmail} />
+      {tab === "overview" && <BudgetsOverview currentEmail={currentEmail} filters={filters} onAddBudget={() => navigate("/finance/budget/add")} />}
+      {tab === "transactions" && (
+        <TransactionsSection
+          currentEmail={currentEmail}
+          month={filters.month}
+          transactions={shown}
+          hasData={transactions.length > 0}
+          onAddTransaction={() => navigate("/finance/transaction/add")}
+          onImportTransaction={() => navigate("/finance/import")}
+        />
+      )}
+      {tab === "recurring" && <CommitmentsScreen currentEmail={currentEmail} />}
+      {tab === "analytics" &&
+        (hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS) ? (
+          <BudgetAnalytics currentEmail={currentEmail} month={filters.month} safety={safety} />
+        ) : (
+          <>
+            {safety}
             <FeatureGate feature={PREMIUM_FEATURES.ADVANCED_ANALYTICS}>
-              <BudgetAnalytics currentEmail={currentEmail} />
+              <BudgetAnalytics currentEmail={currentEmail} month={filters.month} />
             </FeatureGate>
-          </div>
-        </TabbedCarousel>
-      </div>
-
-      {/* FAB — mobile only, hidden (not unmounted) on the read-only Analytics tab: mounting and
-          unmounting a fixed, shadowed layer on every Commitments/Analytics switch made the
-          Android WebView drop the page's paint for a frame. */}
-      {isMobile === true && !hasEmptyState && (
-        <Button
-          onClick={handleAdd}
-          disabled={isLoading || hideFab}
-          size="icon"
-          data-cy="finance-fab-button"
-          aria-hidden={hideFab}
-          tabIndex={hideFab ? -1 : undefined}
-          className={`fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6 transition-opacity duration-200 ${hideFab ? "pointer-events-none opacity-0 disabled:opacity-0" : ""}`}
-          aria-label="Add goal"
-        >
-          {isLoading ? (
-            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          ) : (
-            <Plus aria-hidden="true" className="size-6" />
-          )}
-        </Button>
-      )}
-    </div>
+          </>
+        ))}
+    </PlateScreen>
   );
 }

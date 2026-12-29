@@ -1,17 +1,4 @@
-import React from "react";
-import { Award, BookOpen, Dumbbell, Heart, MessageSquare, Palette, Users, Zap } from "lucide-react";
 import { ReviewMetrics, ReviewPeriod } from "../types";
-
-export const metricIcons: Record<keyof ReviewMetrics, React.ElementType> = {
-  productivity: Zap,
-  quality: Award,
-  communication: MessageSquare,
-  learning: BookOpen,
-  wellbeing: Heart,
-  creativity: Palette,
-  relationships: Users,
-  fitness: Dumbbell,
-};
 
 export const WORK_METRICS: Array<keyof ReviewMetrics> = ["productivity", "quality", "communication", "learning"];
 export const PERSONAL_METRICS: Array<keyof ReviewMetrics> = ["wellbeing", "creativity", "relationships", "fitness"];

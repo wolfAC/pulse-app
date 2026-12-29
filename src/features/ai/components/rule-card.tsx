@@ -43,8 +43,8 @@ export function RuleCard({ id, rule, status, error, summary, existing, onChange,
   const same = existing !== undefined && existing.toLowerCase() === rule.content.trim().toLowerCase();
 
   return (
-    <div className={cn("space-y-2 rounded-xl border bg-background p-3", CHAT_CARD_FIELDS)} data-cy="rule-card">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{ruleKindLabel(rule.kind)}</p>
+    <div className={cn("space-y-2 bg-tint p-3", CHAT_CARD_FIELDS)} data-cy="rule-card">
+      <p className="text-[0.9375rem] font-semibold">{ruleKindLabel(rule.kind)}</p>
       {editing ? (
         <div className="grid grid-cols-1 gap-2">
           <div className="space-y-1">

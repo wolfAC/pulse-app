@@ -135,14 +135,14 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "group border-input data-placeholder:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-foreground/4 dark:hover:bg-foreground/7 flex w-full items-center justify-between gap-2 rounded-xl border bg-card px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-14.5 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/50 data-[active=true]:border-primary/50 data-[active=true]:bg-primary/10 data-[active=true]:text-primary-emphasis",
+        "group flex w-full cursor-pointer items-center justify-between gap-2 bg-tint px-4 py-2 text-[1.0625rem] font-medium whitespace-nowrap outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:shadow-[inset_0_-3px_0_var(--over)] data-placeholder:text-muted-foreground data-[size=default]:h-13.5 data-[size=sm]:h-11 data-[size=sm]:px-3 data-[size=sm]:text-[0.9375rem] data-[active=true]:bg-foreground data-[active=true]:text-background data-[state=open]:shadow-[inset_0_-3px_0_var(--ring)] *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 *:data-[slot=select-value]:truncate [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
         className,
       )}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 opacity-50 transition-[rotate,opacity] duration-300 ease-ios group-data-[state=open]:rotate-180 group-data-[state=open]:opacity-100" />
+        <ChevronDownIcon className="size-4.5 transition-[rotate] duration-300 group-data-[state=open]:rotate-180" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -168,14 +168,14 @@ function SelectContent({
             data-slot="select-content"
             className={cn("max-h-[85dvh]", className)}
           >
-            <DrawerHeader className="px-5 pt-2 pb-2 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+            <DrawerHeader className="px-5 pt-5 pb-3">
               <DrawerTitle>{sheet.title ?? "Select"}</DrawerTitle>
-              <DrawerDescription>Choose an option.</DrawerDescription>
+              <DrawerDescription className="sr-only">Choose an option.</DrawerDescription>
             </DrawerHeader>
             <div
               role="listbox"
               aria-label={sheet.title}
-              className="flex flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-4"
+              className="flex flex-col overflow-y-auto overscroll-contain px-5 pb-6"
             >
               <InSheetContext.Provider value={true}>{children}</InSheetContext.Provider>
             </div>
@@ -190,18 +190,23 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "glass-options text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-2xl border border-border shadow-float pointer-events-auto",
+          "bg-popover text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 relative z-50 max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto pointer-events-auto",
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
         )}
         position={position}
+        // The list hands the focus back only once it has faded out. By then someone quick is in the next field.
+        onCloseAutoFocus={(e) => {
+          const now = document.activeElement;
+          if (now && now !== document.body && !now.closest("[data-slot=select-content]")) e.preventDefault();
+        }}
         {...props}
       >
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(
-            "p-1.5",
+            "p-0",
             position === "popper" &&
               "h-(--radix-select-trigger-height) w-full min-w-(--radix-select-trigger-width) scroll-my-1",
           )}
@@ -256,8 +261,8 @@ function SelectItem({
         disabled={props.disabled}
         onClick={() => sheet.select(props.value)}
         className={cn(
-          "text-foreground [&_svg:not([class*='text-'])]:text-muted-foreground flex min-h-12 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors active:bg-foreground/6 disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-          selected && "bg-primary/10 text-primary-emphasis font-medium",
+          "flex min-h-13.5 w-full cursor-pointer items-center gap-2.5 border-b border-border py-2 text-left text-[1.0625rem] font-semibold disabled:pointer-events-none disabled:opacity-50 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+          selected && "text-primary-emphasis",
           className,
         )}
       >
@@ -271,14 +276,14 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "focus:bg-accent/90 focus:text-accent-foreground [&_svg:not([class*='text-'])]:text-muted-foreground relative flex w-full cursor-default items-center gap-2 rounded-lg py-2 pr-8 pl-2.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-pointer items-center gap-2 py-2.5 pr-9 pl-3 font-medium outline-none select-none focus:bg-foreground focus:text-background data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className,
       )}
       {...props}
     >
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="size-4 text-primary-emphasis" />
+          <CheckIcon className="size-4.5" />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

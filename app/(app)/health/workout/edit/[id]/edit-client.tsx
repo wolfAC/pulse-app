@@ -4,7 +4,7 @@ import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useCreateHealthEntry, useCreateMedicine, useUpdateWorkout } from "@/features/health/hooks/mutations";
+import { useCreateHealthEntry, useCreateMedicine, useUpdateWorkout, useDeleteWorkout } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,19 @@ export default function EditWorkoutPage() {
   const createMedicine = useCreateMedicine();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
+
+  const deleteRecord = useDeleteWorkout();
+
+  const handleDelete = async () => {
+    if (!id) return;
+    try {
+      await deleteRecord.mutateAsync(id);
+      toast({ title: "Workout deleted", description: "The workout has been removed." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete workout", description: error instanceof Error ? error.message : "Please try again." });
+      throw error;
+    }
+  };
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     try {
@@ -83,6 +96,7 @@ export default function EditWorkoutPage() {
         if (!isOpen) router.back();
       }}
       onSave={handleSave}
+      onDelete={handleDelete}
     />
   );
 }

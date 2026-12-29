@@ -1,17 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDownRight, ArrowUpRight, Tag } from "lucide-react";
+import { Tag } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { Button } from "@/components/ui/button";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
-import { FormCard, FormColumns } from "@/components/ui/form-card";
+import { BigInput, FormCard } from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NavTabs } from "@/components/ui/nav-tabs";
 import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
 import { ResponsiveDialogFooter } from "@/components/ui/responsive-dialog";
+import { Segments } from "@/components/ui/segments";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
@@ -20,6 +19,7 @@ import type { RecurringTransaction } from "@/db/types";
 import { categories } from "../constants";
 import { FREQUENCY_LABELS, todayLocal, type Frequency } from "../utils/recurrence";
 import { CATEGORY_ICONS } from "../utils/category-icons";
+import { FieldError, POP_BODY, SaveButton } from "./form-parts";
 
 export interface RecurringBodyProps {
   /** Set to edit an existing payment. */
@@ -30,8 +30,7 @@ export interface RecurringBodyProps {
 }
 
 /**
- * The recurring-payment form and its footer, for the commitment page
- * (`CommitmentDialog`). Presentational: the screen saves it and shows the toast.
+ * The recurring-payment form and its footer, for `CommitmentDialog`. Presentational: the screen saves it and shows the toast.
  */
 export function RecurringBody({ item, onSave, onDone }: RecurringBodyProps) {
   const currency = usePrefs((p) => p.currency).data ?? DEFAULT_PREFS.currency;
@@ -90,97 +89,70 @@ export function RecurringBody({ item, onSave, onDone }: RecurringBodyProps) {
 
   return (
     <>
-      <form
-        id="recurring-form"
-        onSubmit={handleSubmit(submit)}
-        className="flex-1 overflow-y-auto px-4 pb-4 pt-0 space-y-5 md:px-6"
-      >
-        <FormColumns className="mt-4 max-md:mt-0">
-          <FormCard title="Payment">
-            <div className="space-y-2">
-              <Label htmlFor="recurring-title">Name</Label>
-              <Input id="recurring-title" data-cy="recurring-title" placeholder="Car EMI, Rent, Netflix" {...register("title")} />
-              {errors.title && <p role="alert" className="text-xs text-destructive">{errors.title.message}</p>}
-            </div>
-
-            {/* Expense / Income as a tab switch */}
-            <NavTabs
-              fullWidth
+      <form id="recurring-form" onSubmit={handleSubmit(submit)} className={POP_BODY}>
+        <BigInput id="recurring-title" data-cy="recurring-title" aria-label="Name" placeholder="Netflix" {...register("title")} />
+        <FieldError message={errors.title?.message} />
+        <FormCard title="Payment">
+          <div>
+            <Label htmlFor="recurring-amount">Amount ({currency})</Label>
+            <Controller
+              control={control}
+              name="amount"
+              render={({ field }) => (
+                <div>
+                  <CurrencyInput id="recurring-amount" data-cy="recurring-amount-input" hideSymbol placeholder="0" value={field.value} currency={currency} onValueChange={field.onChange} />
+                  <FieldError message={field.value ? errors.amount?.message : undefined} />
+                </div>
+              )}
+            />
+          </div>
+          <div data-slot="plain" className="py-2">
+            <Segments
+              label="Type"
+              dataCy="recurring-type"
               value={type}
               onValueChange={(t) => {
                 setValue("type", t, { shouldValidate: true });
                 setValue("category", "", { shouldValidate: true });
               }}
-              tabs={[
-                {
-                  value: "expense" as const,
-                  label: (
-                    <span className="flex items-center gap-1.5" data-cy="recurring-type-expense">
-                      <ArrowDownRight aria-hidden="true" className="size-4" />
-                      Expense
-                    </span>
-                  ),
-                },
-                {
-                  value: "income" as const,
-                  label: (
-                    <span className="flex items-center gap-1.5" data-cy="recurring-type-income">
-                      <ArrowUpRight aria-hidden="true" className="size-4" />
-                      Income
-                    </span>
-                  ),
-                },
-              ]}
+              options={[{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }]}
             />
-
-            <div className="space-y-2">
-              <Label htmlFor="recurring-category">Category</Label>
-              <Controller
-                control={control}
-                name="category"
-                render={({ field }) => (
+          </div>
+          <div>
+            <Label htmlFor="recurring-category">Category</Label>
+            <Controller
+              control={control}
+              name="category"
+              render={({ field }) => (
+                <div>
                   <OptionPicker
                     id="recurring-category"
                     dataCy="recurring-category-select"
+                  className="border-0 bg-transparent! px-0 text-right font-semibold [&>svg:first-child]:hidden"
                     value={field.value}
                     onChange={field.onChange}
                     options={categoryOptions}
                     groups={[categoryGroup]}
-                    placeholder="Select category"
-                    title="Category"
+                    placeholder="Pick one"
+                    title="Which category?"
                     description={`Choose a category for this ${type} payment.`}
                     searchPlaceholder="Search categories…"
                   />
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="recurring-amount">Amount</Label>
-              <Controller
-                control={control}
-                name="amount"
-                render={({ field }) => (
-                  <CurrencyInput
-                    id="recurring-amount"
-                    data-cy="recurring-amount-input"
-                    value={field.value}
-                    currency={currency}
-                    onValueChange={field.onChange}
-                  />
-                )}
-              />
-              {errors.amount && !!watch("amount") && <p role="alert" className="text-xs text-destructive">{errors.amount.message}</p>}
-            </div>
-          </FormCard>
-
-          <FormCard title="Schedule">
-            <div className="space-y-2">
-              <Label>Repeats</Label>
-              <Controller
-                control={control}
-                name="frequency"
-                render={({ field }) => (
+                </div>
+              )}
+            />
+          </div>
+          <div>
+            <Label htmlFor="recurring-payee">{type === "income" ? "From" : "To"}</Label>
+            <Input id="recurring-payee" placeholder="HDFC Bank" {...register("counterParty")} />
+          </div>
+          <div>
+            <Label>Repeats</Label>
+            <Controller
+              control={control}
+              name="frequency"
+              render={({ field }) => (
+                <div>
                   <Select value={field.value} onValueChange={field.onChange}>
                     <SelectTrigger data-cy="recurring-frequency-select">
                       <SelectValue />
@@ -191,39 +163,29 @@ export function RecurringBody({ item, onSave, onDone }: RecurringBodyProps) {
                       ))}
                     </SelectContent>
                   </Select>
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label>{isEditing ? "Next due date" : "First due date"}</Label>
-              <Controller
-                control={control}
-                name="startDate"
-                render={({ field }) => (
+                </div>
+              )}
+            />
+          </div>
+          <div>
+            <Label>{isEditing ? "Next on" : "First on"}</Label>
+            <Controller
+              control={control}
+              name="startDate"
+              render={({ field }) => (
+                <div>
                   <DateFilter value={field.value} onChange={field.onChange} variant="full" dataCy="recurring-start-date" />
-                )}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="recurring-payee">{type === "income" ? "From (optional)" : "To / merchant (optional)"}</Label>
-              <Input id="recurring-payee" placeholder="HDFC Bank" {...register("counterParty")} />
-            </div>
-          </FormCard>
-        </FormColumns>
+                </div>
+              )}
+            />
+          </div>
+        </FormCard>
       </form>
 
-      <ResponsiveDialogFooter className="px-4 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4 md:px-6">
-        <Button
-          className="flex-1"
-          form="recurring-form"
-          type="submit"
-          data-cy="recurring-save"
-          disabled={!isValid || isSubmitting}
-        >
+      <ResponsiveDialogFooter>
+        <SaveButton form="recurring-form" data-cy="recurring-save" disabled={!isValid || isSubmitting}>
           {isEditing ? "Save changes" : "Save payment"}
-        </Button>
+        </SaveButton>
       </ResponsiveDialogFooter>
     </>
   );

@@ -1,24 +1,12 @@
 "use client";
 
-import { FormCard, FormColumns } from "@/components/ui/form-card";
-import { Button } from "@/components/ui/button";
-import { CurrencyInput } from "@/components/ui/currency-input";
 import { DateFilter } from "@/components/ui/date-filter";
-import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormCard } from "@/components/ui/form-card";
 import { Label } from "@/components/ui/label";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-
+import { AmountInput, FieldError, POP_BODY } from "./form-parts";
 
 import { useBudgets } from "@/features/finance/hooks/queries";
-import { BudgetDialogProps, BudgetFormData } from "@/features/finance/types";
+import { BudgetFormData } from "@/features/finance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import {
   budgetSchema,
@@ -26,16 +14,14 @@ import {
 } from "@/lib/validation/schemas/finance.schema";
 import type { Budget } from "@/db/types";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { categories } from "../constants";
 import { Tag } from "lucide-react";
 import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
 import { CATEGORY_ICONS } from "../utils/category-icons";
 
-// ---------------------------------------------------------------------------
-// Shared form — reused by BudgetDialog and FinanceDialog
-// ---------------------------------------------------------------------------
+// The budget form of FinanceDialog.
 
 export interface BudgetFormProps {
   formId: string;
@@ -127,159 +113,73 @@ function BudgetFormInner({
     onDone?.();
   };
 
+  const category = watch("category");
+
   return (
-    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-      <FormColumns>
-        <FormCard title="Budget">
-          <div className="space-y-2">
-            <Label>Month</Label>
-            <Controller
-              control={control}
-              name="month"
-              render={({ field }) => (
-                <div className="space-y-1.5">
-                  <DateFilter
-                    value={field.value ?? ""}
-                    onChange={field.onChange}
-                    variant="month"
-                    dataCy="budget-month-input"
-                  />
-                  {errors.month && field.value && (
-                    <p id="month-error" role="alert" className="text-xs text-destructive">
-                      {errors.month.message}
-                    </p>
-                  )}
-                </div>
-              )}
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className={POP_BODY}>
+      <Controller
+        control={control}
+        name="limit"
+        render={({ field }) => (
+          <>
+            <AmountInput
+              id={`${formId}-limit`}
+              aria-label="Monthly limit"
+              value={field.value}
+              onValueChange={field.onChange}
+              currency="INR"
+              aria-invalid={!!errors.limit && !!field.value}
+              aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Controller
-              control={control}
-              name="category"
-              render={({ field }) => (
-                <div className="space-y-1.5">
-                  <OptionPicker
-                    id="budget-category"
-                    dataCy="budget-category-select"
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={categoryOptions}
-                    groups={["Expenses"]}
-                    placeholder="Select category"
-                    title="Category"
-                    description="Choose a category for this budget."
-                    searchPlaceholder="Search categories…"
-                  />
-                  {errors.category && field.value && (
-                    <p id="category-error" role="alert" className="text-xs text-destructive">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-
-        </FormCard>
-        <FormCard title="Limit">
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-limit`}>Budget Limit (₹)</Label>
-            <Controller
-              control={control}
-              name="limit"
-              render={({ field }) => (
-                <div className="space-y-1.5">
-                  <CurrencyInput
-                    id={`${formId}-limit`}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    placeholder="0.00"
-                    currency="INR"
-                    aria-invalid={!!errors.limit && !!field.value}
-                    aria-describedby={errors.limit && field.value ? `${formId}-limit-error` : undefined}
-                  />
-                  {errors.limit && !!field.value && (
-                    <p id={`${formId}-limit-error`} role="alert" className="text-xs text-destructive">
-                      {errors.limit.message}
-                    </p>
-                  )}
-                </div>
-              )}
-            />
-          </div>
-        </FormCard>
-      </FormColumns>
+            <FieldError id={`${formId}-limit-error`} message={field.value ? errors.limit?.message : undefined} />
+          </>
+        )}
+      />
+      <p className="mb-2 text-[0.9375rem] text-muted-foreground">{category ? `a month for ${category}` : "a month"}</p>
+      <FormCard title="Budget">
+        <div>
+          <Label>Category</Label>
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <div>
+                <OptionPicker
+                  id="budget-category"
+                  dataCy="budget-category-select"
+                  className="border-0 bg-transparent! px-0 text-right font-semibold [&>svg:first-child]:hidden"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={categoryOptions}
+                  groups={["Expenses"]}
+                  placeholder="Pick one"
+                  title="Which category?"
+                  description="Choose a category for this budget."
+                  searchPlaceholder="Search categories…"
+                />
+                <FieldError id="category-error" message={field.value ? errors.category?.message : undefined} />
+              </div>
+            )}
+          />
+        </div>
+        <div>
+          <Label>Month</Label>
+          <Controller
+            control={control}
+            name="month"
+            render={({ field }) => (
+              <div>
+                <DateFilter value={field.value ?? ""} onChange={field.onChange} variant="month" dataCy="budget-month-input" />
+                <FieldError id="month-error" message={field.value ? errors.month?.message : undefined} />
+              </div>
+            )}
+          />
+        </div>
+      </FormCard>
     </form>
   );
 }
 
 export function BudgetForm(props: BudgetFormProps) {
   return <BudgetFormInner key={props.editingBudgetId ?? "new"} {...props} />;
-}
-
-// ---------------------------------------------------------------------------
-// Standalone dialog wrapper
-// ---------------------------------------------------------------------------
-
-function BudgetDialogInner({
-  open,
-  onOpenChange,
-  budget,
-  editingBudgetId = null,
-  onSave,
-}: BudgetDialogProps) {
-  const [saveState, setSaveState] = useState({
-    isValid: false,
-    isSubmitting: false,
-  });
-  const isEditing = !!editingBudgetId || !!budget;
-
-  return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
-          <DialogTitle>
-            {isEditing ? "Edit Budget" : "Create Budget"}
-          </DialogTitle>
-          <DialogDescription>
-            Set a monthly spending limit for a category to stay on track.
-          </DialogDescription>
-        </ResponsiveDialogHeader>
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 mt-2 [--fc-top:-1rem]">
-          <BudgetForm
-            formId="budget-standalone-form"
-            editingBudgetId={editingBudgetId}
-            budget={budget}
-            onSave={onSave}
-            onDone={() => onOpenChange?.(false)}
-            onValidityChange={setSaveState}
-          />
-        </div>
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={() => onOpenChange?.(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            className="flex-1"
-            form="budget-standalone-form"
-            type="submit"
-            disabled={!saveState.isValid || saveState.isSubmitting}
-          >
-            Save
-          </Button>
-        </ResponsiveDialogFooter>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
-  );
-}
-
-export function BudgetDialog(props: BudgetDialogProps) {
-  return <BudgetDialogInner key={props.editingBudgetId ?? "new"} {...props} />;
 }

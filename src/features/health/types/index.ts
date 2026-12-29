@@ -1,17 +1,6 @@
 import { HealthEntry } from "@/db/types";
-import type { LucideIcon } from "lucide-react";
 
 export type HealthTab = "metric" | "workout" | "medicine";
-
-export interface HealthLogsProps {
-  userEmail?: string;
-  isLoading: boolean;
-}
-
-export interface WorkoutsSectionProps {
-  userEmail: string;
-  isLoading: boolean;
-}
 
 export interface HealthOptions {
   userEmail?: string;
@@ -24,19 +13,6 @@ export interface MetricConfig {
   color?: string;
 }
 
-export interface WorkoutCardProps {
-  workout: Workout;
-  /** Totals of the calendar week this workout falls in (all workouts, not only the filtered month). */
-  weekTotal: { distance: number; duration: number };
-  onEdit?: (id: string) => void;
-  onDelete?: (id: string) => void;
-}
-
-export interface HealthOverviewProps {
-  userEmail?: string;
-  isLoading: boolean;
-}
-
 export interface AddEntryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -45,24 +21,8 @@ export interface AddEntryDialogProps {
   workoutId?: string;
   defaultTab?: HealthTab;
   onSave?: (data: HealthFormData, tab: HealthTab) => Promise<void>;
-}
-
-export interface MetricCardProps {
-  title: string;
-  /** Latest logged value, already formatted ("—" when nothing is logged). */
-  value: string;
-  /** Daily goal text, e.g. "8h daily goal". */
-  target: string;
-  icon: LucideIcon;
-  color: string;
-  /** Last 7 calendar days, oldest first, today last. `null` = nothing logged that day. */
-  history?: (number | null)[];
-  /** Narrow weekday initials for `history`, same length. */
-  dayLabels?: string[];
-  /** Formats a raw value for captions and the chart description. */
-  format?: (value: number) => string;
-  /** true: a rise is good; false: a rise is bad; undefined: no judgement (neutral colour). */
-  higherIsBetter?: boolean;
+  /** Edit only: removes the record. The page owns the toast. */
+  onDelete?: () => Promise<void>;
 }
 
 export interface HealthFormData {
@@ -155,9 +115,4 @@ export interface MedicineLog {
   takenAt: number;
   notes?: string;
   scheduledDate: string;
-}
-
-export interface MedicinesSectionProps {
-  userEmail: string;
-  isLoading: boolean;
 }

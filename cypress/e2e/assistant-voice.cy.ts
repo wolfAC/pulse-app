@@ -91,7 +91,7 @@ describe("Voice: talking to the assistant", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
   };
   const log = () => cy.window().then((win) => voiceLog(win));
   const talk = () => {
@@ -211,6 +211,8 @@ describe("Voice: choosing a model in Settings", () => {
     cy.get('[data-cy="voice-models"]').should("not.exist");
   });
 
+  /** The listening models are behind their row. */
+  const openListening = () => cy.get('[data-cy="voice-model-row"]', { timeout: 15000 }).click();
   const radio = (id: string) => `[data-cy="voice-model-option"][data-cy-model="${id}"]`;
   /** Chooses a model that is not on the device, agrees to the download and waits for it. */
   const chooseAndDownload = (id: string) => {
@@ -221,6 +223,7 @@ describe("Voice: choosing a model in Settings", () => {
 
   it("offers three sizes, asks before downloading, switches between models, and deletes them", () => {
     visitModelSettings({ voice: {} });
+    openListening();
     cy.get('[data-cy="voice-models"]', { timeout: 15000 }).should("contain.text", "never recorded, stored or uploaded");
     cy.get('[data-cy="voice-model-tier"]').then(($tiers) => expect([...$tiers].map((t) => t.textContent)).to.deep.equal(["small", "medium", "big"]));
     state(tiny, "not-downloaded");
@@ -260,6 +263,7 @@ describe("Voice: choosing a model in Settings", () => {
 
   it("checks the device and labels each downloaded model", () => {
     visitModelSettings({ voice: {} });
+    openListening();
     cy.get('[data-cy="voice-models"]', { timeout: 15000 }).should("exist");
     cy.get('[data-cy="voice-model-fit"]').each(($fit) => expect($fit.attr("data-cy-fit")).to.equal("untested"));
     // With nothing downloaded yet the check gets the smallest model first, then times it.
@@ -272,6 +276,7 @@ describe("Voice: choosing a model in Settings", () => {
 
   it("reports a failed download and keeps the choice as it was", () => {
     visitModelSettings({ voice: { loadError: "The downloaded model failed its integrity check." } });
+    openListening();
     chooseAndDownload("whisper-distil-medium-en");
     cy.get('[data-cy="voice-error"]').should("contain.text", "integrity check");
     cy.contains("Couldn't get the voice model").should("exist");
@@ -280,6 +285,7 @@ describe("Voice: choosing a model in Settings", () => {
 
   it("the mic uses the model that was chosen", () => {
     visitModelSettings({ voice: {} });
+    openListening();
     chooseAndDownload("whisper-distil-medium-en");
     state(distil, "in-use");
     visitAssistant("", { voice: { transcripts: ["how much did I spend this month?"] } });
@@ -319,7 +325,7 @@ describe("Voice: the browser's own speech model (real, needs the network)", () =
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
 
     cy.get('[data-cy="assistant-mic"]').should("have.attr", "data-cy-status", "idle").click();
     cy.get('[data-cy="voice-download"]').click();

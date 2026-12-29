@@ -1,157 +1,63 @@
 "use client";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { DateFilter } from "@/components/ui/date-filter";
-import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useDebts, useTransactions } from "@/features/finance/hooks/queries";
-import { FeatureGate } from "@/features/premium/components/feature-gate";
-import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
-import { MONTH_NAMES } from "@/lib/constants/app.constants";
-import { PREMIUM_FEATURES } from "@/lib/premium";
-import { cn, capitalizeFirst } from "@/lib/utils";
-import { toast } from "@/hooks/use-toast";
-import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
-import { getLocalMonthKey } from "@/utils/date";
-import {
-  formatINR as formatCurrency,
-  formatINRCompact as formatCurrencyCompact,
-  formatDate,
-} from "@/utils/formatters";
-import {
-  CreditCard,
-  Download,
-  Lock,
-  Pencil,
-  Trash2,
-  TrendingDown,
-  TrendingUp,
-  Users,
-  Wallet,
-} from "lucide-react";
-import Link from "next/link";
+import { CreditCard, Download, Lock, Pencil, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { TransactionsSectionProps, TransactionType } from "../types";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Block, Row, Stat } from "@/components/ui/plate-parts";
+import type { Transaction } from "@/db/entities";
+import { useDeleteTransaction } from "@/features/finance/hooks/mutations";
+import { useDebts } from "@/features/finance/hooks/queries";
+import { getCategoryIcon } from "@/features/finance/utils";
+import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
+import { toast } from "@/hooks/use-toast";
+import { PREMIUM_FEATURES } from "@/lib/premium";
+import { capitalizeFirst } from "@/lib/utils";
+import { formatINR as money } from "@/utils/formatters";
+import { ConfirmDelete, DetailPop } from "./detail-pop";
+import { errorText, monthName } from "./finance-format";
 
-function SummaryStrip({
-  income,
-  expenses,
-  net,
-}: {
-  income: number;
-  expenses: number;
-  net: number;
-}) {
-  const cells = [
-    {
-      icon: TrendingUp,
-      label: "Income",
-      value: formatCurrencyCompact(income),
-      iconColor: "text-success",
-    },
-    {
-      icon: TrendingDown,
-      label: "Expenses",
-      value: formatCurrencyCompact(expenses),
-      iconColor: "text-destructive",
-    },
-    {
-      icon: Wallet,
-      label: "Net",
-      value: (net >= 0 ? "+" : "−") + formatCurrencyCompact(Math.abs(net)),
-      iconColor: net >= 0 ? "text-success" : "text-destructive",
-    },
-  ];
+const titleOf = (tx: Transaction) => capitalizeFirst(tx.counterParty || tx.note || tx.category);
+const signed = (tx: Transaction) => `${tx.type === "income" ? "+" : "−"}${money(tx.amount)}`;
+type When = Transaction["transactionDate"];
+/** Empty for an entry that was given a day only. */
+const clock = (at: When) => {
+  const d = new Date(at);
+  const dayOnly = d.getTime() % 86_400_000 === 0 || d.getHours() + d.getMinutes() === 0;
+  return dayOnly ? "" : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+};
+const date = (at: When) => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
-  return (
-    <Card className="overflow-hidden" data-cy="summary-strip">
-      <CardContent className="p-0">
-        <div className="grid grid-cols-3">
-          {cells.map(({ icon: Icon, label, value, iconColor }, index) => (
-            <div
-              key={label}
-              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-            >
-              {index > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute inset-y-[22%] left-0 w-px bg-border"
-                />
-              )}
-              <div className="flex items-baseline justify-center gap-1.5">
-                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
-                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
-                  {value}
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {label}
-              </p>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
+/** 0 today, 1 yesterday, 2 anything else. */
+function dayGroup(at: When) {
+  const d = new Date(at).toDateString();
+  const day = new Date();
+  if (d === day.toDateString()) return 0;
+  day.setDate(day.getDate() - 1);
+  return d === day.toDateString() ? 1 : 2;
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
-
-/**
- * Import for people without the Pro plan, as the empty state's second action:
- * a readable button (lock and a Pro tag) that opens the upgrade prompt, instead
- * of the default gate's faded button with a chip over its label.
- */
-function LockedImportButton() {
-  const upgrade = useOpenPremiumModal();
-  return (
-    <Button
-      variant="outline"
-      className="rounded-full"
-      onClick={upgrade}
-      data-cy="transactions-import-locked"
-      aria-label="Import statement. A Pro feature: upgrade to unlock."
-    >
-      <Lock aria-hidden="true" className="mr-1.5 size-4" />
-      Import statement
-      <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-semibold text-primary-emphasis">
-        Pro
-      </span>
-    </Button>
-  );
+interface TransactionsSectionProps {
+  currentEmail: string;
+  month: string;
+  /** What the filters leave. */
+  transactions: Transaction[];
+  /** Whether there is any transaction at all. */
+  hasData: boolean;
+  onAddTransaction: () => void;
+  onImportTransaction: () => void;
 }
 
-export function TransactionsSection({
-  currentEmail,
-  onImportTransaction,
-  onAddTransaction,
-}: TransactionsSectionProps) {
-  const deleteTransaction = useDeleteTransaction();
+export function TransactionsSection({ currentEmail, month, transactions, hasData, onAddTransaction, onImportTransaction }: TransactionsSectionProps) {
   const router = useRouter();
-  const { transactions } = useTransactions({
-    userEmail: currentEmail,
-    all: true,
-  });
+  const upgrade = useOpenPremiumModal();
+  const deleteTransaction = useDeleteTransaction();
   const { debts } = useDebts(currentEmail);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
   // What others already owe on each expense you paid (a split), so rows can say so.
   const sharedByExpense = useMemo(() => {
     const out = new Map<string, number>();
@@ -161,289 +67,123 @@ export function TransactionsSection({
     }
     return out;
   }, [debts]);
-  const [typeFilter, setTypeFilter] = useState<"all" | TransactionType>("all");
-  const [categoryFilter, setCategoryFilter] = useState("all");
 
-  // ── Month filter state ─────────────────────────────────────────────────────
-  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
+  if (transactions.length === 0) {
+    const importButton = (locked: boolean) => (
+      <Button variant="outline" onClick={locked ? upgrade : onImportTransaction} data-cy={locked ? "transactions-import-locked" : "transactions-import-button"} aria-label={locked ? "Import statement. A Pro feature: upgrade to unlock." : undefined}>
+        {locked ? <Lock aria-hidden="true" className="size-4" /> : <Download aria-hidden="true" className="size-4" />}
+        Import statement
+      </Button>
+    );
+    return (
+      <EmptyState
+        icon={CreditCard}
+        title={hasData ? "No transactions found" : "No transactions yet"}
+        description={
+          hasData
+            ? `No transactions found for ${monthName(month)} ${month.slice(0, 4)}. Adjust filters or add a new transaction to your history.`
+            : "Add your first transaction, or import a bank statement to fill your history in one go."
+        }
+        action={{ label: "Add transaction", onClick: onAddTransaction }}
+        secondary={<FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT} fallback={importButton(true)}>{importButton(false)}</FeatureGate>}
+      />
+    );
+  }
 
-  const filterLabel = (() => {
-    const [y, m] = selectedMonthKey.split("-").map(Number);
-    return `${MONTH_NAMES[m - 1]} ${y}`;
-  })();
+  const sorted = [...transactions].sort((a, b) => new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime());
+  const groups = ["Today", "Yesterday", "Earlier"].map((title, i) => ({ title, list: sorted.filter((t) => dayGroup(t.transactionDate) === i) })).filter((g) => g.list.length > 0);
+  const total = (type: Transaction["type"]) => transactions.filter((t) => t.type === type).reduce((sum, t) => sum + t.amount, 0);
+  const income = total("income");
+  const expenses = total("expense");
+  const open = transactions.find((t) => t.id === openId);
+  const deleting = transactions.find((t) => t.id === deletingId);
 
-  // ── Filtering ──────────────────────────────────────────────────────────────
-  const allCategories = useMemo(() => {
-    const cats = new Set<string>();
-    transactions.forEach((tx) => cats.add(tx.category));
-    return Array.from(cats).sort();
-  }, [transactions]);
-
-  const filtered = useMemo(() => {
-    return transactions.filter((tx) => {
-      const matchMonth =
-        getLocalMonthKey(new Date(tx.transactionDate)) === selectedMonthKey;
-      const matchType = typeFilter === "all" || tx.type === typeFilter;
-      const matchCat =
-        categoryFilter === "all" || tx.category === categoryFilter;
-      return matchMonth && matchType && matchCat;
-    });
-  }, [transactions, typeFilter, categoryFilter, selectedMonthKey]);
-
-  const totals = useMemo(() => {
-    const income = filtered
-      .filter((tx) => tx.type === "income")
-      .reduce((s, tx) => s + tx.amount, 0);
-    const expenses = filtered
-      .filter((tx) => tx.type === "expense")
-      .reduce((s, tx) => s + tx.amount, 0);
-    return { income, expenses, net: income - expenses };
-  }, [filtered]);
-
-  const grouped = useMemo(() => {
-    const groups: Record<string, typeof filtered> = {};
-    filtered.forEach((tx) => {
-      const d = new Date(tx.transactionDate);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      if (!groups[key]) groups[key] = [];
-      groups[key].push(tx);
-    });
-    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filtered]);
-
-  // With no transactions at all there is nothing to filter or summarise.
-  const hasData = transactions.length > 0;
+  const handleDelete = async (id: string) => {
+    try {
+      await deleteTransaction.mutateAsync(id);
+      toast({ title: "Transaction deleted", description: "The transaction has been removed." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete transaction", description: errorText(error) });
+    }
+  };
 
   return (
-    <div className="flex h-full flex-col">
-      {/* ── Fixed header ──────────────────────────────────────────────────── */}
-      {hasData && (
-      <div className="shrink-0 space-y-4">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <div className="shrink-0">
-            <DateFilter
-              value={selectedMonthKey}
-              onChange={setSelectedMonthKey}
-              variant="month"
-              dataCy="transaction-month-filter"
-              fitContent
-            />
-          </div>
-          <Select
-            value={categoryFilter}
-            onValueChange={setCategoryFilter}
-          >
-            <SelectTrigger aria-label="Filter by category" data-active={categoryFilter !== "all"} data-cy="finance-category-filter" className="h-8 data-[size=default]:h-9 w-fit shrink-0 text-xs">
-              <SelectValue placeholder="All Categories" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {allCategories.map((cat) => (
-                <SelectItem key={cat} value={cat}>
-                  {cat}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={typeFilter}
-            onValueChange={(v) => setTypeFilter(v as "all" | TransactionType)}
-          >
-            <SelectTrigger aria-label="Filter by transaction type" data-active={typeFilter !== "all"} data-cy="finance-type-filter" className="h-8 data-[size=default]:h-9 w-32 shrink-0 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="income">Income</SelectItem>
-              <SelectItem value="expense">Expense</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-      )}
-
-      {/* ── Transaction list ──────────────────────────────────────────────── */}
-      <div className={cn("flex-1 overflow-y-auto no-scrollbar space-y-4", hasData && "mt-4")}>
-        {hasData && <SummaryStrip {...totals} />}
-        {/* The count and Import sit above the list. With nothing to list, Import moves into the empty state instead. */}
-        {filtered.length > 0 && (
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground font-medium">
-              {filtered.length} transaction{filtered.length !== 1 ? "s" : ""}
-            </span>
-            <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT}>
-              <Button size="sm" variant="outline" onClick={onImportTransaction} data-cy="transactions-import-button">
-                <Download aria-hidden="true" className="mr-1 size-3.5" />
-                Import
-              </Button>
-            </FeatureGate>
-          </div>
-        )}
-
-        {filtered.length === 0 ? (
-          <EmptyState
-            icon={CreditCard}
-            centered
-            title={hasData ? "No transactions found" : "No transactions yet"}
-            description={
-              hasData
-                ? `No transactions found for ${filterLabel}. Adjust filters or add a new transaction to your history.`
-                : "Add your first transaction, or import a bank statement to fill your history in one go."
-            }
-            action={{
-              label: "Add Transaction",
-              onClick: onAddTransaction,
-            }}
-            secondary={
-              <FeatureGate feature={PREMIUM_FEATURES.PDF_IMPORT} fallback={<LockedImportButton />}>
-                <Button
-                  variant="outline"
-                  className="rounded-full"
-                  onClick={onImportTransaction}
-                  data-cy="transactions-import-button"
-                >
-                  <Download aria-hidden="true" className="mr-1.5 size-4" />
-                  Import statement
+    <>
+      {groups.map((group, i) => (
+        <Block
+          key={group.title}
+          title={groups.length === 1 && group.title === "Earlier" ? monthName(month) : group.title}
+          action={
+            i === 0 && (
+              <FeatureGate
+                feature={PREMIUM_FEATURES.PDF_IMPORT}
+                fallback={
+                  <Button variant="ghost" size="icon" aria-label="Import statement. A Pro feature: upgrade to unlock." data-cy="transactions-import-locked" onClick={upgrade}>
+                    <Lock aria-hidden="true" className="size-5" />
+                  </Button>
+                }
+              >
+                <Button variant="ghost" size="icon" aria-label="Import statement" data-cy="transactions-import-button" onClick={onImportTransaction}>
+                  <Download aria-hidden="true" className="size-5" />
                 </Button>
               </FeatureGate>
-            }
-          />
-        ) : (
-          <>
-            <div className="space-y-6">
-              {grouped.map(([date, txs]) => (
-                <div key={date} className="space-y-2">
-                  <p className="px-1 text-xs font-medium text-muted-foreground">
-                    {formatDate(new Date(date + "T12:00:00").getTime(), {
-                      includeWeekday: true,
-                    })}
-                  </p>
-                  <div data-glass className="overflow-hidden rounded-2xl border border-border bg-card shadow-surface divide-y divide-border">
-                    {txs.map((tx) => (
-                      <Card
-                        key={tx.id}
-                        data-cy="transaction-item"
-                        data-glass="off"
-                        className="gap-0 rounded-none border-0 bg-transparent py-0 shadow-none transition-colors hover:bg-foreground/4"
-                      >
-                        <CardContent className="flex min-h-14 items-center gap-3 px-3 py-2.5">
-                          <div
-                            className={cn(
-                              "icon-tile size-9 rounded-xl",
-                              tx.type === "income" ? "text-success" : "text-destructive",
-                            )}
-                          >
-                            {tx.type === "income" ? (
-                              <TrendingUp aria-hidden="true" className="size-4" />
-                            ) : (
-                              <TrendingDown aria-hidden="true" className="size-4" />
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">
-                              {capitalizeFirst(tx.counterParty || tx.note || tx.category)}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-0.5">
-                              {tx.category}
-                              {sharedByExpense.has(tx.id) && (
-                                <span data-cy="transaction-shared"> · Shared: others owe {formatCurrency(sharedByExpense.get(tx.id) ?? 0)}</span>
-                              )}
-                            </p>
-                          </div>
-                          <span
-                            className={cn(
-                              "shrink-0 text-sm font-semibold tabular-nums",
-                              tx.type === "income"
-                                ? "text-success"
-                                : "text-foreground",
-                            )}
-                          >
-                            {tx.type === "income" ? "+" : "−"}
-                            {formatCurrency(tx.amount)}
-                          </span>
-                          {tx.type === "expense" && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-9 shrink-0 text-muted-foreground hover:text-primary hover:bg-transparent!"
-                              onClick={() => router.push(`/finance/transaction/split/${tx.id}`)}
-                              data-cy="transaction-split-button"
-                            >
-                              <Users className="size-4" />
-                              <span className="sr-only">Split this expense</span>
-                            </Button>
-                          )}
-                          <Link
-                            href={`/finance/transaction/edit/${tx.id}`}
-                            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:text-primary transition-colors"
-                            data-cy="transaction-edit-button"
-                          >
-                            <Pencil className="size-4" />
-                            <span className="sr-only">Edit transaction</span>
-                          </Link>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-transparent!"
-                                data-cy="transaction-delete-button"
-                              >
-                                <Trash2 className="size-4" />
-                                <span className="sr-only">Delete transaction</span>
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Delete transaction?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  This transaction will be permanently deleted.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter className="flex-row justify-end">
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction
-                                  data-cy="transaction-confirm-delete"
-                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  onClick={async () => {
-                                    if (!tx.id) return;
-                                    try {
-                                      await deleteTransaction.mutateAsync(tx.id);
-                                      toast({
-                                        title: "Transaction deleted",
-                                        description:
-                                          "The transaction has been removed.",
-                                      });
-                                    } catch (error) {
-                                      toast({
-                                        variant: "destructive",
-                                        title: "Failed to delete transaction",
-                                        description:
-                                          error instanceof Error
-                                            ? error.message
-                                            : "Something went wrong while deleting the transaction.",
-                                      });
-                                    }
-                                  }}
-                                >
-                                  Delete
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+            )
+          }
+        >
+          {group.list.map((tx) => (
+            <Row
+              key={tx.id}
+              data-cy="transaction-item"
+              icon={getCategoryIcon(tx.category).icon}
+              title={titleOf(tx)}
+              sub={
+                <>
+                  {[tx.category, group.title === "Earlier" ? date(tx.transactionDate) : clock(tx.transactionDate)].filter(Boolean).join(", ")}
+                  {sharedByExpense.has(tx.id) && <span data-cy="transaction-shared">, others owe {money(sharedByExpense.get(tx.id) ?? 0)}</span>}
+                </>
+              }
+              value={signed(tx)}
+              onOpen={() => setOpenId(tx.id)}
+              openCy="transaction-open"
+            />
+          ))}
+        </Block>
+      ))}
+      <Block title={`${monthName(month)} in total`} data-cy="summary-strip">
+        <Stat label="Income" value={money(income)} />
+        <Stat label="Expenses" value={money(expenses)} />
+        <Stat label="Net" value={`${income >= expenses ? "+" : "−"}${money(Math.abs(income - expenses))}`} />
+      </Block>
+
+      {open && (
+        <DetailPop
+          cy="transaction-detail"
+          title={titleOf(open)}
+          amount={signed(open)}
+          when={[["Today", "Yesterday"][dayGroup(open.transactionDate)] ?? date(open.transactionDate), clock(open.transactionDate)].filter(Boolean).join(" at ")}
+          onClose={() => setOpenId(null)}
+          facts={[
+            { label: "Category", value: open.category },
+            !!open.counterParty && { label: open.type === "income" ? "From" : "Paid to", value: open.counterParty },
+            !!open.note && open.note !== open.counterParty && { label: "Note", value: open.note },
+            sharedByExpense.has(open.id) && { label: "Others owe", value: money(sharedByExpense.get(open.id) ?? 0) },
+          ]}
+          actions={[
+            { label: "Edit", icon: Pencil, cy: "transaction-edit-button", onClick: () => { setOpenId(null); router.push(`/finance/transaction/edit/${open.id}`); } },
+            open.type === "expense" && { label: "Split", icon: Users, cy: "transaction-split-button", onClick: () => { setOpenId(null); router.push(`/finance/transaction/split/${open.id}`); } },
+            { label: "Delete", icon: Trash2, cy: "transaction-delete-button", danger: true, onClick: () => { setDeletingId(open.id); setOpenId(null); } },
+          ]}
+        />
+      )}
+      {deleting && (
+        <ConfirmDelete
+          name={titleOf(deleting)}
+          description={`This ${money(deleting.amount)} ${deleting.category} ${deleting.type} is removed for good.`}
+          cy="transaction-confirm-delete"
+          onConfirm={() => void handleDelete(deleting.id)}
+          onClose={() => setDeletingId(null)}
+        />
+      )}
+    </>
   );
 }

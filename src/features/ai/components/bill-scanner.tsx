@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CircleHelp, Image as ImageIcon, RotateCcw, X } from "lucide-react";
+import { Camera, Check, CircleHelp, Image as ImageIcon, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -159,56 +159,57 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
       data-cy="bill-scanner"
       data-cy-kind={kind}
       data-cy-step={step}
-      className="fixed inset-0 z-100 flex flex-col bg-black text-white outline-none"
+      className="plate on-navy fixed inset-0 z-100 flex flex-col outline-none md:left-auto md:w-110"
     >
-      <header className="safe-top flex shrink-0 items-center justify-between gap-2 px-3 py-2">
-        <Button variant="ghost" size="icon" aria-label="Close scanner" data-cy="scan-close" onClick={onCancel}>
-          <X className="size-5" aria-hidden="true" />
-        </Button>
-        <h2 className="text-sm font-medium">{copy.label}</h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Tips for a good photo"
-          data-cy="scan-help"
-          disabled={step === "tips"}
-          onClick={() => setStep("tips")}
-        >
-          <CircleHelp className="size-5" aria-hidden="true" />
-        </Button>
+      <header className="plate on-blue shrink-0 px-5 pt-[calc(env(safe-area-inset-top)+0.25rem)] pb-9 [clip-path:polygon(0_0,100%_0,100%_100%,calc(50%-1rem)_100%,calc(50%+1rem)_calc(100%-1.75rem),0_calc(100%-1.75rem))]">
+        <div className="-mx-2.5 flex justify-between">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Tips for a good photo"
+            data-cy="scan-help"
+            disabled={step === "tips"}
+            onClick={() => setStep("tips")}
+          >
+            <CircleHelp aria-hidden="true" />
+          </Button>
+          <Button variant="ghost" size="icon" aria-label="Close scanner" data-cy="scan-close" onClick={onCancel}>
+            <X aria-hidden="true" />
+          </Button>
+        </div>
+        <h2 className="text-[2.5rem] leading-none font-bold tracking-[-0.055em] text-balance">
+          {step === "tips" ? copy.tips[kind === "bill" ? 0 : 1].title : step === "camera" ? copy.label : "Can you read it?"}
+        </h2>
       </header>
 
       {step === "tips" && (
         <div className="flex min-h-0 flex-1 flex-col" data-cy="scan-tips">
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-3">
-            <p className="text-lg font-semibold">{copy.tipsTitle}</p>
-            <ol className="space-y-3">
-              {copy.tips.map((tip, i) => (
-                <li key={tip.title} className="flex gap-3" data-cy="scan-tip">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
-                    {i + 1}
-                  </span>
-                  <span>
-                    <span className="block text-sm font-medium">{tip.title}</span>
-                    <span className="block text-sm text-white/70">{tip.detail}</span>
-                  </span>
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+            <p className="sr-only">{copy.tipsTitle}</p>
+            <ol>
+              {copy.tips.map((tip) => (
+                <li key={tip.title} className="border-b border-border py-3" data-cy="scan-tip">
+                  <span className="block text-[1.0625rem] font-semibold">{tip.title}</span>
+                  <span className="block text-[0.9375rem] text-muted-foreground">{tip.detail}</span>
                 </li>
               ))}
             </ol>
-            <p className="text-xs text-white/60">
+            <p className="py-3 text-[0.9375rem] text-muted-foreground">
               The photo is read on this device and is not uploaded or saved. Only the details you confirm are kept.
             </p>
           </div>
-          <div className="shrink-0 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
+          <div className="shrink-0 px-5 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <Button
-              className="w-full"
+              size="lg"
+              className="flex w-full"
+              icon={<Camera aria-hidden="true" />}
               data-cy="scan-tips-done"
               onClick={() => {
                 if (!tipsSeen) onTipsSeen();
                 setStep("camera");
               }}
             >
-              Got it, open the camera
+              Open the camera
             </Button>
           </div>
         </div>
@@ -216,7 +217,7 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
 
       {step === "camera" && (
         <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+          <div className="relative min-h-0 flex-1 overflow-hidden">
             <video
               ref={attach}
               playsInline
@@ -228,23 +229,23 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
             {status === "ready" && (
               <div
                 className={cn(
-                  "pointer-events-none absolute inset-x-[6%] inset-y-[8%] rounded-2xl border-2 transition-colors",
-                  "shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]",
-                  good ? "border-emerald-400" : "border-amber-300",
+                  "pointer-events-none absolute inset-x-[6%] inset-y-[8%] border-4 transition-colors",
+                  "shadow-[0_0_0_9999px_rgba(5,10,24,0.55)]",
+                  good ? "border-primary" : "border-white",
                 )}
                 data-cy="scan-frame"
                 data-hint={hint?.hint ?? "starting"}
               />
             )}
             {status === "starting" && (
-              <p className="absolute inset-x-0 top-1/2 text-center text-sm text-white/80" data-cy="scan-starting">
+              <p className="absolute inset-x-0 top-1/2 text-center text-muted-foreground" data-cy="scan-starting">
                 Opening the camera…
               </p>
             )}
             {noCamera && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center" data-cy="scan-no-camera">
-                <p className="text-base font-medium">{error ?? "The camera is not available."}</p>
-                <p className="text-sm text-white/70">
+                <p className="text-xl font-bold">{error ?? "The camera is not available."}</p>
+                <p className="text-muted-foreground">
                   {status === "denied"
                     ? "You can allow camera access in your device settings, or use one of the options below."
                     : copy.noCamera}
@@ -253,25 +254,25 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
             )}
           </div>
 
-          <div className="shrink-0 space-y-3 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+          <div className="shrink-0 space-y-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
             {kind === "prescription" && (
-              <p className="rounded-lg bg-white/10 px-3 py-2 text-center text-xs text-white/80" data-cy="scan-printed-only">
+              <p className="bg-tint px-3 py-2 text-center text-[0.9375rem]" data-cy="scan-printed-only">
                 Printed prescriptions only. Handwriting can&apos;t be read.
               </p>
             )}
             {status === "ready" && (
               <div className="space-y-1.5">
                 <p
-                  className={cn("text-center text-sm font-medium", good ? "text-emerald-300" : "text-amber-200")}
+                  className="text-center text-[1.0625rem] font-semibold"
                   role="status"
                   aria-live="polite"
                   data-cy="scan-hint"
                 >
                   {hint?.message ?? copy.aim}
                 </p>
-                <div className="mx-auto h-1 w-40 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+                <div className="mx-auto h-1.5 w-40 bg-tint" aria-hidden="true">
                   <div
-                    className="h-full bg-emerald-400 transition-[width]"
+                    className="h-full bg-primary transition-[width]"
                     style={{ width: `${autoCapture ? Math.min(100, (quality.steadyMs / AUTO_CAPTURE_MS) * 100) : 0}%` }}
                   />
                 </div>
@@ -291,9 +292,9 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
                 data-cy="scan-shutter"
                 disabled={status !== "ready"}
                 onClick={() => void shoot()}
-                className="flex size-16 items-center justify-center rounded-full border-4 border-white disabled:opacity-40"
+                className="flex size-16 cursor-pointer items-center justify-center border-4 border-current disabled:opacity-40"
               >
-                <span className="size-12 rounded-full bg-white" />
+                <span className="size-12 bg-current" />
               </button>
               <FilePick
                 label="Phone camera"
@@ -305,7 +306,7 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
             </div>
 
             {status === "ready" && (
-              <label className="flex items-center justify-center gap-2 text-xs text-white/70">
+              <label className="flex items-center justify-center gap-2 text-[0.9375rem] text-muted-foreground">
                 <Switch checked={autoCapture} onCheckedChange={setAutoCapture} data-cy="scan-auto" aria-label="Take the photo automatically" />
                 Take the photo automatically
               </label>
@@ -316,20 +317,18 @@ function ScannerScreen({ kind = "bill", tipsSeen, onTipsSeen, onCancel, onCaptur
 
       {step === "review" && photo && (
         <div className="flex min-h-0 flex-1 flex-col" data-cy="scan-review">
-          <div className="relative min-h-0 flex-1 bg-black">
+          <div className="relative min-h-0 flex-1">
             {/* A local blob preview, never optimised or uploaded. */}
             <img src={photo.url} alt={copy.alt} className="absolute inset-0 size-full object-contain" data-cy="scan-preview" />
           </div>
-          <div className="shrink-0 space-y-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-            <p className="text-center text-xs text-white/70">Can you read the shop, the date and the Total? If not, retake it.</p>
-            <div className="flex gap-3">
-              <Button variant="outline" className="flex-1 border-white/40 bg-transparent text-white" data-cy="scan-retake" onClick={() => { setPhoto(null); setStep("camera"); }}>
-                <RotateCcw className="mr-2 size-4" aria-hidden="true" /> Retake
-              </Button>
-              <Button className="flex-1" data-cy="scan-use" onClick={() => onCapture(photo.blob, photo.metrics)}>
-                Use photo
-              </Button>
-            </div>
+          <div className="shrink-0 space-y-2 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <p className="text-center text-[0.9375rem] text-muted-foreground">Can you read the shop, the date and the Total? If not, take it again.</p>
+            <Button size="lg" className="flex w-full" icon={<Check aria-hidden="true" />} data-cy="scan-use" onClick={() => onCapture(photo.blob, photo.metrics)}>
+              Use photo
+            </Button>
+            <Button variant="ghost" className="flex w-full" data-cy="scan-retake" onClick={() => { setPhoto(null); setStep("camera"); }}>
+              <RotateCcw className="size-4" aria-hidden="true" /> Take it again
+            </Button>
           </div>
         </div>
       )}
@@ -370,9 +369,9 @@ function FilePick({
         type="button"
         data-cy={dataCy}
         onClick={() => ref.current?.click()}
-        className="flex w-20 flex-col items-center gap-1 text-xs text-white/80"
+        className="flex w-20 cursor-pointer flex-col items-center gap-1 text-[0.8125rem]"
       >
-        <span className="flex size-10 items-center justify-center rounded-full bg-white/15">{icon}</span>
+        <span className="flex size-11 items-center justify-center bg-tint">{icon}</span>
         {label}
       </button>
     </>

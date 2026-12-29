@@ -27,11 +27,7 @@ function PrimaryColorInjector() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.style.setProperty("--primary", effectiveColor);
-    root.style.setProperty("--ring", effectiveColor);
-    root.style.setProperty("--accent", effectiveColor);
-    root.style.setProperty("--sidebar-primary", effectiveColor);
-    root.style.setProperty("--chart-1", effectiveColor);
+    root.style.setProperty("--brand", effectiveColor);
     root.style.setProperty("--work-primary", workColor);
     root.style.setProperty("--personal-primary", personalColor);
   }, [effectiveColor, workColor, personalColor]);
@@ -45,10 +41,6 @@ function PrimaryColorInjector() {
     root.style.setProperty("--bg-hue", String(tint.hue));
     root.style.setProperty("--bg-chroma-light", String(tint.chromaLight));
     root.style.setProperty("--bg-chroma-dark", String(tint.chromaDark));
-    root.style.setProperty("--card-l-light", String(tint.cardLightnessLight));
-    root.style.setProperty("--card-chroma-light", String(tint.cardChromaLight));
-    root.style.setProperty("--glass-l-light", String(tint.glassLightnessLight));
-    root.style.setProperty("--glass-chroma-light", String(tint.glassChromaLight));
   }, [backgroundTint]);
 
   return null;

@@ -42,11 +42,16 @@ const txRows = () => cy.wrap(null).then(() => typedDb.transactions.where("userEm
 
 const openRecurringTab = () => {
   cy.visit("/finance");
-  cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
+  cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
   cy.get('[data-cy="recurring-section"]', { timeout: 10000 }).should("exist");
 };
 
 const dueRow = (title = "Car EMI") => cy.get(`[data-cy="due-row"][data-title="${title}"]`);
+/** A due payment's actions are in the pop-up its row opens. */
+const dueAction = (action: string) => {
+  dueRow().find("button").click();
+  return cy.get(`[data-cy="${action}"]`);
+};
 
 describe("Recurring payments", () => {
   beforeEach(() => {
@@ -105,7 +110,7 @@ describe("Recurring payments", () => {
     seed({ nextDueDate: due });
     openRecurringTab();
     dueRow().find('[data-cy="due-label"]').should("contain", "1 day overdue");
-    dueRow().find('[data-cy="recurring-post"]').click();
+    dueAction("recurring-post").click();
     cy.contains("Payment recorded").should("exist");
     cy.get('[data-cy="due-row"]').should("not.exist");
     txRows().then((rows) => {
@@ -125,7 +130,7 @@ describe("Recurring payments", () => {
   it("lets one payment be recorded with a different amount, without changing the plan", () => {
     seed();
     openRecurringTab();
-    dueRow().find('[data-cy="recurring-post-edit"]').click();
+    dueAction("recurring-post-edit").click();
     cy.get('[data-cy="post-amount-input"]').clear().type("12500");
     cy.get('[data-cy="post-confirm"]').click();
     cy.contains("Payment recorded").should("exist");
@@ -137,7 +142,7 @@ describe("Recurring payments", () => {
     const due = dayOffset(-1);
     seed({ nextDueDate: due });
     openRecurringTab();
-    dueRow().find('[data-cy="recurring-skip"]').click();
+    dueAction("recurring-skip").click();
     cy.contains("Skipped").should("exist");
     txRows().should("have.length", 0);
     recurringRows().then((rows) => {
@@ -149,7 +154,7 @@ describe("Recurring payments", () => {
   it("will not post the same due date twice, even when tapped twice quickly", () => {
     seed({ nextDueDate: dayOffset(-1) });
     openRecurringTab();
-    dueRow().find('[data-cy="recurring-post"]').dblclick();
+    dueAction("recurring-post").dblclick();
     cy.contains("Payment recorded").should("exist");
     cy.get('[data-cy="due-row"]').should("not.exist");
     txRows().should("have.length", 1);
@@ -160,7 +165,7 @@ describe("Recurring payments", () => {
     seed({ nextDueDate: dayOffset(-70), anchorDay: Number(dayOffset(-70).slice(8)) });
     openRecurringTab();
     dueRow().find('[data-cy="due-label"]').invoke("text").should("match", /\d+ due in total/);
-    dueRow().find('[data-cy="recurring-post"]').click();
+    dueAction("recurring-post").click();
     cy.contains("Payment recorded").should("exist");
     txRows().should("have.length", 1);
     dueRow().should("exist"); // the next missed one is waiting
@@ -171,16 +176,16 @@ describe("Recurring payments", () => {
     openRecurringTab();
     cy.get('[data-cy="recurring-row"][data-title="Car EMI"]').within(() => {
       cy.get('[data-cy="recurring-next"]').should("contain", "Due in 10 days");
-      cy.get('[data-cy="recurring-edit"]').click();
+      cy.get("button").click();
     });
+    cy.get('[data-cy="recurring-edit"]').click();
     cy.get('[data-cy="recurring-amount-input"]').clear().type("11000");
     cy.get('[data-cy="recurring-save"]').click();
     cy.contains("Recurring payment updated").should("exist");
     recurringRows().then((rows) => expect(rows[0].amount).to.equal(11000));
 
-    // The tab panels sit side by side in one horizontal scroller, so Cypress's own scroll-into-view (which drags the
-    // panel sideways to line the button up) leaves it half way between two panels. Click without scrolling.
-    cy.get('[data-cy="recurring-row"][data-title="Car EMI"] [data-cy="recurring-delete"]').click({ force: true });
+    cy.get('[data-cy="recurring-row"][data-title="Car EMI"] button').click();
+    cy.get('[data-cy="recurring-delete"]').click();
     cy.get('[data-cy="recurring-delete-confirm"]').click();
     cy.contains("Recurring payment deleted").should("exist");
     cy.get('[data-cy="recurring-row"]').should("not.exist");
@@ -194,7 +199,7 @@ describe("Recurring payments", () => {
     const due = dayOffset(-1);
     seed({ nextDueDate: due, endDate: due });
     openRecurringTab();
-    dueRow().find('[data-cy="recurring-post"]').click();
+    dueAction("recurring-post").click();
     cy.contains("Payment recorded").should("exist");
     recurringRows().then((rows) => expect(rows[0].isActive).to.equal(false));
     cy.get('[data-cy="due-row"]').should("not.exist");

@@ -213,17 +213,17 @@ describe("Assistant rules: settings screen", () => {
   it("shows rules grouped by type, in a fixed order", () => {
     seed();
     visitSettings();
-    cy.contains("h2", "Assistant rules").should("exist");
+    cy.contains("h2", "Rules").should("exist");
     cy.get('[data-cy="rules-group"]').then(($groups) => {
       expect([...$groups].map((g) => g.getAttribute("data-cy-kind"))).to.deep.equal(["alias", "fact"]);
     });
     cy.get('[data-cy="memory-entry"]').should("have.length", 2);
-    cy.get('[data-cy="rules-category-count"]').should("contain", "1 merchant");
+    cy.get('[data-cy="rules-category-count"]').should("have.text", "1");
   });
 
   it("is available to assistant users before anything has been learned", () => {
     visitSettings();
-    cy.contains("h2", "Assistant rules").should("exist");
+    cy.contains("h2", "Rules").should("exist");
     cy.get('[data-cy="memory-entry"]').should("have.length", 0);
   });
 
@@ -249,6 +249,7 @@ describe("Assistant rules: settings screen", () => {
       });
       cy.stub(win.HTMLAnchorElement.prototype, "click").as("anchorClick");
     });
+    cy.get('[data-cy="rules-view"]').click();
     cy.get('[data-cy="rules-export"]').click();
     cy.get("@anchorClick").should("have.been.calledOnce");
     cy.contains("Rules exported").should("be.visible");
@@ -260,6 +261,7 @@ describe("Assistant rules: settings screen", () => {
 
   it("imports a file after showing what it contains", () => {
     visitSettings();
+    cy.get('[data-cy="rules-view"]').click();
     const file = [
       "## Names",
       "- fuel -> Transport",
@@ -281,6 +283,7 @@ describe("Assistant rules: settings screen", () => {
 
   it("says so when a file has no valid rules, and imports nothing", () => {
     visitSettings();
+    cy.get('[data-cy="rules-view"]').click();
     cy.get('[data-cy="rules-import-input"]').selectFile(
       { contents: Cypress.Buffer.from("hello there"), fileName: "notes.txt", mimeType: "text/plain" },
       { force: true },

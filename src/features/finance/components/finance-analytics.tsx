@@ -1,145 +1,28 @@
 "use client";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { DateFilter } from "@/components/ui/date-filter";
-import { isInvestment } from "../utils/investments";
-import { EmptyState } from "@/components/ui/empty-state";
-import { CategoryPieChart } from "@/features/finance/components/charts/category-pie-chart";
+
+import { TrendingUp } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { Block, Level, Note, Row, Stat } from "@/components/ui/plate-parts";
 import { OverviewChart } from "@/features/finance/components/charts/overview-chart";
 import { SpendingTrendChart } from "@/features/finance/components/charts/spending-trend-chart";
-import { isFixedCommitment } from "@/features/finance/utils/commitments";
-import { fmt, fmtCompact, getLocalMonth } from "@/features/finance/utils";
 import { useBudgets, useDebts, useTransactions } from "@/features/finance/hooks/queries";
+import { fmt, getCategoryIcon, getLocalMonth } from "@/features/finance/utils";
+import { isFixedCommitment } from "@/features/finance/utils/commitments";
 import { netViews } from "@/features/finance/utils/debts";
-import { MONTH_NAMES } from "@/lib/constants/app.constants";
-import { cn } from "@/lib/utils";
-import { Landmark, PiggyBank, TrendingDown, TrendingUp, Users, Wallet } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { isInvestment } from "../utils/investments";
+import { monthName } from "./finance-format";
 
-// ─── Summary strip (mobile) ───────────────────────────────────────────────────
-function SummaryStrip({
-  thisMonthExpenses,
-  thisMonthIncome,
-  expenseChange,
-  incomeChange,
-  savingsRate,
-  saved,
-}: {
-  thisMonthExpenses: number;
-  thisMonthIncome: number;
-  expenseChange: number;
-  incomeChange: number;
-  savingsRate: number;
-  saved: number;
-}) {
-  const cells = [
-    {
-      icon: TrendingDown,
-      label: "Spending",
-      value: fmtCompact(thisMonthExpenses),
-      sub: `${expenseChange > 0 ? "+" : ""}${expenseChange.toFixed(1)}% vs prev`,
-      iconColor: "text-destructive",
-      subColor: expenseChange <= 0 ? "text-success" : "text-destructive",
-    },
-    {
-      icon: TrendingUp,
-      label: "Income",
-      value: fmtCompact(thisMonthIncome),
-      sub: `${incomeChange > 0 ? "+" : ""}${incomeChange.toFixed(1)}% vs prev`,
-      iconColor: "text-success",
-      subColor: incomeChange >= 0 ? "text-success" : "text-destructive",
-    },
-    {
-      icon: PiggyBank,
-      label: "Saved",
-      value: fmtCompact(Math.abs(saved)),
-      sub: `${Math.round(savingsRate)}% rate`,
-      iconColor: saved >= 0 ? "text-success" : "text-destructive",
-      subColor: "text-muted-foreground",
-    },
-  ];
+const change = (n: number) => `${n > 0 ? "+" : ""}${n.toFixed(1)}% on the month before`;
 
-  return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className="grid grid-cols-3">
-          {cells.map(({ icon: Icon, label, value, sub, iconColor, subColor }, index) => (
-            <div
-              key={label}
-              className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-            >
-              {index > 0 && (
-                <span
-                  aria-hidden
-                  className="absolute inset-y-[15%] left-0 w-px bg-border"
-                />
-              )}
-              <div className="flex items-baseline justify-center gap-1.5">
-                <Icon aria-hidden="true" className={cn("size-3.5", iconColor)} />
-                <span className="text-lg font-semibold tabular-nums tracking-tight leading-none">
-                  {value}
-                </span>
-              </div>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {label}
-              </p>
-              <p className={cn("text-[11px] tabular-nums leading-none mt-0.5", subColor)}>
-                {sub}
-              </p>
-            </div>
-          ))}
-        </div>
-        <div className="px-4 pb-3 pt-1">
-          <Progress
-            value={Math.max(0, Math.min(savingsRate, 100))}
-            className={cn("h-1.5", savingsRate < 0 && "[&>div]:bg-destructive")}
-          />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
-export default function BudgetAnalytics({
-  currentEmail,
-}: {
-  currentEmail: string;
-}) {
-  const { transactions: allTransactions } = useTransactions({
-    userEmail: currentEmail ?? undefined,
-    all: true,
-  });
-
-  const transactions = useMemo(() => allTransactions, [allTransactions]);
-  // With no transactions at all there is nothing to filter or summarise.
-  const hasData = allTransactions.length > 0;
-
-  // ── Filter state ──────────────────────────────────────────────────────────
-  const [selectedYear, setSelectedYear] = useState(() =>
-    new Date().getFullYear(),
-  );
-  const [selectedMonth, setSelectedMonth] = useState(() =>
-    new Date().getMonth(),
-  );
-
-  const handleFilterChange = useCallback((year: number, month: number) => {
-    setSelectedYear(year);
-    setSelectedMonth(month);
-  }, []);
-
-  const selectedMonthKey = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}`;
+/** The Analytics tab: two columns on desktop, `safety` under the first chart. */
+export default function BudgetAnalytics({ currentEmail, month: selectedMonthKey, safety }: { currentEmail: string; month: string; safety?: ReactNode }) {
+  const { transactions } = useTransactions({ userEmail: currentEmail ?? undefined, all: true });
+  const hasData = transactions.length > 0;
 
   const prevMonthKey = useMemo(() => {
-    const d = new Date(selectedYear, selectedMonth - 1);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  }, [selectedYear, selectedMonth]);
+    const [y, m] = selectedMonthKey.split("-").map(Number);
+    return getLocalMonth(new Date(y, m - 2, 1));
+  }, [selectedMonthKey]);
 
   // ── Compute stats for the selected month ──────────────────────────────────
   const stats = useMemo(() => {
@@ -252,223 +135,87 @@ export default function BudgetAnalytics({
   const net = useMemo(() => netViews(selectedMonthTransactions, debts, transactions), [selectedMonthTransactions, debts, transactions]);
   const showNet = net.shared.length > 0 || net.lentOut > 0 || net.repaymentsReceived > 0 || net.borrowedIn > 0;
 
-  const topCategories = categoryData.slice(0, 5);
-  const filterLabel = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+  const filterLabel = `${monthName(selectedMonthKey)} ${selectedMonthKey.slice(0, 4)}`;
+
+  // What can still be spent each day of the running month without going over the budgets.
+  const now = new Date();
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  const unspent = budgetComparison.reduce((sum, b) => sum + b.limit - b.spent, 0);
+  const perDay = selectedMonthKey === getLocalMonth(now) && budgetComparison.length > 0 && unspent > 0 ? Math.floor(unspent / daysLeft) : null;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* ── Summary ────────────────────────────────────────────────────────── */}
-      {hasData && <SummaryStrip {...stats} />}
-
-      {/* ── Filters ───────────────────────────────────────────────────────── */}
-      {hasData && (
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        <DateFilter
-          value={selectedMonthKey}
-          onChange={(v) => {
-            const [y, m] = v.split("-").map(Number);
-            handleFilterChange(y, m - 1);
-          }}
-          variant="month"
-          dataCy="analytics-month-filter"
-          fitContent
-        />
-      </div>
-      )}
-
-      {/* ── Fixed commitments ─────────────────────────────────────────────── */}
-      {commitments.total > 0 && (
-        <Card data-cy="fixed-commitments">
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight flex items-center gap-2">
-              <Landmark aria-hidden="true" className="size-4" /> Fixed commitments
-            </CardTitle>
-            <CardDescription>EMIs, loans and recurring payments in {filterLabel}</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-3 gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground">Total</p>
-                <p className="font-semibold" data-cy="fixed-total">{fmt(commitments.total)}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Of your spending</p>
-                <p className="font-semibold" data-cy="fixed-share">{commitments.sharePct}%</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Income left after</p>
-                <p className={cn("font-semibold", commitments.left < 0 && "text-destructive")} data-cy="fixed-left">{fmt(commitments.left)}</p>
-              </div>
-            </div>
-            <ul className="space-y-1 text-sm">
-              {commitments.items.map(([name, amount]) => (
-                <li key={name} className="flex justify-between gap-3" data-cy="fixed-item">
-                  <span className="truncate text-muted-foreground">{name}</span>
-                  <span className="font-medium">{fmt(amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* ── Shared expenses ───────────────────────────────────────────────── */}
-      {showNet && (
-        <Card data-cy="shared-card">
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight flex items-center gap-2">
-              <Users aria-hidden="true" className="size-4" /> After shared expenses
-            </CardTitle>
-            <CardDescription>
-              {filterLabel} without what friends owe you or money that was only passed along. Bank totals above are unchanged.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <p className="text-xs text-muted-foreground">Your spending</p>
-                <p className="font-semibold" data-cy="shared-net-spending">{fmt(net.netSpending)}</p>
-                <p className="text-xs text-muted-foreground">of {fmt(net.grossExpense)} paid out</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Your income</p>
-                <p className="font-semibold" data-cy="shared-net-income">{fmt(net.netIncome)}</p>
-                <p className="text-xs text-muted-foreground">of {fmt(net.grossIncome)} received</p>
-              </div>
-            </div>
-            {net.shared.length > 0 && (
-              <ul className="divide-y text-sm">
-                {net.shared.map((e) => (
-                  <li key={e.expenseId} className="py-2 space-y-0.5" data-cy="shared-row">
-                    <div className="flex justify-between gap-3">
-                      <span className="truncate font-medium">{e.title}</span>
-                      <span className="shrink-0">{fmt(e.amount)}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Others owe {fmt(e.othersShare)} ({fmt(e.received)} back) · your share {fmt(e.yourNet)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* ── Budget vs Actual ──────────────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Budget vs Actual</CardTitle>
-          <CardDescription>
-            How your spending compares to budgets set for {filterLabel}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {budgetComparison.length === 0 ? (
-            <EmptyState
-              icon={Wallet}
-              bordered={false}
-              title="No budgets set"
-              description={`No budgets set for ${filterLabel}. Create a budget to track your spending against a limit.`}
-              className="py-6"
-            />
-          ) : (
-            <div className="space-y-4">
-              {budgetComparison.map((b) => {
-                const pct = b.limit > 0 ? (b.spent / b.limit) * 100 : 0;
-                const over = pct > 100;
-                return (
-                  <div key={b.category} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="font-medium">{b.category}</span>
-                      <span className={cn("tabular-nums", over ? "text-destructive" : "text-muted-foreground")}>
-                        {fmt(b.spent)} / {fmt(b.limit)}
-                      </span>
-                    </div>
-                    <Progress
-                      value={Math.min(pct, 100)}
-                      className={cn("h-2", over && "[&>div]:bg-destructive")}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ── Charts Row 1 ───────────────────────────────────────────────────── */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Income vs Expenses</CardTitle>
-            <CardDescription>
-              6-month comparison of your cash flow
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <OverviewChart transactions={transactions} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Spending by Category</CardTitle>
-            <CardDescription>
-              Where your money went in {filterLabel}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CategoryPieChart data={categoryData} />
-          </CardContent>
-        </Card>
+    <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-11 lg:[column-span:all]">
+      <div className="contents lg:block">
+        <Block title="Income and expenses">
+          <OverviewChart transactions={transactions} />
+        </Block>
+        <div className="order-1">{safety}</div>
       </div>
 
-      {/* ── Charts Row 2 ───────────────────────────────────────────────────── */}
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Spending Trend</CardTitle>
-            <CardDescription>Daily pattern for {filterLabel}</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <div className="contents lg:block">
+        {perDay !== null && (
+          <Note className="mt-5 lg:mt-3.5" title={<span className="flex gap-2.5"><TrendingUp aria-hidden="true" className="mt-0.5 size-5 shrink-0" />You can spend {fmt(perDay)} a day until the month ends.</span>}>
+            Forecast from your budgets
+          </Note>
+        )}
+
+        <div className="order-2">
+          <Block title="Spending by day">
             <SpendingTrendChart transactions={selectedMonthTransactions} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[0.9375rem] font-semibold tracking-tight">Top Spending Categories</CardTitle>
-            <CardDescription>Biggest areas in {filterLabel}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {topCategories.length === 0 ? (
-                <EmptyState
-                  icon={TrendingDown}
-                  bordered={false}
-                  title="No expense data"
-                  description={`No expense data for ${filterLabel}. Log a transaction to see your top categories.`}
-                  className="py-6"
-                />
-              ) : (
-                topCategories.map((cat, index) => (
-                  <div key={cat.category} className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-xl bg-foreground/6 text-sm font-medium tabular-nums text-muted-foreground shrink-0">
-                      {index + 1}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {cat.category}
-                      </p>
-                    </div>
-                    <div className="text-right text-sm font-semibold tabular-nums text-foreground shrink-0">
-                      {fmt(cat.amount)}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </CardContent>
-        </Card>
+          </Block>
+
+          {hasData && (
+            <Block title={`${monthName(selectedMonthKey)} so far`}>
+              <Stat label="Spending" sub={change(stats.expenseChange)} value={fmt(stats.thisMonthExpenses)} />
+              <Stat label="Income" sub={change(stats.incomeChange)} value={fmt(stats.thisMonthIncome)} />
+              <Stat label="Saved" sub={`${Math.round(stats.savingsRate)}% of income`} value={`${stats.saved < 0 ? "−" : ""}${fmt(Math.abs(stats.saved))}`} level={stats.savingsRate / 100} />
+            </Block>
+          )}
+
+          <Block title="Spending by category">
+            {categoryData.length === 0 && <p className="py-2 text-muted-foreground">No expense data for {filterLabel}.</p>}
+            {categoryData.map((c) => (
+              <Row key={c.category} icon={getCategoryIcon(c.category).icon} title={c.category} value={fmt(c.amount)} level={c.amount / categoryData[0].amount} />
+            ))}
+          </Block>
+
+          <Block title="Budget vs actual" data-cy="budget-vs-actual">
+            {budgetComparison.length === 0 && <p className="py-2 text-muted-foreground">No budgets set for {filterLabel}.</p>}
+            {budgetComparison.map((b) => {
+              const over = b.spent > b.limit;
+              return (
+                <Row key={b.category} title={b.category} over={over} value={`${fmt(b.spent)} / ${fmt(b.limit)}`}>
+                  <Level value={b.limit > 0 ? b.spent / b.limit : 0} over={over} className="mt-2.5 basis-full" />
+                </Row>
+              );
+            })}
+          </Block>
+
+          {commitments.total > 0 && (
+            <Block title="Fixed commitments" data-cy="fixed-commitments">
+              <p className="pb-1 text-[0.9375rem] text-muted-foreground">EMIs, loans and recurring payments in {filterLabel}</p>
+              <Stat label="Total" value={<span data-cy="fixed-total">{fmt(commitments.total)}</span>} />
+              <Stat label="Of your spending" value={<span data-cy="fixed-share">{commitments.sharePct}%</span>} />
+              <Stat label="Income left after" value={<span data-cy="fixed-left" className={commitments.left < 0 ? "text-destructive" : undefined}>{fmt(commitments.left)}</span>} />
+              {commitments.items.map(([name, amount]) => (
+                <Row key={name} data-cy="fixed-item" title={name} value={fmt(amount)} />
+              ))}
+            </Block>
+          )}
+
+          {showNet && (
+            <Block title="After shared expenses" data-cy="shared-card">
+              <p className="pb-1 text-[0.9375rem] text-muted-foreground">
+                {filterLabel} without what friends owe you or money that was only passed along. Bank totals are unchanged.
+              </p>
+              <Stat label="Your spending" sub={`of ${fmt(net.grossExpense)} paid out`} value={<span data-cy="shared-net-spending">{fmt(net.netSpending)}</span>} />
+              <Stat label="Your income" sub={`of ${fmt(net.grossIncome)} received`} value={<span data-cy="shared-net-income">{fmt(net.netIncome)}</span>} />
+              {net.shared.map((e) => (
+                <Row key={e.expenseId} data-cy="shared-row" title={e.title} sub={`Others owe ${fmt(e.othersShare)} (${fmt(e.received)} back), your share ${fmt(e.yourNet)}`} value={fmt(e.amount)} />
+              ))}
+            </Block>
+          )}
+        </div>
       </div>
     </div>
   );

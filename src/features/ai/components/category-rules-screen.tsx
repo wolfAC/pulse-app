@@ -1,15 +1,23 @@
 "use client";
 
-import { ArrowLeft, Check, Pencil, SearchX, Tags, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, Tag, Tags } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { PlateScreen } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Input } from "@/components/ui/input";
-import { PageHeader } from "@/components/ui/page-header";
+import { BigInput } from "@/components/ui/form-card";
+import { Block, Row } from "@/components/ui/plate-parts";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
 import { SearchField } from "@/components/ui/search-field";
-import { useMobileContext } from "@/contexts/mobile-context";
 import type { AIMemoryEntry } from "@/db/types";
+import { PageTitle } from "@/features/settings/components/page-title";
 import { cn } from "@/lib/utils";
 import { AI_MEMORY_MAX_CONTENT } from "@/repositories/aiMemoryRepo";
 
@@ -23,22 +31,13 @@ interface CategoryRulesScreenProps {
 
 const ALL = "__all__";
 
-const initials = (subject: string) =>
-  subject
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("") || "?";
-
 const titleCase = (text: string) => text.replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Presentational list of "merchant → category" rules with search and a category filter. The page owns saving and feedback. */
 export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: CategoryRulesScreenProps) {
-  const { isMobile } = useMobileContext();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<AIMemoryEntry | null>(null);
   const [draft, setDraft] = useState("");
 
   // Categories with how many rules use each, biggest first, so the filter doubles as a summary.
@@ -60,195 +59,127 @@ export function CategoryRulesScreen({ entries, onBack, onUpdate, onDelete }: Cat
   }, [entries, query, activeCategory]);
 
   const saveEdit = () => {
-    if (editingId && draft.trim()) onUpdate(editingId, draft);
-    setEditingId(null);
+    if (editing && draft.trim()) onUpdate(editing.id, draft);
+    setEditing(null);
   };
 
-  const filtering = query.trim() !== "" || activeCategory !== ALL;
-
   return (
-    <div
-      className={cn(
-        "flex h-full flex-col overflow-hidden px-4 pt-4 animate-in fade-in-0 slide-in-from-right-4 duration-300 lg:px-6 lg:pt-6",
-        isMobile && "pb-dock",
-      )}
-      data-cy="category-rules-screen"
+    <PlateScreen
+      single
+      heading="Learned"
+      tools={
+        <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Back" data-cy="category-rules-back" onClick={onBack}>
+          <ArrowLeft className="size-5" aria-hidden="true" />
+        </Button>
+      }
     >
-      <PageHeader
-        title="Category rules"
-        description="When a merchant shows up, the assistant files it under the category you chose."
-        className="mb-4 lg:mb-5"
-        action={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="-my-1 size-11 shrink-0"
-            aria-label="Back"
-            data-cy="category-rules-back"
-            onClick={onBack}
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </Button>
-        }
-      />
-
-      <div className="mx-auto w-full max-w-2xl space-y-3 lg:max-w-4xl">
-        <SearchField
-          value={query}
-          onChange={setQuery}
-          onClear={() => setQuery("")}
-          placeholder="Search merchants or categories"
-          aria-label="Search category rules"
-          data-cy="category-rules-search"
-          className="h-11"
-        />
-
-        {categories.length > 1 && (
-          <div
-            role="group"
-            aria-label="Filter by category"
-            className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0"
-          >
-            {[[ALL, entries.length] as const, ...categories].map(([name, count]) => {
-              const selected = name === activeCategory;
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  aria-pressed={selected}
-                  data-cy="category-rules-chip"
-                  data-cy-selected={selected}
-                  onClick={() => setCategory(name)}
-                  className={cn(
-                    "flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95",
-                    selected
-                      ? "border-primary bg-primary text-primary-foreground shadow-surface"
-                      : "border-border bg-card/60 text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                  )}
-                >
-                  {name === ALL ? "All" : name}
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 text-xs tabular-nums",
-                      selected ? "bg-primary-foreground/20" : "bg-muted",
-                    )}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="no-scrollbar mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+      <PageTitle title="Category rules" sub="Where payments go by themselves" />
+      <div data-cy="category-rules-screen">
         {entries.length === 0 ? (
-          <div className="h-full" data-cy="category-rules-empty">
-            <EmptyState
-              centered
-              icon={Tags}
-              title="No category rules yet"
-              description="Correct a category in the assistant and it will remember the merchant here."
-            />
-          </div>
-        ) : visible.length === 0 ? (
-          <div className="h-full" data-cy="category-rules-no-match">
-            <EmptyState
-              centered
-              icon={SearchX}
-              title="No rules match"
-              description={filtering ? "Try another word or switch the category filter back to All." : ""}
-            />
+          <div data-cy="category-rules-empty">
+            <EmptyState icon={Tags} title="No category rules yet" description="Correct a category in the assistant and it will remember the merchant here." />
           </div>
         ) : (
-          <ul className="mx-auto w-full max-w-2xl space-y-2 lg:max-w-4xl" aria-label="Category rules">
-            {visible.map((entry) => {
-              const editing = editingId === entry.id;
-              return (
-                <li
+          <Block title="Learned" lifted>
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              onClear={() => setQuery("")}
+              placeholder="Search merchants or categories"
+              aria-label="Search category rules"
+              data-cy="category-rules-search"
+            />
+            {categories.length > 1 && (
+              <div role="group" aria-label="Filter by category" data-swipe-lock className="no-scrollbar -mx-2.5 mt-1.5 flex overflow-x-auto">
+                {[[ALL, entries.length] as const, ...categories].map(([name, count]) => {
+                  const selected = name === activeCategory;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={selected}
+                      data-cy="category-rules-chip"
+                      data-cy-selected={selected}
+                      onClick={() => setCategory(name)}
+                      className={cn(
+                        "flex h-11 shrink-0 cursor-pointer items-center gap-1.5 px-2.5 text-[0.9375rem] font-semibold outline-none focus-visible:underline",
+                        selected ? "slant bg-foreground pr-6.5 text-background" : "text-muted-foreground",
+                      )}
+                    >
+                      {name === ALL ? "All" : name}
+                      <span className="tabular-nums">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {visible.length === 0 ? (
+              <p className="py-3 text-muted-foreground" data-cy="category-rules-no-match">
+                No rules match. Try another word, or All.
+              </p>
+            ) : (
+              visible.map((entry) => (
+                <Row
                   key={entry.id}
-                  data-glass=""
-                  className="flex items-center gap-3 rounded-2xl border border-border bg-card/60 p-3 shadow-surface"
+                  icon={Tag}
+                  title={<span data-cy="category-rule-merchant">{titleCase(entry.subject)}</span>}
+                  value={<span data-cy="category-rule-category">{entry.content}</span>}
+                  onOpen={() => {
+                    setEditing(entry);
+                    setDraft(entry.content);
+                  }}
+                  openCy="category-rule-edit"
+                  openLabel={`Edit category for ${entry.subject}`}
                   data-cy="category-rule"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-semibold text-primary"
-                  >
-                    {initials(entry.subject)}
-                  </span>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium" data-cy="category-rule-merchant">
-                      {titleCase(entry.subject)}
-                    </p>
-                    {editing ? (
-                      <Input
-                        autoFocus
-                        value={draft}
-                        maxLength={AI_MEMORY_MAX_CONTENT}
-                        className="mt-1 h-9"
-                        aria-label={`Category for ${entry.subject}`}
-                        data-cy="category-rule-input"
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") saveEdit();
-                          if (e.key === "Escape") setEditingId(null);
-                        }}
-                      />
-                    ) : (
-                      <p className="mt-0.5 truncate text-sm text-primary" data-cy="category-rule-category">
-                        {entry.content}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex shrink-0 items-center">
-                    {editing ? (
-                      <>
-                        <Button size="icon" className="size-10" aria-label="Save category" data-cy="category-rule-save" onClick={saveEdit}>
-                          <Check className="size-4" aria-hidden="true" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="size-10" aria-label="Cancel editing" onClick={() => setEditingId(null)}>
-                          <X className="size-4" aria-hidden="true" />
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-10"
-                          aria-label={`Edit category for ${entry.subject}`}
-                          data-cy="category-rule-edit"
-                          onClick={() => {
-                            setEditingId(entry.id);
-                            setDraft(entry.content);
-                          }}
-                        >
-                          <Pencil className="size-4" aria-hidden="true" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-10 text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete rule for ${entry.subject}`}
-                          data-cy="category-rule-delete"
-                          onClick={() => onDelete(entry.id)}
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" />
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                />
+              ))
+            )}
+          </Block>
         )}
       </div>
-    </div>
+
+      <ResponsiveDialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)} asPage>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <DialogTitle>Where does {titleCase(editing?.subject ?? "")} go?</DialogTitle>
+            <DialogDescription>The category for this merchant.</DialogDescription>
+          </ResponsiveDialogHeader>
+          <form
+            className="flex min-h-0 flex-1 flex-col"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveEdit();
+            }}
+          >
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+              <BigInput
+                value={draft}
+                maxLength={AI_MEMORY_MAX_CONTENT}
+                aria-label={`Category for ${editing?.subject}`}
+                data-cy="category-rule-input"
+                onChange={(e) => setDraft(e.target.value)}
+              />
+            </div>
+            <ResponsiveDialogFooter>
+              <Button type="submit" size="lg" icon={<Check />} disabled={!draft.trim()} data-cy="category-rule-save">
+                Save category
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                data-cy="category-rule-delete"
+                onClick={() => {
+                  if (editing) onDelete(editing.id);
+                  setEditing(null);
+                }}
+              >
+                Delete rule
+              </Button>
+            </ResponsiveDialogFooter>
+          </form>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </PlateScreen>
   );
 }

@@ -17,19 +17,18 @@ describe("Settings", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
+    cy.get('[data-cy="settings-name"]').click();
     cy.get('input[id="name"]').clear().type("Updated Name");
-    cy.contains("Save Changes").click();
+    cy.contains("button", "Save name").click();
     cy.contains("Saved").should("be.visible");
-    cy.get('input[id="name"]').should("have.value", "Updated Name");
+    cy.contains("Updated Name").should("be.visible");
   });
 
   it("should keep the email field read-only with a hint to contact support", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.get('input[id="email"]')
-      .should("be.disabled")
-      .and("have.value", testUser.email);
+    cy.get('[data-cy="settings-email"]').should("contain", testUser.email).find("input, button").should("not.exist");
     cy.contains("Contact support to change your email").should("be.visible");
   });
 
@@ -37,21 +36,21 @@ describe("Settings", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.contains("label", "Budget Alerts")
-      .closest(".justify-between")
+    cy.contains("label", "Budget alerts")
+      .closest(".border-b")
       .find('[role="switch"]')
       .should("have.attr", "data-state", "checked")
       .click();
 
-    cy.contains("label", "Budget Alerts")
-      .closest(".justify-between")
+    cy.contains("label", "Budget alerts")
+      .closest(".border-b")
       .find('[role="switch"]')
       .should("have.attr", "data-state", "unchecked");
 
     cy.reload();
 
-    cy.contains("label", "Budget Alerts")
-      .closest(".justify-between")
+    cy.contains("label", "Budget alerts")
+      .closest(".border-b")
       .find('[role="switch"]')
       .should("have.attr", "data-state", "unchecked");
   });
@@ -60,32 +59,27 @@ describe("Settings", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.get('input[id="newPin"]').type("654321");
-    cy.get('input[id="confirmPin"]').type("654321");
-    cy.contains("Update PIN").click();
+    cy.get('[data-cy="settings-pin"]').click();
+    cy.get('input[id="newPin"]').type("654321", { force: true });
+    cy.get('[data-cy="pin-save"]').click();
+    cy.get('input[id="confirmPin"]').type("654321", { force: true });
+    cy.get('[data-cy="pin-save"]').click();
     cy.contains("Saved").should("be.visible");
-    cy.get('input[id="newPin"]').should("have.value", "");
+    cy.get('input[id="confirmPin"]').should("not.exist");
   });
 
   it("should change appearance settings", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    // Change Theme — scope option click to portal so pointer-events:none on body is bypassed
-    cy.get('[role="combobox"]').first().click();
-    cy.get('[data-radix-popper-content-wrapper]').should('be.visible').contains("Dark").click();
+    cy.get('[data-cy="theme-dark"]').click().should("have.attr", "aria-checked", "true");
 
-    // Change Currency
-    cy.get('[role="combobox"]').last().click();
-    cy.get('[data-radix-popper-content-wrapper]').should('be.visible').contains("US Dollar").click();
+    cy.get('[data-cy="settings-currency"]').click();
+    cy.contains('[role="option"]', "US Dollar").click();
 
-    // Change Color — the accent picker has one radiogroup per context (All/Work/
-    // Personal), each rendering the same preset swatches, so scope to the "Work"
-    // group (open by default) rather than a bare `button[title="Violet"]`, which
-    // now matches three elements.
-    cy.get('[role="radiogroup"][aria-label="Work accent color"] button[title="Violet"]').as(
-      "violetSwatch",
-    );
+    // One radiogroup per context (All/Work/Personal), each with the same swatches.
+    cy.get('[data-cy="settings-colour"]').click();
+    cy.get('[role="radiogroup"][aria-label="Work accent color"] button[title="Violet"]').as("violetSwatch");
     cy.get("@violetSwatch").click();
     cy.get("@violetSwatch").should("have.attr", "aria-checked", "true");
   });
@@ -94,45 +88,41 @@ describe("Settings", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.contains("Export Data").click();
+    cy.get('[data-cy="settings-data"]').click();
+    cy.get('[data-cy="settings-export"]').click();
     // Note: Cypress can't easily verify file downloads, but we can check if the click happened
 
     // Test Import Error (passing wrong file type or content)
     // This is tricky with file inputs in Cypress, typically requires cy.get('input').attachFile()
     // For now we verify the button is visible
-    cy.contains("Import Data").should("be.visible");
+    cy.get('[data-cy="settings-import"]').should("be.visible");
   });
 
   it("should sign out of the application", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    // The app shell's persistent sidebar also renders a "Sign Out" trigger
-    // (both it and the Settings page's own Danger Zone section use the
-    // shared AlertDialog) — the sidebar's comes first in DOM order, so
-    // this is the one `cy.contains` actually reaches.
-    cy.contains("Sign Out").click({ force: true });
+    cy.get('[data-cy="settings-sign-out"]').click();
     cy.contains("Sign out?").should("be.visible");
-    cy.get('[role="alertdialog"]').contains("Sign Out").click({ force: true });
+    cy.get('[role="alertdialog"]').contains("button", "Sign out").click();
     cy.url().should("include", "/login");
   });
 
-  it("should tint the background, sidebar and cards and keep it after reload", () => {
+  it("should tint the background and keep it after reload", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
+    cy.get('[data-cy="settings-background"]').click();
 
     cy.get('[data-cy="background-tint-default"]').should("have.attr", "aria-checked", "true");
     cy.get('[data-cy="background-tint-sand"]').click().should("have.attr", "aria-checked", "true");
     cy.get('[data-cy="background-tint-default"]').should("have.attr", "aria-checked", "false");
 
-    // The tint's hue (Sand = 75) drives --background, --sidebar and --card via
-    // CSS variables; light-mode cards also get their own tint.
+    // The tint's hue (Sand = 75) and strength drive --background.
     cy.document().its("documentElement.style").invoke("getPropertyValue", "--bg-hue").should("eq", "75");
-    cy.document().its("documentElement.style").invoke("getPropertyValue", "--card-chroma-light").should("eq", "0.006");
-    // The glass header gets its own, stronger light-mode tint.
-    cy.document().its("documentElement.style").invoke("getPropertyValue", "--glass-chroma-light").should("eq", "0.016");
+    cy.document().its("documentElement.style").invoke("getPropertyValue", "--bg-chroma-light").should("not.eq", "0");
 
     cy.reload();
+    cy.get('[data-cy="settings-background"]').click();
 
     cy.get('[data-cy="background-tint-sand"]').should("have.attr", "aria-checked", "true");
     cy.document().its("documentElement.style").invoke("getPropertyValue", "--bg-hue").should("eq", "75");
@@ -141,6 +131,7 @@ describe("Settings", () => {
   it("should switch to AMOLED black in dark mode", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
+    cy.get('[data-cy="settings-background"]').click();
 
     cy.get('[data-cy="background-tint-amoled"]').click().should("have.attr", "aria-checked", "true");
     // globals.css keys the true-black override off this attribute + .dark.
@@ -162,12 +153,12 @@ describe("Settings", () => {
     half(0).should("have.attr", "fill").and("contain", "--brand-glyph");
     half(1).should("have.attr", "fill").and("contain", "--brand-accent");
 
-    // --brand-accent (globals.css) keeps following --primary, which theme.tsx sets on <html>.
+    // --brand-accent follows --brand, which theme.tsx sets on <html>.
     half(1)
       .invoke("css", "fill")
       .then((before) => {
         cy.document().then((doc) =>
-          doc.documentElement.style.setProperty("--primary", "oklch(0.7 0.15 150)"),
+          doc.documentElement.style.setProperty("--brand", "oklch(0.7 0.15 150)"),
         );
         half(1).invoke("css", "fill").should("not.eq", before);
       });
@@ -189,7 +180,7 @@ describe("Settings", () => {
     cy.get('[data-cy="check-update-button"]').scrollIntoView().click();
     // The test build has no service worker or desktop updater, so it reports
     // that updates aren't managed; a real build says "up to date" or offers one.
-    cy.contains(/Updates aren't managed here|You're up to date|Update available/).should("be.visible");
+    cy.contains(/Updates aren't managed here|You're up to date|is ready/).should("be.visible");
   });
 
   it("should ask for confirmation before clearing the cache and keep data on cancel", () => {
@@ -197,10 +188,10 @@ describe("Settings", () => {
     cy.visit("/settings");
 
     cy.get('[data-cy="clear-cache-button"]').scrollIntoView().click();
-    cy.contains("Clear cache?").should("be.visible");
-    cy.contains("Your goals, logs, settings and account stay exactly as they are.").should("be.visible");
-    cy.contains("button", "Cancel").click();
-    cy.contains("Clear cache?").should("not.exist");
-    cy.get('input[id="name"]').should("have.value", testUser.name);
+    cy.contains("Clear the cache?").should("be.visible");
+    cy.contains("Your data stays.").should("be.visible");
+    cy.contains("button", "Leave it").click();
+    cy.contains("Clear the cache?").should("not.exist");
+    cy.get('[data-cy="settings-name"]').closest(".border-b").should("contain", testUser.name);
   });
 });

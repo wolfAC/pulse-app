@@ -1,27 +1,18 @@
 "use client";
-import { FormCard, FormColumns } from "@/components/ui/form-card";
+
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { ChipInput } from "@/components/ui/ChipInput";
-import { TagInput } from "@/components/ui/tag-input";
+import { ContextPicker } from "@/components/ui/context-picker";
 import { DateFilter } from "@/components/ui/date-filter";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { BigInput, FormCard } from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { NavTabs } from "@/components/ui/nav-tabs";
-import { useIsMobile } from "@/hooks/use-mobile";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TagInput } from "@/components/ui/tag-input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   ARCHITECTURE_DOMAIN_SUGGESTIONS,
@@ -44,307 +35,196 @@ import {
   VIDEO_PLATFORM_SUGGESTIONS,
   WORKSHOP_ORGANISER_SUGGESTIONS,
 } from "@/features/learning/constants";
-import { LearningItem, LearningItemType } from "@/features/learning/types";
-import {
-  learningItemSchema,
-  type LearningItemInput,
-} from "@/lib/validation/schemas/learning.schema";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Award,
-  BookOpen,
-  BrainCircuit,
-  FileSearch,
-  FolderKanban,
-  GraduationCap,
-  Handshake,
-  Mic,
-  Network,
-  Newspaper,
-  Play,
-  Repeat,
-  Tag,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-import * as React from "react";
-import { useState } from "react";
-import {
-  Control,
-  Controller,
-  FieldError,
-  SubmitHandler,
-  useForm,
-} from "react-hook-form";
-import { ContextPicker } from "@/components/ui/context-picker";
-import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
+import type { LearningItem, LearningItemType } from "@/features/learning/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
-
-const TYPE_CONFIG: Record<
-  LearningItemType,
-  { label: string; icon: LucideIcon }
-> = {
-  course: { label: "Course", icon: GraduationCap },
-  book: { label: "Book", icon: BookOpen },
-  certification: { label: "Certification", icon: Award },
-  video: { label: "Video", icon: Play },
-  workshop: { label: "Workshop", icon: Users },
-  "skill-practice": { label: "Skill Practice", icon: Repeat },
-  drill: { label: "Drill", icon: Repeat },
-  project: { label: "Project", icon: FolderKanban },
-  research: { label: "Research", icon: FileSearch },
-  "problem-solving": { label: "Problem Solving", icon: BrainCircuit },
-  "architecture-design": { label: "Architecture", icon: Network },
-  podcast: { label: "Podcast", icon: Mic },
-  article: { label: "Article", icon: Newspaper },
-  mentoring: { label: "Mentoring", icon: Handshake },
-  custom: { label: "Custom", icon: Tag },
-};
-
-// Category picker: every type, listed under a heading.
-const CATEGORY_GROUPS = ["Learn", "Practice", "Media", "Other"] as const;
-const CATEGORY_GROUP_OF: Record<LearningItemType, (typeof CATEGORY_GROUPS)[number]> = {
-  course: "Learn",
-  book: "Learn",
-  certification: "Learn",
-  workshop: "Learn",
-  research: "Learn",
-  "skill-practice": "Practice",
-  drill: "Practice",
-  project: "Practice",
-  "problem-solving": "Practice",
-  "architecture-design": "Practice",
-  mentoring: "Practice",
-  video: "Media",
-  podcast: "Media",
-  article: "Media",
-  custom: "Other",
-};
-const CATEGORY_OPTIONS: PickerOption<LearningItemType>[] = (
-  Object.keys(TYPE_CONFIG) as LearningItemType[]
-).map((type) => ({
-  value: type,
-  label: TYPE_CONFIG[type].label,
-  icon: TYPE_CONFIG[type].icon,
-  group: CATEGORY_GROUP_OF[type],
-}));
+import { learningItemSchema, type LearningItemInput } from "@/lib/validation/schemas/learning.schema";
+import { cn } from "@/lib/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Check, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Controller, useForm, type Control, type Resolver, type SubmitHandler } from "react-hook-form";
+import { statusLabel, TYPE_KEYS, TYPES } from "./learning-types";
 
 // ---------------------------------------------------------------------------
-// Shared Progress-tab field controls — the type-specific numeric/date/rating
-// fields below all follow the same Controller+error-message shape as the
-// existing course/book/drill blocks; factored out so wiring the remaining
-// schema-defined-but-unused fields (video, certification, skill-practice,
-// problem-solving, workshop, course/book/project dates, rating) doesn't mean
-// copy-pasting that ~50-line block another dozen times.
+// The fields of each type: a row apiece, drawn by one component.
 // ---------------------------------------------------------------------------
 
-function NumberField({
-  control,
-  errors,
-  name,
-  label,
-  placeholder,
-}: {
-  control: Control<LearningItemInput>;
-  errors: Record<string, FieldError | undefined>;
-  name: string;
-  label: string;
-  placeholder: string;
-}) {
-  const error = errors[name];
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Controller
-        control={control}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        name={name as any}
-        render={({ field }) => (
-          <div className="space-y-1.5">
-            <Input
-              id={name}
-              type="number"
-              value={field.value ?? ""}
-              onChange={(e) =>
-                field.onChange(
-                  e.target.value === "" ? undefined : Number(e.target.value),
-                )
-              }
-              placeholder={placeholder}
-              aria-invalid={!!error && !!field.value}
-              aria-describedby={
-                error && !!field.value ? `${name}-error` : undefined
-              }
-            />
-            {error && !!field.value && (
-              <p
-                id={`${name}-error`}
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {error.message}
-              </p>
-            )}
-          </div>
-        )}
-      />
-    </div>
-  );
-}
+/** Every field any type has, side by side. The schema keeps the ones of the chosen type. */
+type LearningForm = Required<Pick<LearningItem, "type" | "title" | "status" | "tags">> &
+  Pick<LearningItem, "notes" | "platform" | "url" | "resourceUrl" | "author" | "provider" | "organiser" | "source" | "domain" | "category" | "currentLevel" | "practiceFrequency" | "customTypeName" | "difficulty" | "totalHours" | "completedHours" | "totalPages" | "currentPage" | "totalReps" | "completedReps" | "durationMins" | "watchedMins" | "studyHours" | "score" | "targetScore" | "totalSessions" | "timeSpentMins" | "rating" | "startDate" | "completedDate" | "examDate" | "eventDate">;
 
-function LearningDateField({
-  control,
-  errors,
-  name,
-  label,
-}: {
-  control: Control<LearningItemInput>;
-  errors: Record<string, FieldError | undefined>;
-  name: string;
-  label: string;
-}) {
-  const error = errors[name];
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Controller
-        control={control}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        name={name as any}
-        render={({ field }) => (
-          <div className="space-y-1.5">
-            <DateFilter
-              id={name}
-              variant="full"
-              value={
-                field.value
-                  ? new Date(field.value as number).toISOString().split("T")[0]
-                  : ""
-              }
-              onChange={(val) =>
-                field.onChange(val ? new Date(val).getTime() : undefined)
-              }
-              ariaInvalid={!!error && !!field.value}
-              ariaDescribedby={
-                error && !!field.value ? `${name}-error` : undefined
-              }
-            />
-            {error && !!field.value && (
-              <p
-                id={`${name}-error`}
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {error.message}
-              </p>
-            )}
-          </div>
-        )}
-      />
-    </div>
-  );
-}
+type FieldName = Exclude<keyof LearningForm, "type" | "title" | "tags">;
 
-function RatingField({
-  control,
-  errors,
-}: {
-  control: Control<LearningItemInput>;
-  errors: Record<string, FieldError | undefined>;
-}) {
-  const error = errors.rating;
+type FieldDef = { name: FieldName; label: string; placeholder?: string } & (
+  | { kind: "text" | "number" | "date" | "long" }
+  | { kind: "suggest"; suggestions: readonly string[] }
+  | { kind: "select"; options: { value: string; label: string }[]; numeric?: boolean }
+);
+
+const text = (name: FieldName, label: string, placeholder = "None"): FieldDef => ({ kind: "text", name, label, placeholder });
+const number = (name: FieldName, label: string, placeholder: string): FieldDef => ({ kind: "number", name, label, placeholder });
+const date = (name: FieldName, label: string): FieldDef => ({ kind: "date", name, label });
+const suggest = (name: FieldName, label: string, suggestions: readonly string[]): FieldDef => ({ kind: "suggest", name, label, suggestions, placeholder: "None" });
+
+const link = text("url", "Link");
+const rating: FieldDef = {
+  kind: "select", name: "rating", label: "Rating", placeholder: "Rate 1 to 5", numeric: true,
+  options: [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} ${n === 1 ? "star" : "stars"}` })),
+};
+const difficulty: FieldDef = {
+  kind: "select", name: "difficulty", label: "Difficulty",
+  options: ["easy", "medium", "hard"].map((value) => ({ value, label: statusLabel(value) })),
+};
+const started = [date("startDate", "Started"), date("completedDate", "Finished")];
+
+/** `about` stands above the status, `after` below it. */
+const FIELDS: Record<LearningItemType, { about: FieldDef[]; after: FieldDef[] }> = {
+  course: {
+    about: [suggest("platform", "Where", COURSE_PLATFORM_SUGGESTIONS), number("completedHours", "Hours done", "5"), number("totalHours", "Hours in all", "20"), link],
+    after: [rating, ...started],
+  },
+  book: {
+    about: [text("author", "Author", "Author name"), number("currentPage", "Current page", "120"), number("totalPages", "Pages", "300")],
+    after: [rating, ...started],
+  },
+  certification: {
+    about: [suggest("provider", "Provider", CERTIFICATION_PROVIDER_SUGGESTIONS)],
+    after: [date("examDate", "Exam date"), number("score", "Score", "720"), number("targetScore", "Target score", "700"), number("studyHours", "Study hours", "15")],
+  },
+  video: {
+    about: [suggest("platform", "Where", VIDEO_PLATFORM_SUGGESTIONS), number("watchedMins", "Watched, mins", "20"), number("durationMins", "Length, mins", "45"), link],
+    after: [rating],
+  },
+  workshop: { about: [suggest("organiser", "Organiser", WORKSHOP_ORGANISER_SUGGESTIONS)], after: [rating, date("eventDate", "Date")] },
+  "skill-practice": {
+    about: [
+      suggest("platform", "Where", SKILL_PRACTICE_PLATFORM_SUGGESTIONS),
+      suggest("currentLevel", "Level", SKILL_PRACTICE_LEVEL_SUGGESTIONS),
+      suggest("practiceFrequency", "How often", SKILL_PRACTICE_FREQUENCY_SUGGESTIONS),
+      number("totalSessions", "Sessions", "12"),
+    ],
+    after: [],
+  },
+  drill: { about: [suggest("platform", "Where", DRILL_PLATFORM_SUGGESTIONS), number("completedReps", "Reps done", "20"), number("totalReps", "Reps in all", "50")], after: [] },
+  project: { about: [suggest("domain", "Domain", PROJECT_DOMAIN_SUGGESTIONS), link], after: started },
+  research: { about: [suggest("source", "Source", RESEARCH_SOURCE_SUGGESTIONS), link], after: [rating] },
+  "problem-solving": {
+    about: [suggest("platform", "Where", PROBLEM_SOLVING_PLATFORM_SUGGESTIONS), suggest("category", "Category", PROBLEM_SOLVING_CATEGORY_SUGGESTIONS), difficulty],
+    after: [number("timeSpentMins", "Time spent, mins", "30")],
+  },
+  "architecture-design": { about: [suggest("domain", "Domain", ARCHITECTURE_DOMAIN_SUGGESTIONS), text("resourceUrl", "Resource link")], after: [] },
+  podcast: {
+    about: [suggest("platform", "Where", PODCAST_PLATFORM_SUGGESTIONS), link, number("watchedMins", "Listened, mins", "25"), number("durationMins", "Length, mins", "60")],
+    after: [rating],
+  },
+  article: { about: [suggest("source", "Source", ARTICLE_SOURCE_SUGGESTIONS), link], after: [rating] },
+  mentoring: {
+    about: [text("organiser", "Mentor", "Mentor's name"), suggest("platform", "Program", MENTORING_PLATFORM_SUGGESTIONS)],
+    after: [rating, date("eventDate", "Next session"), number("totalSessions", "Sessions held", "4")],
+  },
+  custom: { about: [text("customTypeName", "Type name", "Newsletter")], after: [] },
+};
+
+function LearningField({ control, def }: { control: Control<LearningForm>; def: FieldDef }) {
+  const [showing, setShowing] = useState(false);
+  const { name, label, placeholder } = def;
   return (
-    <div className="space-y-2">
-      <Label htmlFor="rating">Rating</Label>
-      <Controller
-        control={control}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        name={"rating" as any}
-        render={({ field }) => (
-          <div className="space-y-1.5">
-            <Select
-              value={field.value ? String(field.value) : ""}
-              onValueChange={(v) => field.onChange(v ? Number(v) : undefined)}
-            >
-              <SelectTrigger
-                id="rating"
-                aria-invalid={!!error && !!field.value}
-                aria-describedby={
-                  error && !!field.value ? "rating-error" : undefined
-                }
-              >
-                <SelectValue placeholder="Rate 1-5" />
-              </SelectTrigger>
-              <SelectContent>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <SelectItem key={n} value={String(n)}>
-                    {n} {n === 1 ? "star" : "stars"}
-                  </SelectItem>
+    <Controller
+      control={control}
+      name={name}
+      render={({ field, fieldState }) => {
+        const invalid = !!fieldState.error && !!field.value;
+        const aria = { "aria-invalid": invalid, "aria-describedby": invalid ? `${name}-error` : undefined };
+        const value = field.value ?? "";
+        return (
+          <>
+            <div>
+              <Label htmlFor={name}>{label}</Label>
+              {def.kind === "select" ? (
+                <Select value={String(value)} onValueChange={(v) => field.onChange(def.numeric ? (v ? Number(v) : undefined) : v)}>
+                  <SelectTrigger id={name} {...aria}>
+                    <SelectValue placeholder={placeholder ?? "None"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {def.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : def.kind === "date" ? (
+                <DateFilter
+                  id={name}
+                  variant="full"
+                  value={value ? new Date(value as number).toISOString().split("T")[0] : ""}
+                  onChange={(v) => field.onChange(v ? new Date(v).getTime() : undefined)}
+                  ariaInvalid={invalid}
+                  ariaDescribedby={aria["aria-describedby"]}
+                />
+              ) : def.kind === "long" ? (
+                <Textarea id={name} value={value} onChange={field.onChange} onBlur={field.onBlur} placeholder={placeholder} rows={3} {...aria} />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Input
+                    id={name}
+                    type={def.kind === "number" ? "number" : "text"}
+                    value={value}
+                    onChange={(e) => field.onChange(def.kind !== "number" ? e.target.value : e.target.value === "" ? undefined : Number(e.target.value))}
+                    onBlur={field.onBlur}
+                    placeholder={placeholder}
+                    className="min-w-0 flex-1"
+                    autoComplete="off"
+                    {...aria}
+                  />
+                  {def.kind === "suggest" && (
+                    <button type="button" onClick={() => setShowing(!showing)} aria-expanded={showing} aria-label={`Suggestions for ${label.toLowerCase()}`} data-cy={`learning-suggest-${name}`} className="-mr-2 grid size-9 shrink-0 cursor-pointer place-items-center text-muted-foreground">
+                      <ChevronDown aria-hidden="true" className={cn("size-4 transition-transform", showing && "rotate-180")} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {def.kind === "suggest" && showing && (
+              <div data-slot="plain" className="flex flex-wrap gap-2 border-b border-border py-3">
+                {def.suggestions.map((s) => (
+                  <Button key={s} type="button" size="sm" variant={s === value ? "default" : "outline"} onClick={() => { field.onChange(s); setShowing(false); }}>
+                    {s}
+                  </Button>
                 ))}
-              </SelectContent>
-            </Select>
-            {error && !!field.value && (
-              <p
-                id="rating-error"
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {error.message}
-              </p>
+              </div>
             )}
-          </div>
-        )}
-      />
-    </div>
+            {invalid && <p id={`${name}-error`} role="alert" className="py-2 text-[0.9375rem] text-destructive">{fieldState.error?.message}</p>}
+          </>
+        );
+      }}
+    />
   );
 }
 
-function TextField({
-  control,
-  errors,
-  name,
-  label,
-  placeholder,
-}: {
-  control: Control<LearningItemInput>;
-  errors: Record<string, FieldError | undefined>;
-  name: string;
-  label: string;
-  placeholder: string;
-}) {
-  const error = errors[name];
+/** What kind of thing it is: a strip of every type, the picked one leaning like the cut. */
+function TypeStrip({ value, onChange }: { value: LearningItemType; onChange: (type: LearningItemType) => void }) {
+  const strip = useRef<HTMLDivElement>(null);
+  // An item being edited may be far along the strip: bring its type into sight.
+  useEffect(() => {
+    const el = strip.current;
+    const picked = el?.querySelector<HTMLElement>("[aria-checked=true]");
+    if (el && picked && picked.offsetLeft + picked.offsetWidth > el.clientWidth) el.scrollLeft = picked.offsetLeft - 20;
+  }, []);
   return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Controller
-        control={control}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        name={name as any}
-        render={({ field }) => (
-          <div className="space-y-1.5">
-            <Input
-              id={name}
-              value={(field.value as string) ?? ""}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              placeholder={placeholder}
-              aria-invalid={!!error && !!field.value}
-              aria-describedby={
-                error && !!field.value ? `${name}-error` : undefined
-              }
-            />
-            {error && !!field.value && (
-              <p
-                id={`${name}-error`}
-                role="alert"
-                className="text-xs text-destructive"
-              >
-                {error.message}
-              </p>
-            )}
-          </div>
-        )}
-      />
+    <div ref={strip} role="radiogroup" aria-label="Type" data-swipe-lock data-cy="learning-category" className="no-scrollbar relative -mx-5 mb-4 flex shrink-0 gap-1 overflow-x-auto px-5">
+      {TYPE_KEYS.map((type) => (
+        <button
+          key={type}
+          type="button"
+          role="radio"
+          aria-checked={type === value}
+          data-cy={`learning-category-${type}`}
+          onClick={() => onChange(type)}
+          className={cn(
+            "h-11 shrink-0 cursor-pointer px-4 text-[0.9375rem] font-semibold outline-none focus-visible:underline",
+            type === value ? "slant bg-foreground pr-6 text-background" : "bg-tint",
+          )}
+        >
+          {TYPES[type].label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -354,24 +234,13 @@ interface LearningDialogProps {
   onOpenChange: (open: boolean) => void;
   item?: LearningItem;
   onSave: (data: LearningItemInput) => Promise<void>;
+  onDelete?: (item: LearningItem) => void;
 }
 
-function LearningDialogInner({
-  open,
-  onOpenChange,
-  item,
-  onSave,
-}: LearningDialogProps) {
-  const [activeTab, setActiveTab] = useState<"details" | "progress">("details");
-  const isNarrow = useIsMobile();
+function LearningDialogInner({ open, onOpenChange, item, onSave, onDelete }: LearningDialogProps) {
   const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
-  const defaultContext = (item?.context ??
-    (activeContext === "all" ? "personal" : activeContext)) as
-    | "work"
-    | "personal";
-  const [learningContext, setLearningContext] = useState<"work" | "personal">(
-    defaultContext,
-  );
+  const defaultContext = (item?.context ?? (activeContext === "all" ? "personal" : activeContext)) as "work" | "personal";
+  const [learningContext, setLearningContext] = useState<"work" | "personal">(defaultContext);
 
   const {
     control,
@@ -379,15 +248,12 @@ function LearningDialogInner({
     watch,
     setValue,
     formState: { isValid, isSubmitting, errors },
-  } = useForm<LearningItemInput>({
-    resolver: zodResolver(learningItemSchema),
+  } = useForm<LearningForm>({
+    resolver: zodResolver(learningItemSchema) as unknown as Resolver<LearningForm>,
     defaultValues: {
       type: item?.type || "course",
       title: item?.title || "",
-      status: (item?.status ||
-        LEARNING_DEFAULT_STATUS[
-          item?.type || "course"
-        ]) as unknown as LearningItemInput["status"],
+      status: item?.status || LEARNING_DEFAULT_STATUS[item?.type || "course"],
       tags: item?.tags || [],
       notes: item?.notes || "",
       platform: item?.platform || "",
@@ -398,12 +264,11 @@ function LearningDialogInner({
       source: item?.source || "",
       domain: item?.domain || "",
       customTypeName: item?.customTypeName || "",
+      currentLevel: item?.currentLevel || "",
+      practiceFrequency: item?.practiceFrequency || "",
+      category: item?.category || "",
+      resourceUrl: item?.resourceUrl || "",
       difficulty: item?.difficulty || "medium",
-      // Progress-tab numeric/date/rating fields — previously omitted here,
-      // so editing an existing item always showed these blank regardless of
-      // what was actually saved (defaultValues is only read once per mount,
-      // and this form has no reset()-based hydration effect like some of
-      // the other dialogs in this app).
       totalHours: item?.totalHours,
       completedHours: item?.completedHours,
       totalPages: item?.totalPages,
@@ -422,1463 +287,106 @@ function LearningDialogInner({
       completedDate: item?.completedDate,
       examDate: item?.examDate,
       eventDate: item?.eventDate,
-    } as any, // eslint-disable-line @typescript-eslint/no-explicit-any
+    },
     mode: "onChange",
   });
 
   const currentType = watch("type");
+  const title = watch("title");
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onSubmit: SubmitHandler<any> = async (data) => {
+  const onSubmit: SubmitHandler<LearningForm> = async (data) => {
     try {
-      await onSave({ ...data, context: learningContext });
+      await onSave({ ...data, context: learningContext } as unknown as LearningItemInput);
       onOpenChange?.(false);
     } catch {
       // Error already toasted by the save handler; keep dialog open
     }
   };
 
-  const tabs = [
-    { value: "details" as const, label: "Details" },
-    { value: "progress" as const, label: "Progress & Notes" },
-  ] satisfies { value: "details" | "progress"; label: React.ReactNode }[];
+  const changeType = (type: LearningItemType) => {
+    if (type === currentType) return;
+    setValue("type", type, { shouldValidate: true });
+    setValue("status", LEARNING_DEFAULT_STATUS[type], { shouldValidate: true });
+  };
 
-  // Wide screens put the tabs at the end of the page title; phones keep them above the form.
-  const tabsNav = (
-    <NavTabs
-      value={activeTab}
-      onValueChange={(v) => setActiveTab(v as "details" | "progress")}
-      tabs={tabs}
-      fullWidthOnMobile
-    />
-  );
+  const rows = (defs: FieldDef[]) => defs.map((def) => <LearningField key={`${currentType}-${def.name}`} control={control} def={def} />);
+  const status = (LEARNING_STATUS_OPTIONS[currentType] ?? []).map((value) => ({ value, label: statusLabel(value) }));
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent
-        className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
-        showCloseButton={true}
-      >
-        <ResponsiveDialogHeader
-          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
-          actions={!isNarrow ? tabsNav : undefined}
-        >
-          <DialogTitle>
-            {item ? "Edit Learning Item" : "Create Learning Item"}
-          </DialogTitle>
-          <DialogDescription>
-            {item
-              ? "Update details, status and notes."
-              : "Track a new course, book or skill."}
-          </DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <DialogTitle>What are you learning?</DialogTitle>
+          <DialogDescription>{item ? "Update details, status and notes." : "Track a new course, book or skill."}</DialogDescription>
         </ResponsiveDialogHeader>
-        {/* On phones the tab switch is pinned above the form: only the cards below it scroll. */}
-        {isNarrow && <div className="shrink-0 px-4 pt-4 pb-4">{tabsNav}</div>}
-        <form
-          id="learning-dialog-form"
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 pt-0 space-y-5"
-        >
-
-          {activeTab === "details" && (
-            <FormColumns className="mt-4 max-md:mt-0">
-              <FormCard title="Item">
-                <div className="space-y-2">
-                  <Label>Context</Label>
-                  <ContextPicker
-                    value={learningContext}
-                    onChange={setLearningContext}
-                    lockedTo={!item && activeContext !== "all" ? activeContext : undefined}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="title">
-                    Title
-                    <span className="text-destructive" aria-hidden="true">*</span>
-                    <span className="sr-only">(required)</span>
-                  </Label>
-                  <Controller
-                    control={control}
-                    name="title"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <Input
-                          {...field}
-                          id="title"
-                          placeholder="Advanced React Patterns"
-                          maxLength={100}
-                          aria-invalid={!!errors.title && !!field.value}
-                          aria-describedby={
-                            errors.title && field.value
-                              ? "title-error"
-                              : undefined
-                          }
-                        />
-                        {errors.title && field.value && (
-                          <p
-                            id="title-error"
-                            role="alert"
-                            className="text-xs text-destructive"
-                          >
-                            {errors.title.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="learning-category">Category</Label>
-                  <OptionPicker
-                    id="learning-category"
-                    dataCy="learning-category-trigger"
-                    value={currentType}
-                    options={CATEGORY_OPTIONS}
-                    groups={CATEGORY_GROUPS}
-                    title="Category"
-                    description="Choose what kind of learning this is."
-                    searchPlaceholder="Search categories…"
-                    onChange={(type) => {
-                      setValue("type", type, { shouldValidate: true });
-                      setValue(
-                        "status",
-                        LEARNING_DEFAULT_STATUS[type] as LearningItemInput["status"],
-                        { shouldValidate: true },
-                      );
-                    }}
-                  />
-                </div>
-
-              </FormCard>
-              <FormCard title="Details">
-                {/* Dynamic Fields based on type */}
-                <div className="space-y-5">
-                  {currentType === "course" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Platform">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={COURSE_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="url">URL</Label>
-                        <Controller
-                          control={control}
-                          name="url"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Input
-                                {...field}
-                                id="url"
-                                placeholder="https://..."
-                                aria-invalid={
-                                  !!(
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && !!field.value
-                                }
-                                aria-describedby={
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && field.value
-                                    ? "url-error"
-                                    : undefined
-                                }
-                              />
-                              {(errors as Record<string, FieldError | undefined>)
-                                .url && field.value && (
-                                <p
-                                  id="url-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).url?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {currentType === "book" && (
-                    <div className="space-y-2">
-                      <Label htmlFor="author">Author</Label>
-                      <Controller
-                        control={control}
-                        name="author"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              {...field}
-                              id="author"
-                              placeholder="Author name"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).author && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .author && field.value
-                                  ? "author-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .author && field.value && (
-                              <p
-                                id="author-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).author?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  {currentType === "certification" && (
-                    <Controller
-                      control={control}
-                      name="provider"
-                      render={({ field }) => (
-                        <FormItemWrapper label="Provider">
-                          <ChipInput
-                            value={field.value || ""}
-                            onChange={field.onChange}
-                            suggestions={CERTIFICATION_PROVIDER_SUGGESTIONS}
-                          />
-                        </FormItemWrapper>
-                      )}
-                    />
-                  )}
-
-                  {currentType === "video" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Platform">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={VIDEO_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="url">URL</Label>
-                        <Controller
-                          control={control}
-                          name="url"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Input
-                                {...field}
-                                id="url"
-                                placeholder="https://..."
-                                aria-invalid={
-                                  !!(
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && !!field.value
-                                }
-                                aria-describedby={
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && field.value
-                                    ? "url-error"
-                                    : undefined
-                                }
-                              />
-                              {(errors as Record<string, FieldError | undefined>)
-                                .url && field.value && (
-                                <p
-                                  id="url-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).url?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {currentType === "workshop" && (
-                    <Controller
-                      control={control}
-                      name="organiser"
-                      render={({ field }) => (
-                        <FormItemWrapper label="Organiser">
-                          <ChipInput
-                            value={field.value || ""}
-                            onChange={field.onChange}
-                            suggestions={WORKSHOP_ORGANISER_SUGGESTIONS}
-                          />
-                        </FormItemWrapper>
-                      )}
-                    />
-                  )}
-
-                  {currentType === "skill-practice" && (
-                    <div className="space-y-5">
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Platform">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={SKILL_PRACTICE_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <Controller
-                        control={control}
-                        name="currentLevel"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Current Level">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={SKILL_PRACTICE_LEVEL_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <Controller
-                        control={control}
-                        name="practiceFrequency"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Frequency">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={SKILL_PRACTICE_FREQUENCY_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  {currentType === "drill" && (
-                    <Controller
-                      control={control}
-                      name="platform"
-                      render={({ field }) => (
-                        <FormItemWrapper label="Platform">
-                          <ChipInput
-                            value={field.value || ""}
-                            onChange={field.onChange}
-                            suggestions={DRILL_PLATFORM_SUGGESTIONS}
-                          />
-                        </FormItemWrapper>
-                      )}
-                    />
-                  )}
-
-                  {currentType === "project" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="domain"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Domain">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={PROJECT_DOMAIN_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="url">URL</Label>
-                        <Controller
-                          control={control}
-                          name="url"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Input
-                                {...field}
-                                id="url"
-                                placeholder="https://..."
-                                aria-invalid={
-                                  !!(
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && !!field.value
-                                }
-                                aria-describedby={
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && field.value
-                                    ? "url-error"
-                                    : undefined
-                                }
-                              />
-                              {(errors as Record<string, FieldError | undefined>)
-                                .url && field.value && (
-                                <p
-                                  id="url-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).url?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {currentType === "research" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="source"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Source">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={RESEARCH_SOURCE_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="url">URL</Label>
-                        <Controller
-                          control={control}
-                          name="url"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Input
-                                {...field}
-                                id="url"
-                                placeholder="https://..."
-                                aria-invalid={
-                                  !!(
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && !!field.value
-                                }
-                                aria-describedby={
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).url && field.value
-                                    ? "url-error"
-                                    : undefined
-                                }
-                              />
-                              {(errors as Record<string, FieldError | undefined>)
-                                .url && field.value && (
-                                <p
-                                  id="url-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).url?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {currentType === "problem-solving" && (
-                    <div className="space-y-5">
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Platform">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={PROBLEM_SOLVING_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <Controller
-                        control={control}
-                        name="category"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Category">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={PROBLEM_SOLVING_CATEGORY_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="difficulty">Difficulty</Label>
-                        <Controller
-                          control={control}
-                          name="difficulty"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Select
-                                value={field.value}
-                                onValueChange={field.onChange}
-                              >
-                                <SelectTrigger
-                                  id="difficulty"
-                                  aria-invalid={
-                                    !!(
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).difficulty && !!field.value
-                                  }
-                                  aria-describedby={
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).difficulty && field.value
-                                      ? "difficulty-error"
-                                      : undefined
-                                  }
-                                >
-                                  <SelectValue placeholder="Select difficulty" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="easy">Easy</SelectItem>
-                                  <SelectItem value="medium">Medium</SelectItem>
-                                  <SelectItem value="hard">Hard</SelectItem>
-                                </SelectContent>
-                              </Select>
-                              {(errors as Record<string, FieldError | undefined>)
-                                .difficulty && field.value && (
-                                <p
-                                  id="difficulty-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).difficulty?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {currentType === "architecture-design" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="domain"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Domain">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={ARCHITECTURE_DOMAIN_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <div className="space-y-2">
-                        <Label htmlFor="resourceUrl">Resource URL</Label>
-                        <Controller
-                          control={control}
-                          name="resourceUrl"
-                          render={({ field }) => (
-                            <div className="space-y-1.5">
-                              <Input
-                                {...field}
-                                id="resourceUrl"
-                                placeholder="https://..."
-                                aria-invalid={
-                                  !!(
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).resourceUrl && !!field.value
-                                }
-                                aria-describedby={
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).resourceUrl && field.value
-                                    ? "resourceUrl-error"
-                                    : undefined
-                                }
-                              />
-                              {(errors as Record<string, FieldError | undefined>)
-                                .resourceUrl && field.value && (
-                                <p
-                                  id="resourceUrl-error"
-                                  role="alert"
-                                  className="text-xs text-destructive"
-                                >
-                                  {
-                                    (
-                                      errors as Record<
-                                        string,
-                                        FieldError | undefined
-                                      >
-                                    ).resourceUrl?.message
-                                  }
-                                </p>
-                              )}
-                            </div>
-                          )}
-                        />
-                      </div>
-                    </>
-                  )}
-
-                  {currentType === "podcast" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Platform">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={PODCAST_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <TextField
-                        control={control}
-                        errors={errors as Record<string, FieldError | undefined>}
-                        name="url"
-                        label="URL"
-                        placeholder="https://..."
-                      />
-                    </>
-                  )}
-
-                  {currentType === "article" && (
-                    <>
-                      <Controller
-                        control={control}
-                        name="source"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Source">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={ARTICLE_SOURCE_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                      <TextField
-                        control={control}
-                        errors={errors as Record<string, FieldError | undefined>}
-                        name="url"
-                        label="URL"
-                        placeholder="https://..."
-                      />
-                    </>
-                  )}
-
-                  {currentType === "mentoring" && (
-                    <>
-                      <TextField
-                        control={control}
-                        errors={errors as Record<string, FieldError | undefined>}
-                        name="organiser"
-                        label="Mentor"
-                        placeholder="Mentor's name"
-                      />
-                      <Controller
-                        control={control}
-                        name="platform"
-                        render={({ field }) => (
-                          <FormItemWrapper label="Program">
-                            <ChipInput
-                              value={field.value || ""}
-                              onChange={field.onChange}
-                              suggestions={MENTORING_PLATFORM_SUGGESTIONS}
-                            />
-                          </FormItemWrapper>
-                        )}
-                      />
-                    </>
-                  )}
-
-                  {currentType === "custom" && (
-                    <div className="space-y-2">
-                      <Label htmlFor="customTypeName">Type Name</Label>
-                      <Controller
-                        control={control}
-                        name="customTypeName"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              {...field}
-                              id="customTypeName"
-                              placeholder="Newsletter"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).customTypeName && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .customTypeName && field.value
-                                  ? "customTypeName-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .customTypeName && field.value && (
-                              <p
-                                id="customTypeName-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).customTypeName?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    <Label>Tags</Label>
-                    <Controller
-                      control={control}
-                      name="tags"
-                      render={({ field }) => (
-                        <TagInput
-                          dataCy="learning-tags-input"
-                          value={field.value ?? []}
-                          onChange={field.onChange}
-                          suggestions={TAG_SUGGESTIONS}
-                        />
-                      )}
-                    />
-                  </div>
-                </div>
-              </FormCard>
-            </FormColumns>
-          )}
-
-          {activeTab === "progress" && (
-            <FormColumns className="mt-4 max-md:mt-0">
-              <FormCard title="Progress">
-                <div className="space-y-2">
-                  <Label htmlFor="status">Status</Label>
-                  <Controller
-                    control={control}
-                    name="status"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                        >
-                          <SelectTrigger
-                            id="status"
-                            aria-invalid={!!errors.status && !!field.value}
-                            aria-describedby={
-                              errors.status && field.value
-                                ? "status-error"
-                                : undefined
-                            }
-                          >
-                            <SelectValue placeholder="Select status" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(LEARNING_STATUS_OPTIONS[currentType] || []).map(
-                              (status) => (
-                                <SelectItem key={status} value={status}>
-                                  {status.replace("-", " ")}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectContent>
-                        </Select>
-                        {errors.status && field.value && (
-                          <p
-                            id="status-error"
-                            role="alert"
-                            className="text-xs text-destructive"
-                          >
-                            {errors.status.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-
-                {(
-                  [
-                    "course",
-                    "book",
-                    "video",
-                    "workshop",
-                    "research",
-                    "podcast",
-                    "article",
-                    "mentoring",
-                  ] as LearningItemType[]
-                ).includes(currentType) && (
-                  <RatingField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                  />
-                )}
-
-                {["course", "book", "project"].includes(currentType) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <LearningDateField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="startDate"
-                      label="Start Date"
-                    />
-                    <LearningDateField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="completedDate"
-                      label="Completed Date"
-                    />
-                  </div>
-                )}
-
-                {currentType === "certification" && (
-                  <LearningDateField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                    name="examDate"
-                    label="Exam Date"
-                  />
-                )}
-
-                {currentType === "workshop" && (
-                  <LearningDateField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                    name="eventDate"
-                    label="Event Date"
-                  />
-                )}
-
-                {currentType === "certification" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="score"
-                      label="Score"
-                      placeholder="720"
-                    />
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="targetScore"
-                      label="Target Score"
-                      placeholder="700"
-                    />
-                  </div>
-                )}
-                {currentType === "certification" && (
-                  <NumberField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                    name="studyHours"
-                    label="Study Hours"
-                    placeholder="15"
-                  />
-                )}
-
-                {currentType === "video" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="durationMins"
-                      label="Duration (mins)"
-                      placeholder="45"
-                    />
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="watchedMins"
-                      label="Watched (mins)"
-                      placeholder="20"
-                    />
-                  </div>
-                )}
-
-                {currentType === "podcast" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="durationMins"
-                      label="Length (mins)"
-                      placeholder="60"
-                    />
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="watchedMins"
-                      label="Listened (mins)"
-                      placeholder="25"
-                    />
-                  </div>
-                )}
-
-                {currentType === "mentoring" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    <LearningDateField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="eventDate"
-                      label="Next Session"
-                    />
-                    <NumberField
-                      control={control}
-                      errors={errors as Record<string, FieldError | undefined>}
-                      name="totalSessions"
-                      label="Sessions Held"
-                      placeholder="4"
-                    />
-                  </div>
-                )}
-
-                {currentType === "skill-practice" && (
-                  <NumberField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                    name="totalSessions"
-                    label="Total Sessions"
-                    placeholder="12"
-                  />
-                )}
-
-                {currentType === "problem-solving" && (
-                  <NumberField
-                    control={control}
-                    errors={errors as Record<string, FieldError | undefined>}
-                    name="timeSpentMins"
-                    label="Time Spent (mins)"
-                    placeholder="30"
-                  />
-                )}
-
-                {currentType === "course" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <div className="space-y-2">
-                      <Label htmlFor="totalHours">Total Hours</Label>
-                      <Controller
-                        control={control}
-                        name="totalHours"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="totalHours"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="20"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).totalHours && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .totalHours && !!field.value
-                                  ? "totalHours-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .totalHours && !!field.value && (
-                              <p
-                                id="totalHours-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).totalHours?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="completedHours">Completed Hours</Label>
-                      <Controller
-                        control={control}
-                        name="completedHours"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="completedHours"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="5"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).completedHours && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .completedHours && !!field.value
-                                  ? "completedHours-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .completedHours && !!field.value && (
-                              <p
-                                id="completedHours-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).completedHours?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {currentType === "book" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <div className="space-y-2">
-                      <Label htmlFor="totalPages">Total Pages</Label>
-                      <Controller
-                        control={control}
-                        name="totalPages"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="totalPages"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="300"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).totalPages && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .totalPages && !!field.value
-                                  ? "totalPages-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .totalPages && !!field.value && (
-                              <p
-                                id="totalPages-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).totalPages?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="currentPage">Current Page</Label>
-                      <Controller
-                        control={control}
-                        name="currentPage"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="currentPage"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="120"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).currentPage && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .currentPage && !!field.value
-                                  ? "currentPage-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .currentPage && !!field.value && (
-                              <p
-                                id="currentPage-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).currentPage?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {currentType === "drill" && (
-                  <div className="grid grid-cols-2 gap-5">
-                    <div className="space-y-2">
-                      <Label htmlFor="totalReps">Total Reps</Label>
-                      <Controller
-                        control={control}
-                        name="totalReps"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="totalReps"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="50"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).totalReps && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .totalReps && !!field.value
-                                  ? "totalReps-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .totalReps && !!field.value && (
-                              <p
-                                id="totalReps-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).totalReps?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="completedReps">Completed Reps</Label>
-                      <Controller
-                        control={control}
-                        name="completedReps"
-                        render={({ field }) => (
-                          <div className="space-y-1.5">
-                            <Input
-                              id="completedReps"
-                              type="number"
-                              value={field.value ?? ""}
-                              onChange={(e) =>
-                                field.onChange(
-                                  e.target.value === ""
-                                    ? undefined
-                                    : Number(e.target.value),
-                                )
-                              }
-                              placeholder="20"
-                              aria-invalid={
-                                !!(
-                                  errors as Record<string, FieldError | undefined>
-                                ).completedReps && !!field.value
-                              }
-                              aria-describedby={
-                                (errors as Record<string, FieldError | undefined>)
-                                  .completedReps && !!field.value
-                                  ? "completedReps-error"
-                                  : undefined
-                              }
-                            />
-                            {(errors as Record<string, FieldError | undefined>)
-                              .completedReps && !!field.value && (
-                              <p
-                                id="completedReps-error"
-                                role="alert"
-                                className="text-xs text-destructive"
-                              >
-                                {
-                                  (
-                                    errors as Record<
-                                      string,
-                                      FieldError | undefined
-                                    >
-                                  ).completedReps?.message
-                                }
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      />
-                    </div>
-                  </div>
-                )}
-
-              </FormCard>
-              <FormCard className="lg:flex lg:flex-col lg:space-y-0 lg:gap-4">
-                <div className="space-y-2 lg:flex lg:flex-1 lg:flex-col">
-                  <Label htmlFor="notes">Notes</Label>
-                  <Controller
-                    control={control}
-                    name="notes"
-                    render={({ field }) => (
-                      <div className="space-y-1.5 lg:flex lg:flex-1 lg:flex-col">
-                        <Textarea
-                          {...field}
-                          id="notes"
-                          placeholder="Additional notes..."
-                          rows={10}
-                          className="lg:field-sizing-fixed lg:flex-1 lg:resize-none"
-                          aria-invalid={!!errors.notes && !!field.value}
-                          aria-describedby={
-                            errors.notes && field.value
-                              ? "notes-error"
-                              : undefined
-                          }
-                        />
-                        {errors.notes && field.value && (
-                          <p
-                            id="notes-error"
-                            role="alert"
-                            className="text-xs text-destructive"
-                          >
-                            {errors.notes.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-              </FormCard>
-            </FormColumns>
-          )}
+        <form id="learning-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+          <TypeStrip value={currentType} onChange={changeType} />
+          <Controller
+            control={control}
+            name="title"
+            render={({ field }) => (
+              <BigInput
+                {...field}
+                id="title"
+                aria-label="Title"
+                data-cy="learning-title-input"
+                placeholder="Spanish A1"
+                maxLength={100}
+                autoComplete="off"
+                aria-invalid={!!errors.title && !!field.value}
+                aria-describedby={errors.title && field.value ? "title-error" : undefined}
+              />
+            )}
+          />
+          {errors.title && title && <p id="title-error" role="alert" className="pb-2 text-destructive">{errors.title.message}</p>}
+          <FormCard title="About">
+            {rows(FIELDS[currentType].about)}
+            <LearningField control={control} def={{ kind: "select", name: "status", label: "Status", options: status }} />
+            {rows(FIELDS[currentType].after)}
+            <div data-slot="plain" className="flex flex-col gap-2 border-b border-border py-3">
+              <Label className="text-base font-medium text-muted-foreground">Tags</Label>
+              <Controller
+                control={control}
+                name="tags"
+                render={({ field }) => <TagInput dataCy="learning-tags-input" value={field.value ?? []} onChange={field.onChange} suggestions={TAG_SUGGESTIONS} />}
+              />
+            </div>
+            <div>
+              <Label>For</Label>
+              <ContextPicker value={learningContext} onChange={setLearningContext} lockedTo={!item && activeContext !== "all" ? activeContext : undefined} />
+            </div>
+            <LearningField control={control} def={{ kind: "long", name: "notes", label: "Notes", placeholder: "Anything to remember" }} />
+          </FormCard>
         </form>
-
-        <ResponsiveDialogFooter className="px-4 py-4 shrink-0 border-t flex flex-col gap-2 sm:flex-col sm:gap-2 md:flex-row md:items-center md:justify-between md:px-6">
+        <ResponsiveDialogFooter>
           {!isValid && (
-            <p className="hidden text-xs text-muted-foreground md:block" data-cy="learning-save-hint">
-              Add a title to save.
+            <p className="text-[0.9375rem] text-muted-foreground" data-cy="learning-save-hint">
+              {currentType === "book" ? "Add a title and an author to save." : currentType === "custom" ? "Add a title and a type name to save." : "Add a title to save."}
             </p>
           )}
-          <Button
-            type="submit"
-            form="learning-dialog-form"
-            className="w-full md:ml-auto md:w-auto md:min-w-44"
-            disabled={!isValid || isSubmitting}
-            data-cy="learning-save-button"
-          >
-            {item ? "Save changes" : "Create item"}
+          <Button size="lg" icon={<Check aria-hidden="true" />} type="submit" form="learning-dialog-form" disabled={!isValid || isSubmitting} data-cy="learning-save-button">
+            Save item
           </Button>
+          {item && onDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" data-cy="learning-delete-trigger">Delete item</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{`Delete ${item.title}?`}</AlertDialogTitle>
+                  <AlertDialogDescription>Its progress and notes go with it. This cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction tone="danger" onClick={() => onDelete(item)} data-cy="learning-confirm-delete">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
-  );
-}
-
-function FormItemWrapper({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      {children}
-    </div>
   );
 }
 

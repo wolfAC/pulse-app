@@ -1,181 +1,87 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/ui/empty-state";
-import { useHealth } from "@/features/health/hooks/queries";
-import { formatDuration } from "@/features/health/utils";
-import { useDeleteWorkout } from "@/features/health/hooks/mutations";
-import { DateFilter } from "@/components/ui/date-filter";
-import { Clock, Dumbbell, Flame } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Dumbbell } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { WorkoutCard } from "./workout-card";
-import { WorkoutsSectionProps } from "../types";
-import { toast } from "@/hooks/use-toast";
+import { useState } from "react";
 
-export function WorkoutsSection({
-  userEmail,
-  isLoading,
-}: WorkoutsSectionProps) {
+import { DateFilter } from "@/components/ui/date-filter";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Bars, Block, Row } from "@/components/ui/plate-parts";
+import { workoutTypes } from "@/features/health/constants";
+import { useHealth } from "@/features/health/hooks/queries";
+import type { Workout } from "@/features/health/types";
+import { formatDay, formatDuration, monthKey, toDateStr, weekStart, workoutTime } from "@/features/health/utils";
+import { capitalizeFirst } from "@/lib/utils";
+
+export function WorkoutsSection({ userEmail }: { userEmail?: string }) {
   const router = useRouter();
-  const { workouts: allWorkouts } = useHealth({ userEmail });
-  // With no workouts at all there is nothing to filter or summarise.
-  const hasData = allWorkouts.length > 0;
-  const deleteWorkout = useDeleteWorkout();
+  const { workouts } = useHealth({ userEmail });
+  const [month, setMonth] = useState(() => monthKey(Date.now()));
 
-  const [selectedMonthKey, setSelectedMonthKey] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  if (!workouts.length) {
+    return (
+      <div className="[column-span:all]">
+        <EmptyState
+          icon={Dumbbell}
+          title="No workouts yet"
+          description="Log your first workout to start monitoring your fitness activity."
+          action={{ label: "Add workout", onClick: () => router.push("/health/workout/add") }}
+        />
+      </div>
+    );
+  }
+
+  const sorted = [...workouts].sort((a, b) => b.createdAt - a.createdAt);
+  const from = weekStart(Date.now());
+  const thisWeek = sorted.filter((w) => w.createdAt >= from);
+  const inMonth = sorted.filter((w) => monthKey(w.createdAt) === month);
+  const earlier = inMonth.filter((w) => w.createdAt < from);
+
+  const minutes = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date();
+    day.setDate(day.getDate() - (6 - i));
+    const key = toDateStr(day);
+    return {
+      label: day.toLocaleDateString("en-US", { weekday: "short" }),
+      value: workouts.filter((w) => toDateStr(new Date(w.createdAt)) === key).reduce((sum, w) => sum + w.duration, 0),
+      now: i === 6,
+    };
   });
 
-  const workouts = useMemo(
-    () =>
-      allWorkouts.filter((w) => {
-        const d = new Date(w.createdAt);
-        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-        return key === selectedMonthKey;
-      }),
-    [allWorkouts, selectedMonthKey],
-  );
-
-  const totalCalories = workouts.reduce((sum, w) => sum + w.caloriesBurned, 0);
-  const totalDuration = workouts.reduce((sum, w) => sum + w.duration, 0);
-
-  // Distance and duration of the calendar week (Monday start) a workout falls in.
-  const weekTotalFor = (createdAt: number) => {
-    const start = new Date(createdAt);
-    start.setHours(0, 0, 0, 0);
-    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-    const from = start.getTime();
-    const to = from + 7 * 86400000;
-    return allWorkouts
-      .filter((w) => w.createdAt >= from && w.createdAt < to)
-      .reduce(
-        (acc, w) => ({
-          distance: acc.distance + (w.distance ?? 0),
-          duration: acc.duration + w.duration,
-        }),
-        { distance: 0, duration: 0 },
-      );
-  };
-
-  const handleEdit = (id: string) => {
-    router.push(`/health/workout/edit/${id}`);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteWorkout.mutateAsync(id);
-      toast({ title: "Workout deleted", description: "The workout has been removed." });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to delete workout",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Could not delete the workout. Please try again.",
-      });
-    }
+  const row = (w: Workout) => {
+    const name = capitalizeFirst(w.name);
+    const day = formatDay(w.createdAt);
+    return (
+      <Row
+        key={w.id}
+        data-cy="workout-card"
+        icon={workoutTypes.find((t) => t.type === w.type)?.icon}
+        title={name}
+        sub={[w.distance ? `${w.distance} km` : w.notes && capitalizeFirst(w.notes), day === "Today" || day === "Yesterday" ? day.toLowerCase() : day].filter(Boolean).join(", ")}
+        value={workoutTime(w.duration)}
+        onOpen={() => router.push(`/health/workout/edit/${w.id}`)}
+        openLabel={`Edit ${name}`}
+      />
+    );
   };
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Fixed header */}
-      {hasData && (
-      <div className="shrink-0 space-y-4">
-        {/* Filter */}
-        <DateFilter
-          value={selectedMonthKey}
-          onChange={setSelectedMonthKey}
-          variant="month"
-          dataCy="workouts-month-filter"
-          fitContent
-        />
-      </div>
-      )}
-
-      {/* Scrollable workout cards */}
-      <div className={cn("flex-1 overflow-y-auto no-scrollbar", hasData && "mt-4")}>
-        {hasData && (
-        <div className="pb-4">
-        {/* Stats strip */}
-        <Card className="overflow-hidden" data-cy="summary-strip">
-          <CardContent className="p-0">
-            <div className="grid grid-cols-3">
-              {[
-                {
-                  icon: Dumbbell,
-                  label: "Workouts",
-                  value: String(workouts.length),
-                  iconColor: "text-primary",
-                },
-                {
-                  icon: Flame,
-                  label: "Calories",
-                  value: totalCalories.toLocaleString(),
-                  iconColor: "text-chart-3",
-                },
-                {
-                  icon: Clock,
-                  label: "Duration",
-                  value: formatDuration(totalDuration),
-                  iconColor: "text-success",
-                },
-              ].map(({ icon: Icon, label, value, iconColor }, index) => (
-                <div
-                  key={label}
-                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-                >
-                  {index > 0 && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-[22%] left-0 w-px bg-border"
-                    />
-                  )}
-                  <div className="flex items-baseline justify-center gap-1.5">
-                    <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
-                    <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
-                      {value}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-medium text-muted-foreground">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        </div>
-        )}
-        {workouts.length === 0 ? (
-          <EmptyState
-            icon={Dumbbell}
-            title="No workouts yet"
-            isLoading={isLoading}
-            centered
-            description="Log your first workout to start monitoring your fitness activity."
-            action={{
-              label: "Add Entry",
-              onClick: () => router.push("/health/workout/add"),
-            }}
-          />
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {workouts.map((workout) => (
-              <WorkoutCard
-                key={workout.id}
-                workout={workout}
-                weekTotal={weekTotalFor(workout.createdAt)}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <>
+      <Block title="This week">
+        {thisWeek.length ? thisWeek.map(row) : <p className="py-4 text-muted-foreground">Nothing yet this week.</p>}
+      </Block>
+      <Block title="Minutes a day" className="lg:break-before-column lg:pt-0">
+        <Bars label="Workout minutes, last 7 days" data={minutes} />
+      </Block>
+      <Block
+        title="Earlier"
+        action={<div className="w-52"><DateFilter value={month} onChange={setMonth} variant="month" dataCy="workouts-month-filter" fitContent /></div>}
+      >
+        <p className="text-[0.9375rem] text-muted-foreground" data-cy="summary-strip">
+          {inMonth.length} {inMonth.length === 1 ? "workout" : "workouts"} in the month, {inMonth.reduce((sum, w) => sum + w.caloriesBurned, 0).toLocaleString()} kcal, {formatDuration(inMonth.reduce((sum, w) => sum + w.duration, 0))}
+        </p>
+        {earlier.map(row)}
+      </Block>
+    </>
   );
 }

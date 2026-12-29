@@ -25,10 +25,7 @@ function TabsList({
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn(
-        "bg-foreground/6 text-muted-foreground inline-flex h-11 w-fit items-center justify-center rounded-xl p-1 dark:bg-foreground/7",
-        className,
-      )}
+      className={cn("no-scrollbar flex w-full items-center overflow-x-auto", className)}
       {...props}
     />
   );
@@ -42,7 +39,7 @@ function TabsTrigger({
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
       className={cn(
-        "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:outline-ring text-muted-foreground data-[state=active]:font-semibold data-[state=active]:text-primary-emphasis data-[state=active]:bg-primary/18 dark:data-[state=active]:bg-primary/28 data-[state=active]:backdrop-blur-md data-[state=active]:backdrop-saturate-150 data-[state=active]:ring-1 data-[state=active]:ring-inset data-[state=active]:ring-primary/25 inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg border-0 px-2.5 py-1 text-sm font-medium whitespace-nowrap transition-[color,background-color,box-shadow] duration-200 focus-visible:ring-3 focus-visible:outline-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex h-11 shrink-0 cursor-pointer items-center gap-2 px-3 font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors focus-visible:underline disabled:opacity-50 data-[state=active]:slant data-[state=active]:bg-foreground data-[state=active]:pr-6 data-[state=active]:font-semibold data-[state=active]:text-background [&_svg]:size-4.5",
         className,
       )}
       {...props}

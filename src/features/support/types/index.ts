@@ -6,13 +6,3 @@ export interface SupportFormData {
   message: string;
   replyTo: string;
 }
-
-export interface CategoryMeta {
-  id: Category;
-  label: string;
-  description: string;
-  icon: React.ElementType;
-  activeColor: string;
-  badgeClass: string;
-  ring: string;
-}

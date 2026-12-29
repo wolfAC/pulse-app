@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronDown, Search, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { PICKER_CONTENT_CLASS, PickerHeader } from "@/components/ui/date-filter";
+import { PickerHeader } from "@/components/ui/date-filter";
 import { Input } from "@/components/ui/input";
 import {
   ResponsiveDialog,
@@ -84,15 +84,15 @@ export function OptionPicker<T extends string>({
           setOpen(true);
         }}
         className={cn(
-          "flex h-14.5 w-full items-center gap-2 rounded-xl border border-input bg-card px-3 text-left text-base font-medium text-foreground outline-none transition-colors md:text-sm dark:bg-foreground/4 dark:hover:bg-foreground/7 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+          "flex h-13.5 w-full cursor-pointer items-center gap-2 bg-tint px-4 text-left text-[1.0625rem] font-medium outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)]",
           className,
         )}
       >
-        {SelectedIcon && <SelectedIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+        {SelectedIcon && <SelectedIcon className="size-4.5 shrink-0" aria-hidden="true" />}
         <span className={cn("flex-1 truncate", !selected && "font-normal text-muted-foreground")}>
           {selected?.label ?? placeholder}
         </span>
-        <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+        <ChevronDown className="size-4.5 shrink-0" aria-hidden="true" />
       </button>
 
       <ResponsiveDialog
@@ -101,14 +101,9 @@ export function OptionPicker<T extends string>({
           setOpen(next);
         }}
       >
-        <ResponsiveDialogContent className={cn("sm:max-w-sm", PICKER_CONTENT_CLASS)}>
+        <ResponsiveDialogContent>
           <PickerHeader title={title} description={description} />
 
-          <div className="relative mt-4">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-              aria-hidden="true"
-            />
             <Input
               type="search"
               value={query}
@@ -121,28 +116,26 @@ export function OptionPicker<T extends string>({
               }}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className="h-11 pl-9"
+              className="mx-5 w-auto shrink-0"
               autoComplete="off"
             />
-          </div>
 
           <div
             role="listbox"
             aria-label={title}
-            // -mx-1/px-1 keep the rows' focus rings from being clipped by the scroll area
-            className="-mx-1 mt-4 max-h-[min(50dvh,24rem)] space-y-4 overflow-y-auto overscroll-contain px-1 pb-1"
+            className="no-scrollbar mt-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6"
           >
             {visible.length === 0 && (
-              <p className="px-1 py-6 text-center text-sm text-muted-foreground">No matches.</p>
+              <p className="py-8 text-muted-foreground">No matches.</p>
             )}
             {groups.map((group) => {
               const items = visible.filter((o) => o.group === group);
               if (items.length === 0) return null;
               return (
-                <div key={group} role="group" aria-label={group} className="space-y-1">
+                <div key={group} role="group" aria-label={group}>
                   {/* With a single group the heading only repeats the title, so leave it out */}
                   {groups.length > 1 && (
-                    <p className="px-2.5 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    <p className="pt-5 pb-1 text-[0.9375rem] font-medium text-muted-foreground">
                       {group}
                     </p>
                   )}
@@ -157,22 +150,13 @@ export function OptionPicker<T extends string>({
                         aria-selected={isSelected}
                         onClick={() => choose(o.value)}
                         className={cn(
-                          "flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                          isSelected
-                            ? "bg-primary/12 font-semibold text-primary-emphasis"
-                            : "hover:bg-foreground/5",
+                          "flex min-h-13.5 w-full cursor-pointer items-center gap-3.5 border-b border-border text-left text-[1.0625rem] font-semibold outline-none focus-visible:shadow-[inset_0_-3px_0_var(--ring)]",
+                          isSelected && "text-primary-emphasis",
                         )}
                       >
-                        <span
-                          className={cn(
-                            "flex size-7 shrink-0 items-center justify-center rounded-lg",
-                            isSelected ? "bg-primary/12" : "bg-foreground/6 text-muted-foreground",
-                          )}
-                        >
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
+                        <Icon className="size-5 shrink-0" aria-hidden="true" />
                         <span className="flex-1">{o.label}</span>
-                        {isSelected && <Check className="size-4" aria-hidden="true" />}
+                        {isSelected && <Check className="size-5" aria-hidden="true" />}
                       </button>
                     );
                   })}

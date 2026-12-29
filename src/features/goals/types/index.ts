@@ -2,18 +2,10 @@ import { Goal as GoalSchemaType } from "@/lib/validation/schemas/goal.schema";
 
 export type Priority = "low" | "medium" | "high";
 
-export type DialogTab = "details" | "progress";
-
 export type TabValue = "active" | "completed" | "abandoned";
 
 export interface GoalOptions {
   userEmail?: string;
-}
-
-export interface GoalCardProps {
-  goal: Goal;
-  onEdit: (goal: Goal) => void;
-  onDelete: (id: string) => void;
 }
 
 export interface GoalDialogProps {
@@ -21,6 +13,7 @@ export interface GoalDialogProps {
   onOpenChange: (open: boolean) => void;
   goal?: Goal | null;
   onSave: (goal: Partial<Goal>) => void;
+  onDelete?: (goal: Goal) => void;
 }
 
 export interface Milestone {

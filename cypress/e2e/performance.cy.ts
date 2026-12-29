@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 import { selectFullDate } from "../support/date-picker";
 describe("Performance Review Management", () => {
   const testUser = {
@@ -18,12 +18,12 @@ describe("Performance Review Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
-    // Create first review (default period = daily)
+    // Create first review (default period = weekly)
     cy.get('[data-cy="performance-add-button"]').click();
     selectFullDate('[data-cy="review-date-input"]', "2026-05-20");
     cy.get('[data-cy="review-save-button"]').click();
 
-    // Try to create duplicate review (same date, same default daily period)
+    // Try to create duplicate review (same date, same default period)
     cy.get('[data-cy="performance-add-button"]').click();
     selectFullDate('[data-cy="review-date-input"]', "2026-05-20");
     cy.get('[data-cy="review-save-button"]').click();
@@ -34,16 +34,57 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
   });
 
+  it("lists the newest review first, whatever order they were saved in", () => {
+    createAndLoginUser(testUser);
+
+    // The ids are in another order than the dates, because the database returns records by id.
+    [
+      ["review-a", "2026-05-12"],
+      ["review-b", "2026-05-24"],
+      ["review-c", "2026-05-10"],
+      ["review-d", "2026-05-16"],
+    ].forEach(([id, day]) => {
+      const createdAt = new Date(`${day}T09:00:00`).getTime();
+      putRecord("PulseFinanceDB", "reviews", {
+        id,
+        userEmail: testUser.email,
+        reviewKey: id,
+        context: "work",
+        period: "daily",
+        overallScore: 70,
+        metrics: { productivity: 70, quality: 70, communication: 70, learning: 70 },
+        highlights: [],
+        blockers: [],
+        improvements: [],
+        notes: "",
+        createdAt,
+        updatedAt: createdAt,
+        deleted: false,
+        sourceDevice: "web",
+        syncVersion: 1,
+      });
+    });
+
+    cy.visit("/performance");
+    cy.get('[data-cy="performance-tab-daily"]').click();
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 4);
+    ["24", "16", "12", "10"].forEach((day, index) => {
+      cy.get('[data-cy="review-card"]:visible').eq(index).contains(new RegExp(`\\b${day}\\b`)).should("exist");
+    });
+  });
+
   it("should create a new performance review", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
     cy.get('[data-cy="performance-add-button"]').click();
 
-    // Set Date and Period (open select, then pick Weekly)
+    // Set Date and Period (open select, then pick Daily)
     selectFullDate('[data-cy="review-date-input"]', "2026-05-19");
+    // By keyboard: a click can land on the next option while the list is still opening.
     cy.get('[data-cy="review-period-tabs"]').click();
-    cy.get('[role="option"]').contains("Weekly").click();
+    cy.contains('[role="option"]', "Daily").focus().type("{enter}");
+    cy.get('[data-cy="review-period-tabs"]').should("contain", "Daily");
 
     // Set Metrics - Using a generic approach as sliders are hard to type into
     // We can check if the default values are present or if we can move them
@@ -70,9 +111,9 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-save-button"]').click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/performance");
-    // No "All" tab any more — weekly reviews live under the Weekly tab
-    cy.get('[data-cy="performance-filter-tabs"]').contains("Weekly").click();
-    cy.get('[data-cy="review-card"]:visible').should("have.length.gte", 1);
+    // Each period has its own tab.
+    cy.get('[data-cy="performance-tab-daily"]').click();
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 1).and("contain", "Completed API design");
   });
 
   it("should edit an existing review", () => {
@@ -101,7 +142,8 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="performance-add-button"]').click();
     cy.get('[data-cy="review-save-button"]').click();
 
-    cy.get('[data-cy="review-delete-trigger"]').first().click();
+    cy.get('[data-cy="review-edit-button"]').first().click();
+    cy.get('[data-cy="review-delete-trigger"]').click();
     cy.get('[data-cy="review-confirm-delete"]').click();
 
     // Feedback: delete success toast
@@ -113,72 +155,51 @@ describe("Performance Review Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
-    // Create Daily Review (default period = daily, no need to change)
+    // Create a daily review
     cy.get('[data-cy="performance-add-button"]').click();
-    cy.get('[data-cy="review-save-button"]').click();
-
-    // Create Weekly Review (open select, pick Weekly)
-    cy.get('[data-cy="performance-add-button"]').click();
+    // By keyboard: a click can land on the next option while the list is still opening.
     cy.get('[data-cy="review-period-tabs"]').click();
-    cy.get('[role="option"]').contains("Weekly").click();
+    cy.contains('[role="option"]', "Daily").focus().type("{enter}");
+    cy.get('[data-cy="review-period-tabs"]').should("contain", "Daily");
     cy.get('[data-cy="review-save-button"]').click();
+    cy.get('[data-cy="review-save-button"]').should("not.exist");
 
-    // Filter by Daily (TabbedCarousel renders all panels; use :visible to target active panel only)
-    cy.get('[data-cy="performance-filter-tabs"]').contains("Daily").click();
-    cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
-    cy.contains("Daily").should("be.visible");
-    cy.get('[data-cy="review-card"]:visible').should("not.contain", "Weekly");
-    // Clean card: period is the title; the score isn't repeated as a pill
-    cy.get('[data-cy="review-card"]:visible').find("h3").should("contain", "Daily review");
-    cy.get('[data-cy="review-card"]:visible').should("not.contain", "Score:");
-    // Metric rows show each metric's full name (no truncation into icon-only columns)
-    cy.get('[data-cy="review-card"]:visible').should("contain", "Communication");
+    // Create a weekly review (the default period)
+    cy.get('[data-cy="performance-add-button"]').click();
+    cy.get('[data-cy="review-save-button"]').click();
+    cy.get('[data-cy="review-save-button"]').should("not.exist");
 
-    // Filter by Weekly
-    cy.get('[data-cy="performance-filter-tabs"]').contains("Weekly").click();
+    cy.get('[data-cy="performance-tab-daily"]').click();
     cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
-    cy.get('[data-cy="performance-filter-tabs"]').should("not.contain", "All");
+    cy.get('[data-cy="review-edit-button"]').should("have.attr", "aria-label").and("match", /^Edit Daily review/);
+
+    cy.get('[data-cy="performance-tab-weekly"]').click();
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
+    cy.get('[data-cy="review-edit-button"]').should("have.attr", "aria-label").and("match", /^Edit Weekly review/);
+    cy.get('[data-cy="page-tabs"]').should("not.contain", "All");
   });
 
-  it("should add a review from the empty state on mobile (no FAB while it shows)", () => {
+  it("should add a review from a phone", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
     // Set viewport to mobile
     cy.viewport("iphone-xr");
 
-    cy.get('[data-cy="performance-fab-button"]').should("not.exist");
-    cy.contains("button", "Add Review").click();
+    cy.contains("No weekly reviews").should("be.visible");
+    cy.get('[data-cy="performance-fab-button"]').click();
     cy.get('[data-cy="review-save-button"]').should("be.visible");
   });
 
-  it("fills the tab panel with the empty state, like the other trackers", () => {
-    createAndLoginUser(testUser);
-    cy.visit("/performance");
-
-    // With no reviews, the centred empty state must stretch to the full tab
-    // panel height rather than shrinking to its content.
-    cy.contains("h3", "No daily reviews")
-      .closest(".rounded-3xl")
-      .then(($empty) => {
-        const panelHeight = $empty.parent().innerHeight() ?? 0;
-        expect($empty.outerHeight()).to.be.closeTo(panelHeight, 1);
-      });
-  });
-
-  it("should show the Ledger review card: overall ring, lowest pill, metric bars, delete only", () => {
+  it("shows the score as the page's number, and the metrics under it", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
 
     cy.get('[data-cy="performance-add-button"]').click();
     cy.get('[data-cy="review-save-button"]').click();
 
-    cy.get('[data-cy="review-card"]').first().within(() => {
-      cy.get('[role="img"][aria-label^="Overall score"]').should("exist");
-      cy.contains("Lowest:").should("be.visible");
-      cy.get('[role="progressbar"][aria-label$="out of 100"]').should("have.length.gte", 1);
-      cy.get('[aria-label="Delete review"]').should("be.visible");
-      cy.get("svg.lucide-pencil").should("not.exist");
-    });
+    cy.get('[data-cy="page-lead"]').should("contain", "75").and("contain", "out of 100 this week");
+    cy.contains("Communication").should("be.visible");
+    cy.get('[data-cy="review-card"]').should("have.length", 1).and("contain", "75");
   });
 });

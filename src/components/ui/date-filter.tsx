@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { usePickerRoute } from "@/hooks/use-picker-route";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
 } from "@/components/ui/responsive-dialog";
 import { MONTH_NAMES } from "@/lib/constants/app.constants";
 
@@ -36,24 +38,21 @@ const rangeStartFor = (year: number) => Math.floor(year / YEAR_RANGE_SIZE) * YEA
 // Body of every picker dialog (this file and time-filter.tsx) is pinned to
 // this height so switching between day/month/year views — or between picker
 // types entirely — never resizes the dialog.
-export const PICKER_BODY_HEIGHT = "h-72";
+export const PICKER_BODY_HEIGHT = "h-80";
 
 type DrillView = "days" | "months" | "years";
 
 // Shared by the month, date and time pickers so they read the same.
 export function PickerHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="-mx-4 flex flex-col items-center gap-2 border-b border-border px-4 pt-2 pb-4 text-center">
-      <DialogTitle className="text-lg font-semibold">{title}</DialogTitle>
-      <DialogDescription className="text-sm text-muted-foreground">{description}</DialogDescription>
-    </div>
+    <ResponsiveDialogHeader>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogDescription className="sr-only">{description}</DialogDescription>
+    </ResponsiveDialogHeader>
   );
 }
 
-/**
- * Clear + one quick action as real, touch-sized buttons. The bottom padding
- * for the phone's safe area lives on the dialog content (see PICKER_CONTENT_CLASS).
- */
+/** One quick action and Clear. */
 export function PickerFooter({
   onClear,
   actionLabel,
@@ -66,22 +65,17 @@ export function PickerFooter({
   actionDataCy?: string;
 }) {
   return (
-    <div className="-mx-4 mt-6 grid grid-cols-2 gap-3 border-t border-border px-4 pt-4">
-      <Button type="button" variant="outline" size="sm" className="max-sm:h-11" onClick={onClear}>
-        Clear
-      </Button>
-      <Button type="button" size="sm" className="max-sm:h-11" data-cy={actionDataCy} onClick={onAction}>
+    <ResponsiveDialogFooter>
+      <Button type="button" size="lg" icon={<Check aria-hidden="true" />} data-cy={actionDataCy} onClick={onAction}>
         {actionLabel}
       </Button>
-    </div>
+      <Button type="button" variant="ghost" onClick={onClear}>
+        Clear
+      </Button>
+    </ResponsiveDialogFooter>
   );
 }
 
-/** Keeps the footer clear of the home indicator / bottom edge on phones. */
-// (The drawer sets its own bottom padding through this exact variant, so use the
-// same one here, otherwise the drawer's more specific rule wins and it stays 0.)
-export const PICKER_CONTENT_CLASS =
-  "p-4 data-[vaul-drawer-direction=bottom]:pb-[calc(1rem+env(safe-area-inset-bottom))]";
 
 interface DateFilterProps {
   value: string;
@@ -131,15 +125,15 @@ function PickerTrigger({
       aria-invalid={ariaInvalid}
       aria-describedby={ariaDescribedby}
       className={cn(
-        fitContent ? "h-9" : "h-14.5",
-        "flex items-center gap-2 rounded-xl border border-input bg-card dark:bg-foreground/4 dark:hover:bg-foreground/7 px-3 font-medium text-foreground transition-colors text-left outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        fitContent ? "h-11" : "h-13.5",
+        "flex cursor-pointer items-center gap-2 bg-tint px-3.5 text-left font-medium text-foreground outline-none transition-shadow focus-visible:shadow-[inset_0_-3px_0_var(--ring)] disabled:cursor-not-allowed disabled:opacity-50",
         // Full-size fields use the same text size as Input; the compact
         // (fitContent) variant stays small for toolbars.
-        fitContent ? "w-full min-w-0 flex-1 text-xs" : "w-full text-base md:text-sm",
+        fitContent ? "w-full min-w-0 flex-1 text-[0.9375rem]" : "w-full text-[1.0625rem]",
       )}
     >
-      <Icon className={cn("text-muted-foreground shrink-0", fitContent ? "size-3.5" : "size-4")} />
-      <span className="flex-1 truncate">{label}</span>
+      <Icon className={cn("shrink-0 text-muted-foreground in-data-[slot=form-card]:hidden", fitContent ? "size-4" : "size-4.5")} />
+      <span className="flex-1 truncate in-data-[slot=form-card]:text-right">{label}</span>
       <ChevronDown className={cn("text-muted-foreground shrink-0", fitContent ? "size-3.5" : "size-4")} />
     </button>
   );
@@ -158,10 +152,10 @@ function NavArrow({
     <button
       type="button"
       onClick={onClick}
-      className="flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-foreground/6"
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center outline-none hover:bg-tint focus-visible:bg-tint"
       aria-label={label}
     >
-      {direction === "prev" ? <ChevronLeft className="size-4" /> : <ChevronRight className="size-4" />}
+      {direction === "prev" ? <ChevronLeft className="size-6" /> : <ChevronRight className="size-6" />}
     </button>
   );
 }
@@ -177,7 +171,7 @@ function NavLabel({
 }) {
   if (!onClick) {
     return (
-      <span className="rounded-md px-2 py-1 text-sm font-medium" {...dataAttr}>
+      <span className="px-2 py-1 text-xl font-bold tracking-[-0.03em]" {...dataAttr}>
         {value}
       </span>
     );
@@ -186,7 +180,7 @@ function NavLabel({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-2 py-1 text-sm font-semibold hover:bg-foreground/6"
+      className="cursor-pointer px-2 py-1 text-xl font-bold tracking-[-0.03em] outline-none hover:underline focus-visible:underline"
       {...dataAttr}
     >
       {value}
@@ -206,7 +200,7 @@ function MonthGrid({
   onSelect: (monthIndex: number) => void; // 0-11
 }) {
   return (
-    <div className={cn(PICKER_BODY_HEIGHT, "flex items-center")}>
+    <div className={cn(PICKER_BODY_HEIGHT, "no-scrollbar mx-5 flex min-h-0 items-start overflow-y-auto")}>
       <div className="grid w-full grid-cols-4 gap-1.5">
         {MONTHS_SHORT.map((label, i) => {
           const isSelected = selectedYear === viewYear && selectedMonth === i + 1;
@@ -218,8 +212,8 @@ function MonthGrid({
               onClick={() => onSelect(i)}
               aria-selected={isSelected}
               className={cn(
-                "rounded-xl px-2 py-3 text-xs hover:bg-foreground/6",
-                isSelected && "bg-primary text-primary-foreground hover:bg-primary",
+                "slant h-14 cursor-pointer text-[1.0625rem] font-semibold outline-none hover:bg-tint focus-visible:bg-tint",
+                isSelected && "bg-foreground text-background hover:bg-foreground focus-visible:bg-foreground",
               )}
             >
               {label}
@@ -243,7 +237,7 @@ function YearGrid({
   const rangeStart = rangeStartFor(viewYear);
   const years = Array.from({ length: YEAR_RANGE_SIZE }, (_, i) => rangeStart + i);
   return (
-    <div className={cn(PICKER_BODY_HEIGHT, "flex items-center")}>
+    <div className={cn(PICKER_BODY_HEIGHT, "no-scrollbar mx-5 flex min-h-0 items-start overflow-y-auto")}>
       <div className="grid w-full grid-cols-4 gap-1.5">
         {years.map((yr) => (
           <button
@@ -253,8 +247,8 @@ function YearGrid({
             onClick={() => onSelect(yr)}
             aria-selected={yr === selectedYear}
             className={cn(
-              "rounded-xl px-2 py-3 text-xs hover:bg-foreground/6",
-              yr === selectedYear && "bg-primary text-primary-foreground hover:bg-primary",
+              "slant h-14 cursor-pointer text-[1.0625rem] font-semibold outline-none hover:bg-tint focus-visible:bg-tint",
+              yr === selectedYear && "bg-foreground text-background hover:bg-foreground focus-visible:bg-foreground",
             )}
           >
             {yr}
@@ -316,7 +310,7 @@ function MonthYearPicker({
   };
 
   const rangeStart = rangeStartFor(viewYear);
-  const heading = view === "months" ? "Select Month" : "Select Year";
+  const heading = view === "months" ? "Which month?" : "Which year?";
   const description =
     view === "months" ? "Choose the month to show." : "Choose a year, then pick a month.";
 
@@ -334,9 +328,9 @@ function MonthYearPicker({
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className={cn("sm:max-w-64", PICKER_CONTENT_CLASS)}>
+        <ResponsiveDialogContent>
           <PickerHeader title={heading} description={description} />
-          <div className="flex items-center justify-between py-4">
+          <div className="mx-5 flex items-center justify-between py-3">
             {view === "months" ? (
               <>
                 <NavArrow direction="prev" label="Previous year" onClick={() => setViewYear((yr) => yr - 1)} />
@@ -463,7 +457,7 @@ function CalendarPicker({
     viewYear === now.getFullYear() && viewMonth === now.getMonth() && day === now.getDate();
 
   const rangeStart = rangeStartFor(viewYear);
-  const heading = view === "days" ? "Select Date" : view === "months" ? "Select Month" : "Select Year";
+  const heading = view === "days" ? "Which day?" : view === "months" ? "Which month?" : "Which year?";
   const description =
     view === "days"
       ? "Pick a day."
@@ -485,10 +479,10 @@ function CalendarPicker({
         onClick={openPicker}
       />
       <ResponsiveDialog open={open} onOpenChange={setOpen}>
-        <ResponsiveDialogContent className={cn("sm:max-w-72", PICKER_CONTENT_CLASS)}>
+        <ResponsiveDialogContent>
           <PickerHeader title={heading} description={description} />
 
-          <div className="flex items-center justify-between py-4">
+          <div className="mx-5 flex items-center justify-between py-3">
             {view === "days" && (
               <>
                 <NavArrow direction="prev" label="Previous month" onClick={goPrevMonth} />
@@ -524,8 +518,8 @@ function CalendarPicker({
           </div>
 
           {view === "days" && (
-            <div className={PICKER_BODY_HEIGHT}>
-              <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[11px] text-muted-foreground">
+            <div className={cn(PICKER_BODY_HEIGHT, "no-scrollbar mx-5 min-h-0 overflow-y-auto")}>
+              <div className="grid grid-cols-7 gap-1 pb-1 text-center text-[0.8125rem] text-muted-foreground">
                 {WEEKDAYS.map((w) => (
                   <div key={w}>{w}</div>
                 ))}
@@ -543,9 +537,9 @@ function CalendarPicker({
                       aria-selected={isSelected(day)}
                       aria-current={isToday(day) ? "date" : undefined}
                       className={cn(
-                        "aspect-square rounded-full text-xs hover:bg-foreground/6",
-                        isSelected(day) && "bg-primary text-primary-foreground hover:bg-primary",
-                        !isSelected(day) && isToday(day) && "border border-primary",
+                        "slant h-11 cursor-pointer text-[1.0625rem] font-medium tabular-nums outline-none hover:bg-tint focus-visible:bg-tint",
+                        isSelected(day) && "bg-foreground text-background hover:bg-foreground focus-visible:bg-foreground",
+                        !isSelected(day) && isToday(day) && "font-bold text-primary-emphasis underline underline-offset-4",
                       )}
                     >
                       {day}

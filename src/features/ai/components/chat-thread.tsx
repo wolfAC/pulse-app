@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { Sparkles } from "lucide-react";
+import { } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -108,19 +108,14 @@ export function ChatThread({ messages, domainLabel, dataUpdatedAt, domain, descr
             data-cy="chat-message"
             data-cy-role={message.role}
             data-cy-source={message.source}
-            className={cn("flex gap-2.5 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200", isUser ? "justify-end" : "justify-start")}
+            className={cn("flex gap-2.5 animate-in fade-in-0 slide-in-from-bottom-1 duration-200", isUser ? "justify-end" : "justify-start")}
           >
-            {!isUser && (
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
-                <Sparkles className="size-4" />
-              </span>
-            )}
             <div className={cn("min-w-0 space-y-2", isUser ? "max-w-[85%]" : hasCard ? "w-full max-w-[min(100%,36rem)]" : "max-w-[85%]")}>
               {showBubble && (
                 <div
                   className={cn(
                     "space-y-1.5 px-4 py-2.5 text-[0.9375rem] leading-relaxed",
-                    isUser ? "rounded-2xl rounded-br-md bg-primary text-primary-foreground" : "rounded-2xl rounded-tl-md border bg-muted/60",
+                    isUser ? "bg-primary text-primary-foreground" : "bg-tint",
                   )}
                 >
                   <p className="whitespace-pre-wrap wrap-break-word" data-cy="chat-message-text">

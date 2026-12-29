@@ -1,6 +1,6 @@
 "use client";
 
-import { Cpu } from "lucide-react";
+import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -13,7 +13,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { SettingsSection } from "@/features/settings/components/settings-ui";
 import { toast } from "@/hooks/use-toast";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
@@ -135,11 +134,7 @@ export function AssistantModelSection({ id }: { id?: string }) {
   const transfer = useTransferSpeed(checking ? device.progress : downloading ? modelDownload.state.progress : null, sizeMB);
 
   return (
-    <SettingsSection
-      id={id}
-      title="Assistant model"
-      description="Choose the on-device model the assistant uses and download it."
-    >
+    <div id={id}>
       <div className="space-y-3">
         <ModelSetupCard
           unsupportedReason={llm.status === "unsupported" ? llm.unsupportedReason : null}
@@ -171,7 +166,7 @@ export function AssistantModelSection({ id }: { id?: string }) {
       </div>
       <AlertDialog open={confirmDelete} onOpenChange={(open) => !deleting && setConfirmDelete(open)}>
         <AlertDialogContent data-cy="model-delete-confirm">
-          <AlertDialogHeader icon={Cpu}>
+          <AlertDialogHeader>
             <AlertDialogTitle>Delete {modelId ? labelOf(modelId) : "the model"}?</AlertDialogTitle>
             <AlertDialogDescription>
               It frees about {LLM_MODELS.find((m) => m.id === modelId || m.f32Id === modelId)?.downloadMB ?? "?"} MB. The assistant
@@ -179,9 +174,9 @@ export function AssistantModelSection({ id }: { id?: string }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting} data-cy="model-delete-cancel">Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleting} data-cy="model-delete-cancel">Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              tone="danger"
               disabled={deleting}
               data-cy="model-delete-confirm-button"
               onClick={(e) => {
@@ -197,28 +192,28 @@ export function AssistantModelSection({ id }: { id?: string }) {
       <AlertDialog open={confirmId !== null} onOpenChange={(open) => !open && setConfirmId(null)}>
         <AlertDialogContent data-cy="model-download-confirm">
           <AlertDialogHeader>
-            <AlertDialogTitle>Download {confirmId ? labelOf(confirmId) : "the model"} first?</AlertDialogTitle>
+            <AlertDialogTitle>Get {confirmId ? labelOf(confirmId) : "the model"}?</AlertDialogTitle>
             <AlertDialogDescription>
-              This model has to be downloaded before the assistant can use it
-              {confirmId ? ` (about ${LLM_MODELS.find((m) => m.id === confirmId || m.f32Id === confirmId)?.downloadMB ?? "?"} MB)` : ""}.
-              It downloads once and then works offline. Use Wi-Fi if you can.
+              It is {confirmId ? (LLM_MODELS.find((m) => m.id === confirmId || m.f32Id === confirmId)?.downloadMB ?? "?") : "?"} MB. It downloads
+              once and then works without internet. Use Wi-Fi if you can.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-cy="model-download-cancel">Not now</AlertDialogCancel>
             <AlertDialogAction
               data-cy="model-download-confirm-button"
+              icon={<Download aria-hidden="true" />}
               onClick={() => {
                 const id = confirmId;
                 setConfirmId(null);
                 void download(id);
               }}
             >
-              Download
+              Download it
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </SettingsSection>
+    </div>
   );
 }

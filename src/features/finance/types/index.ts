@@ -5,12 +5,6 @@ import type { ParsedRow, StatementCheck, StatementClosing } from "@/workers/stat
 import { useStatementParser } from "../hooks/use-statement-parser";
 import { PROVIDERS } from "../constants";
 
-export interface BudgetsOverviewProps {
-  viewMode: string;
-  currentEmail: string;
-  onAddBudget: () => void;
-}
-
 export interface TransactionFormData {
   type: TransactionType;
   amount: number;
@@ -86,19 +80,6 @@ export interface BudgetsState {
   loading: boolean;
 }
 
-export interface SavingsSectionProps {
-  viewMode: string;
-  currentEmail: string;
-  onAddSavingsGoal: () => void;
-}
-
-export interface TransactionsSectionProps {
-  viewMode: string;
-  currentEmail: string;
-  onImportTransaction: () => void;
-  onAddTransaction: () => void;
-}
-
 export interface ContentProps {
   derivedStatementImportStep: StatementImportStep;
   step: StatementImportStep;
@@ -119,7 +100,6 @@ export interface ContentProps {
   setIncludeSelf: (v: boolean) => void;
   handleFile: (f: File) => void;
   onDrop: (e: React.DragEvent) => void;
-  onBack: () => void;
   onReset: () => void;
   onSelectProvider: (id: string) => void; // ← new
   /** Locked statements: what is typed so far, and how to try it */
@@ -156,10 +136,6 @@ export interface ParserState {
   check?: StatementCheck;
   /** The balance after the newest row */
   closing?: StatementClosing;
-}
-
-export interface CategoryPieChartProps {
-  data: { category: string; amount: number }[];
 }
 
 export interface BudgetOptions {

@@ -1,3 +1,4 @@
+import { actAsPremium } from "../support/assistant";
 import { selectFullDate } from "../support/date-picker";
 import { clearIDB, createAndLoginUser, dismissPremiumPopup, patchPrefs } from "../support/constants";
 
@@ -228,7 +229,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("verifyPayment");
 
     // Pricing loads from IDB cache after Firestore fails — wait up to 10s for the button
-    cy.contains("button", "Pay Now", { timeout: 10000 }).click();
+    cy.get('[data-cy="upgrade-pay"]', { timeout: 10000 }).click();
     cy.wait("@createOrder");
     cy.wait("@verifyPayment");
     cy.contains("Premium Activated").should("be.visible");
@@ -237,6 +238,7 @@ describe("Google Drive Sync Flow", () => {
     // daily upsell popup would cover every page these tests open next.
     cy.url().should("eq", Cypress.config("baseUrl") + "/");
     dismissPremiumPopup();
+    actAsPremium();
   }
 
   /**
@@ -321,7 +323,7 @@ describe("Google Drive Sync Flow", () => {
     // Any save (here: creating a goal) fires the Dexie `creating` hook,
     // which schedules a debounced auto-backup upload.
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Auto-backup goal");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -355,7 +357,7 @@ describe("Google Drive Sync Flow", () => {
     }).as("uploadBackup");
 
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Made on this device");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -462,7 +464,7 @@ describe("Google Drive Sync Flow", () => {
 
     // window.desktop must be re-stubbed on this second full navigation.
     cy.visit("/goals", { onBeforeLoad: stubWindowDesktop });
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Auto-backup goal (electron)");
     selectFullDate('[data-cy="goal-due-date-input"]', "2026-12-31");
     cy.get('[data-cy="goal-save-button"]').click();
@@ -538,13 +540,14 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[data-cy="drive-open"]').click();
 
     // Fixed: Disconnect used to fire immediately on click, unlike every other
     // destructive action in the app. Cancelling the confirmation must leave
     // the connection untouched.
     cy.get('[data-cy="drive-disconnect-button"]').click({ force: true });
     cy.contains("Disconnect Google Drive?").should("be.visible");
-    cy.contains("button", "Cancel").click();
+    cy.contains("button", "Keep it").click();
     cy.contains("Disconnect Google Drive?").should("not.exist");
     cy.get('[data-cy="drive-status"]').should("contain", "Connected");
 
@@ -568,7 +571,8 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
-    cy.get('[role="img"][aria-label*="sync" i], [role="img"][aria-label="Backup complete"]').should("exist");
+    cy.get('[data-cy="drive-open"]').click();
+    cy.get('[data-cy="drive-sync-state"]').should("contain.text", "Sync");
     cy.get('[data-cy="drive-sync-button"]').scrollIntoView().should("be.visible").and("not.be.disabled");
     cy.get('[data-cy="drive-restore-button"]').should("not.exist");
     cy.get('[data-cy="drive-disconnect-button"]').should("be.visible");
@@ -636,22 +640,23 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[data-cy="drive-open"]').click();
     cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
 
-    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+    cy.contains("Which one is right?", { timeout: 10000 }).should("be.visible");
 
     // Pressing Escape must NOT silently dismiss an unresolved conflict —
     // otherwise activeConflict would be stuck with no way to reopen the dialog.
     cy.get("body").type("{esc}");
-    cy.contains("Sync Conflict: goals").should("be.visible");
+    cy.contains("Which one is right?").should("be.visible");
 
     // The default close (X) button is still an explicit dismissal action. It
     // must clear the stuck conflict state and tell the user how to retry,
     // instead of leaving the app in an unrecoverable dead-end.
-    cy.get('[data-slot="dialog-close"]').click();
-    cy.contains("Sync Conflict: goals").should("not.exist");
+    cy.get('[data-cy="conflict-dialog"] [data-cy="dialog-close-button"]').click();
+    cy.contains("Which one is right?").should("not.exist");
     cy.contains("Sync left unresolved").should("be.visible");
 
     // Recovery: Sync now must still be usable, not stuck disabled forever.
@@ -710,20 +715,22 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[data-cy="drive-open"]').click();
     cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
-    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+    cy.contains("Which one is right?", { timeout: 10000 }).should("be.visible");
 
     // Fixed: this used to be a "Merge Fields Manually" button that never
     // actually merged per field — it silently applied `{...local, ...remote}`
     // regardless of what the user picked. Now every diffed field has its own
     // Local/Drive choice; pick "Local Title" for title but leave every other
     // field (description, priority, progress) at its default (remote).
-    cy.contains("Local Title").click();
-    cy.contains("button", "Save Merged Version").click();
+    cy.get('[data-cy="conflict-field-title"]').click();
+    cy.contains('[role="option"]', "Local Title").click();
+    cy.get('[data-cy="conflict-merge"]').click();
 
-    cy.contains("Sync Conflict: goals").should("not.exist");
+    cy.contains("Which one is right?").should("not.exist");
 
     // A genuine per-field merge must show the chosen local title alongside
     // the untouched remote description/priority — not all-local or all-remote.
@@ -804,25 +811,24 @@ describe("Google Drive Sync Flow", () => {
 
     cy.visit("/settings");
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[data-cy="drive-open"]').click();
     cy.get('[data-cy="drive-sync-button"]').click({ force: true });
     cy.wait("@downloadBackup");
 
     // Each conflict is shown exactly once, in order. Resolving the second used to bring the first back.
     cy.contains("Conflict 1 of 3", { timeout: 10000 }).should("be.visible");
-    cy.contains("button", "Keep Drive Version").click();
+    cy.get('[data-cy="conflict-keep-remote"]').click();
     cy.contains("Conflict 2 of 3").should("be.visible");
-    cy.contains("button", "Keep Drive Version").click();
+    cy.get('[data-cy="conflict-keep-remote"]').click();
     cy.contains("Conflict 3 of 3").should("be.visible");
-    cy.contains("button", "Keep Drive Version").click();
+    cy.get('[data-cy="conflict-keep-remote"]').click();
 
-    cy.contains("Sync Conflict: goals").should("not.exist");
+    cy.contains("Which one is right?").should("not.exist");
     cy.contains("All conflicts resolved").should("be.visible");
   });
 
-  it("should keep the sync conflict dialog (mobile Drawer) open on Escape/outside-click and let resolution close it", () => {
-    // Force the mobile Drawer (vaul) path — ResponsiveDialog switches to it
-    // below the 768px useIsMobile() breakpoint — instead of the desktop
-    // Radix Dialog exercised by the test above.
+  it("should keep the sync conflict dialog (phone) open on Escape and let resolution close it", () => {
+    // The same pop-up at phone size.
     cy.viewport(390, 844);
 
     createAndLoginUser(testUser);
@@ -880,40 +886,22 @@ describe("Google Drive Sync Flow", () => {
     cy.visit("/settings");
     cy.viewport(390, 844);
     cy.get('[data-cy="drive-status"]', { timeout: 10000 }).should("contain", "Connected");
+    cy.get('[data-cy="drive-open"]').click();
     cy.get('[data-cy="drive-sync-button"]').click({ force: true });
 
     cy.wait("@downloadBackup");
 
-    cy.contains("Sync Conflict: goals", { timeout: 10000 }).should("be.visible");
+    cy.contains("Which one is right?", { timeout: 10000 }).should("be.visible");
 
-    // Confirm we're actually exercising the vaul Drawer path, not the Radix
-    // Dialog path the desktop test above covers.
-    cy.get("[data-vaul-drawer]").should("exist");
-    cy.get('[data-slot="dialog-content"]').should("not.exist");
+    // On a phone the pop-up fills the screen, so there is no backdrop to tap.
+    cy.get(".plate-pop").should(($pop) => expect($pop[0].getBoundingClientRect().width).to.equal(390));
 
-    // Escape must not silently dismiss an unresolved conflict on mobile
-    // either — the underlying Radix primitive vaul renders on top of still
-    // receives onEscapeKeyDown, so this must behave the same as desktop.
+    // Escape must not close an unresolved conflict here either.
     cy.get("body").type("{esc}");
-    cy.contains("Sync Conflict: goals").should("be.visible");
-    cy.get("[data-vaul-drawer]").should("exist");
+    cy.contains("Which one is right?").should("be.visible");
 
-    // Tapping the backdrop outside the drawer content must not dismiss it
-    // either — same guarantee as desktop's onPointerDownOutside.
-    cy.get("[data-vaul-overlay]").click(5, 5, { force: true });
-    cy.contains("Sync Conflict: goals").should("be.visible");
-    cy.get("[data-vaul-drawer]").should("exist");
-
-    // Note: vaul's native swipe-down-to-dismiss gesture (blocked at the
-    // source by `preventDismiss` -> `dismissible={false}` on Drawer.Root,
-    // per vaul's own `onPress` bail-out: `if (!dismissible && !snapPoints)
-    // return;`) isn't asserted here — vaul calls `setPointerCapture` on the
-    // real pointer id inside that handler, which Cypress's synthetic
-    // pointer events can't satisfy, so no drag ever registers regardless of
-    // `dismissible`. That path was verified by reading vaul's source instead.
-
-    // Explicitly resolving the conflict must still close the drawer normally.
-    cy.get("button").contains("Keep Local Version").click();
-    cy.contains("Sync Conflict: goals").should("not.exist");
+    // Explicitly resolving the conflict must still close it.
+    cy.get('[data-cy="conflict-keep-local"]').click();
+    cy.contains("Which one is right?").should("not.exist");
   });
 });

@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useRegisterEmptyState } from "@/hooks/useEmptyStateVisible";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { LucideIcon } from "lucide-react";
+import { Plus, type LucideIcon } from "lucide-react";
 
 interface EmptyStateProps {
   icon: LucideIcon;
@@ -22,8 +22,6 @@ interface EmptyStateProps {
   className?: string;
   /** Center within the full available screen height instead of the default inline card. Use for a screen/tab's sole fallback, not for empty states embedded among other cards/widgets. */
   centered?: boolean;
-  /** Set to false when nested inside a container that already renders its own dashed border (e.g. a Card switched to border-dashed for its empty state), to avoid a double border. Defaults to true. */
-  bordered?: boolean;
 }
 
 export function EmptyState({
@@ -35,7 +33,6 @@ export function EmptyState({
   isLoading,
   className,
   centered,
-  bordered = true,
 }: EmptyStateProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Only an empty state with its own action replaces the add FAB.
@@ -43,22 +40,18 @@ export function EmptyState({
   return (
     <div
       ref={ref}
-      data-glass={bordered ? "" : undefined}
       className={cn(
         // safe-centre: when space is short, content starts at the top and the
         // parent scrolls instead of the icon/button being clipped off both ends
         "flex flex-col items-center justify-center-safe px-6 text-center space-y-4",
         centered ? "min-h-full py-12" : "py-12",
-        bordered && "rounded-3xl border border-border bg-card/60 shadow-surface",
         className,
       )}
     >
-      <div className="icon-tile size-16 rounded-[1.25rem] text-primary-emphasis">
-        <Icon aria-hidden="true" className="size-7" strokeWidth={1.75} />
-      </div>
+      <Icon aria-hidden="true" className="size-11 text-primary-emphasis" strokeWidth={1.75} />
       <div className="space-y-1.5">
-        <h3 className="text-[1.0625rem] font-semibold tracking-tight">{title}</h3>
-        <p className="text-sm leading-relaxed text-muted-foreground max-w-xs mx-auto">
+        <h3 className="text-[1.625rem] leading-tight font-bold tracking-[-0.035em]">{title}</h3>
+        <p className="mx-auto max-w-xs text-muted-foreground">
           {description}
         </p>
       </div>
@@ -67,28 +60,18 @@ export function EmptyState({
           {action && (
             <Button
               variant={action.variant || "default"}
-              className="rounded-full"
+              size="lg"
+              className="w-full max-w-72"
+              icon={<Plus aria-hidden="true" />}
               onClick={action.onClick}
               disabled={isLoading}
               data-cy={action.dataCy}
             >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Loading...
-                </span>
-              ) : (
-                action.label
-              )}
+              {action.label}
             </Button>
           )}
           {action && secondary && (
-            // Two ways to get started: make it clear it is one or the other.
-            <div role="separator" aria-label="or" className="flex w-full items-center gap-3 text-xs font-medium tracking-widest text-muted-foreground">
-              <span aria-hidden="true" className="h-px flex-1 bg-border" />
-              <span aria-hidden="true">OR</span>
-              <span aria-hidden="true" className="h-px flex-1 bg-border" />
-            </div>
+            <span className="text-muted-foreground">or</span>
           )}
           {secondary}
         </div>

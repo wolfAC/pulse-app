@@ -30,7 +30,7 @@ describe("Assistant: chat and on-device model", () => {
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
     // The screen re-reads the data through the Dexie bridge; there is nothing visible to wait for.
-    cy.wait(800);
+    cy.wait(3000);
   }
 
   beforeEach(() => {
@@ -74,7 +74,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
       waitForAnalytics(testUser.email);
       seedFinanceAnalytics(testUser.email, financeAnalyticsEmptyCurrentMonth);
-      cy.wait(800);
+      cy.wait(3000); // the app works the numbers out again after a pause
       cy.get('[data-cy="assistant-input"]').type("how much i spent in previous month{enter}");
       assistantReplies().last().should("have.attr", "data-cy-source", "shortcut");
       assistantReplies().last().should("contain.text", "66,000").and("contain.text", "November 2026");
@@ -220,7 +220,7 @@ describe("Assistant: chat and on-device model", () => {
         .and("not.be.checked")
         .check();
       // Not on the device yet: the choice is saved, then the person is asked to download it.
-      cy.get('[data-cy="model-download-confirm"]', { timeout: 10000 }).should("be.visible").and("contain.text", "has to be downloaded");
+      cy.get('[data-cy="model-download-confirm"]', { timeout: 10000 }).should("be.visible").and("contain.text", "downloads once");
       cy.get('[data-cy="model-download-confirm-button"]').click();
       cy.contains("Model downloaded", { timeout: 10000 }).should("exist");
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
@@ -268,6 +268,7 @@ describe("Assistant: chat and on-device model", () => {
       cy.window().its("__loadedModel").should("eq", FIFTEEN_B);
       // Back in Settings the model is on the device, and was not recorded as a crash.
       cy.get('a[href="/settings"]').first().click({ force: true });
+      cy.get('[data-cy="assistant-settings-menu"]', { timeout: 15000 }).click();
       cy.get('[data-cy="model-status"][data-cy-downloaded="true"]', { timeout: 15000 }).should("have.length", 1);
       cy.get(`[data-cy="model-option"][data-cy-model="${FIFTEEN_B}"]`).should("not.have.attr", "data-cy-label", "unavailable");
     });

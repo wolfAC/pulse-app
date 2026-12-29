@@ -4,7 +4,7 @@ import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useReview } from "@/features/performance/hooks/queries";
 import type { Review } from "@/features/performance/types";
-import { useUpdateReview } from "@/features/performance/hooks/mutations";
+import { useDeleteReview, useUpdateReview } from "@/features/performance/hooks/mutations";
 import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 import { useState } from "react";
@@ -15,6 +15,7 @@ export default function EditReviewPage() {
   const router = useRouter();
   const currentEmail = useCurrentEmail();
   const updateReview = useUpdateReview();
+  const deleteReview = useDeleteReview();
   const { toast } = useToast();
   const id = useEditParam() ?? "";
   const { review, isLoading: isFetching } = useReview(id);
@@ -49,6 +50,20 @@ export default function EditReviewPage() {
     }
   };
 
+  const handleDelete = async ({ id }: Review) => {
+    try {
+      await deleteReview.mutateAsync(id);
+      toast({ title: "Review Deleted", description: "The performance review has been removed." });
+      router.back();
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Delete Failed",
+        description: error instanceof Error ? error.message : "Could not delete the performance review.",
+      });
+    }
+  };
+
   if (!review || isFetching) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background z-50">
@@ -66,6 +81,7 @@ export default function EditReviewPage() {
       }}
       review={review}
       onSave={handleSave}
+      onDelete={handleDelete}
       currentEmail={currentEmail}
     />
   );

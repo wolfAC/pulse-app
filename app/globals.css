@@ -1,137 +1,75 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./plates.css";
 
 @custom-variant dark (&:is(.dark *));
 /* The wide layout of the cut screens (see "Cut screens" below). */
 @custom-variant wide (@media (min-width: 640px) and (min-aspect-ratio: 23/20));
 
 :root {
-  /* Cool paper canvas, white surfaces, ink text. Status + chart hues are
-     kept dark enough to read as text on their own 12% tint (>= 4.5:1). */
-  /* Background, sidebar, card, popover and glass (header/dock) hue/chroma
-     follow the Background Color setting (theme.tsx); the fallbacks are the
-     Default tint. */
-  --background: oklch(0.967 var(--bg-chroma-light, 0.008) var(--bg-hue, 265));
-  --foreground: oklch(0.2 0.03 265);
-  --card: oklch(var(--card-l-light, 1) var(--card-chroma-light, 0) var(--bg-hue, 265));
-  --card-foreground: oklch(0.2 0.03 265);
-  --popover: oklch(var(--card-l-light, 1) var(--card-chroma-light, 0) var(--bg-hue, 265));
-  --popover-foreground: oklch(0.2 0.03 265);
-  --primary: oklch(0.53 0.21 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.935 0.012 265);
-  --secondary-foreground: oklch(0.25 0.03 265);
-  --muted: oklch(0.935 0.012 265);
-  --muted-foreground: oklch(0.5 0.03 265);
-  --accent: oklch(0.93 0.03 264);
-  --accent-foreground: oklch(0.3 0.12 264);
-  --destructive: oklch(0.53 0.2 24);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(0.2 0.03 265 / 0.09);
-  --input: oklch(0.2 0.03 265 / 0.12);
-  --ring: oklch(0.53 0.21 264);
-  --chart-1: oklch(0.52 0.2 264);
-  --chart-2: oklch(0.5 0.12 165);
-  --chart-3: oklch(0.535 0.15 55);
-  --chart-4: oklch(0.52 0.2 305);
-  --chart-5: oklch(0.53 0.2 24);
-  --radius: 0.875rem;
-  --sidebar: oklch(0.985 calc(var(--bg-chroma-light, 0.008) * 0.5) var(--bg-hue, 265));
-  --sidebar-foreground: oklch(0.3 0.03 265);
-  --sidebar-primary: oklch(0.53 0.21 264);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(from var(--primary) l c h / 0.08);
-  --sidebar-accent-foreground: oklch(0.2 0.03 265);
-  --sidebar-border: oklch(0.2 0.03 265 / 0.07);
-  --sidebar-ring: oklch(0.53 0.21 264);
-  --success: oklch(0.5 0.12 165);
-  --success-foreground: oklch(0.99 0 0);
-  --warning: oklch(0.53 0.13 62);
-  --warning-foreground: oklch(0.99 0 0);
-  --info: oklch(0.5 0.13 232);
-  --info-foreground: oklch(0.99 0 0);
-  --context-work: oklch(0.585 0.233 264.376);
-  --context-personal: oklch(0.62 0.15 162.48);
-
-  /* Surface depth + chrome */
-  --elevation-surface: 0 1px 2px oklch(0.2 0.03 265 / 0.04), 0 4px 16px -4px oklch(0.2 0.03 265 / 0.08);
-  --elevation-float: 0 2px 6px oklch(0.2 0.03 265 / 0.06), 0 16px 40px -8px oklch(0.2 0.03 265 / 0.18);
-  --glass: oklch(var(--glass-l-light, 1) var(--glass-chroma-light, 0) var(--bg-hue, 265) / 0.72);
-  /* Readable primary for text/icons: follows the chosen primary colour
-     (theme.tsx) at a fixed lightness so contrast holds for every hue. */
-  --primary-emphasis: oklch(from var(--primary) 0.5 c h);
-  /* The logo's two halves. The lower one (accent) takes the hue of the primary colour at a
-     fixed strength, so the halves always contrast; with the default primary it is #5468ff.
-     The upper one (glyph) is navy in light mode and a pale tint, #b7c5ff, in dark mode. */
-  --brand-accent: oklch(from var(--primary) 0.59 min(c * 1.74, 0.223) h);
+  /* The colour picked in Settings (theme.tsx sets it). The plates, buttons and links follow its hue, see plates.css. */
+  --brand: oklch(0.749 0.128 269.9);
+  /* White page and navy ink; the Background Color setting tints it (theme.tsx). */
+  --background: oklch(calc(1 - var(--bg-chroma-light, 0) * 1.5) var(--bg-chroma-light, 0) var(--bg-hue, 265));
+  --foreground: #0b1736;
+  --muted-foreground: #4b5678;
+  --tint: oklch(from var(--brand) 0.962 0.018 h);
+  --border: oklch(from var(--brand) 0.905 0.027 h);
+  --destructive: #b93a0b;
+  --destructive-foreground: #fff;
+  --primary-emphasis: var(--plate-blue);
+  --chart-1: var(--plate-blue);
+  --chart-2: #0b1736;
+  --chart-3: oklch(from var(--brand) 0.76 0.12 h);
+  --chart-4: #ff6a3d;
+  --chart-5: #8592bd;
+  --context-work: var(--plate-blue);
+  --context-personal: #0b1736;
   --brand-glyph: #0b1736;
-  --dock-height: 4rem;
-  --dock-gap: 0.75rem;
+  /* The rest is the same in both themes, or follows from the above */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--tint);
+  --popover-foreground: var(--foreground);
+  --primary: var(--plate-blue);
+  --primary-foreground: #fff;
+  --secondary: var(--tint);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--tint);
+  --accent: var(--tint);
+  --accent-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--plate-blue);
+  --success: var(--primary-emphasis);
+  --success-foreground: var(--background);
+  --warning: var(--destructive);
+  --warning-foreground: var(--destructive-foreground);
+  --info: var(--primary-emphasis);
+  --info-foreground: var(--background);
+  --brand-accent: oklch(from var(--brand) 0.59 min(c * 1.74, 0.223) h);
 }
+:root[data-bg-tint="default"] { --bg-chroma-light: 0 !important }
 
 .dark {
-  /* Deep ink canvas with layered blue-slate surfaces */
-  --background: oklch(0.165 var(--bg-chroma-dark, 0.03) var(--bg-hue, 265));
-  --foreground: oklch(0.965 0.008 260);
-  --card: oklch(0.21 calc(var(--bg-chroma-dark, 0.03) * 1.17) var(--bg-hue, 266));
-  --card-foreground: oklch(0.965 0.008 260);
-  --popover: oklch(0.235 calc(var(--bg-chroma-dark, 0.03) * 1.27) var(--bg-hue, 266));
-  --popover-foreground: oklch(0.965 0.008 260);
-  --primary: oklch(0.575 0.2 264);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.26 0.035 266);
-  --secondary-foreground: oklch(0.9 0.01 260);
-  --muted: oklch(0.25 0.035 266);
-  --muted-foreground: oklch(0.72 0.03 260);
-  --accent: oklch(0.29 0.06 264);
-  --accent-foreground: oklch(0.95 0.02 264);
-  --destructive: oklch(0.6 0.2 22);
-  --destructive-foreground: oklch(0.99 0 0);
-  --border: oklch(1 0 0 / 0.08);
-  --input: oklch(1 0 0 / 0.11);
-  --ring: oklch(0.72 0.15 264);
-  --chart-1: oklch(0.68 0.17 264);
-  --chart-2: oklch(0.74 0.15 165);
-  --chart-3: oklch(0.8 0.15 70);
-  --chart-4: oklch(0.7 0.17 305);
-  --chart-5: oklch(0.68 0.19 22);
-  --sidebar: oklch(0.185 calc(var(--bg-chroma-dark, 0.03) * 1.07) var(--bg-hue, 265));
-  --sidebar-foreground: oklch(0.82 0.02 260);
-  --sidebar-primary: oklch(0.575 0.2 264);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(1 0 0 / 0.06);
-  --sidebar-accent-foreground: oklch(0.965 0.008 260);
-  --sidebar-border: oklch(1 0 0 / 0.07);
-  --sidebar-ring: oklch(0.72 0.15 264);
-  --success: oklch(0.74 0.15 165);
-  --success-foreground: oklch(0.2 0.04 165);
-  --warning: oklch(0.8 0.15 75);
-  --warning-foreground: oklch(0.25 0.06 75);
-  --info: oklch(0.72 0.13 230);
-  --info-foreground: oklch(0.2 0.04 230);
-  --context-work: oklch(0.68 0.17 264);
-  --context-personal: oklch(0.74 0.15 162.48);
-
-  --elevation-surface: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -8px oklch(0 0 0 / 0.45);
-  --elevation-float: inset 0 1px 0 oklch(1 0 0 / 0.06), 0 2px 8px oklch(0 0 0 / 0.35), 0 20px 48px -12px oklch(0 0 0 / 0.6);
-  --glass: oklch(0.21 calc(var(--bg-chroma-dark, 0.03) * 1.17) var(--bg-hue, 266) / 0.72);
-  --primary-emphasis: oklch(from var(--primary) 0.8 calc(c * 0.6) h);
-  --brand-glyph: oklch(from var(--primary) 0.833 min(c * 0.65, 0.083) h);
+  --background: oklch(0.145 var(--bg-chroma-dark, 0.03) var(--bg-hue, 265));
+  --foreground: #fff;
+  --muted-foreground: #a9b4d8;
+  --tint: oklch(from var(--brand) 0.225 0.06 h);
+  --border: oklch(from var(--brand) 0.305 0.075 h);
+  --destructive: #ff9a78;
+  --destructive-foreground: #0b1736;
+  --primary-emphasis: var(--plate-pale);
+  --chart-2: var(--plate-pale);
+  --chart-3: #6f7fc4;
+  --chart-5: #5a689a;
+  --context-personal: var(--plate-pale);
+  --brand-glyph: oklch(from var(--brand) 0.833 min(c * 0.65, 0.083) h);
 }
 
-/* AMOLED background setting: true black in dark mode. Canvas, chrome and
-   cards are all pure black and separate by their borders (raised a little so
-   they read on black); only menus and fills get a near-black lift. */
+/* AMOLED background setting: true black in dark mode. */
 .dark[data-bg-tint="amoled"] {
   --background: oklch(0 0 0);
-  --sidebar: oklch(0 0 0);
-  --glass: oklch(0 0 0 / 0.72);
-  --card: oklch(0 0 0);
-  --popover: oklch(0.12 0 0);
-  --secondary: oklch(0.15 0 0);
-  --muted: oklch(0.14 0 0);
-  --border: oklch(1 0 0 / 0.14);
-  --sidebar-border: oklch(1 0 0 / 0.12);
+  --tint: oklch(from var(--brand) 0.17 0.04 h);
 }
 
 @theme inline {
@@ -161,18 +99,6 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -182,8 +108,15 @@
   --color-context-work: var(--context-work);
   --color-context-personal: var(--context-personal);
   --color-primary-emphasis: var(--primary-emphasis);
-  --shadow-surface: var(--elevation-surface);
-  --shadow-float: var(--elevation-float);
+  --color-tint: var(--tint);
+  --color-plate-blue: var(--plate-blue);
+  --color-plate-pale: var(--plate-pale);
+  --color-plate-rest: var(--plate-rest);
+  --color-over: var(--over);
+  /* Flat and square: every corner and shadow class gives nothing. */
+  --radius-xs: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0; --radius-4xl: 0;
+  --shadow-2xs: 0 0 #0000; --shadow-xs: 0 0 #0000; --shadow-sm: 0 0 #0000; --shadow-md: 0 0 #0000; --shadow-lg: 0 0 #0000; --shadow-xl: 0 0 #0000; --shadow-2xl: 0 0 #0000;
+  --shadow-surface: 0 0 #0000; --shadow-float: 0 0 #0000;
   --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 0.875rem;
@@ -260,45 +193,6 @@
 }
 
 @layer utilities {
-  /* Frosted chrome surface (top bar, dock) */
-  .glass {
-    background-color: var(--glass);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-  }
-
-  /* Frosted floating surface (menus, selects, toasts): the popover colour,
-     almost opaque so options stay readable, with a light blur at the edges. */
-  .glass-menu {
-    background-color: color-mix(in oklch, var(--popover) 96%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(16px);
-    backdrop-filter: saturate(180%) blur(16px);
-  }
-
-  /* Option lists (select, dropdown menus): the same glass as the cards, with a
-     translucent popover fill, strong blur, light top edge and soft shadow. */
-  .glass-options {
-    background-color: color-mix(in oklch, var(--popover) 68%, transparent);
-    -webkit-backdrop-filter: saturate(160%) blur(18px);
-    backdrop-filter: saturate(160%) blur(18px);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, white 16%, transparent),
-      0 12px 32px -14px rgba(0, 0, 0, 0.4);
-  }
-
-  /* Native-style press feedback: dims and settles without moving layout */
-  /* Icon holder: a neutral tile so the icon carries the colour on its own.
-     (Avoids the same-hue icon-on-tint look.) Size and radius come from the
-     call site. */
-  .icon-tile {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--secondary);
-    border: 1px solid var(--border);
-  }
-
   .pressable {
     transition:
       transform 160ms var(--ease-ios),
@@ -309,41 +203,11 @@
     transform: scale(0.97);
   }
 
-  /* Bottom clearance for scroll areas sitting under the floating dock */
-  .pb-dock {
-    padding-bottom: calc(
-      var(--dock-height) + var(--dock-gap) * 2 + env(safe-area-inset-bottom)
-    );
-  }
-  @media (min-width: 768px) {
-    .pb-dock {
-      padding-bottom: 1rem;
-    }
-  }
-
-  /* Floating action buttons sit just above the dock */
-  .fab-above-dock {
-    bottom: calc(
-      var(--dock-height) + var(--dock-gap) * 2 + env(safe-area-inset-bottom)
-    );
-  }
-
-  /* While the on-screen keyboard is open (see use-keyboard-open.ts) the visible area is small:
-     hide the floating dock and stop reserving room for it. */
+  /* While the on-screen keyboard is open (see use-keyboard-open.ts) the visible area is small: hide the dock. */
   html[data-keyboard="open"] nav[aria-label="Primary"] {
     display: none;
   }
-  html[data-keyboard="open"] .pb-dock {
-    padding-bottom: 0.5rem;
-  }
-  html[data-keyboard="open"] .fab-above-dock {
-    bottom: 1rem;
-  }
 
-  /* Full-page add/edit forms (ResponsiveDialog `integrated`) use the whole height, so no dock. */
-  html[data-hide-dock] nav[aria-label="Primary"] {
-    display: none;
-  }
 
   .safe-top {
     padding-top: env(safe-area-inset-top);
@@ -780,56 +644,9 @@ html.is-splash:not(.is-revealing) .cut-rise { animation-play-state: paused }
   to { transform: translate(-118vw, 93.2vw) }
 }
 
-/* Glass cards (desktop only): every Card and [data-glass] surface gets the same
-   frosted look. Border colour is left alone so success/primary/hover borders keep
-   working. Cards that style their own background opt out with data-glass="off". */
-@media (min-width: 1024px) {
-  [data-slot="card"]:not([data-glass="off"]),
-  [data-glass]:not([data-glass="off"]) {
-    background-color: color-mix(in oklab, var(--card) 62%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
-    box-shadow:
-      inset 0 1px 0 color-mix(in oklab, white 18%, transparent),
-      0 12px 32px -14px rgba(0, 0, 0, 0.35);
-  }
-  /* Cards inside a swipeable tab carousel (Finance, etc.) sit on a transformed, moving
-     layer: a live backdrop blur there re-renders every frame and flickers on Android
-     WebView when switching tabs. Drop the blur and use a denser fill so they look the same. */
-  [data-slot="carousel-item"] [data-slot="card"]:not([data-glass="off"]),
-  [data-slot="carousel-item"] [data-glass]:not([data-glass="off"]) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background-color: color-mix(in oklab, var(--card) 92%, transparent);
-  }
-}
-
-/* ── Ledger card kit ──────────────────────────────────────────────────────────
-   Gradient ring colours (Ring / SegmentRing in components/ui/ring.tsx) and the
-   soft corner glow used on data cards (.card-tint). Only background-image is set,
-   so the desktop glass background-color above keeps working underneath. */
-:root {
-  --ring-from: oklch(0.66 0.18 250);
-  --ring-to: oklch(0.52 0.24 290);
-  --card-tint: 13%;
-}
-.dark {
-  --ring-from: oklch(0.76 0.14 250);
-  --ring-to: oklch(0.66 0.2 290);
-  --card-tint: 20%;
-}
-.card-tint {
-  background-image:
-    radial-gradient(130% 95% at 0% 0%, color-mix(in oklch, var(--ring-from) var(--card-tint), transparent), transparent 60%),
-    radial-gradient(90% 70% at 100% 100%, color-mix(in oklch, var(--ring-to) calc(var(--card-tint) * 0.6), transparent), transparent 65%);
-}
-@keyframes ring-draw {
-  from { stroke-dasharray: 0 var(--ring-c) }
-}
-.ring-arc { animation: ring-draw 0.9s var(--ease-ios) both }
-@media (prefers-reduced-motion: reduce) {
-  .ring-arc { animation: none }
-}
+:root { --ring-from: var(--level); --ring-to: var(--level) }
+@keyframes ring-draw { from { stroke-dasharray: 0 var(--ring-c) } }
+.ring-arc { animation: ring-draw .9s var(--ease-ios) both }
 
 /* Theme switch (src/lib/theme-transition.ts): a quick cross-fade between the old and new theme. */
 ::view-transition-old(root),

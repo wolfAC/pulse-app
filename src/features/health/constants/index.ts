@@ -1,6 +1,5 @@
-import type { Medicine, WorkoutType } from "@/features/health/types";
+import type { Medicine } from "@/features/health/types";
 import {
-  Activity,
   Bike,
   CircleEllipsis,
   Droplets,
@@ -14,52 +13,6 @@ import {
   Waves,
   Zap,
 } from "lucide-react";
-
-export const workoutConfig: Record<
-  WorkoutType,
-  { icon: typeof Dumbbell; color: string; label: string }
-> = {
-  running: {
-    icon: Footprints,
-    color: "text-chart-2",
-    label: "Running",
-  },
-  cycling: {
-    icon: Bike,
-    color: "text-info",
-    label: "Cycling",
-  },
-  swimming: {
-    icon: Waves,
-    color: "text-chart-1",
-    label: "Swimming",
-  },
-  strength: {
-    icon: Dumbbell,
-    color: "text-chart-3",
-    label: "Strength",
-  },
-  yoga: {
-    icon: PersonStanding,
-    color: "text-chart-4",
-    label: "Yoga",
-  },
-  hiit: {
-    icon: Zap,
-    color: "text-chart-5",
-    label: "HIIT",
-  },
-  walking: {
-    icon: Footprints,
-    color: "text-success",
-    label: "Walking",
-  },
-  other: {
-    icon: Activity,
-    color: "text-muted-foreground",
-    label: "Other",
-  },
-};
 
 export const METRICS = [
   {
@@ -124,20 +77,20 @@ export const metricTypes = [
     color: "text-chart-2",
   },
   {
-    type: "calories",
-    icon: Flame,
-    label: "Calories",
-    unit: "kcal",
-    placeholder: "2000",
-    color: "text-chart-3",
-  },
-  {
     type: "water",
     icon: Droplets,
     label: "Water",
     unit: "L",
     placeholder: "2.5",
     color: "text-info",
+  },
+  {
+    type: "weight",
+    icon: Scale,
+    label: "Weight",
+    unit: "kg",
+    placeholder: "70",
+    color: "text-chart-4",
   },
   {
     type: "heart_rate",
@@ -148,29 +101,14 @@ export const metricTypes = [
     color: "text-chart-5",
   },
   {
-    type: "weight",
-    icon: Scale,
-    label: "Weight",
-    unit: "kg",
-    placeholder: "70",
-    color: "text-chart-4",
+    type: "calories",
+    icon: Flame,
+    label: "Calories",
+    unit: "kcal",
+    placeholder: "2000",
+    color: "text-chart-3",
   },
 ] as const;
-
-export const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
 
 export const workoutTypes = [
   { type: "running", icon: Footprints, label: "Running" },
@@ -183,17 +121,7 @@ export const workoutTypes = [
   { type: "other", icon: CircleEllipsis, label: "Other" },
 ] as const;
 
-export const emptyForm = {
-  value: "",
-  duration: "",
-  calories: "",
-  distance: "",
-  workoutName: "",
-  notes: "",
-};
+/** The unit a goal is counted in: a reading in another one (water in glasses) has no goal. */
+export const goalFor = (type: string, unit: string) => (metricTypes.find((m) => m.type === type)?.unit === unit ? GOALS[type] : undefined);
 
-export const tabs = [
-  { value: "metric" as const, label: "Vital" },
-  { value: "workout" as const, label: "Workout" },
-  { value: "medicine" as const, label: "Medicine" },
-];
+export const GOALS: Partial<Record<string, number>> = { sleep: 8, steps: 10000, calories: 2200, water: 3 };

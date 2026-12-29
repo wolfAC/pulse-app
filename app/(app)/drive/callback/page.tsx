@@ -89,23 +89,23 @@ export default function DriveCallbackPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="flex flex-col items-center gap-6 rounded-2xl border bg-card p-10 shadow-xl w-full max-w-sm">
-        <div className="icon-tile size-14 rounded-2xl">
-          <Cloud className="size-6 text-primary" />
+      <div className="flex flex-col items-center w-full max-w-sm gap-6">
+        <div>
+          <Cloud className="size-11 text-primary" />
         </div>
 
         {/* Text */}
         <div className="space-y-1.5 text-center">
-          <h2 className="text-base font-semibold tracking-tight">Connecting Google Drive</h2>
-          <p className="text-xs text-muted-foreground leading-relaxed">
+          <h2 className="text-[1.625rem] leading-tight font-bold tracking-[-0.035em]">Connecting Google Drive</h2>
+          <p className="text-muted-foreground">
             Securing your connection — this only takes a moment.
           </p>
         </div>
 
         {/* Spinner row */}
         <div className="flex items-center gap-2 text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin text-primary" />
-          <span className="text-xs">Please wait…</span>
+          <Loader2 className="size-5 animate-spin text-primary" />
+          <span>Please wait…</span>
         </div>
       </div>
     </div>

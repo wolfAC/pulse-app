@@ -2,21 +2,17 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { AppUpdateHost } from "@/features/app-update/components/app-update-host";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
-import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
-import { TopNavbar } from "@/features/dashboard/components/top-navbar";
-import { BottomNav } from "@/features/navigation/components/bottom-nav";
+import { AppShell } from "@/features/navigation/components/app-shell";
 import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";
 import { GlobalSearch } from "@/features/search/components/global-search";
 import { Toaster } from "@/components/ui/toaster";
 import { useEventReminderSync } from "@/features/events/hooks/use-reminder-sync";
 import { isTauriRuntime } from "@/lib/desktop/tauri-bridge";
 import { reminderWorkerManager } from "@/lib/notifications/reminder-worker-manager";
-import { PageTransition } from "@/components/layout/page-transition";
 
 // Several add/edit dialogs close by calling onOpenChange(false) directly
 // (rather than through ResponsiveDialog's own delayed-close handler), which
@@ -42,17 +38,13 @@ function useStalePointerEventsLockGuard() {
 export function AppLayoutClient({ children }: { children: React.ReactNode }) {
   const currentEmail = useCurrentEmail();
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [hasOpenedSearch, setHasOpenedSearch] = useState(false);
   useStalePointerEventsLockGuard();
   useAndroidBack();
   useKeyboardOpen();
   useEventReminderSync();
 
-  const closeSearch = useCallback(() => {
-    setSearchOpen(false);
-    setSearchQuery("");
-  }, []);
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   useEffect(() => {
     reminderWorkerManager.init();
@@ -106,44 +98,11 @@ export function AppLayoutClient({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      {/* Dialog/Drawer already dims the background via its own overlay;
-          avoid a full-tree CSS filter here — blurring the entire app forces
-          a repaint of the whole page every frame and was the main cause of
-          choppy open/close on the global search. */}
-      <div className="h-dvh overflow-hidden">
-        <SidebarProvider className="h-full overflow-hidden">
-          <AppSidebar currentEmail={currentEmail} />
-          <SidebarInset className="flex flex-col h-full overflow-hidden">
-            <TopNavbar
-              onSearchOpen={() => {
-                setSearchQuery("");
-                setHasOpenedSearch(true);
-                setSearchOpen(true);
-              }}
-              currentEmail={currentEmail}
-              searchOpen={searchOpen}
-              searchQuery={searchQuery}
-              onSearchQueryChange={setSearchQuery}
-              onSearchClose={closeSearch}
-            />
-            <div id="app-content" className="relative flex-1 overflow-hidden pb-0 md:pb-0">
-              <div className="size-full">
-                <PageTransition>{children}</PageTransition>
-              </div>
-            </div>
-          </SidebarInset>
-          <BottomNav />
-        </SidebarProvider>
-      </div>
+      <AppShell onSearch={openSearch}>
+        {children}
+      </AppShell>
 
-      {hasOpenedSearch && (
-        <GlobalSearch
-          open={searchOpen}
-          onClose={closeSearch}
-          query={searchQuery}
-          onQueryChange={setSearchQuery}
-        />
-      )}
+      {searchOpen && <GlobalSearch onClose={closeSearch} />}
       <PremiumPopupManager />
       <Toaster />
       <AppUpdateHost />

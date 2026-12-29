@@ -1,384 +1,148 @@
 "use client";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { DateFilter } from "@/components/ui/date-filter";
 import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { metricTypes } from "@/features/health/constants";
+import { Bars, Block, Row, Stat } from "@/components/ui/plate-parts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { goalFor, metricTypes } from "@/features/health/constants";
 import { useHealth } from "@/features/health/hooks/queries";
-import { formatValue } from "@/features/health/utils";
-import { cn, capitalizeFirst } from "@/lib/utils";
-import { healthRepo } from "@/repositories/healthRepo";
-import { formatDate } from "@/utils/formatters";
-import { toast } from "@/hooks/use-toast";
-import {
-  Activity,
-  CalendarDays,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+import { formatDay, formatValue, getMetricHistory, monthKey, weekStart, weightChange } from "@/features/health/utils";
+import { capitalizeFirst } from "@/lib/utils";
 
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { HealthLogsProps } from "../types";
+import { MedicineRows } from "./medicines-section";
 
-function HealthLogEntry({
-  entry,
-  onEdit,
-  onDelete,
-  isLast,
-}: {
-  entry: ReturnType<typeof useHealth>["entries"][0];
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-  isLast: boolean;
-}) {
-  const config = metricTypes.find((m) => m.type === entry.type);
-  const Icon = config?.icon;
+const PER_PAGE = 10;
+const FIGURES = [
+  { type: "steps", label: "Steps" },
+  { type: "water", label: "Water" },
+  { type: "weight", label: "Weight" },
+  { type: "heart_rate", label: "Heart rate" },
+  { type: "calories", label: "Calories" },
+];
 
-  return (
-    <div
-      className={cn(
-        "group flex min-h-14 items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 ease-ios hover:bg-foreground/4",
-        !isLast && "border-b border-border",
-      )}
-    >
-      <div className="icon-tile size-8 rounded-xl">
-        {Icon && <Icon className={cn("size-3.5", config?.color)} aria-hidden="true" />}
-      </div>
-      <div className="flex-1 min-w-0">
-        <span className="text-sm font-medium">
-          {config?.label ?? entry.type}
-        </span>
-        {entry.notes && (
-          <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {capitalizeFirst(entry.notes)}
-          </p>
-        )}
-      </div>
-      <div className="shrink-0 whitespace-nowrap text-right">
-        <span className="text-sm font-semibold tracking-tight tabular-nums">
-          {formatValue(entry)}
-        </span>
-        <span className="ml-1 text-[11px] font-medium text-muted-foreground">
-          {entry.unit}
-        </span>
-      </div>
-      <div className="ml-1 flex items-center gap-0.5 shrink-0 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-9 rounded-lg text-muted-foreground hover:text-foreground md:size-8"
-          data-cy="vital-edit-button"
-          onClick={() => onEdit(entry.id)}
-        >
-          <Pencil className="size-3.5" aria-hidden="true" />
-          <span className="sr-only">Edit entry</span>
-        </Button>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive md:size-8"
-              data-cy="vital-delete-button"
-            >
-              <Trash2 className="size-3.5" aria-hidden="true" />
-              <span className="sr-only">Delete entry</span>
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete entry?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This {config?.label ?? entry.type} reading will be permanently
-                deleted.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="flex-row justify-end">
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                data-cy="vital-confirm-delete"
-                onClick={() => onDelete(entry.id)}
-              >
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-    </div>
-  );
-}
-
-export function HealthLogs({ userEmail, isLoading }: HealthLogsProps) {
+export function HealthLogs({ userEmail }: { userEmail?: string }) {
   const router = useRouter();
-  const { entries } = useHealth({ userEmail });
-  // With no entries at all there is nothing to filter or summarise.
-  const hasData = entries.length > 0;
+  const { entries, workouts, medicines } = useHealth({ userEmail });
+  const [type, setType] = useState("all");
+  const [month, setMonth] = useState(() => monthKey(Date.now()));
+  const [page, setPage] = useState(1);
 
-  const handleEdit = (id: string) => {
-    router.push(`/health/vital/edit/${id}`);
-  };
+  const add = () => router.push("/health/vital/add");
+  const filtered = entries
+    .filter((e) => monthKey(e.createdAt) === month && (type === "all" || e.type === type))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const pages = Math.ceil(filtered.length / PER_PAGE);
+  const current = Math.min(page, Math.max(1, pages));
+  const days = new Set(filtered.map((e) => formatDay(e.createdAt))).size;
+  const types = new Set(filtered.map((e) => e.type)).size;
 
-  const handleDelete = async (id: string) => {
-    try {
-      await healthRepo.deleteEntry(id);
-      toast({
-        title: "Entry deleted",
-        description: "The health entry has been removed.",
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Failed to delete entry",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Could not delete the entry. Please try again.",
-      });
-    }
-  };
-
-  const [filter, setFilter] = useState<string>("all");
-  const [selectedMonthKey, setSelectedMonthKey] = useState<string>(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const sleep = getMetricHistory(entries, "sleep");
+  const figures = FIGURES.flatMap((f) => {
+    const latest = entries.filter((e) => e.type === f.type).sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (!latest) return [];
+    const goal = goalFor(f.type, latest.unit);
+    // Steps and calories are named by their label; the rest say what they are counted in.
+    const unit = f.type === "steps" || f.type === "calories" ? "" : ` ${latest.unit}`;
+    const day = formatDay(latest.createdAt);
+    const hint = f.type === "weight" ? weightChange(entries) : goal ? `of ${goal.toLocaleString()}${unit}` : undefined;
+    return [{
+      ...f,
+      // Long units stand under the name, so the figure stays short.
+      value: `${formatValue(latest)}${unit.length > 4 ? "" : unit}`,
+      sub: [hint ?? (unit.length > 4 ? latest.unit : undefined), day === "Today" ? undefined : day.toLowerCase()].filter(Boolean).join(", ") || "today",
+      level: goal ? latest.value / goal : undefined,
+    }];
   });
-  const [currentPage, setCurrentPage] = useState(1);
-  const entriesPerPage = 10;
-
-  const filteredEntries = useMemo(() => {
-    return entries.filter((e) => {
-      const d = new Date(e.createdAt);
-      const monthKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const typeMatch = filter === "all" || e.type === filter;
-      return monthKey === selectedMonthKey && typeMatch;
-    });
-  }, [entries, filter, selectedMonthKey]);
-
-  const totalPages = Math.ceil(filteredEntries.length / entriesPerPage);
-
-  const summaryStats = useMemo(() => {
-    const uniqueTypes = new Set(filteredEntries.map((e) => e.type)).size;
-    const uniqueDays = new Set(
-      filteredEntries.map(
-        (e) => new Date(e.createdAt).toISOString().split("T")[0],
-      ),
-    ).size;
-    return { total: filteredEntries.length, uniqueTypes, uniqueDays };
-  }, [filteredEntries]);
-
-  const paginatedGrouped = useMemo(() => {
-    const page = filteredEntries.slice(
-      (currentPage - 1) * entriesPerPage,
-      currentPage * entriesPerPage,
-    );
-    const groups: Record<string, typeof page> = {};
-    page.forEach((e) => {
-      const d = new Date(e.createdAt).toISOString().split("T")[0];
-      if (!groups[d]) groups[d] = [];
-      groups[d].push(e);
-    });
-    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [filteredEntries, currentPage]);
-
-  const resetPage = () => setCurrentPage(1);
+  const weekWorkouts = workouts.filter((w) => w.createdAt >= weekStart(Date.now())).length;
 
   return (
-    <div className="flex h-full flex-col">
-      {/* Filters */}
-      {hasData && (
-      <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar">
-        <DateFilter
-          value={selectedMonthKey}
-          onChange={(v) => {
-            setSelectedMonthKey(v);
-            resetPage();
-          }}
-          variant="month"
-          dataCy="health-logs-month-filter"
-          fitContent
-        />
-
-        <Select
-          value={filter}
-          onValueChange={(v) => {
-            setFilter(v);
-            resetPage();
-          }}
-        >
-          <SelectTrigger
-            aria-label="Filter by log type" data-active={filter !== "all"}
-            className="h-8 data-[size=default]:h-9 w-36 min-w-0 flex-1 rounded-xl text-xs"
-          >
-            <SelectValue placeholder="All Types" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Types</SelectItem>
-            {metricTypes.map((m) => (
-              <SelectItem key={m.type} value={m.type}>
-                {m.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+    <div className="flex flex-col lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-11">
+      <div className="contents lg:block">
+        {sleep.values.some((v) => v !== null) && (
+          <Block title="Sleep" className="order-1">
+            <Bars label="Hours of sleep, last 7 days" format={(n) => String(Math.round(n * 10) / 10)} data={sleep.values.map((v, i) => ({ label: sleep.labels[i], value: v ?? 0, now: i === 6 }))} />
+          </Block>
+        )}
+        {medicines.length > 0 && (
+          <Block title="Medicines today" className="order-3">
+            <MedicineRows userEmail={userEmail} />
+          </Block>
+        )}
       </div>
-      )}
 
-      {/* Scrollable data below filters */}
-      <div
-        className={cn(
-          "flex-1 overflow-y-auto no-scrollbar space-y-6",
-          hasData && "mt-4",
-          filteredEntries.length > 0 && "pb-1",
+      <div className="contents lg:block">
+        {(figures.length > 0 || weekWorkouts > 0) && (
+          <Block className="order-2 lg:pt-0">
+            {figures.map((f) => <Stat key={f.type} label={f.label} sub={f.sub} value={f.value} level={f.level} />)}
+            {weekWorkouts > 0 && <Stat label="Workouts" sub="this week" value={weekWorkouts} />}
+          </Block>
         )}
-      >
-        {/* Summary strip */}
-        {hasData && (
-        <Card className="overflow-hidden shrink-0" data-cy="summary-strip">
-          <CardContent className="p-0">
-            <div className="grid grid-cols-3">
-              {[
-                {
-                  icon: Activity,
-                  label: "Entries",
-                  value: String(summaryStats.total),
-                  iconColor: "text-primary",
-                },
-                {
-                  icon: Layers,
-                  label: "Types",
-                  value: String(summaryStats.uniqueTypes),
-                  iconColor: "text-chart-4",
-                },
-                {
-                  icon: CalendarDays,
-                  label: "Days",
-                  value: String(summaryStats.uniqueDays),
-                  iconColor: "text-info",
-                },
-              ].map(({ icon: Icon, label, value, iconColor }, index) => (
-                <div
-                  key={label}
-                  className="relative flex flex-col items-center justify-center gap-1 py-3.5 text-center"
-                >
-                  {index > 0 && (
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-[22%] left-0 w-px bg-border"
-                    />
-                  )}
-                  <div className="flex items-baseline justify-center gap-1.5">
-                    <Icon className={cn("size-3.5", iconColor)} aria-hidden="true" />
-                    <span className="text-lg font-semibold tracking-tight tabular-nums leading-none">
-                      {value}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-medium text-muted-foreground">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-        )}
-        {/* Entries */}
-        {filteredEntries.length === 0 ? (
-          <EmptyState
-            icon={Activity}
-            isLoading={isLoading}
-            centered
-            title="No entries found"
-            description="Adjust your filters or add a new health entry to start tracking."
-            action={{
-              label: "Add Entry",
-              onClick: () => router.push("/health/vital/add"),
-            }}
-          />
+
+        {entries.length === 0 ? (
+          <div className="order-4">
+            <EmptyState icon={Activity} title="No health data" description="Log a value to start tracking." action={{ label: "Add value", onClick: add }} />
+          </div>
         ) : (
-          <div className="space-y-4">
-            {paginatedGrouped.map(([date, dateEntries]) => (
-              <div key={date}>
-                <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
-                  {formatDate(new Date(date).getTime(), {
-                    includeWeekday: true,
-                  })}
-                </p>
-                <Card className="overflow-hidden">
-                  <CardContent className="p-0">
-                    {dateEntries.map((entry, i) => (
-                      <HealthLogEntry
-                        key={entry.id}
-                        entry={entry}
-                        onEdit={handleEdit}
-                        onDelete={handleDelete}
-                        isLast={i === dateEntries.length - 1}
-                      />
-                    ))}
-                  </CardContent>
-                </Card>
+          <Block title="Log" className="order-4">
+            <div className="flex gap-2">
+              <div className="w-52 shrink-0">
+                <DateFilter value={month} onChange={(v) => { setMonth(v); setPage(1); }} variant="month" dataCy="health-logs-month-filter" fitContent />
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground tabular-nums">
-              Showing {(currentPage - 1) * entriesPerPage + 1}–
-              {Math.min(currentPage * entriesPerPage, filteredEntries.length)}{" "}
-              of {filteredEntries.length}
-            </span>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-9 rounded-lg"
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-                aria-label="Previous page of health logs"
-              >
-                <ChevronLeft className="size-4" aria-hidden="true" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                className="size-9 rounded-lg"
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
-                }
-                disabled={currentPage === totalPages}
-                aria-label="Next page of health logs"
-              >
-                <ChevronRight className="size-4" aria-hidden="true" />
-              </Button>
+              <Select value={type} onValueChange={(v) => { setType(v); setPage(1); }}>
+                <SelectTrigger aria-label="Filter by log type" data-active={type !== "all"} className="h-11! min-w-0 flex-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All types</SelectItem>
+                  {metricTypes.map((m) => <SelectItem key={m.type} value={m.type}>{m.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
-          </div>
+            {filtered.length === 0 ? (
+              <p className="py-6 text-muted-foreground">No entries found. Change the filters or add a value.</p>
+            ) : (
+              <p className="pt-2 text-[0.9375rem] text-muted-foreground" data-cy="summary-strip">
+                {filtered.length} {filtered.length === 1 ? "entry" : "entries"}, {types} {types === 1 ? "type" : "types"}, {days} {days === 1 ? "day" : "days"}
+              </p>
+            )}
+            {filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE).map((entry) => {
+              const config = metricTypes.find((m) => m.type === entry.type);
+              const label = config?.label ?? entry.type;
+              return (
+                <Row
+                  key={entry.id}
+                  icon={config?.icon}
+                  title={label}
+                  sub={[formatDay(entry.createdAt), entry.notes && capitalizeFirst(entry.notes)].filter(Boolean).join(", ")}
+                  value={formatValue(entry)}
+                  valueSub={entry.unit}
+                  onOpen={() => router.push(`/health/vital/edit/${entry.id}`)}
+                  openLabel={`Edit ${label}`}
+                  openCy="vital-edit-button"
+                />
+              );
+            })}
+            {pages > 1 && (
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-[0.9375rem] text-muted-foreground tabular-nums">
+                  {(current - 1) * PER_PAGE + 1}–{Math.min(current * PER_PAGE, filtered.length)} of {filtered.length}
+                </span>
+                <div className="flex gap-1">
+                  <Button variant="ghost" size="icon" aria-label="Previous page of health logs" disabled={current === 1} onClick={() => setPage(current - 1)}>
+                    <ChevronLeft aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label="Next page of health logs" disabled={current === pages} onClick={() => setPage(current + 1)}>
+                    <ChevronRight aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Block>
         )}
       </div>
     </div>

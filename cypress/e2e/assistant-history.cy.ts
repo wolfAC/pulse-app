@@ -60,7 +60,7 @@ describe("Assistant history: in the chat", () => {
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
   };
   const say = (text: string) => sayToAssistant(text);
   const openHistory = () => cy.get('[data-cy="assistant-history"]').click();
@@ -96,7 +96,7 @@ describe("Assistant history: in the chat", () => {
     cy.get('[data-cy="plan-card"]', { timeout: 10000 }).should("exist");
     savedCount(1);
 
-    cy.get('[data-cy="assistant-new-chat"]').click();
+    cy.get('[data-cy="assistant-add-button"]').click();
     cy.get('[data-cy="assistant-empty"]').should("exist");
     cy.get('[data-cy="plan-card"]').should("not.exist");
 
@@ -159,7 +159,7 @@ describe("Assistant history: in the chat", () => {
     open();
     say("create a goal");
     assistantReplies().last().should("contain.text", "What is the goal");
-    cy.get('[data-cy="assistant-new-chat"]').click();
+    cy.get('[data-cy="assistant-add-button"]').click();
     say("create a budget");
     assistantReplies().last().should("exist");
     savedCount(2);

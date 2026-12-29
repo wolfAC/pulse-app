@@ -3,52 +3,28 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A group of related fields on an add/edit page: a soft card with the inputs
- * sitting on the page background. See .claude/contexts/ui/form-pages.md.
+ * A group of fields in an add or edit pop-up. Each `div` with a Label and one control becomes a row by itself: label at
+ * the left, answer at the right (plates.css). `data-slot="plain"` on that div leaves it as it is.
  */
-function FormCard({
-  title,
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"section"> & { title?: string }) {
+function FormCard({ title, className, children, ...props }: React.ComponentProps<"section"> & { title?: string }) {
   return (
-    <section
-      data-slot="form-card"
-      className={cn(
-        "space-y-4 rounded-xl bg-foreground/4 p-4",
-        // Every control in a card shares one background (inputs, selects, dates).
-        "**:data-[slot=input]:bg-background! **:data-[slot=textarea]:bg-background! **:data-[slot=select-trigger]:bg-background! **:data-[slot=date-trigger]:bg-background!",
-        // Field labels sit a step below the card title: smaller, muted.
-        "**:data-[slot=label]:text-[0.8125rem] **:data-[slot=label]:font-medium **:data-[slot=label]:text-muted-foreground",
-        className,
-      )}
-      {...props}
-    >
-      {title && (
-        // The card's heading: larger and bolder than the field labels, with an accent
-        // mark and a rule under it, so the card reads as a group of fields.
-        // Sticky: it stays pinned at the top of the scrolling page while the card's fields scroll under it.
-        <div
-          data-slot="form-card-title"
-          className="sticky top-(--fc-top,0px) z-10 -mx-4 -mt-4 flex items-center gap-2.5 border-b border-border/60 bg-background px-4 pt-4 pb-3 before:pointer-events-none before:absolute before:inset-0 before:rounded-t-xl before:bg-foreground/4"
-        >
-          <span aria-hidden="true" className="relative h-4 w-1 rounded-full bg-primary" />
-          <h3 className="relative text-base font-semibold leading-tight tracking-tight">{title}</h3>
-        </div>
-      )}
+    <section data-slot="form-card" aria-label={title} className={cn("flex flex-col", className)} {...props}>
       {children}
     </section>
   );
 }
 
-/** Cards side by side on wide screens, stacked on phones. */
 function FormColumns({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="form-columns" className={cn("flex flex-col", className)} {...props} />;
+}
+
+/** The first field of a form: the answer to the question on the upper plate, in its size. */
+function BigInput({ className, ...props }: React.ComponentProps<"input">) {
   return (
-    <div
-      data-slot="form-columns"
+    <input
+      data-slot="big-input"
       className={cn(
-        "space-y-4 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0",
+        "-mt-1 mb-2 h-14 w-full min-w-0 shrink-0 bg-transparent text-[2.875rem] leading-tight font-bold tracking-[-0.055em] text-foreground caret-current outline-none placeholder:text-foreground/35 aria-invalid:text-destructive",
         className,
       )}
       {...props}
@@ -56,4 +32,4 @@ function FormColumns({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { FormCard, FormColumns };
+export { FormCard, FormColumns, BigInput };

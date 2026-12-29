@@ -2,9 +2,9 @@
 
 import * as React from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
-import { XIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { fitTitle } from '@/utils/fit-text'
 
 function Dialog({
   ...props
@@ -30,96 +30,38 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
 }
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return (
-    <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
-      className={cn(
-        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]',
-        className,
-      )}
-      {...props}
-    />
-  )
+function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+  return <DialogPrimitive.Overlay data-slot="dialog-overlay" className={cn('plate-dim', className)} {...props} />
 }
 
-function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  overlay = true,
-  container,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  /** Portal target. Defaults to document.body. */
-  container?: HTMLElement | null
-  showCloseButton?: boolean
-  /** Set false for full-screen pages that cover the app and need no dimmed backdrop. */
-  overlay?: boolean
-}) {
+/** The two plates (plates.css). Use it through ResponsiveDialog, which brings their colours. */
+function DialogContent({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Content>) {
   return (
-    <DialogPortal data-slot="dialog-portal" container={container ?? undefined}>
-      {overlay && <DialogOverlay />}
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          'bg-popover data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-3xl border border-border p-6 shadow-float duration-200 ease-ios sm:max-w-lg pointer-events-auto',
-          className,
-        )}
-        style={{ pointerEvents: 'auto' }}
-        {...props}
-      >
+    <DialogPortal data-slot="dialog-portal">
+      <DialogOverlay />
+      <DialogPrimitive.Content data-slot="dialog-content" className={cn(className, 'plate-pop')} style={{ pointerEvents: 'auto' }} {...props}>
         {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:text-muted-foreground absolute top-3.5 right-3.5 flex size-8 items-center justify-center rounded-full bg-foreground/6 opacity-80 transition-[opacity,background-color] hover:bg-foreground/10 hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <XIcon />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
       </DialogPrimitive.Content>
     </DialogPortal>
   )
 }
 
 function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn('flex flex-col gap-2 text-center sm:text-left', className)}
-      {...props}
-    />
-  )
+  return <div data-slot="dialog-header" className={cn('flex flex-col gap-2 text-left', className)} {...props} />
 }
 
 function DialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        'flex flex-col-reverse gap-2 sm:flex-row sm:justify-end',
-        className,
-      )}
-      {...props}
-    />
-  )
+  return <div data-slot="dialog-footer" className={cn('flex flex-col gap-1.5 px-5 pt-3 pb-5', className)} {...props} />
 }
 
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+/** Its size follows the length of the text: two lines on the upper plate. */
+function DialogTitle({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
+  const text = React.Children.toArray(children).filter((c) => typeof c === 'string' || typeof c === 'number').join('')
+  const size = text ? fitTitle(text, { max: 64, width: 335, lines: 2 }) : 46
   return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn('text-lg leading-none font-semibold', className)}
-      {...props}
-    />
+    <DialogPrimitive.Title data-slot="dialog-title" className={className} style={{ '--fs': `${size / 16}rem` } as React.CSSProperties} {...props}>
+      {children}
+    </DialogPrimitive.Title>
   )
 }
 
@@ -130,7 +72,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('text-muted-foreground text-sm', className)}
+      className={cn('text-pretty', className)}
       {...props}
     />
   )

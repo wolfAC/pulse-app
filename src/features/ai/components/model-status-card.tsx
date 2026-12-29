@@ -3,7 +3,6 @@
 import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
 import type { LLMLoadProgress } from "../types";
@@ -19,35 +18,35 @@ type ModelStatusCardProps =
 export function ModelStatusCard(props: ModelStatusCardProps) {
   if (props.kind === "unsupported") {
     return (
-      <Card data-cy="assistant-unsupported">
-        <CardContent className="space-y-1 p-4 text-sm">
+      <div className="bg-tint" data-cy="assistant-unsupported">
+        <div className="space-y-1 p-4 text-sm">
           <p>{props.reason}</p>
           <p className="text-muted-foreground">
             Simple questions about your data, like &ldquo;How much did I spend this month?&rdquo;, still work.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   if (props.kind === "loading") {
     return (
-      <Card data-cy="assistant-loading-card">
-        <CardContent className="space-y-2 p-4" data-cy="assistant-progress">
+      <div className="bg-tint" data-cy="assistant-loading-card">
+        <div className="space-y-2 p-4" data-cy="assistant-progress">
           <p className="text-sm font-medium">Loading {props.modelLabel}…</p>
           <Progress value={Math.round((props.progress?.progress ?? 0) * 100)} />
           <p className="text-xs text-muted-foreground">
             {props.progress?.text ?? "Starting"}. A model you already downloaded in Settings loads from this device;
             it is only fetched again if it is missing.
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     );
   }
 
   return (
-    <Card data-cy="assistant-load-error">
-      <CardContent className="space-y-2 p-4 text-sm">
+    <div className="bg-tint" data-cy="assistant-load-error">
+      <div className="space-y-2 p-4 text-sm">
         <p className="text-destructive" data-cy="assistant-error">
           {props.message}
         </p>
@@ -70,7 +69,7 @@ export function ModelStatusCard(props: ModelStatusCardProps) {
             </Button>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }

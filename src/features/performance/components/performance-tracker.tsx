@@ -1,73 +1,90 @@
 "use client";
 
+import { PlateScreen, type Lead } from "@/components/layout/plate-screen";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { NavTabs } from "@/components/ui/nav-tabs";
-import { PageHeader } from "@/components/ui/page-header";
-import { TabbedCarousel } from "@/components/ui/tabbed-carousel";
-import { useMobileContext } from "@/contexts/mobile-context";
-import { useEmptyStateVisible } from "@/hooks/useEmptyStateVisible";
+import { Bars, Block } from "@/components/ui/plate-parts";
+import { ScreenSkeleton } from "@/components/ui/screen-skeleton";
+import { useImportWorkHistory } from "@/features/performance/hooks/mutations";
 import { usePerformance, useWorkDays } from "@/features/performance/hooks/queries";
-import { Review, ReviewPeriod } from "@/features/performance/types";
+import type { Review, ReviewPeriod } from "@/features/performance/types";
+import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
 import type { WorkSchedule } from "@/lib/prefs/types";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
-import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useToast } from "@/hooks/use-toast";
-import { useDeleteReview, useImportWorkHistory } from "@/features/performance/hooks/mutations";
-import { Award, Plus, Upload } from "lucide-react";
+import { fromLocalDateKey } from "@/utils/date-key";
+import { Award, Briefcase, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ReviewCard } from "./review-card";
-import { PerformanceTrackerSkeleton } from "./performance-tracker-skeleton";
+import { summarizeWork, type WorkSummary } from "../utils/work-history";
+import { ReviewRow } from "./review-row";
+import { weekStart, WeeklyTab } from "./weekly-tab";
 import { WorkImportDialog } from "./work-import-dialog";
 import { WorkTab } from "./work-tab";
-type FilterType = ReviewPeriod | "work";
+
+type Tab = ReviewPeriod | "work";
+
+const TABS: { value: Tab; label: string; dataCy: string }[] = [
+  { value: "weekly", label: "Weekly", dataCy: "performance-tab-weekly" },
+  { value: "daily", label: "Daily", dataCy: "performance-tab-daily" },
+  { value: "monthly", label: "Monthly", dataCy: "performance-tab-monthly" },
+  { value: "work", label: "History", dataCy: "performance-tab-work" },
+];
+const EMPTY: Record<ReviewPeriod, { title: string; description: string }> = {
+  weekly: { title: "No weekly reviews", description: "Review your week to stay on track." },
+  daily: { title: "No daily reviews", description: "Start tracking your daily wins." },
+  monthly: { title: "No monthly reviews", description: "Look back on your month." },
+};
+
+const monthName = (at: number) => new Date(at).toLocaleDateString("en-GB", { month: "long" });
+
+/** The last score of a period, against the one before. */
+function reviewLead(period: ReviewPeriod, [last, before]: Review[]): Lead {
+  if (!last) return { value: "0", label: `${period} reviews so far`, progress: 0 };
+  const date = new Date(last.createdAt);
+  const day = date.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const when = {
+    daily: date.toDateString() === new Date().toDateString() ? "today" : `on ${day}`,
+    weekly: last.createdAt >= weekStart() ? "this week" : `week of ${day}`,
+    monthly: `in ${monthName(last.createdAt)}`,
+  }[period];
+  const change = before ? Math.round(last.overallScore - before.overallScore) : 0;
+  const than = before && { daily: "the day before", weekly: "the week before", monthly: monthName(before.createdAt) }[period];
+  return {
+    value: String(Math.round(last.overallScore)),
+    label: `out of 100 ${when}`,
+    note: than ? (change === 0 ? `The same as ${than}` : `${Math.abs(change)} ${change > 0 ? "more" : "less"} than ${than}`) : undefined,
+    progress: last.overallScore / 100,
+  };
+}
+
+function workLead(summary: WorkSummary, thisYear: boolean): Lead {
+  return {
+    value: `${(Math.round(summary.hours * 10) / 10).toLocaleString("en-US")} h`,
+    label: thisYear ? "worked this year" : "worked so far",
+    note: "From commits and tickets",
+  };
+}
 
 export function PerformanceTracker() {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
-  const { isMobile } = useMobileContext();
-  // The empty state has its own add button, so skip the FAB while it shows.
-  const hasEmptyState = useEmptyStateVisible();
   const currentEmail = useCurrentEmail();
-  const isLoading = isNavigating;
   const { toast } = useToast();
   const { reviews, isLoading: reviewsLoading } = usePerformance({ userEmail: currentEmail });
-  const deleteReview = useDeleteReview();
 
   const { days } = useWorkDays(currentEmail);
   const schedule = usePrefs((p) => p.workSchedule).data ?? null;
   const updatePrefs = useUpdatePrefs();
   const importWork = useImportWorkHistory();
   const [importOpen, setImportOpen] = useState(false);
-  const [filter, setFilter] = useState<FilterType>("daily");
+  const [filter, setFilter] = useState<Tab>("weekly");
 
-  if (reviewsLoading) return <PerformanceTrackerSkeleton />;
+  if (reviewsLoading) return <ScreenSkeleton />;
 
-  const handleEdit = (review: Review) => {
-    navigate(`/performance/edit/${review.id}`);
-  };
-
-  const handleDelete = async (id: string) => {
-    try {
-      await deleteReview.mutateAsync(id);
-      toast({
-        title: "Review Deleted",
-        description: "The performance review has been removed.",
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Delete Failed",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Could not delete the performance review.",
-      });
-    }
-  };
+  const open = (review: Review) => navigate(`/performance/edit/${review.id}`);
 
   const handleCopyPrompt = async (prompt: string, next: WorkSchedule) => {
     try {
@@ -105,188 +122,51 @@ export function PerformanceTracker() {
     }
   };
 
-  const tabs = [
-    ...(["daily", "weekly", "monthly"] as const).map((value) => ({
-      value,
-      label: `${value[0].toUpperCase()}${value.slice(1)} (${reviews.filter((r) => r.period === value).length})`,
-    })),
-    { value: "work" as const, label: "Work" },
-  ];
-  const hasData = reviews.length > 0 || days.length > 0;
+  const list = filter === "work" ? [] : reviews.filter((r) => r.period === filter);
+  const summary = summarizeWork(days);
+  const thisYear = days.every((d) => new Date(fromLocalDateKey(d.date)).getFullYear() === new Date().getFullYear());
+  const add = { label: "Add review", onClick: () => navigate("/performance/add"), disabled: isNavigating, dataCy: "performance" };
+  const empty = filter === "work" ? days.length === 0 : list.length === 0 && !(filter === "weekly" && days.some((d) => fromLocalDateKey(d.date) >= weekStart()));
 
   return (
-    <div className="flex flex-col h-full overflow-hidden relative animate-in fade-in-0 duration-200">
-      {/* Sticky top section */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 px-4 pt-4 pb-4 lg:px-6 lg:pt-6 lg:pb-6">
-        <PageHeader
-          title="Performance Tracker"
-          description="Track and reflect on your work performance"
-          className="mb-0"
-        />
-        <div className="flex items-center gap-3 min-w-0 lg:shrink-0">
-          {hasData && (
-          <div data-cy="performance-filter-tabs" className="min-w-0 flex-1 lg:flex-none">
-            <NavTabs value={filter} onValueChange={setFilter} tabs={tabs} />
-          </div>
-          )}
-          <Button
-            variant="outline"
-            className="ml-auto shrink-0 gap-2"
-            onClick={() => setImportOpen(true)}
-            data-cy="work-import-button"
-            aria-label="Import work history"
-          >
-            <Upload className="size-4" aria-hidden="true" />
-            <span className="max-sm:sr-only">Import</span>
-          </Button>
-          {isMobile === false && (
-            <Button
-              onClick={() => {
-                navigate("/performance/add");
-              }}
-              disabled={isLoading}
-              className="gap-2 min-w-35"
-              data-cy="performance-add-button"
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                  Opening...
-                </span>
-              ) : (
-                <>
-                  <Plus className="size-4" aria-hidden="true" />
-                  Add New
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Scrollable content */}
-      <div
-        className={`flex-1 overflow-hidden no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
-      >
-        <TabbedCarousel
-          value={filter}
-          onValueChange={setFilter}
-          swipeable={hasData}
-          tabs={tabs}
-        >
-          <div className="size-full overflow-y-auto no-scrollbar">
-            {reviews.filter((r) => r.period === "daily").length === 0 ? (
-              <EmptyState
-                icon={Award}
-                centered
-                title="No daily reviews"
-                description="Start tracking your daily wins!"
-                isLoading={isLoading}
-                action={{
-                  label: "Add Review",
-                  onClick: () => {
-                    navigate("/performance/add");
-                  },
-                }}
-              />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
-                {reviews
-                  .filter((r) => r.period === "daily")
-                  .map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-              </div>
-            )}
-          </div>
-          <div className="size-full overflow-y-auto no-scrollbar">
-            {reviews.filter((r) => r.period === "weekly").length === 0 ? (
-              <EmptyState
-                icon={Award}
-                centered
-                title="No weekly reviews"
-                description="Review your week to stay on track."
-                isLoading={isLoading}
-                action={{
-                  label: "Add Review",
-                  onClick: () => {
-                    navigate("/performance/add");
-                  },
-                }}
-              />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
-                {reviews
-                  .filter((r) => r.period === "weekly")
-                  .map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-              </div>
-            )}
-          </div>
-          <div className="size-full overflow-y-auto no-scrollbar">
-            {reviews.filter((r) => r.period === "monthly").length === 0 ? (
-              <EmptyState
-                icon={Award}
-                centered
-                title="No monthly reviews"
-                description="Reflect on your month's achievements."
-                isLoading={isLoading}
-                action={{
-                  label: "Add Review",
-                  onClick: () => {
-                    navigate("/performance/add");
-                  },
-                }}
-              />
-            ) : (
-              <div className="stagger-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3 pb-4">
-                {reviews
-                  .filter((r) => r.period === "monthly")
-                  .map((review) => (
-                    <ReviewCard
-                      key={review.id}
-                      review={review}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                    />
-                  ))}
-              </div>
-            )}
-          </div>
-          <div className="size-full overflow-y-auto no-scrollbar">
-            <WorkTab days={days} onImport={() => setImportOpen(true)} />
-          </div>
-        </TabbedCarousel>
-      </div>
-      {/* FAB — mobile only */}
-      {isMobile === true && !hasEmptyState && filter !== "work" && (
-        <Button
-          onClick={() => {
-            navigate("/performance/add");
-          }}
-          disabled={isLoading}
-          size="icon"
-          className="fixed fab-above-dock right-4 size-14 rounded-2xl shadow-float z-50 [&_svg]:size-6"
-          aria-label="Create review"
-          data-cy="performance-fab-button"
-        >
-          {isLoading ? (
-            <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          ) : (
-            <Plus className="size-6" aria-hidden="true" />
-          )}
+    <PlateScreen
+      lead={filter === "work" ? workLead(summary, thisYear) : reviewLead(filter, list)}
+      tabs={TABS}
+      value={filter}
+      onValueChange={setFilter}
+      add={add}
+      tools={
+        <Button variant="ghost" size="icon" onClick={() => setImportOpen(true)} data-cy="work-import-button" aria-label="Import work history">
+          <Upload aria-hidden="true" />
         </Button>
+      }
+    >
+      {empty ? (
+        filter === "work" ? (
+          <EmptyState icon={Briefcase} title="No work history" description="Import your commits and tickets to see hours and overtime." action={{ label: "Import", onClick: () => setImportOpen(true) }} />
+        ) : (
+          <EmptyState icon={Award} {...EMPTY[filter]} isLoading={isNavigating} action={{ label: "Add review", onClick: add.onClick }} />
+        )
+      ) : filter === "work" ? (
+        <WorkTab days={days} summary={summary} />
+      ) : filter === "weekly" ? (
+        <WeeklyTab reviews={list} days={days} schedule={schedule} onOpen={open} />
+      ) : (
+        <>
+          {filter === "monthly" && (
+            <Block title="Score by month">
+              <Bars
+                label="Score by month"
+                data={list.slice(0, 6).reverse().map((r) => ({ label: monthName(r.createdAt).slice(0, 3), value: Math.round(r.overallScore), now: r === list[0] }))}
+              />
+            </Block>
+          )}
+          <Block title={filter === "monthly" ? "Monthly reviews" : undefined} lifted={filter === "daily"}>
+            {list.map((review) => (
+              <ReviewRow key={review.id} review={review} onOpen={() => open(review)} />
+            ))}
+          </Block>
+        </>
       )}
       <WorkImportDialog
         open={importOpen}
@@ -296,6 +176,6 @@ export function PerformanceTracker() {
         onCopy={handleCopyPrompt}
         onImport={handleImport}
       />
-    </div>
+    </PlateScreen>
   );
 }

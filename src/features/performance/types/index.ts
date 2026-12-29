@@ -12,12 +12,6 @@ export interface PerformanceOptions {
   userEmail?: string;
 }
 
-export interface ReviewCardProps {
-  review: Review;
-  onEdit: (review: Review) => void;
-  onDelete: (id: string) => void;
-}
-
 export interface ReviewFormData {
   createdAt: number;
   period: ReviewPeriod;
@@ -34,6 +28,7 @@ export interface ReviewDialogProps {
   onOpenChange: (open: boolean) => void;
   review?: Review | null;
   onSave: (review: Omit<Review, "id" | "overallScore">) => void;
+  onDelete?: (review: Review) => void;
   currentEmail: string;
 }
 

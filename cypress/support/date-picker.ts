@@ -67,7 +67,7 @@ export function selectFullDate(triggerSelector: string, dateKey: string) {
 }
 
 // TimeFilter: trigger opens a dialog with Hour (data-hour, 1-12), Minute
-// (data-minute, 0-59) and Period (data-period, "AM"|"PM") columns, confirmed
+// (data-minute, 0-59) and Period (a radio with the value "AM" or "PM") columns, confirmed
 // via a "Done" button (data-cy="time-picker-done").
 export function selectTime(triggerSelector: string, time24: string) {
   const [h24, minute] = time24.split(":").map(Number);
@@ -81,6 +81,6 @@ export function selectTime(triggerSelector: string, time24: string) {
   // report the element as "covered" by whatever sits below the list.
   cy.get(`${PICKER_CONTENT} [data-hour="${hour12}"]`).scrollIntoView().should("be.visible").click();
   cy.get(`${PICKER_CONTENT} [data-minute="${minute}"]`).scrollIntoView().should("be.visible").click();
-  cy.get(`${PICKER_CONTENT} [data-period="${period}"]`).click();
+  cy.get(`${PICKER_CONTENT} button[value="${period}"]`).click();
   cy.get('[data-cy="time-picker-done"]').click();
 }

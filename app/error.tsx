@@ -15,7 +15,7 @@ export default function Error({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-6 px-4 text-center">
-      <div className="icon-tile size-40 rounded-3xl">
+      <div>
         <svg
           xmlns="http://www.w3.org/2000/svg"
           className="size-20 text-destructive"
@@ -33,8 +33,8 @@ export default function Error({
       </div>
 
       <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
-        <p className="text-sm text-muted-foreground max-w-sm">
+        <h1 className="text-[2.25rem] leading-none font-bold tracking-[-0.045em]">Something went wrong</h1>
+        <p className="max-w-sm text-muted-foreground">
           An unexpected error occurred. It has been reported and we&apos;ll
           look into it.
         </p>

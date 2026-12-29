@@ -70,12 +70,12 @@ describe("finance risk: tab", () => {
 
   it("shows risk on the Analytics tab, with no separate Risk tab", () => {
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).within(() => {
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).within(() => {
       cy.contains("Risk").should("not.exist");
       cy.contains("Analytics").click();
     });
     cy.get('[data-cy="risk-section"]', { timeout: 10000 }).should("exist");
     cy.get('[data-cy="risk-empty"]').should("exist");
-    cy.get('[data-cy="finance-add-button"]').should("be.disabled");
+    cy.get('[data-cy="finance-add-button"]').should("contain", "Add expense");
   });
 });

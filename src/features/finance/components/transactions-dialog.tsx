@@ -1,60 +1,34 @@
 "use client";
 
-import { FormCard, FormColumns } from "@/components/ui/form-card";
-import { usePrefs } from "@/lib/prefs/usePrefs";
-import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import { Button } from "@/components/ui/button";
-import { CurrencyInput } from "@/components/ui/currency-input";
+import { ContextPicker } from "@/components/ui/context-picker";
 import { DateFilter } from "@/components/ui/date-filter";
-import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormCard } from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  TransactionDialogProps,
-  TransactionFormData,
-  TransactionType,
-} from "@/features/finance/types";
-import type { Transaction } from "@/db/types";
-import { ArrowDownRight, ArrowUpRight, Tag } from "lucide-react";
-import { CATEGORY_ICONS } from "../utils/category-icons";
-import { Controller, useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { ContextPicker } from "@/components/ui/context-picker";
-import { NavTabs } from "@/components/ui/nav-tabs";
 import { OptionPicker, type PickerOption } from "@/components/ui/option-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  transactionSchema,
-  type Transaction as TransactionSchemaType,
-} from "@/lib/validation/schemas/finance.schema";
-import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
-import { useToast } from "@/hooks/use-toast";
+import type { Transaction } from "@/db/types";
+import { TransactionFormData, TransactionType } from "@/features/finance/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { useToast } from "@/hooks/use-toast";
+import { DEFAULT_PREFS } from "@/lib/prefs/types";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { isDuplicateTransaction } from "@/lib/validation/duplicate-checks/transaction.validator";
+import { transactionSchema, type Transaction as TransactionSchemaType } from "@/lib/validation/schemas/finance.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Tag } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { Controller, useForm } from "react-hook-form";
+import { CATEGORY_ICONS } from "../utils/category-icons";
+import { AmountInput, FieldError, POP_BODY } from "./form-parts";
 import { categories } from "../constants";
-import { useLoans } from "../hooks/queries";
+import { useBudgets, useLoans, useTransactions } from "../hooks/queries";
 import { LOAN_CATEGORY } from "../utils/commitments";
+import { formatMoney } from "../utils/money";
 
-// ---------------------------------------------------------------------------
-// Shared form — reused by TransactionDialog and FinanceDialog
-// ---------------------------------------------------------------------------
+// The transaction form of FinanceDialog.
 
 export interface TransactionFormProps {
   formId: string;
@@ -62,50 +36,11 @@ export interface TransactionFormProps {
   onSave?: (data: TransactionFormData) => void | Promise<void>;
   onDone?: () => void;
   onValidityChange?: (state: { isValid: boolean; isSubmitting: boolean }) => void;
-  /**
-   * Income or expense, when the page owns the switch (it lives in the page header).
-   * Leave it out and the form shows its own switch at the top.
-   */
-  type?: TransactionType;
+  /** Income or expense; the switch is in the pop-up's header. */
+  type: TransactionType;
 }
 
 
-
-/** Income / Expense as a tab switch (in the page header of the add / edit page). */
-export function TransactionTypeTabs({
-  value,
-  onChange,
-}: {
-  value: TransactionType;
-  onChange: (type: TransactionType) => void;
-}) {
-  return (
-    <NavTabs
-      value={value}
-      onValueChange={onChange}
-      tabs={[
-        {
-          value: "income" as const,
-          label: (
-            <span className="flex items-center gap-1.5" data-cy="transaction-type-income">
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-              Income
-            </span>
-          ),
-        },
-        {
-          value: "expense" as const,
-          label: (
-            <span className="flex items-center gap-1.5" data-cy="transaction-type-expense">
-              <ArrowDownRight aria-hidden="true" className="size-4" />
-              Expense
-            </span>
-          ),
-        },
-      ]}
-    />
-  );
-}
 
 function TransactionFormInner({
   formId,
@@ -165,14 +100,9 @@ function TransactionFormInner({
 
   const currentType = watch("type");
 
-  const handleTypeChange = (type: TransactionType) => {
-    setValue("type", type);
-    setValue("category", "");
-  };
-
   // The page header's switch changed: follow it (and the category no longer applies).
   useEffect(() => {
-    if (typeProp !== undefined && typeProp !== currentType) {
+    if (typeProp !== currentType) {
       setValue("type", typeProp, { shouldValidate: true });
       setValue("category", "", { shouldValidate: true });
     }
@@ -220,208 +150,151 @@ function TransactionFormInner({
     onDone?.();
   };
 
+  const amount = watch("amount");
+  const category = watch("category");
+  const counterParty = watch("counterParty");
+  const month = (watch("date") ?? "").slice(0, 7);
+  const { budgets } = useBudgets({ userEmail: currentEmail, month });
+  const { transactions } = useTransactions({ userEmail: currentEmail, all: true });
+
+  // The categories used most, one tap away; the rest are behind the Category row.
+  const uses = new Map<string, number>();
+  for (const t of transactions) if (t.type === currentType) uses.set(t.category, (uses.get(t.category) ?? 0) + 1);
+  const chips = [...getCategoryList()].sort((a, b) => (uses.get(b) ?? 0) - (uses.get(a) ?? 0)).slice(0, 4);
+  if (category && !chips.includes(category)) chips[3] = category;
+
+  const budget = currentType === "expense" ? budgets.find((b) => b.category === category) : undefined;
+  const left = budget
+    ? budget.limit - (amount || 0) - transactions
+        .filter((t) => t.type === "expense" && t.category === category && t.transactionDate.startsWith(month) && t.id !== transaction?.id)
+        .reduce((sum, t) => sum + t.amount, 0)
+    : 0;
+  const hint = budget
+    ? left >= 0 ? `${formatMoney(left, defaultCurrency)} left for ${category} after this` : `${formatMoney(-left, defaultCurrency)} over the ${category} budget with this`
+    : counterParty ? `${currentType === "income" ? "from" : "to"} ${counterParty}` : "";
+  const openLoans = loans.filter((l) => l.status === "active" || l.id === loanId);
+
   return (
-    <form id={formId} onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          {/* Income / Expense: with no page header to hold it (the tabbed finance form), it sits at the top of the form */}
-          {typeProp === undefined && <TransactionTypeTabs value={currentType} onChange={handleTypeChange} />}
-
-      <FormColumns>
-        <FormCard title="Transaction">
-          <div className="space-y-2">
-            <Label>Context</Label>
-            <ContextPicker
-              value={txContext}
-              lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
-              onChange={(ctx) => {
-                setTxContext(ctx);
-                setValue("category", "");
-              }}
+    <form id={formId} onSubmit={handleSubmit(onSubmit)} className={POP_BODY}>
+      <Controller
+        control={control}
+        name="amount"
+        render={({ field }) => (
+          <>
+            <AmountInput
+              id={`${formId}-amount`}
+              aria-label="Amount"
+              data-cy="currency-amount-input"
+              value={field.value}
+              currency={defaultCurrency}
+              onValueChange={field.onChange}
+              aria-invalid={!!errors.amount && !!field.value}
+              aria-describedby={errors.amount && field.value ? `${formId}-amount-error` : undefined}
             />
-          </div>
-          <div className="space-y-2">
-            <Label>Category</Label>
-            <Controller
-              control={control}
-              name="category"
-              render={({ field }) => (
-                <>
-                  <OptionPicker
-                    id={`${formId}-category`}
-                    dataCy="transaction-category-select"
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={categoryOptions}
-                    groups={[categoryGroup]}
-                    placeholder="Select category"
-                    title="Category"
-                    description={`Choose a category for this ${currentType}.`}
-                    searchPlaceholder="Search categories…"
-                  />
-                  {errors.category && field.value && (
-                    <p id={`${formId}-category-error`} role="alert" className="text-xs text-destructive">{errors.category.message}</p>
-                  )}
-                </>
-              )}
-            />
-          </div>
+            <FieldError id={`${formId}-amount-error`} message={field.value ? errors.amount?.message : undefined} />
+          </>
+        )}
+      />
+      {hint && <p className="mb-2 text-[0.9375rem] text-muted-foreground">{hint}</p>}
 
-          {watch("category") === LOAN_CATEGORY && currentType === "expense" && loans.some((l) => l.status === "active" || l.id === loanId) && (
-            <div className="space-y-2">
-              <Label>Loan (optional)</Label>
-              <Select value={loanId || "none"} onValueChange={(v) => setLoanId(v === "none" ? "" : v)}>
-                <SelectTrigger data-cy="transaction-loan-select">
-                  <SelectValue placeholder="Not linked to a loan" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Not linked to a loan</SelectItem>
-                  {loans
-                    .filter((l) => l.status === "active" || l.id === loanId)
-                    .map((l) => (
-                      <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+      <div role="group" aria-label="Common categories" className="mb-2 flex flex-wrap gap-1">
+        {chips.map((c) => {
+          const Icon = CATEGORY_ICONS[c] ?? Tag;
+          return (
+            <Button
+              key={c}
+              type="button"
+              size="sm"
+              variant={c === category ? "default" : "secondary"}
+              aria-pressed={c === category}
+              data-cy="transaction-category-chip"
+              onClick={() => setValue("category", c, { shouldValidate: true })}
+            >
+              <Icon aria-hidden="true" className="size-4" />
+              {c}
+            </Button>
+          );
+        })}
+      </div>
 
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-amount`}>Amount</Label>
-            <Controller
-              control={control}
-              name="amount"
-              render={({ field }) => (
-                <>
-                  <CurrencyInput
-                    id={`${formId}-amount`}
-                    data-cy="currency-amount-input"
-                    value={field.value}
-                    currency={defaultCurrency}
-                    onValueChange={field.onChange}
-                    aria-invalid={!!errors.amount && !!field.value}
-                    aria-describedby={errors.amount && field.value ? `${formId}-amount-error` : undefined}
-                  />
-                  {errors.amount && !!field.value && (
-                    <p id={`${formId}-amount-error`} role="alert" className="text-xs text-destructive">{errors.amount.message}</p>
-                  )}
-                </>
-              )}
-            />
-          </div>
-
-        </FormCard>
-        <FormCard title="Details">
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-counterParty`}>
-              {currentType === "income" ? "From" : "To / Merchant"}
-            </Label>
-            <Input
-              id={`${formId}-counterParty`}
-              placeholder={currentType === "income" ? "Acme Corp" : "Swiggy"}
-              {...register("counterParty")}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>Date</Label>
-            <Controller
-              control={control}
-              name="date"
-              render={({ field }) => (
-                <DateFilter
-                  value={field.value ?? ""}
+      <FormCard title="Transaction">
+        <div>
+          <Label>Category</Label>
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <div>
+                <OptionPicker
+                  id={`${formId}-category`}
+                  dataCy="transaction-category-select"
+                  className="border-0 bg-transparent! px-0 text-right font-semibold [&>svg:first-child]:hidden"
+                  value={field.value}
                   onChange={field.onChange}
-                  variant="full"
-                  dataCy="transaction-date-input"
+                  options={categoryOptions}
+                  groups={[categoryGroup]}
+                  placeholder="Pick one"
+                  title="Which category?"
+                  description={`Choose a category for this ${currentType}.`}
+                  searchPlaceholder="Search categories…"
                 />
-              )}
-            />
+                <FieldError id={`${formId}-category-error`} message={field.value ? errors.category?.message : undefined} />
+              </div>
+            )}
+          />
+        </div>
+        <div>
+          <Label>When</Label>
+          <Controller
+            control={control}
+            name="date"
+            render={({ field }) => (
+              <div>
+                <DateFilter value={field.value ?? ""} onChange={field.onChange} variant="full" dataCy="transaction-date-input" />
+              </div>
+            )}
+          />
+        </div>
+        <div>
+          <Label htmlFor={`${formId}-counterParty`}>{currentType === "income" ? "From" : "To"}</Label>
+          <Input id={`${formId}-counterParty`} placeholder={currentType === "income" ? "Acme Corp" : "Swiggy"} {...register("counterParty")} />
+        </div>
+        <div>
+          <Label htmlFor={`${formId}-note`}>Note</Label>
+          <Textarea id={`${formId}-note`} placeholder="Add a note" rows={2} {...register("note")} />
+        </div>
+        <div>
+          <Label>For</Label>
+          <ContextPicker
+            value={txContext}
+            lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
+            onChange={(ctx) => {
+              setTxContext(ctx);
+              setValue("category", "");
+            }}
+          />
+        </div>
+        {category === LOAN_CATEGORY && currentType === "expense" && openLoans.length > 0 && (
+          <div>
+            <Label>Loan</Label>
+            <Select value={loanId || "none"} onValueChange={(v) => setLoanId(v === "none" ? "" : v)}>
+              <SelectTrigger data-cy="transaction-loan-select">
+                <SelectValue placeholder="Not linked" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Not linked</SelectItem>
+                {openLoans.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>{l.title}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor={`${formId}-note`}>Note (optional)</Label>
-            <Textarea
-              id={`${formId}-note`}
-              placeholder="Add a note..."
-              rows={3}
-              {...register("note")}
-            />
-          </div>
-
-
-        </FormCard>
-      </FormColumns>
+        )}
+      </FormCard>
     </form>
   );
 }
 
 export function TransactionForm(props: TransactionFormProps) {
-  return (
-    <TransactionFormInner key={props.transaction?.id ?? "new"} {...props} />
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Standalone dialog wrapper
-// ---------------------------------------------------------------------------
-
-function TransactionDialogInner({
-  open,
-  onOpenChange,
-  transaction,
-  onSave,
-}: TransactionDialogProps) {
-  const [saveState, setSaveState] = useState({ isValid: false, isSubmitting: false });
-  const [type, setType] = useState<TransactionType>(transaction?.type ?? "expense");
-  const isNarrow = useIsMobile();
-  const isEditing = !!transaction;
-  const typeTabs = <TransactionTypeTabs value={type} onChange={setType} />;
-
-  return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
-        <ResponsiveDialogHeader
-          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
-          actions={!isNarrow ? typeTabs : undefined}
-        >
-          <DialogTitle>
-            {isEditing ? "Edit Transaction" : "Add Transaction"}
-          </DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update the details of this transaction."
-              : "Record a new income or expense transaction."}
-          </DialogDescription>
-        </ResponsiveDialogHeader>
-        {isNarrow && <div className="shrink-0 px-4 pb-4">{typeTabs}</div>}
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 pt-0 md:pt-4 md:[--fc-top:-1rem]">
-          <TransactionForm
-            formId="transaction-standalone-form"
-            type={type}
-            transaction={transaction}
-            onSave={onSave}
-            onDone={() => onOpenChange?.(false)}
-            onValidityChange={setSaveState}
-          />
-        </div>
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button variant="outline" className="flex-1" onClick={() => onOpenChange?.(false)}>
-            Cancel
-          </Button>
-          <Button
-            className="flex-1"
-            form="transaction-standalone-form"
-            type="submit"
-            disabled={!saveState.isValid || saveState.isSubmitting}
-          >
-            Save
-          </Button>
-        </ResponsiveDialogFooter>
-      </ResponsiveDialogContent>
-    </ResponsiveDialog>
-  );
-}
-
-export function TransactionDialog(props: TransactionDialogProps) {
-  return (
-    <TransactionDialogInner key={props.transaction?.id ?? "new"} {...props} />
-  );
+  return <TransactionFormInner key={props.transaction?.id ?? "new"} {...props} />;
 }

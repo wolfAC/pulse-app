@@ -82,7 +82,7 @@ describe("Desktop shell integration", () => {
     it("shows the logo, opens along its cut and leaves the app usable", () => {
       const seen = visitShell();
       cy.get('[data-cy="splash-plate"] .splash-mark').should("have.length", 2);
-      cy.get("html")
+      cy.get("html", { timeout: 15000 }) // the splash itself takes 3 to 10 seconds
         .should("not.have.class", "is-splash")
         .and("not.have.class", "is-revealing")
         .then(() => {
@@ -95,7 +95,7 @@ describe("Desktop shell integration", () => {
 
     it("takes over from the system splash on Android: logo in place, colours from the phone", () => {
       const seen = visitShell({ android: true, lightPhone: true });
-      cy.get("html")
+      cy.get("html", { timeout: 15000 }) // the splash itself takes 3 to 10 seconds
         .should("not.have.class", "is-splash")
         .and("not.have.class", "splash-native")
         .then(() => {
@@ -120,7 +120,7 @@ describe("Desktop shell integration", () => {
     it("keeps the Android clock and battery icons readable on the app's own theme", () => {
       createAndLoginUser(testUser);
       visitShell({ android: true, lightPhone: true, path: "/" });
-      cy.get("html").should("not.have.class", "is-splash");
+      cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
       // Dark icons over the light splash, then light ones over the app, which is dark by default.
       barCall("first", true, true);
       barCall("last", false, false);
@@ -132,7 +132,7 @@ describe("Desktop shell integration", () => {
 
     it("keeps them readable on the two colours of login", () => {
       visitShell({ android: true, lightPhone: true });
-      cy.get("html").should("not.have.class", "is-splash");
+      cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
       // In the dark theme the upper plate is pale and the lower one blue.
       barCall("first", true, true);
       barCall("last", true, false);
@@ -141,7 +141,7 @@ describe("Desktop shell integration", () => {
     it("never shows in a browser", () => {
       cy.visit("/login");
       cy.get('[data-cy="splash-plate"]').should("not.be.visible");
-      cy.get("html").should("not.have.class", "is-splash");
+      cy.get("html", { timeout: 15000 }).should("not.have.class", "is-splash");
     });
   });
 
@@ -152,7 +152,8 @@ describe("Desktop shell integration", () => {
       const writeTextFile = cy.stub().as("writeTextFile").resolves();
 
       cy.visit("/settings", withDesktop({ saveFile, writeTextFile }));
-      cy.contains("button", /^Export$/).click();
+      cy.get('[data-cy="settings-data"]').click();
+      cy.get('[data-cy="settings-export"]').click();
 
       cy.get("@saveFile").should("have.been.calledOnce");
       cy.get("@saveFile").should(
@@ -174,7 +175,8 @@ describe("Desktop shell integration", () => {
       const writeTextFile = cy.stub().as("writeTextFile").resolves();
 
       cy.visit("/settings", withDesktop({ saveFile, writeTextFile }));
-      cy.contains("button", /^Export$/).click();
+      cy.get('[data-cy="settings-data"]').click();
+      cy.get('[data-cy="settings-export"]').click();
 
       cy.get("@saveFile").should("have.been.calledOnce");
       cy.wait(500);
@@ -192,7 +194,8 @@ describe("Desktop shell integration", () => {
           writeTextFile: () => win.Promise.reject(new win.Error("disk full")),
         })),
       );
-      cy.contains("button", /^Export$/).click();
+      cy.get('[data-cy="settings-data"]').click();
+      cy.get('[data-cy="settings-export"]').click();
 
       cy.contains("Export failed").should("be.visible");
       cy.contains("disk full").should("be.visible");
@@ -227,14 +230,15 @@ describe("Desktop shell integration", () => {
     const available = (extra: Record<string, unknown> = {}) => () =>
       Promise.resolve({ status: "available", result: { version: "9.9.9", ...extra } });
 
-    it("offers Install & restart for a desktop update and installs on click", () => {
+    it("offers the update for a desktop update and installs on click", () => {
       createAndLoginUser(testUser);
       const installUpdate = cy.stub().as("installUpdate").resolves();
       cy.visit("/", withDesktop({ checkForUpdates: available(), installUpdate }));
 
       cy.contains("Update available").should("be.visible");
-      cy.contains("Zenso 9.9.9 is ready to install.").should("be.visible");
-      cy.contains("button", "Install & restart").click();
+      cy.contains("button", "View").click();
+      cy.get('[data-cy="update-dialog"]').should("contain", "Zenso 9.9.9 is ready").and("contain", "It installs by itself");
+      cy.get('[data-cy="update-download-button"]').should("contain", "Update now").click();
       cy.get("@installUpdate").should("have.been.calledOnce");
     });
 
@@ -243,9 +247,9 @@ describe("Desktop shell integration", () => {
       const installUpdate = cy.stub().as("installUpdate").resolves();
       cy.visit("/", withDesktop({ checkForUpdates: available({ manual: true }), installUpdate }));
 
-      cy.contains("Zenso 9.9.9 is ready to download.").should("be.visible");
-      cy.contains("button", "Install & restart").should("not.exist");
-      cy.contains("button", "Download").click();
+      cy.contains("button", "View").click();
+      cy.get('[data-cy="update-dialog"]').should("contain", "Download it and open the file");
+      cy.get('[data-cy="update-download-button"]').should("contain", "Download").click();
       cy.get("@installUpdate").should("have.been.calledOnce");
     });
 
@@ -276,8 +280,8 @@ describe("Desktop shell integration", () => {
           Promise.resolve({ status: "available", result: { version: "9.9.9", manual: true } }),
         installUpdate,
       });
-      cy.contains("Zenso 9.9.9 is ready to download.").should("be.visible");
-      cy.contains("button", "Download").click();
+      cy.get('[data-cy="update-dialog"]').should("contain", "Zenso 9.9.9 is ready").and("contain", "Download it and open the file");
+      cy.get('[data-cy="update-download-button"]').click();
       cy.get("@installUpdate").should("have.been.calledOnce");
     });
 
@@ -288,7 +292,7 @@ describe("Desktop shell integration", () => {
 
     it("says no release is published when the check is unsupported", () => {
       openSettings({ checkForUpdates: () => Promise.resolve({ status: "unsupported" }) });
-      cy.contains("No published release was found yet").should("be.visible");
+      cy.contains("no release has been published yet").should("be.visible");
     });
   });
 });

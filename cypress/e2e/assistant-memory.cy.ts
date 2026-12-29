@@ -150,7 +150,7 @@ describe("Assistant memory: settings screen", () => {
   it("is hidden until the assistant has remembered something", () => {
     cy.visit("/settings");
     cy.contains("h2", "Profile").should("exist");
-    cy.contains("h2", "Assistant rules").should("not.exist");
+    cy.get('[data-cy="assistant-settings-menu"]').should("not.exist");
   });
 
   it("lists, edits, deletes and clears memory with feedback", () => {
@@ -160,28 +160,28 @@ describe("Assistant memory: settings screen", () => {
     });
     cy.visit("/settings/assistant?tab=rules");
 
-    cy.contains("h2", "Assistant rules").should("exist");
+    cy.contains("h2", "Rules").should("exist");
     // Category rules sit behind a menu row and are edited on their own screen.
     cy.get('[data-cy="memory-entry"]').should("have.length", 1);
     cy.get('[data-cy="rules-category-menu"]').click();
     cy.get('[data-cy="category-rule"]').within(() => {
       cy.get('[data-cy="category-rule-edit"]').click();
-      cy.get('[data-cy="category-rule-input"]').clear().type("Dining{enter}");
-      cy.get('[data-cy="category-rule-category"]').should("have.text", "Dining");
     });
+    cy.get('[data-cy="category-rule-input"]').clear().type("Dining{enter}");
+    cy.get('[data-cy="category-rule-category"]').should("have.text", "Dining");
     cy.contains("Category updated").should("be.visible");
     cy.get('[data-cy="category-rules-back"]').click();
 
-    cy.get('[data-cy="memory-entry"][data-cy-kind="preference"]').within(() => {
-      cy.get('[data-cy="memory-delete"]').click();
-    });
+    cy.get('[data-cy="memory-entry"][data-cy-kind="preference"] [data-cy="memory-edit"]').click();
+    cy.get('[data-cy="memory-delete"]').click();
     cy.contains("Memory removed").should("be.visible");
-    cy.get('[data-cy="memory-entry"]').should("have.length", 1);
+    cy.get('[data-cy="memory-entry"]').should("have.length", 0);
+    cy.get('[data-cy="rules-category-count"]').should("have.text", "1"); // the category rule stays
 
     cy.get('[data-cy="memory-clear"]').click();
     cy.get('[data-cy="memory-clear-confirm"]').click();
     cy.contains("Memory cleared").should("be.visible");
     cy.get('[data-cy="memory-entry"]').should("have.length", 0);
-    cy.get('[data-cy="rules-category-count"]').should("contain", "Merchants the assistant files");
+    cy.get('[data-cy="rules-category-count"]').should("have.text", "0");
   });
 });

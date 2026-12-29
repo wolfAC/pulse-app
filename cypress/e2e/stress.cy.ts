@@ -1,3 +1,5 @@
+import { typedDb } from "../../src/db/dexie";
+import { clearAnalytics, seedPrices, visitDashboardWithAssistant, waitForAnalytics } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
 describe("Stress Tests — Large Dataset Handling", () => {
@@ -117,88 +119,6 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
   // ── Premium upgrade helper ───────────────────────────────────────────────────
 
-  function seedPricingCache() {
-    cy.window().then((win) => {
-      return new Cypress.Promise<void>((resolve) => {
-        const req = win.indexedDB.open("PulseFinanceDB");
-        req.onsuccess = () => {
-          const db = req.result;
-          try {
-            const tx = db.transaction("pricingCache", "readwrite");
-            tx.objectStore("pricingCache").put({
-              id: "current",
-              data: {
-                plans: {
-                  "premium-monthly": {
-                    name: "Monthly",
-                    actualPrice: 299,
-                    features: ["Advanced Analytics"],
-                  },
-                },
-                updatedAt: FIXED_TS,
-              },
-              updatedAt: FIXED_TS,
-            });
-            tx.oncomplete = () => { db.close(); resolve(); };
-            tx.onerror = () => { db.close(); resolve(); };
-          } catch {
-            db.close();
-            resolve();
-          }
-        };
-        req.onerror = () => resolve();
-        req.onblocked = () => resolve();
-      });
-    });
-  }
-
-  function upgradeToPremium() {
-    seedPricingCache();
-
-    cy.visit("/payments/upgrade?plan=premium-monthly", {
-      onBeforeLoad(win) {
-        type RazorpayResponse = {
-          razorpay_order_id: string;
-          razorpay_payment_id: string;
-          razorpay_signature: string;
-        };
-        type RazorpayOpts = { handler?: (r: RazorpayResponse) => void };
-        (win as unknown as { Razorpay: unknown }).Razorpay = class {
-          private options: RazorpayOpts;
-          constructor(options: RazorpayOpts) { this.options = options; }
-          on() { /* no-op */ }
-          open() {
-            if (this.options?.handler) {
-              this.options.handler({
-                razorpay_order_id: "order_mock_123",
-                razorpay_payment_id: "pay_mock_456",
-                razorpay_signature: "sig_mock_789",
-              });
-            }
-          }
-        };
-      },
-    });
-
-    cy.intercept("GET", "**/checkout.js", { body: "" });
-
-    cy.intercept("POST", "/api/payment/create-order", {
-      statusCode: 200,
-      body: { orderId: "order_mock_123", amount: 29900, currency: "INR" },
-    }).as("createOrder");
-
-    cy.intercept("POST", "/api/payment/verify", {
-      statusCode: 200,
-      body: { success: true },
-    }).as("verifyPayment");
-
-    cy.contains("button", "Pay Now", { timeout: 10000 }).click();
-    cy.wait("@createOrder");
-    cy.wait("@verifyPayment");
-    cy.contains("Premium Activated").should("be.visible");
-    cy.get("button").contains("Continue").click();
-  }
-
   // ── Lifecycle ────────────────────────────────────────────────────────────────
 
   beforeEach(() => {
@@ -212,13 +132,12 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
   it("should handle 500 transactions without crashing the dashboard", () => {
     createAndLoginUser(testUser);
-    upgradeToPremium();
 
     seedIDB("transactions", generateTransactions(testUser.email, 500));
 
     cy.visit("/");
 
-    cy.contains("Dashboard", { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="page-lead"]', { timeout: 15000 }).should("be.visible");
 
     // Finance-related widget — Finance Score card or a spending trend element
     cy.get("body", { timeout: 15000 }).then(($body) => {
@@ -236,14 +155,13 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
   it("should handle 200 health log entries without crashing", () => {
     createAndLoginUser(testUser);
-    upgradeToPremium();
 
     seedIDB("healthLogs", generateHealthLogs(testUser.email, 200));
 
     cy.visit("/");
 
     // Verify page is responsive and Health summary section renders within 10s
-    cy.contains("Dashboard", { timeout: 10000 }).should("be.visible");
+    cy.get('[data-cy="page-lead"]', { timeout: 10000 }).should("be.visible");
     cy.contains("Health", { timeout: 10000 }).should("exist");
   });
 
@@ -251,7 +169,6 @@ describe("Stress Tests — Large Dataset Handling", () => {
 
   it("should render insights section with data from all 5 modules", () => {
     createAndLoginUser(testUser);
-    upgradeToPremium();
 
     const email = testUser.email;
 
@@ -367,12 +284,17 @@ describe("Stress Tests — Large Dataset Handling", () => {
         },
       },
     ];
-    seedIDB("analyticsCache", analyticsSeed);
-
-    cy.visit("/");
-
-    cy.get('[data-cy="insights-section"]', { timeout: 15000 }).should("be.visible");
-
+    // The app works these out itself on every load, so put the sample in place after its first run.
+    seedPrices();
+    clearAnalytics(email);
+    visitDashboardWithAssistant();
+    cy.get('[data-cy="insights-section"]', { timeout: 30000 }).scrollIntoView().should("be.visible");
+    waitForAnalytics(email);
+    cy.wrap(null).then(() =>
+      typedDb.analyticsCache.bulkPut(
+        analyticsSeed.map((e) => ({ ...e, id: e.id.replace("analytics", email), period: "monthly" as const, windowStart: Date.now(), windowEnd: Date.now(), createdAt: Date.now() })),
+      ),
+    );
     // All 5 insight cards must be present and in loaded state
     (["finance", "health", "habits", "goals", "performance"] as const).forEach((module) => {
       cy.get(`[data-cy="insights-card-${module}"]`, { timeout: 15000 })
@@ -468,7 +390,7 @@ describe("Stress Tests — Large Dataset Handling", () => {
     cy.visit("/");
 
     // Wait for the dashboard to settle before asserting absence
-    cy.contains("Dashboard", { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="page-lead"]', { timeout: 15000 }).should("be.visible");
 
     // FeatureGate must hide the insights section for non-premium users
     cy.get('[data-cy="insights-section"]').should("not.exist");

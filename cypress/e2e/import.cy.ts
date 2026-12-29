@@ -16,10 +16,8 @@ describe("Data Import Validation", () => {
   it("should handle import with validation and duplicates", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
-    // The section is titled "Export & Import" — there is no "Data Management" nav link.
-    // Scroll to the Import button within that section and verify it exists.
-    cy.contains("Export & Import").should("exist");
-    cy.contains("button", "Import").should("be.visible");
+    cy.get('[data-cy="settings-data"]').click();
+    cy.get('[data-cy="settings-import"]').should("be.visible");
 
     // TODO: Upload mock backup file to test import pipeline with Zod validation.
     // Mock data shape: { version: "1.0.0", data: { goals: [...], ... } }
@@ -39,7 +37,7 @@ describe("Data Import Validation", () => {
 
     // Create a goal to export
     cy.visit("/goals");
-    cy.get('[data-cy="goals-create-button"]').click();
+    cy.get('[data-cy="goals-add-button"]').click();
     cy.get('[data-cy="goal-title-input"]').type("Roundtrip Goal");
     cy.get('[data-cy="goal-due-date-input"]').invoke("val", "2026-12-31").trigger("change", { force: true });
     cy.get('[data-cy="goal-save-button"]').click();
@@ -48,7 +46,8 @@ describe("Data Import Validation", () => {
     // Export
     const file = `${Cypress.config("downloadsFolder")}/backup-${new Date().toISOString().split("T")[0]}.json`;
     cy.visit("/settings");
-    cy.contains("button", "Export").click();
+    cy.get('[data-cy="settings-data"]').click();
+    cy.get('[data-cy="settings-export"]').click();
     cy.contains("Export complete").should("be.visible");
     cy.readFile(file).its("data.goals").should("have.length", 1);
 
@@ -59,6 +58,7 @@ describe("Data Import Validation", () => {
     cy.contains("Roundtrip Goal").should("not.exist");
 
     cy.visit("/settings");
+    cy.get('[data-cy="settings-data"]').click();
     cy.get('input[type="file"][accept=".json"]').selectFile(file, { force: true });
     cy.contains("Import complete").should("be.visible");
     cy.contains(/\b[1-9]\d* records imported\./).should("be.visible");

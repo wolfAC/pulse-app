@@ -27,6 +27,11 @@ export function useUpdateHealthEntry() {
   });
 }
 
+export function useDeleteHealthEntry() {
+  const invalidate = useInvalidateHealth();
+  return useMutation({ mutationFn: (id: string) => healthRepo.deleteEntry(id), onSuccess: invalidate });
+}
+
 export function useCreateWorkout() {
   const invalidate = useInvalidateHealth();
   return useMutation({

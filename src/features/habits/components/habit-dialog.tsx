@@ -1,5 +1,8 @@
-import { FormCard, FormColumns } from "@/components/ui/form-card";
-import React from "react";
+import { Check } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { BigInput, FormCard, FormColumns } from "@/components/ui/form-card";
 import {
   ResponsiveDialog,
   ResponsiveDialogContent,
@@ -10,7 +13,6 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { TimeFilter } from "@/components/ui/time-filter";
 import {
   Select,
@@ -44,6 +46,7 @@ interface HabitDialogProps {
   onOpenChange: (open: boolean) => void;
   habit?: Habit | null;
   onSave: (data: HabitInput) => void;
+  onDelete?: (habit: Habit) => void;
 }
 
 function HabitDialogInner({
@@ -51,6 +54,7 @@ function HabitDialogInner({
   onOpenChange,
   habit,
   onSave,
+  onDelete,
 }: HabitDialogProps) {
   const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
@@ -110,24 +114,39 @@ function HabitDialogInner({
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent
-        className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
-        showCloseButton={true}
-      >
-        <ResponsiveDialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate">
-          <DialogTitle>{habit ? "Edit Habit" : "Add Habit"}</DialogTitle>
-          <DialogDescription>
-            {habit
-              ? "Update habit details, frequency and reminders."
-              : "Set up a daily or weekly habit."}
-          </DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <DialogTitle>{habit ? "Change this habit" : "What’s the habit?"}</DialogTitle>
+          <DialogDescription>{habit ? "Update habit details, frequency and reminders." : "Set up a daily or weekly habit."}</DialogDescription>
         </ResponsiveDialogHeader>
         <form
           id="habit-dialog-form"
           onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto px-4 md:px-6 py-4 space-y-5 [--fc-top:-1rem]"
+          className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5"
         >
+          <Controller
+            control={control}
+            name="name"
+            render={({ field }) => (
+              <>
+                <BigInput
+                  {...field}
+                  value={(field.value as string) || ""}
+                  id="name"
+                  aria-label="Habit name"
+                  placeholder="Drink water"
+                  data-cy="habit-name-input"
+                  maxLength={80}
+                  aria-invalid={!!errors.name && !!(field.value as string)}
+                  aria-describedby={errors.name && (field.value as string) ? "name-error" : undefined}
+                />
+                {errors.name && (field.value as string) && (
+                  <p id="name-error" role="alert" className="pb-2 text-destructive">{errors.name.message}</p>
+                )}
+              </>
+            )}
+          />
           {habit && (
             <HabitStats
               streak={habit.streak}
@@ -139,7 +158,7 @@ function HabitDialogInner({
           <FormColumns>
             <FormCard title="About">
               <div className="space-y-2">
-                <Label>Context</Label>
+                <Label>For</Label>
                 <Controller
                   control={control}
                   name="context"
@@ -153,34 +172,7 @@ function HabitDialogInner({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="name">Habit Name</Label>
-                <Controller
-                  control={control}
-                  name="name"
-                  render={({ field }) => (
-                    <div className="space-y-1.5">
-                      <Input
-                        {...field}
-                        value={(field.value as string) || ""}
-                        id="name"
-                        placeholder="Morning Yoga"
-                        data-cy="habit-name-input"
-                        maxLength={80}
-                        aria-invalid={!!errors.name && !!(field.value as string)}
-                        aria-describedby={errors.name && (field.value as string) ? "name-error" : undefined}
-                      />
-                      {errors.name && (field.value as string) && (
-                        <p id="name-error" role="alert" className="text-xs text-destructive">
-                          {errors.name.message}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description (Optional)</Label>
+                <Label htmlFor="description">Why</Label>
                 <Controller
                   control={control}
                   name="description"
@@ -191,7 +183,7 @@ function HabitDialogInner({
                         value={(field.value as string) || ""}
                         id="description"
                         placeholder="Why is this habit important?"
-                        rows={4}
+                        rows={2}
                         maxLength={300}
                         aria-invalid={!!errors.description && !!(field.value as string)}
                         aria-describedby={errors.description && (field.value as string) ? "description-error" : undefined}
@@ -209,9 +201,9 @@ function HabitDialogInner({
 
             </FormCard>
             <FormCard title="Schedule">
-              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4">
+              <div>
                 <div className="space-y-2">
-                  <Label>Frequency</Label>
+                  <Label>Repeat</Label>
                   <Controller
                     control={control}
                     name="frequency"
@@ -225,12 +217,12 @@ function HabitDialogInner({
                             aria-invalid={!!errors.frequency && !!(field.value as string)}
                             aria-describedby={errors.frequency && (field.value as string) ? "frequency-error" : undefined}
                           >
-                            <SelectValue placeholder="Select frequency" />
+                            <SelectValue placeholder="Every day" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="daily">Daily</SelectItem>
-                            <SelectItem value="weekly">Weekly</SelectItem>
-                            <SelectItem value="custom">Custom Days</SelectItem>
+                            <SelectItem value="daily">Every day</SelectItem>
+                            <SelectItem value="weekly">Once a week</SelectItem>
+                            <SelectItem value="custom">Custom days</SelectItem>
                           </SelectContent>
                         </Select>
                         {errors.frequency && (field.value as string) && (
@@ -243,7 +235,7 @@ function HabitDialogInner({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="reminderTime">Reminder</Label>
+                  <Label htmlFor="reminderTime">Remind me</Label>
                   <Controller
                     control={control}
                     name="reminderTime"
@@ -264,7 +256,7 @@ function HabitDialogInner({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="color">Color</Label>
+                  <Label htmlFor="color">Colour</Label>
                   <Controller
                     control={control}
                     name="color"
@@ -321,7 +313,7 @@ function HabitDialogInner({
               </div>
 
               {frequency === "custom" && (
-                <div className="flex gap-x-3 gap-y-2 flex-wrap p-3 rounded-xl bg-foreground/4">
+                <div className="grid grid-cols-7 gap-1 border-b border-border py-3">
                   {[
                     "Sunday",
                     "Monday",
@@ -331,7 +323,7 @@ function HabitDialogInner({
                     "Friday",
                     "Saturday",
                   ].map((day, i) => (
-                    <div key={day} className="flex items-center gap-2">
+                    <div key={day} data-slot="plain" className="flex flex-col-reverse items-center gap-2">
                       <Checkbox
                         id={`day-${i}`}
                         checked={frequencyDays.includes(i)}
@@ -346,7 +338,7 @@ function HabitDialogInner({
                       />
                       <Label
                         htmlFor={`day-${i}`}
-                        className="text-xs cursor-pointer"
+                        className="cursor-pointer"
                       >
                         {day.slice(0, 3)}
                       </Label>
@@ -355,31 +347,48 @@ function HabitDialogInner({
                 </div>
               )}
 
-              <Label
-                htmlFor="isArchived"
-                className="flex min-h-11 items-center gap-2 rounded-xl p-3 bg-background cursor-pointer transition-colors duration-150 ease-ios hover:bg-foreground/6"
-              >
-                <Checkbox
-                  id="isArchived"
-                  checked={watch("isArchived")}
-                  onCheckedChange={(checked) => setValue("isArchived", !!checked)}
-                />
-                <span className="text-sm leading-none">Archive Habit</span>
-              </Label>
+              <div>
+                <Label htmlFor="isArchived">Archived</Label>
+                <div className="flex justify-end">
+                  <Checkbox
+                    id="isArchived"
+                    checked={watch("isArchived")}
+                    onCheckedChange={(checked) => setValue("isArchived", !!checked)}
+                  />
+                </div>
+              </div>
             </FormCard>
           </FormColumns>
         </form>
 
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
+        <ResponsiveDialogFooter>
           <Button
-            className="flex-1"
+            size="lg"
+            icon={<Check aria-hidden="true" />}
             type="submit"
             form="habit-dialog-form"
             disabled={!isValid || isSubmitting}
             data-cy="habit-submit-button"
           >
-            Save
+            Save habit
           </Button>
+          {habit && onDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" data-cy="habit-delete-trigger">Delete habit</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{`Delete ${habit.name}?`}</AlertDialogTitle>
+                  <AlertDialogDescription>Its whole check-in history goes with it. This cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction tone="danger" onClick={() => onDelete(habit)} data-cy="habit-confirm-delete">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

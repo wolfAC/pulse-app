@@ -18,7 +18,7 @@ const txRows = () => cy.wrap(null).then(() => typedDb.transactions.where("userEm
 
 const openRecurringTab = () => {
   cy.visit("/finance");
-  cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
+  cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
   cy.get('[data-cy="recurring-section"]', { timeout: 10000 }).should("exist");
 };
 
@@ -62,6 +62,20 @@ const seedLoan = (opts: { tenure: number; emi?: number; firstEmiDate?: string; p
     .then(() => typedDb.loans.add(loan))
     .then(() => typedDb.recurringTransactions.add(rec))
     .then(() => typedDb.transactions.bulkAdd(paidTx));
+};
+
+/** A loan's figures and actions are in the pop-up its row opens. */
+const openLoan = (title?: string) => {
+  cy.get(title ? `[data-cy="loan-card"][data-loan-title="${title}"]` : '[data-cy="loan-card"]').find("button").click();
+  return cy.get('[data-cy="loan-detail"]');
+};
+const closeLoan = () => {
+  cy.get('[data-cy="loan-detail"] [data-cy="dialog-close-button"]').click();
+  cy.get('[data-cy="loan-detail"]').should("not.exist");
+};
+const postDue = (title: string) => {
+  cy.get(`[data-cy="due-row"][data-title="${title}"] button`).click();
+  cy.get('[data-cy="recurring-post"]').click();
 };
 
 describe("Loans", () => {
@@ -115,7 +129,7 @@ describe("Loans", () => {
       });
     });
 
-    cy.get('[data-cy="loan-card"][data-loan-title="Car loan"]').within(() => {
+    openLoan("Car loan").within(() => {
       cy.get('[data-cy="loan-count"]').should("have.text", "0 of 60 EMIs paid");
       cy.get('[data-cy="loan-percent"]').should("have.text", "0% done");
       cy.get('[data-cy="loan-emi"]').should("have.text", "₹10,379.18");
@@ -141,14 +155,14 @@ describe("Loans", () => {
     cy.get('[data-cy="loan-save"]').click();
     cy.contains("Loan added").should("exist");
 
-    cy.get('[data-cy="due-row"][data-title="Car loan EMI"] [data-cy="recurring-post"]').click();
+    postDue("Car loan EMI");
     cy.contains("Payment recorded").should("exist");
     txRows().then((rows) => {
       expect(rows).to.have.length(1);
       expect(rows[0]).to.include({ amount: 10379.18, category: "EMI & Loans" });
       expect(rows[0].loanId).to.be.a("string");
     });
-    cy.get('[data-cy="loan-card"][data-loan-title="Car loan"]').within(() => {
+    openLoan("Car loan").within(() => {
       cy.get('[data-cy="loan-count"]').should("have.text", "1 of 60 EMIs paid");
       cy.get('[data-cy="loan-percent"]').should("have.text", "2% done");
       cy.get('[data-cy="loan-paid"]').should("have.text", "₹10,379.18");
@@ -161,6 +175,7 @@ describe("Loans", () => {
   it("goes by the transactions, so deleting a recorded EMI lowers the paid count", () => {
     seedLoan({ tenure: 6, paid: 2 });
     openRecurringTab();
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "2 of 6 EMIs paid");
     cy.get('[data-cy="loan-percent"]').should("have.text", "33% done");
     cy.wrap(null).then(() => typedDb.transactions.update("tx-0", { deleted: true }));
@@ -170,9 +185,12 @@ describe("Loans", () => {
   it("closes the loan and stops the reminder after the last EMI", () => {
     seedLoan({ tenure: 3, paid: 2 });
     openRecurringTab();
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "2 of 3 EMIs paid");
-    cy.get('[data-cy="due-row"][data-title="Bike loan EMI"] [data-cy="recurring-post"]').click();
+    closeLoan();
+    postDue("Bike loan EMI");
     cy.contains("Loan fully paid").should("exist");
+    openLoan();
     cy.get('[data-cy="loan-status"]').should("have.text", "Closed");
     cy.get('[data-cy="loan-percent"]').should("have.text", "100% done");
     cy.get('[data-cy="loan-remaining"]').should("have.text", "₹0");
@@ -184,6 +202,7 @@ describe("Loans", () => {
   it("shows every instalment, with the paid ones ticked", () => {
     seedLoan({ tenure: 6, paid: 2 });
     openRecurringTab();
+    openLoan();
     cy.get('[data-cy="loan-schedule-open"]').click();
     cy.get('[data-cy="schedule-row"]').should("have.length", 6);
     cy.get('[data-cy="schedule-row"][data-paid="true"]').should("have.length", 2);
@@ -193,6 +212,7 @@ describe("Loans", () => {
   it("deletes the loan and its reminder but keeps the EMIs already recorded", () => {
     seedLoan({ tenure: 6, paid: 2 });
     openRecurringTab();
+    openLoan();
     cy.get('[data-cy="loan-delete"]').click();
     cy.get('[data-cy="loan-delete-confirm"]').click();
     cy.contains("Loan deleted").should("exist");
@@ -240,7 +260,7 @@ describe("Loans: entered as EMI and months left", () => {
       expect(recs[0]).to.include({ amount: 3600, frequency: "monthly", category: "EMI & Loans" });
       expect(recs[0].nextDueDate).to.equal(todayLocal());
     });
-    cy.get('[data-cy="loan-card"][data-loan-title="KreditBee"]').within(() => {
+    openLoan("KreditBee").within(() => {
       cy.get('[data-cy="loan-count"]').should("have.text", "0 of 4 EMIs paid");
       cy.get('[data-cy="loan-remaining"]').should("have.text", "₹14,400");
       cy.get('[data-cy="loan-left"]').should("have.text", "4");
@@ -254,15 +274,17 @@ describe("Loans: entered as EMI and months left", () => {
     fillQuick({ title: "KreditBee", emi: "3600", left: "4", paid: "2" });
     cy.get('[data-cy="quick-save"]').should("not.be.disabled").click();
     cy.contains("Loan added").should("exist");
-    cy.get('[data-cy="loan-card"][data-loan-title="KreditBee"]').within(() => {
+    openLoan("KreditBee").within(() => {
       cy.get('[data-cy="loan-count"]').should("have.text", "2 of 6 EMIs paid");
       cy.get('[data-cy="loan-percent"]').should("have.text", "33% done");
       cy.get('[data-cy="loan-paid"]').should("have.text", "₹7,200");
       cy.get('[data-cy="loan-remaining"]').should("have.text", "₹14,400");
     });
+    closeLoan();
     // Posting the due EMI moves it on by one
-    cy.get('[data-cy="due-row"][data-title="KreditBee EMI"] [data-cy="recurring-post"]').click();
+    postDue("KreditBee EMI");
     cy.contains("Payment recorded").should("exist");
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "3 of 6 EMIs paid");
   });
 
@@ -305,16 +327,17 @@ describe("Loans: entered as EMI and months left", () => {
     });
 
     // Post the first one: the reminder moves to the second entry's own date and amount
-    cy.get('[data-cy="due-row"][data-title="Moneyview EMI"] [data-cy="recurring-post"]').click();
+    postDue("Moneyview EMI");
     cy.contains("Payment recorded").should("exist");
     recurringRows().then((recs) => expect(recs[0]).to.include({ amount: 4000, nextDueDate: d2, isActive: true }));
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "1 of 3 EMIs paid");
     cy.get('[data-cy="loan-remaining"]').should("have.text", "₹7,000.55");
     // schedule dialog shows the listed dates, first one ticked
     cy.get('[data-cy="loan-schedule-open"]').click();
     cy.get('[data-cy="schedule-row"]').should("have.length", 3);
     cy.get('[data-cy="schedule-row"][data-paid="true"]').should("have.length", 1);
-    cy.get('[data-cy="schedule-row"]').eq(1).should("contain", d2).and("contain", "4,000");
+    cy.get(`[data-cy="schedule-row"][data-date="${d2}"]`).should("contain", "4,000");
   });
 
   it("links past payments from a statement, and does not count them twice", () => {
@@ -343,7 +366,8 @@ describe("Loans: entered as EMI and months left", () => {
       ),
     );
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "2 of 6 EMIs paid");
     cy.get('[data-cy="loan-link-open"]').click();
     cy.get('[data-cy="link-row"]').should("have.length", 2); // Swiggy is not offered
@@ -358,6 +382,7 @@ describe("Loans: entered as EMI and months left", () => {
     });
     loanRows().then((loans) => expect(loans[0]).to.include({ priorPaidCount: 0, priorPaidAmount: 0 }));
     // still 2 of 6: the two payments now come from the saved transactions instead of the typed-in number
+    openLoan();
     cy.get('[data-cy="loan-count"]').should("have.text", "2 of 6 EMIs paid");
     cy.get('[data-cy="loan-paid"]').should("have.text", "₹7,200");
     cy.get('[data-cy="loan-percent"]').should("have.text", "33% done");
@@ -368,6 +393,7 @@ describe("Loans: entered as EMI and months left", () => {
     fillQuick({ title: "KreditBee", emi: "3600", left: "4" });
     cy.get('[data-cy="quick-save"]').should("not.be.disabled").click();
     cy.contains("Loan added").should("exist");
+    openLoan();
     cy.get('[data-cy="loan-link-open"]').click();
     cy.get('[data-cy="link-empty"]').should("exist");
     cy.get('[data-cy="link-confirm"]').should("be.disabled");

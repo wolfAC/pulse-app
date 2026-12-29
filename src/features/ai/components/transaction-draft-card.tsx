@@ -48,8 +48,8 @@ export function TransactionDraftCard({ id, draft, status, error, scan, summary, 
   const note = SOURCE_NOTE[draft.categorySource];
 
   return (
-    <div className={cn("space-y-2 rounded-xl border bg-background p-3", CHAT_CARD_FIELDS)} data-cy="draft-card">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+    <div className={cn("space-y-2 bg-tint p-3", CHAT_CARD_FIELDS)} data-cy="draft-card">
+      <p className="text-[0.9375rem] font-semibold">
         {draft.type === "income" ? "Income" : "Expense"}
       </p>
       <div className="grid grid-cols-2 gap-2">

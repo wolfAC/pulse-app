@@ -16,3 +16,11 @@ export interface Notification {
   sourceId?: string;
   actionUrl?: string;
 }
+
+export type NotificationStatus = "all" | "unread" | "read";
+
+export interface NotificationFilter {
+  status: NotificationStatus;
+  category: NotificationCategory | "all";
+  priority: NotificationPriority | "all";
+}

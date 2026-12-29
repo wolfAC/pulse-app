@@ -39,7 +39,7 @@ const byName = <T extends { counterParty?: string }>(rows: T[], name: RegExp) =>
 const openImport = () => {
   // Statement import is a premium feature; local test accounts are on the free plan, so use the test switch.
   cy.visit("/finance", { onBeforeLoad: (win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1") });
-  cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Transactions").click();
+  cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Transactions").click();
   cy.get('[data-cy="transactions-import-button"]', { timeout: 10000 }).click();
   cy.get('[data-cy="provider-sbi"]').click();
 };
@@ -65,16 +65,16 @@ describe("Importing an SBI statement", () => {
     upload(PLAIN);
     cy.get('[data-cy="statement-check"]', { timeout: 40000 }).should("have.attr", "data-ok", "true").and("contain", "8 debits").and("contain", "4 credits").and("contain", "₹38,655.20").and("contain", "₹48,743.00");
     // 12 rows were read; the one transfer to yourself is set aside until you ask for it
-    cy.contains("Found").parent().should("contain", "11");
+    cy.contains("11 payments in this file").should("exist");
     cy.contains("label", "Include 1 self-transfer").should("exist");
-    cy.contains("Import 11 transactions").should("exist");
+    cy.contains("Import 11 payments").should("exist");
   });
 
   it("warns when what it read does not add up to the statement's summary", () => {
     openImport();
     upload(MISMATCH);
     cy.get('[data-cy="statement-check"]', { timeout: 40000 }).should("have.attr", "data-ok", "false").and("contain", "Read 8 debits").and("contain", "the statement says 9 debits").and("contain", "check the preview");
-    cy.contains("Import 11 transactions").should("exist"); // a warning, not a block
+    cy.contains("Import 11 payments").should("exist"); // a warning, not a block
   });
 
   it("offers the newest balance as your bank balance", () => {
@@ -98,7 +98,7 @@ describe("Importing an SBI statement", () => {
     upload(PLAIN);
     cy.get('[data-cy="label-panel"]', { timeout: 40000 }).should("exist");
     choose(/ravikumar/i, "Bills & Utilities");
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("Statement imported", { timeout: 15000 }).should("exist");
     cy.contains("Import successful!").should("exist");
 
@@ -132,7 +132,7 @@ describe("Importing an SBI statement", () => {
     upload(PLAIN);
     cy.get('[data-cy="label-panel"]', { timeout: 40000 }).should("exist");
     choose(/ravikumar/i, "Education");
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("Import successful!", { timeout: 15000 }).should("exist");
 
     cy.contains("button", "Import another").click();
@@ -144,7 +144,7 @@ describe("Importing an SBI statement", () => {
     // and the preview already shows the saved category for that person
     cy.contains("Ravikumar").parents(".flex").first().should("contain", "Education");
     // everything is a duplicate of the first import, so nothing new would be added
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("No new transactions added", { timeout: 15000 }).should("exist");
     txRows().should("have.length", 11);
   });
@@ -161,7 +161,7 @@ describe("Importing an SBI statement", () => {
     cy.get('[data-cy="label-panel"]', { timeout: 40000 }).should("exist");
     choose(/adityak/i, "Adityak (you owe)");
     choose(/deenas/i, "Deenas (owes you)");
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("Import successful!", { timeout: 15000 }).should("exist");
     txRows().then((rows) => {
       expect(byName(rows, /adityak/i)).to.include({ debtId: "d-owe", category: "EMI & Loans", type: "expense", amount: 10000 });
@@ -169,9 +169,9 @@ describe("Importing an SBI statement", () => {
     });
     // and what they paid counts against the debts
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Commitments").click();
-    cy.get('[data-cy="debt-card"][data-person="Adityak"] [data-cy="debt-remaining"]').should("have.text", "₹15,000 left");
-    cy.get('[data-cy="debt-card"][data-person="Deenas"] [data-cy="debt-status"]').should("have.text", "Settled");
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+    cy.get('[data-cy="debt-card"][data-person="Adityak"]').should("contain", "₹15,000");
+    cy.get('[data-cy="debt-card"][data-person="Deenas"]').should("contain", "Settled");
   });
 
   it("keeps the balance if you switch it off, and never replaces a newer one with an older statement", () => {
@@ -179,7 +179,7 @@ describe("Importing an SBI statement", () => {
     upload(PLAIN);
     cy.get('[data-cy="statement-balance"]', { timeout: 40000 }).should("be.visible");
     cy.get("#use-balance").click();
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("Import successful!", { timeout: 15000 }).should("exist");
     savedBalance().should("equal", null);
   });
@@ -187,9 +187,9 @@ describe("Importing an SBI statement", () => {
   it("includes your own transfers only when asked", () => {
     openImport();
     upload(PLAIN);
-    cy.contains("Import 11 transactions", { timeout: 40000 }).should("exist");
+    cy.contains("Import 11 payments", { timeout: 40000 }).should("exist");
     cy.get("#self-toggle").click();
-    cy.contains("Import 12 transactions").should("exist");
+    cy.contains("Import 12 payments").should("exist");
     cy.contains("Self Transfer").should("exist");
   });
 });
@@ -217,7 +217,7 @@ describe("Importing a locked statement", () => {
 
     cy.get('[data-cy="statement-password"]').type(`${PASSWORD}{enter}`);
     cy.get('[data-cy="statement-check"]', { timeout: 40000 }).should("have.attr", "data-ok", "true");
-    cy.contains("Import 11 transactions").should("exist");
+    cy.contains("Import 11 payments").should("exist");
   });
 
   it("goes back from the password step without reading anything", () => {
@@ -234,7 +234,7 @@ describe("Importing a locked statement", () => {
     upload(LOCKED);
     cy.get('[data-cy="statement-password"]', { timeout: 40000 }).type(`${PASSWORD}{enter}`);
     cy.get('[data-cy="statement-check"]', { timeout: 40000 }).should("exist");
-    cy.contains("button", "Import 11 transactions").click();
+    cy.contains("button", "Import 11 payments").click();
     cy.contains("Import successful!", { timeout: 15000 }).should("exist");
 
     cy.window().then((win) => {

@@ -6,7 +6,7 @@ import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useMedicine } from "@/features/health/hooks/queries";
-import { useCreateHealthEntry, useCreateWorkout, useUpdateMedicine } from "@/features/health/hooks/mutations";
+import { useCreateHealthEntry, useCreateWorkout, useUpdateMedicine, useDeleteMedicine } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { toast } from "@/hooks/use-toast";
@@ -21,7 +21,20 @@ export default function EditMedicinePage() {
   const createEntry = useCreateHealthEntry();
   const createWorkout = useCreateWorkout();
 
+  const deleteRecord = useDeleteMedicine();
+
   if (isLoading) return null;
+
+  const handleDelete = async () => {
+    if (!id) return;
+    try {
+      await deleteRecord.mutateAsync(id);
+      toast({ title: "Medicine deleted", description: "The medicine has been removed from your list." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete medicine", description: error instanceof Error ? error.message : "Please try again." });
+      throw error;
+    }
+  };
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
@@ -88,6 +101,7 @@ export default function EditMedicinePage() {
         if (!isOpen) router.back();
       }}
       onSave={handleSave}
+      onDelete={handleDelete}
     />
   );
 }

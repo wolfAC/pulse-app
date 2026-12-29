@@ -4,7 +4,7 @@ import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
-import { useCreateMedicine, useCreateWorkout, useUpdateHealthEntry } from "@/features/health/hooks/mutations";
+import { useCreateMedicine, useCreateWorkout, useUpdateHealthEntry, useDeleteHealthEntry } from "@/features/health/hooks/mutations";
 import { HealthFormData, HealthTab } from "@/features/health/types";
 import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
@@ -18,6 +18,19 @@ export default function EditVitalPage() {
   const createMedicine = useCreateMedicine();
   const { toast } = useToast();
   const [open, setOpen] = useState(true);
+
+  const deleteRecord = useDeleteHealthEntry();
+
+  const handleDelete = async () => {
+    if (!id) return;
+    try {
+      await deleteRecord.mutateAsync(id);
+      toast({ title: "Entry deleted", description: "The health entry has been removed." });
+    } catch (error) {
+      toast({ variant: "destructive", title: "Failed to delete entry", description: error instanceof Error ? error.message : "Please try again." });
+      throw error;
+    }
+  };
 
   const handleSave = async (data: HealthFormData, tab: HealthTab) => {
     if (!currentEmail) return;
@@ -84,6 +97,7 @@ export default function EditVitalPage() {
         if (!isOpen) router.back();
       }}
       onSave={handleSave}
+      onDelete={handleDelete}
     />
   );
 }

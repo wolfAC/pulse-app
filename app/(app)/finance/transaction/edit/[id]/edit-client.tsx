@@ -4,7 +4,7 @@ import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useTransaction } from "@/features/finance/hooks/queries";
 import { TransactionFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
-import { useUpdateTransaction } from "@/features/finance/hooks/mutations";
+import { useUpdateTransaction, useDeleteTransaction } from "@/features/finance/hooks/mutations";
 import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 
@@ -13,6 +13,18 @@ export default function EditTransactionPage() {
   const updateTransaction = useUpdateTransaction();
   const id = useEditParam() ?? "";
   const { transaction, isLoading: isFetching } = useTransaction(id);
+
+  const deleteTransaction = useDeleteTransaction();
+
+  const handleDelete = async () => {
+    try {
+      await deleteTransaction.mutateAsync(transaction!.id);
+      toast({ title: "Transaction deleted" });
+      router.back();
+    } catch (error) {
+      toast({ variant: "destructive", title: "Could not delete the transaction", description: error instanceof Error ? error.message : "Something went wrong." });
+    }
+  };
 
   const handleSave = async (data: TransactionFormData) => {
     if (!transaction) return;
@@ -52,6 +64,8 @@ export default function EditTransactionPage() {
   return (
     <FinanceDialog
       open={true}
+      onDelete={() => void handleDelete()}
+      onSplit={() => router.replace(`/finance/transaction/split/${transaction.id}`)}
       defaultTab="transaction"
       onOpenChange={(open) => {
         if (!open) {

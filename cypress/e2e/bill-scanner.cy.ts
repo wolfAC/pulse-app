@@ -27,12 +27,15 @@ describe("Bill scanner: guided capture", () => {
   const frame = () => cy.get('[data-cy="scan-frame"]', { timeout: 12000 });
   const step = (options?: Partial<Cypress.Timeoutable>) => cy.get('[data-cy="bill-scanner"]', options);
 
-  it("only offers scanning on the Finance tab", () => {
+  it("scans prescriptions on Health, bills on Finance, and nothing on Performance", () => {
     visitAssistant("?domain=health", { camera: "good" });
+    cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).should("exist");
+    cy.get('[data-cy="assistant-scan"]').should("have.attr", "data-cy-kind", "prescription");
+    visitAssistant("?domain=performance", { camera: "good" });
     cy.get('[data-cy="assistant-input"]', { timeout: 15000 }).should("exist");
     cy.get('[data-cy="assistant-scan"]').should("not.exist");
     visitAssistant("?domain=finance", { camera: "good" });
-    cy.get('[data-cy="assistant-scan"]', { timeout: 15000 }).should("be.visible");
+    cy.get('[data-cy="assistant-scan"]', { timeout: 15000 }).should("be.visible").and("have.attr", "data-cy-kind", "bill");
   });
 
   it("shows the tips the first time, then goes straight to the camera", () => {
@@ -40,7 +43,7 @@ describe("Bill scanner: guided capture", () => {
     step().should("have.attr", "data-cy-step", "tips");
     cy.get('[data-cy="scan-tip"]').should("have.length.greaterThan", 5);
     cy.contains("Lay the bill flat").should("be.visible");
-    cy.contains("not uploaded or saved").should("be.visible");
+    cy.contains("not uploaded or saved").scrollIntoView().should("be.visible");
     cy.get('[data-cy="scan-tips-done"]').click();
     step().should("have.attr", "data-cy-step", "camera");
     cy.get('[data-cy="scan-video"]').should("exist");

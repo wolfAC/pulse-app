@@ -1,7 +1,7 @@
 import { typedDb } from "../../src/db/dexie";
 import type { Loan, RecurringTransaction } from "../../src/db/types";
 import { buildDomainContext, type AnalyticsInput } from "../../src/features/ai/utils/ai-context";
-import { financeAnalytics } from "../support/assistant";
+import { actAsPremium, financeAnalytics } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 import { recurringKeyOf, todayLocal } from "../../src/features/finance/utils/recurrence";
 
@@ -73,6 +73,7 @@ describe("Fixed commitments", () => {
     clearIDB();
     cy.reload();
     createAndLoginUser(user);
+    actAsPremium();
   });
 
   it("shows the month's EMIs and recurring payments apart from other spending on the Analytics tab", () => {
@@ -83,7 +84,7 @@ describe("Fixed commitments", () => {
       { id: "t4", type: "expense", amount: 5000, category: "Food & Dining", counterParty: "Swiggy" },
     ]);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
     cy.get('[data-cy="fixed-commitments"]', { timeout: 10000 }).within(() => {
       cy.get('[data-cy="fixed-total"]').should("have.text", "₹15,000");
       cy.get('[data-cy="fixed-share"]').should("have.text", "75%"); // 15,000 of 20,000 spent
@@ -99,8 +100,8 @@ describe("Fixed commitments", () => {
       { id: "t2", type: "expense", amount: 5000, category: "Food & Dining" },
     ]);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Analytics").click();
-    cy.contains("Budget vs Actual", { timeout: 10000 }).should("exist");
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
+    cy.contains("Budget vs actual", { timeout: 10000 }).should("exist");
     cy.get('[data-cy="fixed-commitments"]').should("not.exist");
   });
 
@@ -148,8 +149,9 @@ describe("Fixed commitments", () => {
     addLoan(12);
     cy.wrap(null).then(() => typedDb.analyticsCache.put({ id: `fin_${user.email}`, period: "monthly", data: {}, userEmail: user.email, windowStart: 0, windowEnd: 0, createdAt: NOW() } as never));
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
-    cy.get('[data-cy="due-row"] [data-cy="recurring-post"]').click();
+    cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
+    cy.get('[data-cy="due-row"] button').click();
+    cy.get('[data-cy="recurring-post"]').click();
     cy.contains("Payment recorded").should("exist");
     // The old entry is gone (the screen may already have recomputed a fresh one, which has real data in it).
     cy.wrap(null).then(() => typedDb.analyticsCache.get(`fin_${user.email}`)).then((entry) => {
@@ -179,7 +181,8 @@ describe("Fixed commitments", () => {
         expect(rows[0]).to.include({ amount: 10000, category: "EMI & Loans", loanId: "loan-1" });
       });
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+    cy.get('[data-cy="page-tabs"]', { timeout: 15000 }).contains("Commitments").click();
+    cy.get('[data-cy="loan-card"] button', { timeout: 10000 }).click();
     cy.get('[data-cy="loan-count"]').should("have.text", "1 of 12 EMIs paid");
   });
 
@@ -198,7 +201,8 @@ describe("Fixed commitments", () => {
       { id: "p2", type: "expense", amount: 60000, category: "EMI & Loans", counterParty: "HDFC Bank", loanId: "loan-1" },
     ]);
     cy.visit("/finance");
-    cy.get('[data-cy="finance-tabs"]').contains("Commitments").click();
+    cy.get('[data-cy="page-tabs"]').contains("Commitments").click();
+    cy.get('[data-cy="loan-card"] button', { timeout: 10000 }).click();
     cy.get('[data-cy="loan-status"]', { timeout: 10000 }).should("have.text", "Closed");
     cy.get('[data-cy="due-row"]').should("not.exist");
     cy.get('[data-cy="due-banner"]').should("not.exist");

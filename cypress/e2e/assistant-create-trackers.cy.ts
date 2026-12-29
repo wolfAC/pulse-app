@@ -208,7 +208,7 @@ describe("Creation: in the chat, each saves to its own table after Save", () => 
     cy.get('[data-cy="assistant-page"]', { timeout: 15000 }).should("exist");
     waitForAnalytics(testUser.email);
     seedFinanceAnalytics(testUser.email);
-    cy.wait(800);
+    cy.wait(3000); // the app works the numbers out again after a pause
   });
 
   const say = (text: string) => sayToAssistant(text);
@@ -261,6 +261,7 @@ describe("Creation: in the chat, each saves to its own table after Save", () => 
     say("I ran 5 km in 28 minutes");
     cy.get('[data-cy="plan-card"]', { timeout: 10000 }).should("exist");
     save();
+    cy.contains("Saved: Running", { timeout: 10000 }).should("exist");
     cy.wrap(null).then(() => typedDb.healthWorkouts.toArray()).then((rows) => {
       expect(rows).to.have.length(1);
       expect(rows[0]).to.include({ type: "running", duration: 28, distance: 5, name: "Running" });
@@ -274,6 +275,7 @@ describe("Creation: in the chat, each saves to its own table after Save", () => 
 
     say("log my weight 72 kg");
     cy.get('[data-cy="plan-confirm"]').click();
+    cy.contains("Saved: Weight", { timeout: 10000 }).should("exist");
     cy.wrap(null).then(() => typedDb.healthEntries.toArray()).then((rows) => {
       expect(rows).to.have.length(1);
       expect(rows[0]).to.include({ type: "weight", value: 72 });

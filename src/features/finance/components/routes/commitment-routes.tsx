@@ -14,6 +14,7 @@ import { DEFAULT_PREFS } from "@/lib/prefs/types";
 import {
   useAddLoan,
   useAddRecurring,
+  useSkipRecurring,
   useLinkLoanPayments,
   usePostRecurring,
   useUpdateRecurring,
@@ -24,7 +25,7 @@ import { loanProgress } from "../../utils/loan";
 import { CommitmentDialog } from "../commitment-dialog";
 import { LinkPaymentsDialog } from "../link-payments-dialog";
 import { tenureInMonths, type LoanSubmit } from "../loan-dialog";
-import { ScheduleDialog, shapeOf } from "../loan-card";
+import { LoanScheduleDialog } from "../loan-schedule-dialog";
 import { PostRecurringDialog } from "../post-recurring-dialog";
 
 const errorText = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
@@ -149,6 +150,7 @@ export function PostRecurringRoute() {
   const { money } = useCommitmentContext();
   const { recurring } = useRecurring(currentEmail);
   const postRecurring = usePostRecurring();
+  const skipRecurring = useSkipRecurring();
   const item = recurring.find((r) => r.id === id) ?? null;
 
   const handlePosted = async (target: NonNullable<typeof item>, values: { amount: number; date: string }) => {
@@ -162,9 +164,20 @@ export function PostRecurringRoute() {
     }
   };
 
+  const handleSkip = async (target: NonNullable<typeof item>) => {
+    try {
+      await skipRecurring.mutateAsync({ id: target.id, due: target.nextDueDate });
+      toast({ title: "Skipped", description: `${target.title} for ${target.nextDueDate} was skipped. Nothing was recorded.` });
+    } catch (e) {
+      toast({ variant: "destructive", title: "Could not skip", description: errorText(e, "Something went wrong.") });
+      throw e;
+    }
+  };
+
   return (
     <PostRecurringDialog
       item={item}
+      onSkip={handleSkip}
       onOpenChange={(open) => {
         if (!open) router.back();
       }}
@@ -211,7 +224,7 @@ export function LoanLinkRoute() {
   );
 }
 
-/** The loan's instalment table. */
+/** The loan's instalments. */
 export function LoanScheduleRoute() {
   const router = useRouter();
   const currentEmail = useCurrentEmail();
@@ -220,13 +233,15 @@ export function LoanScheduleRoute() {
   const { loans, paid } = useLoans(currentEmail);
   const loan = loans.find((l) => l.id === id);
   if (!loan) return null;
-  const progress = loanProgress(shapeOf(loan), paid[loan.id] ?? { count: 0, amount: 0 });
+  const progress = loanProgress(loan, paid[loan.id] ?? { count: 0, amount: 0 });
+
   return (
-    <ScheduleDialog
+    <LoanScheduleDialog
       loan={loan}
       paidCount={progress.scheduledPaid}
+      remaining={progress.remainingAmount}
       currency={currency}
-      open
+      onLink={() => router.replace(`/finance/loan/link/${loan.id}`)}
       onOpenChange={(open) => {
         if (!open) router.back();
       }}

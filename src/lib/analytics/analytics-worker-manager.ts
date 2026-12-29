@@ -105,14 +105,13 @@ class AnalyticsWorkerManager {
 
   private async _doRefreshStats(userEmail: string) {
     try {
-      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, habitCheckIns, goals, reviews, learningItems, loans, recurring, debts, prefs] = await Promise.all([
+      const [transactions, budgets, categories, healthEntries, healthWorkouts, habits, goals, reviews, learningItems, loans, recurring, debts, prefs] = await Promise.all([
         typedDb.transactions.where("userEmail").equals(userEmail).filter((t) => !t.deleted).toArray(),
         typedDb.budgets.where("userEmail").equals(userEmail).filter((b) => !b.deleted).toArray(),
         typedDb.categories.where("userEmail").equals(userEmail).toArray(),
         typedDb.healthEntries.where("userEmail").equals(userEmail).filter((e) => !e.deleted).toArray(),
         typedDb.healthWorkouts.where("userEmail").equals(userEmail).filter((w) => !w.deleted).toArray(),
         typedDb.habits.where("userEmail").equals(userEmail).filter((h) => !h.deleted).toArray(),
-        typedDb.habitCheckIns.where("userEmail").equals(userEmail).filter((c) => !c.deleted).toArray(),
         typedDb.goals.where("userEmail").equals(userEmail).filter((g) => !g.deleted).toArray(),
         typedDb.reviews.where("userEmail").equals(userEmail).filter((r) => !r.deleted).toArray(),
         typedDb.learningItems.where("userEmail").equals(userEmail).filter((i) => !i.deleted).toArray(),
@@ -121,6 +120,12 @@ class AnalyticsWorkerManager {
         typedDb.debts.where("userEmail").equals(userEmail).filter((d) => !d.deleted).toArray(),
         prefsRepo.getPrefs(),
       ]);
+      // A check-in carries no email of its own, it belongs to whoever owns the habit.
+      const habitCheckIns = await typedDb.habitCheckIns
+        .where("habitId")
+        .anyOf(habits.map((h) => h.id))
+        .filter((c) => !c.deleted)
+        .toArray();
 
       const result = await this.sendRequest<AnalyticsResult>("COMPUTE_ALL", {
         transactions,

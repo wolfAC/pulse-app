@@ -1,7 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { PremiumDialog } from "@/features/premium/components/premium-dialog";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/plate-parts";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PremiumDialog, planKind, priceOf, rupees } from "@/features/premium/components/premium-dialog";
 import { usePricing } from "@/features/premium/hooks/usePricing";
 import { premiumService } from "@/features/premium/services/premium.service";
 import {
@@ -16,7 +25,7 @@ import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
 import { API_BASE } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
@@ -265,121 +274,96 @@ export default function UpgradePage() {
 
   if (pricingLoading || !authChecked || authLoading) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center p-4 bg-background">
-        <Loader2 className="size-8 animate-spin text-primary" />
+      <div className="flex min-h-dvh items-center justify-center">
+        <Loader2 className="size-8 animate-spin" aria-label="Loading" />
       </div>
     );
   }
 
-  if (!firebaseUser) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-background">
-        <div className="w-full max-w-md space-y-8 text-center">
-          <div className="space-y-2">
-            <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">
-              Sign in with Google to continue
-            </h1>
-            <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
-              Premium purchases are tied to a Google-linked account so your
-              subscription can sync across devices. Your local data on this
-              device stays exactly as it is.
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <Button
-              className="w-full h-12 rounded-2xl text-base font-semibold"
-              onClick={handleGoogleSignIn}
-              disabled={googleLoading}
-            >
-              {googleLoading ? (
-                <>
-                  <Loader2 className="size-5 animate-spin" aria-hidden="true" /> Signing
-                  in...
-                </>
-              ) : (
-                "Sign in with Google"
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="lg"
-              className="w-full"
-              onClick={() => router.back()}
-            >
-              <ArrowLeft className="size-4" aria-hidden="true" /> Back to Plans
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const plan = planId ? pricing?.plans[planId] : undefined;
+  const kind = planId ? planKind(planId) : "yearly";
+  const price = plan ? rupees(priceOf(plan)) : "";
+  const renews = () => {
+    const date = new Date();
+    if (kind === "yearly") date.setFullYear(date.getFullYear() + 1);
+    else date.setMonth(date.getMonth() + 1);
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  };
+  const title = !firebaseUser
+    ? "Sign in with Google to continue"
+    : plan
+      ? `${price} ${{ yearly: "for a year", monthly: "a month", lifetime: "for life" }[kind]}`
+      : "Which plan?";
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] bg-background">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" />
+    <main className="min-h-dvh bg-background">
+      {firebaseUser && <Script src="https://checkout.razorpay.com/v1/checkout.js" />}
 
-      <div className="w-full max-w-md space-y-8 text-center">
-        <div className="space-y-2">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">
-            Complete Your Upgrade
-          </h1>
-          {!planId ? (
-            <p className="text-destructive font-medium">
-              No plan was selected. Please go back and choose a plan.
-            </p>
-          ) : (
-            <p className="text-[0.9375rem] leading-relaxed text-muted-foreground">
-              You are upgrading to the{" "}
-              <span className="font-semibold text-foreground capitalize">
-                {pricing?.plans[planId]?.name || planId.replace("-", " ")}
-              </span>{" "}
-              plan.
-            </p>
-          )}
-        </div>
+      {/* Not modal: Razorpay's own overlay has to take the clicks and the focus. */}
+      <ResponsiveDialog open={!showSuccess} onOpenChange={(open) => !open && router.back()} modal={false}>
+        <ResponsiveDialogContent data-cy="upgrade-dialog" onInteractOutside={(e) => e.preventDefault()}>
+          <ResponsiveDialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription className="sr-only">Checkout</DialogDescription>
+          </ResponsiveDialogHeader>
 
-        <div className="flex flex-col gap-4">
-          <Button
-            className="w-full h-12 rounded-2xl text-base font-semibold"
-            onClick={handlePayment}
-            disabled={loading || !planId}
-          >
-            {loading ? (
-              <>
-                <Loader2 className="size-5 animate-spin" aria-hidden="true" /> Processing...
-              </>
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+            {!firebaseUser ? (
+              <p>
+                Premium purchases are tied to a Google-linked account so your subscription can sync across devices. Your
+                local data on this device stays exactly as it is.
+              </p>
+            ) : !plan ? (
+              <p>No plan was selected. Please go back and choose a plan.</p>
             ) : (
-              "Pay Now"
+              <>
+                <Row
+                  title="Plan"
+                  end={
+                    <Select value={plan.id} onValueChange={(id) => router.replace(`/payments/upgrade?plan=${id}`)}>
+                      <SelectTrigger aria-label="Plan" data-cy="upgrade-plan" disabled={loading} className="border-0 bg-transparent px-0 text-[1.0625rem] font-semibold shadow-none dark:bg-transparent">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(pricing?.plans ?? {}).map((p) => (
+                          <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  }
+                />
+                <Row title="Renews on" value={kind === "lifetime" ? "Never" : renews()} />
+                {user?.email && <Row title="Account" value={<span className="text-[1.0625rem] font-semibold tracking-normal wrap-anywhere whitespace-normal">{user.email}</span>} />}
+                <p className="mt-3 text-[0.9375rem] text-muted-foreground">
+                  Razorpay opens to take the payment: UPI, card or net banking.
+                </p>
+              </>
             )}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="lg"
-            className="w-full"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" /> Back to Plans
-          </Button>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="p-4 rounded-2xl bg-destructive/10 text-destructive text-sm border border-destructive/20"
-          >
-            {error}
+            {error && (
+              <p role="alert" className="mt-3 font-semibold text-destructive">
+                {error}
+              </p>
+            )}
           </div>
-        )}
-      </div>
 
-      <PremiumDialog
-        open={showSuccess}
-        onOpenChange={setShowSuccess}
-        variant="success"
-        onContinue={() => router.push("/")}
-      />
-    </div>
+          <ResponsiveDialogFooter>
+            {!firebaseUser ? (
+              <Button size="lg" icon={<ArrowRight />} onClick={handleGoogleSignIn} disabled={googleLoading}>
+                {googleLoading ? "Signing in…" : "Sign in with Google"}
+              </Button>
+            ) : (
+              <Button size="lg" icon={<ArrowRight />} onClick={handlePayment} disabled={loading || !planId} data-cy="upgrade-pay">
+                {loading ? "Processing…" : `Pay ${price}`}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => router.back()}>
+              Another plan
+            </Button>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+
+      <PremiumDialog open={showSuccess} onOpenChange={setShowSuccess} variant="success" onContinue={() => router.push("/")} />
+    </main>
   );
 }

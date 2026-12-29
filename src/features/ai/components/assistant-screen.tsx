@@ -1,15 +1,19 @@
 "use client";
 
-import { ArrowUp, Camera, Cpu, History, Sparkles, SquarePen, Square } from "lucide-react";
+import { ArrowUp, Camera, Cpu, History, Square } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+
+import { PlateScreen } from "@/components/layout/plate-screen";
+import { PageTitle } from "@/features/settings/components/page-title";
+import { Note } from "@/components/ui/plate-parts";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useAddTransaction } from "@/features/finance/hooks/mutations";
 import { usePerformance } from "@/features/performance/hooks/queries";
-import { useMobileContext } from "@/contexts/mobile-context";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -26,8 +30,6 @@ import { useAIChats, useAIFocus, useAIMemory, useAINarratives, useCalcRows } fro
 import { fromStored, isSettled, newRecord, toStored } from "../utils/chat-history";
 import { describeRule, type RuleProposal } from "../utils/rule-learning";
 import { buildRuleSet } from "../utils/rules-apply";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { useAssistantChat } from "../hooks/use-assistant-chat";
 import { useLLM } from "../hooks/use-llm";
 import { useVoiceInput } from "../hooks/use-voice-input";
@@ -43,7 +45,7 @@ import { ChatThread } from "./chat-thread";
 import { SpeakToggle, VoiceButton, VoiceStatusLine } from "./voice-button";
 import { ModelStatusCard } from "./model-status-card";
 import { useFreshAnalytics } from "../hooks/use-fresh-analytics";
-import { SuggestionCarousel } from "./suggestion-carousel";
+import { SuggestionChips } from "./suggestion-chips";
 
 const DOMAINS = Object.keys(DOMAIN_CONFIG) as AIDomain[];
 
@@ -59,9 +61,12 @@ const CREATE_HINTS: Record<AIDomain, string[]> = {
  * The domain and a starting question live in the URL (`?domain=finance&q=...`), so dashboard
  * cards can deep-link here. Each tab holds one open conversation; finished exchanges are saved on this device (see the history sheet).
  */
+const never = () => () => {};
+
 export function AssistantScreen() {
+  // The header's slot exists once React has taken over the server's HTML.
+  const hydrated = useSyncExternalStore(never, () => true, () => false);
   const router = useRouter();
-  const { isMobile } = useMobileContext();
   const searchParams = useSearchParams();
   const domain = parseDomain(searchParams.get("domain"));
   const config = DOMAIN_CONFIG[domain];
@@ -386,113 +391,89 @@ export function AssistantScreen() {
     speech.speak(`${last.content}${plan}`);
   }, [messages, speakReplies, speech, chat]);
 
-  if (historyOpen) {
-    return (
-      <ChatHistoryScreen
-        onBack={() => setHistoryOpen(false)}
-        chats={chats}
-        activeId={activeIds[domain] ?? null}
-        busy={chat.isBusy}
-        onOpen={openChat}
-        onNew={newChat}
-        onDelete={(id) => void removeChat(id)}
-        onClearAll={() => void removeAllChats()}
-      />
-    );
-  }
-
   return (
-    <div
-      // On phones the floating bottom bar sits over the page, so reserve room for it (like other screens).
-      className={`flex h-full flex-col overflow-hidden px-4 pt-4 lg:px-6 lg:pt-6 ${isMobile ? "pb-dock" : ""}`}
-      data-cy="assistant-page"
+    <PlateScreen
+      single
+      fill
+      add={{ label: "New chat", onClick: newChat, disabled: chat.isBusy || messages.length === 0, dataCy: "assistant" }}
     >
-      <PageHeader
-        title="Assistant"
-        description="Private answers from your own data"
-        className="mb-4 lg:mb-6"
-        action={
-          <div className="-my-1.5 flex shrink-0 items-center">
+      <PageTitle sub="Answers from your own data, on this device" />
+      {hydrated &&
+        createPortal(
+          <>
             {voice.status !== "unavailable" && speech.canSpeak && (
               <SpeakToggle on={speakReplies} speaking={speech.speaking} onToggle={() => updatePrefs.mutate({ aiSpeakReplies: !speakReplies })} />
             )}
-            <Button variant="ghost" size="icon" className="size-11" aria-label="Chat history" data-cy="assistant-history" onClick={() => setHistoryOpen(true)}>
-              <History className="size-5" aria-hidden="true" />
+            <Button variant="ghost" size="icon" aria-label="Chat history" data-cy="assistant-history" onClick={() => setHistoryOpen(true)}>
+              <History className="size-6" aria-hidden="true" />
             </Button>
-            <Button variant="ghost" size="icon" className="size-11" aria-label="New chat" data-cy="assistant-new-chat" disabled={chat.isBusy || messages.length === 0} onClick={newChat}>
-              <SquarePen className="size-5" aria-hidden="true" />
-            </Button>
-          </div>
-        }
-      />
+          </>,
+          document.getElementById("plate-actions") ?? document.body,
+        )}
 
-      <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
-        <TabsList aria-label="Topic" className="h-12 w-full p-1">
-          {DOMAINS.map((d) => (
-            <TabsTrigger key={d} value={d} className="h-full flex-1 text-sm" data-cy={`assistant-tab-${d}`}>
-              {DOMAIN_CONFIG[d].label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <div className="flex min-h-0 w-full max-w-3xl flex-1 flex-col" data-cy="assistant-page">
+        <Tabs value={domain} onValueChange={(v) => setDomain(parseDomain(v))} className="shrink-0">
+          <TabsList aria-label="Topic" className="no-scrollbar -ml-2.5 h-11 w-full justify-start gap-0 overflow-x-auto bg-transparent p-0" data-swipe-lock>
+            {DOMAINS.map((d) => (
+              <TabsTrigger
+                key={d}
+                value={d}
+                data-cy={`assistant-tab-${d}`}
+                className="h-11 flex-none px-2.5 text-base data-[state=active]:slant data-[state=active]:bg-foreground data-[state=active]:pr-6.5 data-[state=active]:text-background"
+              >
+                {DOMAIN_CONFIG[d].label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
 
-      <div
-        ref={bodyRef}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-        }}
-        className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pb-4"
-        data-cy="assistant-body"
-      >
-        {!config.enabled ? (
-          <div className="rounded-xl border p-4 text-sm" data-cy="assistant-coming-next">
-            <p className="font-medium">{config.label} questions are coming next.</p>
-            <p className="text-muted-foreground">{config.description}. Finance is ready to try now.</p>
-          </div>
-        ) : (
-          <>
-            {messages.length === 0 ? (
-              !modelId && llm.status !== "unsupported" ? (
-                // No model chosen yet: only the model prompt, filling the screen. Suggestions come after.
-                <div className="h-full" data-cy="assistant-empty">
-                  <div className="h-full" data-cy="assistant-model-fallback">
-                    <EmptyState
-                      centered
-                      icon={Cpu}
-                      title="Choose a model to start"
-                      description="Pick the model that answers on your device. It downloads once."
-                      action={{
-                        label: "Choose a model",
-                        onClick: () => router.push("/settings/assistant?tab=model"),
-                        dataCy: "assistant-choose-model",
-                      }}
-                    />
-                  </div>
-                </div>
-              ) : (
-                // A model is chosen: the greeting takes the open space, the suggestions loop underneath.
-                <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col gap-4 md:gap-6 lg:max-w-4xl" data-cy="assistant-empty">
-                  <div className="relative flex flex-1 flex-col items-center justify-center gap-3 py-2 text-center md:gap-4 md:py-4">
-                    {/* A soft glow behind the icon, so the greeting has presence without a box around it */}
-                    <div aria-hidden="true" className="pointer-events-none absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/12 blur-3xl" />
-                    <span className="icon-tile relative size-14 rounded-2xl text-primary-emphasis md:size-20 md:rounded-3xl" aria-hidden="true">
-                      <Sparkles className="size-7 md:size-9" strokeWidth={1.75} />
-                    </span>
-                    <div className="relative space-y-1.5">
-                      <h2 className="text-xl font-semibold tracking-tight md:text-2xl">Ask about your {config.label.toLowerCase()}</h2>
-                      <p className="text-sm text-muted-foreground md:text-base">{config.description}</p>
+        <div
+          ref={bodyRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+          }}
+          className="no-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pb-3 *:shrink-0"
+          data-cy="assistant-body"
+        >
+          {!config.enabled ? (
+            <Note title={`${config.label} questions are coming next.`} data-cy="assistant-coming-next">
+              {config.description}. Finance is ready to try now.
+            </Note>
+          ) : (
+            <>
+              {messages.length === 0 ? (
+                !modelId && llm.status !== "unsupported" ? (
+                  // No model chosen yet: only the model prompt. Suggestions come after.
+                  <div data-cy="assistant-empty">
+                    <div data-cy="assistant-model-fallback">
+                      <Note
+                        title="Choose a model to start"
+                        action={
+                          <Button icon={<Cpu />} data-cy="assistant-choose-model" onClick={() => router.push("/settings/assistant?tab=model")}>
+                            Choose a model
+                          </Button>
+                        }
+                      >
+                        Pick the model that answers on your device. It downloads once.
+                      </Note>
                     </div>
                   </div>
-                  <SuggestionCarousel
-                    asks={config.prompts}
-                    creates={CREATE_HINTS[domain]}
-                    onAsk={(prompt) => submit(prompt)}
-                    onCreate={(hint) => setDraft(hint)}
-                  />
-                </div>
-              )
-            ) : (
+                ) : (
+                  <div className="mt-auto flex flex-col gap-4" data-cy="assistant-empty">
+                    <div>
+                      <h2 className="text-[1.4375rem] leading-tight font-bold tracking-[-0.035em]">Ask about your {config.label.toLowerCase()}</h2>
+                      <p className="mt-1 text-muted-foreground">{config.description}</p>
+                    </div>
+                    <SuggestionChips
+                      asks={config.prompts}
+                      creates={CREATE_HINTS[domain]}
+                      onAsk={(prompt) => submit(prompt)}
+                      onCreate={(hint) => setDraft(hint)}
+                    />
+                  </div>
+                )
+              ) : (
               <ChatThread
                 messages={messages}
                 domain={domain}
@@ -530,83 +511,84 @@ export function AssistantScreen() {
             )}
           </>
         )}
+        </div>
+
+        {config.enabled && (
+          <div className="shrink-0 space-y-2 pt-2">
+            {voice.status !== "unavailable" && (
+              <VoiceStatusLine status={voice.status} model={voice.model} error={voice.error} progress={voice.progress} onDownload={() => void voice.downloadModel()} onNotNow={voice.cancel} />
+            )}
+            <div className="flex items-end bg-tint focus-within:outline-2 focus-within:outline-ring">
+              {(domain === "finance" || domain === "health") && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-13 shrink-0"
+                  aria-label={domain === "health" ? "Scan a prescription" : "Scan a bill"}
+                  data-cy="assistant-scan"
+                  data-cy-kind={domain === "health" ? "prescription" : "bill"}
+                  disabled={chat.isBusy}
+                  onClick={() => setScanKind(domain === "health" ? "prescription" : "bill")}
+                >
+                  <Camera className="size-5" aria-hidden="true" />
+                </Button>
+              )}
+              <Textarea
+                data-cy="assistant-input"
+                aria-label="Ask a question"
+                value={draft}
+                rows={1}
+                className="max-h-32 min-h-13 min-w-0 flex-1 resize-none rounded-none border-0 bg-transparent px-3.5 py-3.5 text-base shadow-none field-sizing-content focus-visible:ring-0 md:text-base dark:bg-transparent"
+                placeholder="Ask about your data"
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    submit(draft);
+                  }
+                }}
+              />
+              <VoiceButton status={voice.status} level={voice.level} disabled={chat.isBusy} onStart={() => void voice.start()} onStop={voice.stop} />
+              {llm.status === "generating" ? (
+                <Button size="icon" variant="outline" className="size-13 shrink-0" data-cy="assistant-stop" onClick={llm.abort}>
+                  <Square className="size-4" aria-hidden="true" />
+                  <span className="sr-only">Stop</span>
+                </Button>
+              ) : (
+                <Button size="icon" className="size-13 shrink-0" data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
+                  <ArrowUp className="size-5" aria-hidden="true" />
+                  <span className="sr-only">Send</span>
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[0.8125rem] text-muted-foreground">
+              <span data-cy="assistant-disclaimer">AI can make mistakes. Not financial or medical advice.</span>
+              {llm.status === "unsupported" && !showUnsupported && (
+                <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-open-setup" onClick={() => setExplainOpen(true)}>
+                  Why can&apos;t I use the model?
+                </button>
+              )}
+              {modelReady && (
+                <button type="button" className="min-h-8 underline underline-offset-2" data-cy="assistant-unload" disabled={llm.status === "generating"} onClick={() => void llm.unload()}>
+                  Free up memory
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {config.enabled && (
-        <div className="shrink-0 space-y-2 pb-1 pt-2">
-          {voice.status !== "unavailable" && (
-            <VoiceStatusLine status={voice.status} model={voice.model} error={voice.error} progress={voice.progress} onDownload={() => void voice.downloadModel()} onNotNow={voice.cancel} />
-          )}
-          <div className="flex items-end gap-1 rounded-3xl border bg-card p-1.5 shadow-sm transition-shadow focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
-            {(domain === "finance" || domain === "health") && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-11 shrink-0 rounded-full"
-                aria-label={domain === "health" ? "Scan a prescription" : "Scan a bill"}
-                data-cy="assistant-scan"
-                data-cy-kind={domain === "health" ? "prescription" : "bill"}
-                disabled={chat.isBusy}
-                onClick={() => setScanKind(domain === "health" ? "prescription" : "bill")}
-              >
-                <Camera className="size-5" aria-hidden="true" />
-              </Button>
-            )}
-            <Textarea
-              data-cy="assistant-input"
-              aria-label="Ask a question"
-              value={draft}
-              rows={1}
-              className="max-h-32 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-2 py-3 text-base shadow-none field-sizing-content focus-visible:ring-0 dark:bg-transparent md:text-sm"
-              placeholder={`Ask about your ${config.label.toLowerCase()}`}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  submit(draft);
-                }
-              }}
-            />
-            <VoiceButton status={voice.status} level={voice.level} disabled={chat.isBusy} onStart={() => void voice.start()} onStop={voice.stop} />
-            {llm.status === "generating" ? (
-              <Button size="icon" variant="outline" className="size-11 shrink-0 rounded-full" data-cy="assistant-stop" onClick={llm.abort}>
-                <Square className="size-4" aria-hidden="true" />
-                <span className="sr-only">Stop</span>
-              </Button>
-            ) : (
-              <Button size="icon" className="size-11 shrink-0 rounded-full" data-cy="assistant-send" disabled={!draft.trim() || chat.isBusy} onClick={() => submit(draft)}>
-                <ArrowUp className="size-5" aria-hidden="true" />
-                <span className="sr-only">Send</span>
-              </Button>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 text-xs text-muted-foreground">
-            <span data-cy="assistant-disclaimer">
-              AI can make mistakes. Not financial or medical advice.
-            </span>
-            {llm.status === "unsupported" && !showUnsupported && (
-              <button
-                type="button"
-                className="min-h-8 underline underline-offset-2"
-                data-cy="assistant-open-setup"
-                onClick={() => setExplainOpen(true)}
-              >
-                Why can&apos;t I use the model?
-              </button>
-            )}
-            {modelReady && (
-              <button
-                type="button"
-                className="min-h-8 underline underline-offset-2"
-                data-cy="assistant-unload"
-                disabled={llm.status === "generating"}
-                onClick={() => void llm.unload()}
-              >
-                Free up memory
-              </button>
-            )}
-          </div>
-        </div>
+      {historyOpen && (
+        <ChatHistoryScreen
+          onBack={() => setHistoryOpen(false)}
+          chats={chats}
+          activeId={activeIds[domain] ?? null}
+          busy={chat.isBusy}
+          onOpen={openChat}
+          onNew={newChat}
+          onDelete={(id) => void removeChat(id)}
+          onClearAll={() => void removeAllChats()}
+        />
       )}
       <BillScanner
         kind={scanKind ?? "bill"}
@@ -621,6 +603,6 @@ export function AssistantScreen() {
           else void chat.scanBill("finance", image, metrics);
         }}
       />
-    </div>
+    </PlateScreen>
   );
 }

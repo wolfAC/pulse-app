@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, SquarePen, Trash2, X } from "lucide-react";
+import { MessageSquare, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -14,11 +14,16 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { useMobileContext } from "@/contexts/mobile-context";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Row } from "@/components/ui/plate-parts";
+import {
+  ResponsiveDialog,
+  ResponsiveDialogContent,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+} from "@/components/ui/responsive-dialog";
+import { AREAS } from "@/features/navigation/constants/areas";
 import type { AIChatRecord } from "@/db/types";
-import { cn } from "@/lib/utils";
 
 import { DOMAIN_CONFIG } from "../constants";
 import type { AIDomain } from "../types";
@@ -47,112 +52,67 @@ function dayLabel(timestamp: number, now = Date.now()): string {
   return new Date(timestamp).toLocaleDateString([], { month: "short", year: "numeric" });
 }
 
-function group(chats: readonly AIChatRecord[]): Array<{ label: string; chats: AIChatRecord[] }> {
-  const groups: Array<{ label: string; chats: AIChatRecord[] }> = [];
-  for (const chat of chats) {
-    const label = dayLabel(chat.updatedAt);
-    const last = groups[groups.length - 1];
-    if (last && last.label === label) last.chats.push(chat);
-    else groups.push({ label, chats: [chat] });
-  }
-  return groups;
-}
-
 const labelOf = (domain: string) => DOMAIN_CONFIG[domain as AIDomain]?.label ?? domain;
 const countUserMessages = (chat: AIChatRecord) => chat.messages.filter((m) => m.role === "user").length;
 
 /** Presentational list of saved conversations, laid out like the other screens. The assistant owns reading, opening and deleting them. */
 export function ChatHistoryScreen({ onBack, chats, activeId, busy, onOpen, onNew, onDelete, onClearAll }: ChatHistoryScreenProps) {
-  const { isMobile } = useMobileContext();
   const [confirm, setConfirm] = useState<{ kind: "one"; chat: AIChatRecord } | { kind: "all" } | null>(null);
 
-  return (
-    <>
-      <div
-        // Same page frame as the other screens; on phones the floating bottom bar needs room.
-        className={`flex h-full flex-col overflow-hidden animate-in fade-in-0 duration-200 px-4 pt-4 lg:px-6 lg:pt-6 ${isMobile ? "pb-dock" : ""}`}
-        data-cy="history-sheet"
-      >
-        <PageHeader
-          title="Chat history"
-          description="Saved on this device only. Never uploaded or synced."
-          className="mb-4 lg:mb-6"
-          action={
-            <div className="-my-1.5 flex shrink-0 items-center">
-              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Clear all conversations" data-cy="history-clear" disabled={busy || chats.length === 0} onClick={() => setConfirm({ kind: "all" })}>
-                <Trash2 className="size-5" aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="New chat" data-cy="history-new" disabled={busy} onClick={onNew}>
-                <SquarePen className="size-5" aria-hidden="true" />
-              </Button>
-              <Button type="button" variant="ghost" size="icon" className="size-11" aria-label="Back to assistant" data-cy="history-back" onClick={onBack}>
-                <X className="size-5" aria-hidden="true" />
-              </Button>
-            </div>
-          }
-        />
+  const day = (t: number) => {
+    const label = dayLabel(t);
+    return label === "Today" || label === "Yesterday"
+      ? label.toLowerCase()
+      : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  };
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain no-scrollbar pb-4">
+  return (
+    <ResponsiveDialog open onOpenChange={(open) => !open && onBack()}>
+      <ResponsiveDialogContent data-cy="history-sheet">
+        <ResponsiveDialogHeader>
+          <DialogTitle>Which chat?</DialogTitle>
+          <DialogDescription>Saved on this device only.</DialogDescription>
+        </ResponsiveDialogHeader>
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
           {chats.length === 0 ? (
-            <div className="h-full" data-cy="history-empty">
-              <EmptyState centered icon={MessageSquare} title="No conversations yet" description="Ask the assistant something and it will show up here." />
-            </div>
+            <p className="py-3" data-cy="history-empty">No chats yet. Ask something and it shows up here.</p>
           ) : (
-            <div className="mx-auto w-full max-w-2xl space-y-5 lg:max-w-4xl">
-              {group(chats).map((g) => (
-                <section key={g.label} aria-label={g.label} className="space-y-2">
-                  <h2 className="px-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">{g.label}</h2>
-                  <ul className="space-y-2">
-                    {g.chats.map((chat) => (
-                      <li
-                        key={chat.id}
-                        data-glass=""
-                        className={cn(
-                          "flex items-center gap-1 rounded-2xl border border-border bg-card/60 pr-1 shadow-surface",
-                          chat.id === activeId && "border-primary bg-primary/5",
-                        )}
-                        data-cy="history-item"
-                        data-cy-active={chat.id === activeId}
-                      >
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => onOpen(chat)}
-                          className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-2xl px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                          data-cy="history-open"
-                        >
-                          <span className="truncate text-sm font-medium">{chat.title}</span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {labelOf(chat.domain)} · {countUserMessages(chat)} {countUserMessages(chat) === 1 ? "question" : "questions"} ·{" "}
-                            {new Date(chat.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
-                          </span>
-                        </button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-11 shrink-0 text-muted-foreground hover:text-destructive"
-                          aria-label={`Delete conversation: ${chat.title}`}
-                          data-cy="history-delete"
-                          disabled={busy}
-                          onClick={() => setConfirm({ kind: "one", chat })}
-                        >
-                          <Trash2 className="size-4" aria-hidden="true" />
-                        </Button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
+            chats.map((chat) => {
+              const questions = countUserMessages(chat);
+              return (
+                <Row
+                  key={chat.id}
+                  icon={AREAS.find((a) => a.id === chat.domain)?.icon ?? MessageSquare}
+                  title={chat.title}
+                  sub={`${labelOf(chat.domain)}, ${day(chat.updatedAt)}, ${questions} ${questions === 1 ? "question" : "questions"}`}
+                  onOpen={busy ? undefined : () => onOpen(chat)}
+                  openCy="history-open"
+                  data-cy="history-item"
+                  data-cy-active={chat.id === activeId}
+                  end={
+                    <Button type="button" variant="ghost" size="icon" className="-mr-2 size-11" aria-label={`Delete conversation: ${chat.title}`} data-cy="history-delete" disabled={busy} onClick={() => setConfirm({ kind: "one", chat })}>
+                      <Trash2 aria-hidden="true" />
+                    </Button>
+                  }
+                />
+              );
+            })
           )}
         </div>
-      </div>
+        <ResponsiveDialogFooter>
+          <Button size="lg" icon={<Plus />} data-cy="history-new" disabled={busy} onClick={onNew}>
+            New chat
+          </Button>
+          <Button variant="ghost" data-cy="history-clear" disabled={busy || chats.length === 0} onClick={() => setConfirm({ kind: "all" })}>
+            Clear all
+          </Button>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
 
       <AlertDialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm?.kind === "all" ? "Delete all conversations?" : "Delete this conversation?"}</AlertDialogTitle>
+            <AlertDialogTitle>{confirm?.kind === "all" ? "Delete all chats?" : "Delete this chat?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {confirm?.kind === "all"
                 ? "Every saved conversation on this device will be removed. Anything you already saved to your trackers stays."
@@ -162,6 +122,7 @@ export function ChatHistoryScreen({ onBack, chats, activeId, busy, onOpen, onNew
           <AlertDialogFooter>
             <AlertDialogCancel data-cy="history-confirm-cancel">Keep</AlertDialogCancel>
             <AlertDialogAction
+              tone="danger"
               data-cy="history-confirm-delete"
               onClick={() => {
                 if (confirm?.kind === "all") onClearAll();
@@ -174,6 +135,6 @@ export function ChatHistoryScreen({ onBack, chats, activeId, busy, onOpen, onNew
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </ResponsiveDialog>
   );
 }

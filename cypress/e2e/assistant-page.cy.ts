@@ -17,12 +17,8 @@ describe("Assistant page: access, navigation and deep links", () => {
 
   it("locks the page behind the premium gate for free users", () => {
     visitAssistant("", { premium: false });
-    cy.get('[aria-label="Upgrade to unlock Advanced Analytics"]', { timeout: 15000 }).should("exist");
-    cy.get('[data-cy="assistant-input"]').should("exist"); // visible but dimmed and not interactive
-    cy.get('[data-cy="assistant-input"]').parents().should(($els) => {
-      const blocked = $els.toArray().some((el) => getComputedStyle(el).pointerEvents === "none");
-      expect(blocked, "an ancestor blocks pointer events").to.equal(true);
-    });
+    cy.get('[data-cy="premium-gate"]', { timeout: 15000 }).should("be.visible").and("contain", "Upgrade to Premium");
+    cy.get('[data-cy="assistant-input"]').should("not.exist");
   });
 
   it("shows an Assistant entry in the sidebar", () => {
@@ -37,17 +33,16 @@ describe("Assistant page: access, navigation and deep links", () => {
     cy.get('a[href="/assistant"]').should("exist");
   });
 
-  it("stretches the topic tabs across the full width, with the three tabs sharing it evenly", () => {
+  it("shows all three topics at once, without scrolling the row", () => {
     visitAssistant();
     cy.get('[data-cy="assistant-tab-finance"]', { timeout: 15000 }).should("exist");
-    cy.get('[aria-label="Topic"]').then(($list) => {
+    cy.get('[aria-label="Topic"]').should(($list) => {
       const list = $list[0].getBoundingClientRect();
-      const page = Cypress.$('[data-cy="assistant-page"]')[0];
-      const style = getComputedStyle(page);
-      const content = page.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      expect(Math.abs(list.width - content), "tab strip fills the page content width").to.be.lessThan(2);
-      const widths = ["health", "finance", "performance"].map((d) => Cypress.$(`[data-cy="assistant-tab-${d}"]`)[0].getBoundingClientRect().width);
-      expect(Math.max(...widths) - Math.min(...widths), "tabs are about equal").to.be.lessThan(2);
+      for (const d of ["health", "finance", "performance"]) {
+        const tab = Cypress.$(`[data-cy="assistant-tab-${d}"]`)[0].getBoundingClientRect();
+        expect(tab.left, `${d} starts inside the row`).to.be.at.least(list.left - 1);
+        expect(tab.right, `${d} ends inside the row`).to.be.at.most(list.right + 1);
+      }
     });
   });
 

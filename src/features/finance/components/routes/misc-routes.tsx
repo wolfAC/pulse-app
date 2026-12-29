@@ -3,6 +3,7 @@
 /** The remaining finance sheets, one per route: the add chooser, the statement import and splitting an expense. */
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { HandCoins, Landmark, PiggyBank, Plus, Repeat, Target, Upload, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
@@ -18,28 +19,40 @@ import { useDebts, useTransaction } from "../../hooks/queries";
 import { SplitExpenseDialog } from "../debt-dialogs";
 import { StatementImportDialog } from "../statement-import-dialog";
 
-/** "What do you want to add?" on the Commitments tab. Picking one replaces this sheet with that form. */
+const ADD_CHOICES = [
+  { label: "Expense or income", icon: Wallet, href: "/finance/transaction/add", cy: "transaction" },
+  { label: "Budget", icon: Target, href: "/finance/budget/add", cy: "budget" },
+  { label: "Repeating payment", icon: Repeat, href: "/finance/recurring/add", cy: "recurring" },
+  { label: "Loan or EMI", icon: Landmark, href: "/finance/loan/add", cy: "loan" },
+  { label: "Money owed to you", icon: HandCoins, href: "/finance/debt/lent/add", cy: "lent" },
+  { label: "Money you owe", icon: Users, href: "/finance/debt/borrowed/add", cy: "borrowed" },
+  { label: "Savings goal", icon: PiggyBank, href: "/finance/savings/add", cy: "savings" },
+  { label: "Bank statement", icon: Upload, href: "/finance/import", cy: "statement" },
+];
+
+/** "Add what?": picking one replaces this sheet with that form. */
 export function AddChooserRoute() {
   const router = useRouter();
   return (
     <ResponsiveDialog
       open
+      plates="blue-navy"
       onOpenChange={(open) => {
         if (!open) router.back();
       }}
     >
-      <ResponsiveDialogContent className="max-w-sm" data-cy="add-chooser">
-        <ResponsiveDialogHeader className="items-center shrink-0 border-b border-border px-6 pt-4 pb-4 text-center!">
-          <DialogTitle>What do you want to add?</DialogTitle>
-          <DialogDescription>Savings goals and recurring payments both live on this tab.</DialogDescription>
+      <ResponsiveDialogContent data-cy="add-chooser">
+        <ResponsiveDialogHeader>
+          <DialogTitle>Add what?</DialogTitle>
+          <DialogDescription className="sr-only">Pick what to add to your finances.</DialogDescription>
         </ResponsiveDialogHeader>
-        <div className="grid gap-2 p-4 pt-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <Button variant="outline" className="justify-start" onClick={() => router.replace("/finance/savings/add")} data-cy="add-choose-savings">
-            Savings goal
-          </Button>
-          <Button variant="outline" className="justify-start" onClick={() => router.replace("/finance/recurring/add")} data-cy="add-choose-recurring">
-            Recurring payment
-          </Button>
+        <div className="no-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-5 pb-5">
+          {ADD_CHOICES.map(({ label, icon: Icon, href, cy }) => (
+            <Button key={href} variant="secondary" size="lg" className="flex w-full" icon={<Plus aria-hidden="true" />} onClick={() => router.replace(href)} data-cy={`add-choose-${cy}`}>
+              <Icon aria-hidden="true" />
+              {label}
+            </Button>
+          ))}
         </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

@@ -1,6 +1,5 @@
 "use client";
 
-import { PageHeader } from "@/components/ui/page-header";
 import { typedDb } from "@/db/dexie";
 import { orderNavItems } from "@/features/navigation/constants";
 import { usePremium } from "@/features/premium/hooks/usePremium";
@@ -10,7 +9,6 @@ import { useToast } from "@/hooks/use-toast";
 import { auth } from "@/lib/firebase/firebase";
 import { useAuth } from "@/providers/AuthProvider";
 import { userRepo } from "@/repositories/userRepo";
-import { useMobileContext } from "@/src/contexts/mobile-context";
 import { useOpenPremiumModal } from "@/features/premium/hooks/usePremiumModal";
 import { type BackupPayload, exportAppData } from "@/lib/export";
 import { useImportAppData } from "../hooks/mutations";
@@ -23,13 +21,11 @@ import {
   setPersistence,
 } from "firebase/auth";
 import { useTheme } from "next-themes";
+import { PlateScreen } from "@/components/layout/plate-screen";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AppearanceSection } from "./sections/appearance-section";
 import { DangerZoneSection } from "./sections/danger-zone-section";
-import { DataManagementSection } from "./sections/data-management-section";
-import { BackgroundSection } from "./sections/background-section";
-import { NotificationsSection } from "./sections/notifications-section";
 import { useBackgroundState } from "../hooks/queries";
 import { useSetAutostart, useSetTrayEnabled } from "../hooks/mutations";
 import { ProfileSection } from "./sections/profile-section";
@@ -60,11 +56,9 @@ export function SettingsPage() {
     activeContext,
     uiScale,
     navItemOrder,
-    navShowLabels,
   } = prefs;
   const currentEmail = useCurrentEmail();
   const { user } = useAuth();
-  const { isMobile } = useMobileContext();
   const { premiumStatus, hasFeature } = usePremium();
   const hasAssistant = hasFeature(PREMIUM_FEATURES.ADVANCED_ANALYTICS);
   const openPremiumModal = useOpenPremiumModal();
@@ -74,7 +68,6 @@ export function SettingsPage() {
 
   // ── local ui state ───────────────────────────────────────────────────────
   const [name, setName] = useState(user?.name ?? "");
-  const [newPin, setNewPin] = useState("");
   const [notifications, setNotifications] = useState(() =>
     typeof window !== "undefined"
       ? localStorage.getItem("budgetAlerts") !== "false"
@@ -85,7 +78,6 @@ export function SettingsPage() {
       ? localStorage.getItem("rememberMe") !== "false"
       : true,
   );
-  const [pinError, setPinError] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
 
@@ -105,9 +97,6 @@ export function SettingsPage() {
     localStorage.setItem("budgetAlerts", String(val));
     setNotifications(val);
   };
-
-  const savedName = useRef(user?.name ?? "");
-  const isProfileDirty = name !== savedName.current;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -134,52 +123,42 @@ export function SettingsPage() {
             ? personalColor
             : primaryColor;
       const root = document.documentElement;
-      root.style.setProperty("--primary", effectiveColor);
-      root.style.setProperty("--ring", effectiveColor);
-      root.style.setProperty("--accent", effectiveColor);
-      root.style.setProperty("--sidebar-primary", effectiveColor);
-      root.style.setProperty("--chart-1", effectiveColor);
+      root.style.setProperty("--brand", effectiveColor);
       root.style.setProperty("--work-primary", workColor);
       root.style.setProperty("--personal-primary", personalColor);
     }, 0);
   };
 
-  const handleSaveProfile = async () => {
-    if (!currentEmail) return;
+  const handleSaveProfile = async (next: string) => {
+    if (!currentEmail) return false;
     try {
-      await userRepo.updateProfile(currentEmail, { name });
-      savedName.current = name;
+      await userRepo.updateProfile(currentEmail, { name: next });
+      setName(next);
       flash();
+      return true;
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to save profile",
-        description:
-          error instanceof Error
-            ? error.message
-            : "Could not save your profile.",
+        description: error instanceof Error ? error.message : "Could not save your profile.",
       });
+      return false;
     }
   };
 
-  const handleUpdatePin = async () => {
-    if (!currentEmail) return;
-    if (newPin.length < 4) {
-      setPinError("PIN must be at least 4 digits");
-      return;
-    }
+  const handleUpdatePin = async (pin: string) => {
+    if (!currentEmail) return false;
     try {
-      await userRepo.updatePin(currentEmail, newPin);
-      setNewPin("");
-      setPinError("");
+      await userRepo.updatePin(currentEmail, pin);
       flash();
+      return true;
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Failed to update PIN",
-        description:
-          error instanceof Error ? error.message : "Could not update your PIN.",
+        description: error instanceof Error ? error.message : "Could not update your PIN.",
       });
+      return false;
     }
   };
 
@@ -348,12 +327,7 @@ export function SettingsPage() {
     pColor: string,
   ) => {
     const root = document.documentElement;
-    root.style.setProperty("--primary", effectiveColor);
-    root.style.setProperty("--ring", effectiveColor);
-    root.style.setProperty("--accent", effectiveColor);
-    root.style.setProperty("--sidebar-primary", effectiveColor);
-    root.style.setProperty("--sidebar-ring", effectiveColor);
-    root.style.setProperty("--chart-1", effectiveColor);
+    root.style.setProperty("--brand", effectiveColor);
     root.style.setProperty("--work-primary", wColor);
     root.style.setProperty("--personal-primary", pColor);
   };
@@ -463,88 +437,33 @@ export function SettingsPage() {
     }
   };
 
-  return (
-    <div className="flex flex-col h-full px-4 pt-4 lg:px-6 lg:pt-6 overflow-hidden">
-      <PageHeader
-        title="Settings"
-        description="Manage your account and preferences"
-      />
+  const handleContextChange = (next: typeof activeContext) => {
+    updatePrefs.mutate({ activeContext: next });
+    applyColorVars(next === "work" ? workColor : next === "personal" ? personalColor : primaryColor, workColor, personalColor);
+  };
 
-      <div
-        className={`flex-1 overflow-y-auto no-scrollbar ${isMobile ? "pb-dock" : "pb-4"}`}
-      >
-        <div className="space-y-6 max-w-2xl pt-4">
+  // Two columns on desktop, one list in the phone's order below it.
+  return (
+    <PlateScreen single heading="Profile">
+      <div className="flex flex-col lg:flex-row lg:items-start lg:gap-11">
+        <div className="min-w-0 flex-1 max-lg:contents">
           <ProfileSection
+            className="order-1"
             name={name}
-            email={currentEmail}
-            onNameChange={setName}
-            onSave={handleSaveProfile}
-            canSave={!!currentEmail && isProfileDirty}
+            email={currentEmail ?? ""}
+            onSaveName={handleSaveProfile}
             premiumStatus={premiumStatus}
             onUpgrade={openPremiumModal}
-            id="profile"
           />
-
-          <AppearanceSection
-            theme={theme}
-            currency={currency}
-            primaryColor={primaryColor}
-            backgroundTint={backgroundTint}
-            workColor={workColor}
-            personalColor={personalColor}
-            uiScale={uiScale}
-            navOrderedItems={orderedNavItems}
-            navShowLabels={navShowLabels}
-            onThemeChange={handleThemeChange}
-            onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
-            onColorChange={handleColorChange}
-            onBackgroundTintChange={(v) => updatePrefs.mutate({ backgroundTint: v })}
-            onWorkColorChange={handleWorkColorChange}
-            onPersonalColorChange={handlePersonalColorChange}
-            onUiScaleChange={handleUiScaleChange}
-            onNavReorder={(hrefs) => updatePrefs.mutate({ navItemOrder: hrefs })}
-            onNavShowLabelsChange={(val) => updatePrefs.mutate({ navShowLabels: val })}
-            colorPresets={colorPresets}
-            id="appearance"
-          />
-
-          <NotificationsSection
-            notifications={notifications}
-            rememberMe={rememberMe}
-            onNotificationsChange={handleNotificationsChange}
-            onRememberMeChange={handleRememberMeChange}
-          />
-
-          {background && (
-            <BackgroundSection
-              state={background}
-              pending={setTray.isPending || setAutostart.isPending}
-              onTrayChange={handleTrayChange}
-              onAutostartChange={handleAutostartChange}
+          {(hasAssistant || memoryEntries.length > 0) && (
+            <AssistantMenuSection
+              className="order-3"
+              ruleCount={memoryEntries.length}
+              categoryRuleCount={memoryEntries.filter((e) => e.kind === "category_rule").length}
             />
           )}
-
-          <SecuritySection
-            newPin={newPin}
-            onPinChange={(val) => {
-              setNewPin(val.replace(/\D/g, "").slice(0, 6));
-              setPinError("");
-            }}
-            onUpdatePin={handleUpdatePin}
-            pinError={pinError}
-            canUpdatePin={!!currentEmail && newPin.length >= 4}
-            id="security"
-          />
-
-          <DataManagementSection
-            onExport={handleExport}
-            onImport={handleImport}
-            fileInputRef={fileInputRef}
-          />
-
-          {(hasAssistant || memoryEntries.length > 0) && <AssistantMenuSection ruleCount={memoryEntries.length} />}
-
           <AppInfoSection
+            className="order-5"
             version={appVersion}
             lastChecked={lastChecked}
             isChecking={isCheckingUpdate}
@@ -553,10 +472,9 @@ export function SettingsPage() {
             setClearDialogOpen={setClearCacheDialogOpen}
             onCheckUpdate={handleCheckUpdate}
             onClearCache={handleClearCache}
-            id="about"
           />
-
           <DangerZoneSection
+            className="order-6"
             signOutDialogOpen={signOutDialogOpen}
             setSignOutDialogOpen={setSignOutDialogOpen}
             deleteDialogOpen={deleteDialogOpen}
@@ -565,7 +483,47 @@ export function SettingsPage() {
             onDeleteAccount={handleDeleteAccount}
           />
         </div>
+        <div className="min-w-0 flex-1 max-lg:contents">
+          <AppearanceSection
+            className="order-2 lg:pt-0"
+            theme={theme}
+            currency={currency}
+            activeContext={activeContext}
+            primaryColor={primaryColor}
+            backgroundTint={backgroundTint}
+            workColor={workColor}
+            personalColor={personalColor}
+            uiScale={uiScale}
+            navOrderedItems={orderedNavItems}
+            onThemeChange={handleThemeChange}
+            onCurrencyChange={(v) => updatePrefs.mutate({ currency: v })}
+            onContextChange={handleContextChange}
+            onColorChange={handleColorChange}
+            onBackgroundTintChange={(v) => updatePrefs.mutate({ backgroundTint: v })}
+            onWorkColorChange={handleWorkColorChange}
+            onPersonalColorChange={handlePersonalColorChange}
+            onUiScaleChange={handleUiScaleChange}
+            onNavReorder={(hrefs) => updatePrefs.mutate({ navItemOrder: hrefs })}
+            colorPresets={colorPresets}
+          />
+          <SecuritySection
+            className="order-4"
+            onUpdatePin={handleUpdatePin}
+            canUpdatePin={!!currentEmail}
+            notifications={notifications}
+            onNotificationsChange={handleNotificationsChange}
+            rememberMe={rememberMe}
+            onRememberMeChange={handleRememberMeChange}
+            background={background}
+            backgroundPending={setTray.isPending || setAutostart.isPending}
+            onTrayChange={handleTrayChange}
+            onAutostartChange={handleAutostartChange}
+            onExport={handleExport}
+            onImport={handleImport}
+            fileInputRef={fileInputRef}
+          />
+        </div>
       </div>
-    </div>
+    </PlateScreen>
   );
 }

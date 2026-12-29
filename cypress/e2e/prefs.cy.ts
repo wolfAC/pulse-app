@@ -19,16 +19,18 @@ describe("Prefs & session persistence", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.get('[role="combobox"]').last().click();
-    cy.get("[data-radix-popper-content-wrapper]").should("be.visible").contains("US Dollar").click();
-    cy.get('button[title="Violet"]').click();
-    cy.contains("Current: Violet").should("exist");
+    cy.get('[data-cy="settings-currency"]').click();
+    cy.contains('[role="option"]', "US Dollar").click();
+    const violet = '[role="radiogroup"][aria-label="All accent color"] button[title="Violet"]';
+    cy.get('[data-cy="settings-colour"]').click();
+    cy.get(violet).click().should("have.attr", "aria-checked", "true");
 
     cy.reload();
 
     cy.url().should("include", "/settings");
-    cy.contains("Current: Violet").should("exist");
-    cy.get('[role="combobox"]').last().should("contain.text", "US Dollar");
+    cy.get('[data-cy="settings-currency"]').should("contain.text", "US Dollar");
+    cy.get('[data-cy="settings-colour"]').click();
+    cy.get(violet).should("have.attr", "aria-checked", "true");
   });
 
   it("keeps the local session across a reload", () => {
@@ -41,8 +43,8 @@ describe("Prefs & session persistence", () => {
     createAndLoginUser(testUser);
     cy.visit("/settings");
 
-    cy.contains("Sign Out").click({ force: true });
-    cy.get('[role="dialog"]').contains("Sign Out").click({ force: true });
+    cy.get('[data-cy="settings-sign-out"]').click();
+    cy.get('[role="alertdialog"]').contains("button", "Sign out").click();
     cy.url().should("include", "/login");
 
     cy.visit("/");

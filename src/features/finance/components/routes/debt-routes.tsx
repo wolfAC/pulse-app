@@ -31,7 +31,7 @@ export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" 
 
   const handleAdd = async (data: DebtFormValues) => {
     try {
-      await addDebt.mutateAsync({
+      const created = await addDebt.mutateAsync({
         userEmail: currentEmail,
         person: data.person,
         direction: data.direction,
@@ -40,6 +40,7 @@ export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" 
         date: data.date,
       });
       toast({ title: "Added", description: `${data.person}: ${money(data.amount)} ${data.direction === "owed_to_me" ? "owed to you" : "owed by you"}.` });
+      return created;
     } catch (e) {
       toast({ variant: "destructive", title: "Could not save", description: errorText(e, "Something went wrong.") });
       throw e;
@@ -54,6 +55,7 @@ export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" 
         if (!open) router.back();
       }}
       onSave={handleAdd}
+      onPickOrigin={(id) => router.replace(`/finance/debt/origin/${id}`)}
     />
   );
 }
@@ -86,6 +88,7 @@ export function DebtPayRoute() {
         if (!open) router.back();
       }}
       onConfirm={handleRecord}
+      onPickSaved={(target) => router.replace(`/finance/debt/link/${target.id}`)}
     />
   );
 }
@@ -134,6 +137,8 @@ export function DebtLinkRoute({ role }: { role: "settlement" | "origin" }) {
       candidates={candidates}
       isLoading={isLoading}
       currency={currency}
+      plates={role === "origin" ? "pale-navy" : "blue-pale"}
+      question={role === "origin" ? "Which payment started it?" : `Which ones are ${debt?.direction === "i_owe" ? "to" : "from"} ${debt?.person}?`}
       description={description}
       emptyText={
         role === "origin"

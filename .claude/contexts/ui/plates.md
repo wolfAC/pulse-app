@@ -1,0 +1,48 @@
+# Plates: the design of every page behind the login
+
+Two flat plates meet along the Z of the logo. The number that matters stands on the upper one; what follows is a plain
+list on the page. No cards, no rounded corners, no shadows, no blur, no gradients, no icon tiles, no coloured icons.
+Colour carries meaning only: blue (`primary`) is active or full, orange (`over`, `destructive`) is past a limit or
+deletes something. Styles live in `app/plates.css`, tokens in `app/globals.css`. **Example to copy: Habits**
+(`src/features/habits/components/{habits-tracker,habit-card,habit-dialog}.tsx`).
+
+## Page: `PlateScreen` (`src/components/layout/plate-screen.tsx`)
+The shell (`app-shell.tsx`) stays while pages change and shows the area's name, search, bell, menu and nav. A page returns
+only `<PlateScreen>` and its content:
+- `lead={useXLead()}` the big number (`src/features/navigation/hooks/use-area-leads.ts`). A tab may have its own lead: pass
+  another `{ value, label, note, progress, over }`. Short: value up to ~8 characters, label one line, note up to ~28 characters.
+- `tabs`, `value`, `onValueChange`: only the open tab's content is rendered as `children`. On phones the notch shows its name.
+- `add={{ label, onClick, dataCy: "habits" }}`: plus in the dock on phones (`habits-fab-button`), button on desktop
+  (`habits-add-button`). There is no floating button any more, and no need to hide it for empty states.
+- `tools`: icon buttons at the end of the tab row (filter, import). `heading`: text of the notch on a page without tabs.
+- `single`: one column on desktop (one long list). `fill`: the page scrolls inside itself (chat).
+- Loading: `<ScreenSkeleton />`. Nothing there: `<EmptyState icon title description action />`.
+- Do not use `PageHeader`, `NavTabs` + `TabbedCarousel` for the page's tabs, FABs, `pb-dock`, `stagger-grid`, own scroll containers.
+
+## Lists and figures (`src/components/ui/plate-parts.tsx`)
+`Block` (heading + content; the first one of a tab is `lifted`), `Row` (icon, title, sub, value, valueSub, level, over,
+done, onOpen, end), `Level`, `Tick`, `Stat` (one figure per line, large), `Bars` (up to ~12), `WeekGrid`, `Note`.
+A card with several facts becomes ONE row: name, one line below it, the figure at the right, a `level` if it has a progress.
+The rest is in the pop-up that opens on tap; edit and delete move there. Charts: recharts without grid, axis lines or
+legend boxes where possible, flat fills, `var(--level)`, `var(--plate-rest)`, `var(--chart-2..5)`, stroke 5–6 px with
+miter joins, `type="linear"`.
+
+## Pop-ups (`ResponsiveDialog`, `AlertDialog`)
+Two plates over the page. The title is a short question ("How much?", "When?", "What’s the habit?"), the description is for
+screen readers in forms. `asPage` = form (blue over pale), default = navy over pale, `plates="..."` picks another pair,
+`AlertDialog` asks yes or no: title `Delete Swiggy?`, description says what happens, `AlertDialogAction tone="danger"`,
+`AlertDialogCancel` "Keep it".
+Structure: `ResponsiveDialogContent` > `ResponsiveDialogHeader` (with `DialogTitle`, `DialogDescription`) + scrolling body
+`className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5"` + `ResponsiveDialogFooter`. Width, height, padding and
+borders come from the plates: pass no sizing classes. On desktop it is a 440px column, so one column of fields everywhere.
+Fields: the main one is `BigInput` right under the header; the others stand in `FormCard` as `<div><Label/>control</div>`, which
+turns into a row by itself (label left, answer right). `Segments` for 2–4 choices. A group that must stay as it is gets
+`data-slot="plain"`. Save = `<Button size="lg" icon={<Check/>}>`; below it at most one or two `variant="ghost"` buttons (Delete).
+
+## Small print
+- `Button icon={...}` is the cut button: one per view, for the main action. Everything else `outline` or `ghost`.
+- Text sizes: 17px rows and fields, 15px second line, 23px block headings. Nothing below 13px. Sentence case, no
+  uppercase labels, no "·" chains, no badges where a word in the sub line does it.
+- Tones: `plate on-navy | on-blue | on-pale` on an element recolours every token inside it.
+- A sideways scrolling strip needs `data-swipe-lock`, or it switches tabs.
+- Animations always run. Never gate them on reduced motion.

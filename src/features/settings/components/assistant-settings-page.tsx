@@ -1,12 +1,11 @@
 "use client";
 
+import { Tabs } from "radix-ui";
+import { PlateScreen } from "@/components/layout/plate-screen";
 import { ArrowLeft } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { NavTabs } from "@/components/ui/nav-tabs";
-import { PageHeader } from "@/components/ui/page-header";
-import { useMobileContext } from "@/contexts/mobile-context";
 import { AssistantModelSection } from "@/features/ai/components/assistant-model-section";
 import { ReplyVoiceSection } from "@/features/ai/components/reply-voice-section";
 import { VoiceModelSection } from "@/features/ai/components/voice-model-section";
@@ -22,19 +21,16 @@ import { usePremium } from "@/features/premium/hooks/usePremium";
 import { useToast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { PREMIUM_FEATURES } from "@/lib/premium";
-import { cn } from "@/lib/utils";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { useUpdatePrefs } from "@/lib/prefs/useUpdatePrefs";
 
+import { PageTitle } from "./page-title";
+import { SwitchRow } from "./settings-ui";
 import { AssistantMemorySection } from "./sections/assistant-memory-section";
 
 type Tab = "model" | "voice" | "rules";
 
 const TAB_LABEL: Record<Tab, string> = { model: "Model", voice: "Voice", rules: "Rules" };
-
-const TAB_HINT: Record<Tab, string> = {
-  model: "The on-device model that answers your questions.",
-  voice: "How the assistant hears you and how it reads replies back.",
-  rules: "What you have taught the assistant. Stays on your devices and in your own backup.",
-};
 
 /**
  * Settings → Assistant. The model, the two voices and the taught rules on one screen, split into tabs.
@@ -45,7 +41,8 @@ export function AssistantSettingsPage() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { isMobile } = useMobileContext();
+  const updatePrefs = useUpdatePrefs();
+  const speakReplies = usePrefs((p) => p.aiSpeakReplies).data ?? false;
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
   const { hasFeature } = usePremium();
@@ -132,57 +129,50 @@ export function AssistantSettingsPage() {
     });
   };
 
-  // Hidden panels stay in the DOM; this keeps one visible at a time and fades it in when chosen.
-  const panel = (value: Tab) => cn("space-y-6", tab !== value && "hidden", tab === value && "animate-in fade-in-0 slide-in-from-bottom-1 duration-300");
-
   return (
-    <div
-      className="flex h-full flex-col overflow-hidden px-4 pt-4 animate-in fade-in-0 slide-in-from-right-4 duration-300 lg:px-6 lg:pt-6"
-      data-cy="assistant-settings"
-    >
-      <PageHeader
-        title="Assistant"
-        description={TAB_HINT[tab]}
-        className="mb-4"
-        action={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="-my-1 size-11 shrink-0"
-            aria-label="Back to settings"
-            data-cy="assistant-settings-back"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </Button>
-        }
-      />
+    // The tabs are its own, not PlateScreen's: every panel stays mounted (the others only hidden) so a download keeps
+    // running and keeps its progress while another tab is open.
+    <PlateScreen single heading={TAB_LABEL[tab]}>
+      <PageTitle title="Assistant settings" sub="It runs on this device" />
+      <div data-cy="assistant-settings">
+        <Tabs.Root value={tab} onValueChange={(v) => selectTab(v as Tab)}>
+          <div className="-mx-5 mb-1.5 flex min-h-12 items-center md:mx-0">
+            <Tabs.List className="flex flex-1 items-center px-2.5 md:px-0" data-swipe-lock>
+              {tabs.length > 1 &&
+                tabs.map((value) => (
+                  <Tabs.Trigger
+                    key={value}
+                    value={value}
+                    className="flex h-12 shrink-0 cursor-pointer items-center px-2.5 font-medium text-muted-foreground outline-none focus-visible:text-foreground focus-visible:underline max-md:data-[state=active]:sr-only md:h-11 md:px-3 md:data-[state=active]:slant md:data-[state=active]:bg-foreground md:data-[state=active]:pr-6.5 md:data-[state=active]:text-background"
+                  >
+                    {TAB_LABEL[value]}
+                  </Tabs.Trigger>
+                ))}
+            </Tabs.List>
+            <Button variant="ghost" size="icon" className="mr-2 size-11 shrink-0 md:mr-0" aria-label="Back to settings" data-cy="assistant-settings-back" onClick={() => router.back()}>
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </Button>
+          </div>
+        </Tabs.Root>
 
-      <div className="max-w-2xl">
-        {tabs.length > 1 && (
-          <NavTabs
-            value={tab}
-            onValueChange={selectTab}
-            fullWidth
-            tabs={tabs.map((value) => ({ value, label: TAB_LABEL[value] }))}
-          />
-        )}
-      </div>
-
-      <div className={cn("no-scrollbar mt-4 min-h-0 max-w-2xl flex-1 overflow-y-auto", isMobile ? "pb-dock" : "pb-4")}>
         {hasAssistant && (
-          <div className={panel("model")} data-cy="assistant-tab-model" hidden={tab !== "model"}>
+          <div data-cy="assistant-tab-model" hidden={tab !== "model"}>
             <AssistantModelSection id="assistant-model" />
           </div>
         )}
         {hasAssistant && (
-          <div className={panel("voice")} data-cy="assistant-tab-voice" hidden={tab !== "voice"}>
-            <VoiceModelSection id="voice-model" />
-            <ReplyVoiceSection id="reply-voice" />
+          <div data-cy="assistant-tab-voice" hidden={tab !== "voice"}>
+            <SwitchRow
+              title="Read replies aloud"
+              checked={speakReplies}
+              onCheckedChange={(next) => updatePrefs.mutate({ aiSpeakReplies: next }, { onError: fail("Couldn't save the setting") })}
+              dataCy="settings-speak-replies"
+            />
+            <ReplyVoiceSection />
+            <VoiceModelSection />
           </div>
         )}
-        <div className={panel("rules")} data-cy="assistant-tab-rules" hidden={tab !== "rules"}>
+        <div data-cy="assistant-tab-rules" hidden={tab !== "rules"}>
           <AssistantMemorySection
             entries={entries}
             onUpdate={handleUpdateMemory}
@@ -194,6 +184,6 @@ export function AssistantSettingsPage() {
           />
         </div>
       </div>
-    </div>
+    </PlateScreen>
   );
 }

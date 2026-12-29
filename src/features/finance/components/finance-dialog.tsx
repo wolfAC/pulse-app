@@ -1,52 +1,48 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useCallback, useEffect, useState } from "react";
-import { BudgetForm, BudgetFormProps } from "./budget-dialog";
-import { SavingsForm, SavingsFormProps } from "./saving-dialog";
-import { TransactionForm, TransactionFormProps, TransactionTypeTabs } from "./transactions-dialog";
+import { Button } from "@/components/ui/button";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { Segments } from "@/components/ui/segments";
 import type { TransactionType } from "@/db/entities";
+import { BudgetForm, type BudgetFormProps } from "./budget-dialog";
+import { DeleteButton, SaveButton } from "./form-parts";
+import { SavingsForm, type SavingsFormProps } from "./saving-dialog";
+import { TransactionForm, type TransactionFormProps } from "./transactions-dialog";
 
 type FinanceTab = "budget" | "savings" | "transaction";
 
 type SaveState = { isValid: boolean; isSubmitting: boolean };
+type Own = "formId" | "onDone" | "onValidityChange";
 
 interface FinanceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultTab?: FinanceTab;
-  budgetProps?: Omit<BudgetFormProps, "formId" | "onDone" | "onValidityChange">;
-  savingsProps?: Omit<SavingsFormProps, "formId" | "onDone" | "onValidityChange">;
-  transactionProps?: Omit<TransactionFormProps, "formId" | "onDone" | "onValidityChange">;
+  budgetProps?: Omit<BudgetFormProps, Own>;
+  savingsProps?: Omit<SavingsFormProps, Own>;
+  transactionProps?: Omit<TransactionFormProps, Own | "type">;
+  /** Editing: deletes the thing. The page owns the toasts and leaves. */
+  onDelete?: () => void;
+  /** Editing an expense: share it with other people. */
+  onSplit?: () => void;
 }
 
-function FinanceDialogInner({
-  open,
-  onOpenChange,
-  defaultTab = "budget",
-  budgetProps,
-  savingsProps,
-  transactionProps,
-}: FinanceDialogProps) {
-  const isMobile = useIsMobile();
+const QUESTION: Record<FinanceTab, string> = { transaction: "How much?", budget: "How much may it cost?", savings: "What are you saving for?" };
+const SAVE: Record<FinanceTab, string> = { transaction: "Save expense", budget: "Save budget", savings: "Save goal" };
+const DELETE: Record<Exclude<FinanceTab, "savings">, { title: string; description: string }> = {
+  transaction: { title: "Delete this transaction?", description: "It leaves your balance and budgets. This cannot be undone." },
+  budget: { title: "Delete this budget?", description: "This budget is removed for good. Your transactions stay." },
+};
+
+function FinanceDialogInner({ open, onOpenChange, defaultTab = "budget", budgetProps, savingsProps, transactionProps, onDelete, onSplit }: FinanceDialogProps) {
   const [localOpen, setLocalOpen] = useState(open);
-  // The sheet is opened for one specific form (budget / savings / transaction), so there is no tab switching.
-  const activeTab: FinanceTab = defaultTab;
   const [saveState, setSaveState] = useState<SaveState>({ isValid: false, isSubmitting: false });
-  // Income / Expense lives in the page header (beside the title), so the page owns it.
+  // Income / Expense sits at the top of the pop-up.
   const [txType, setTxType] = useState<TransactionType>(transactionProps?.transaction?.type ?? "expense");
-  const typeTabs = activeTab === "transaction" ? <TransactionTypeTabs value={txType} onChange={setTxType} /> : null;
+  const transaction = defaultTab === "transaction" ? transactionProps?.transaction : undefined;
+  const editing = !!(transaction || (defaultTab === "budget" && (budgetProps?.editingBudgetId || budgetProps?.budget)) || (defaultTab === "savings" && savingsProps?.editingGoalId));
 
   useEffect(() => {
     setLocalOpen(open);
@@ -54,93 +50,57 @@ function FinanceDialogInner({
 
   const handleClose = useCallback(() => {
     setLocalOpen(false);
-    setTimeout(() => onOpenChange(false), isMobile ? 350 : 200);
-  }, [isMobile, onOpenChange]);
+    setTimeout(() => onOpenChange(false), 200);
+  }, [onOpenChange]);
 
-  useEffect(() => {
-    setSaveState({ isValid: false, isSubmitting: false });
-  }, [activeTab]);
-
-  const isEditingBudget = !!(budgetProps?.editingBudgetId || budgetProps?.budget);
-  const isEditingSavings = !!savingsProps?.editingGoalId;
-  const isEditingTransaction = !!transactionProps?.transaction;
-
-  const dialogTitle =
-    activeTab === "budget"
-      ? isEditingBudget ? "Edit Budget" : "Create Budget"
-      : activeTab === "savings"
-      ? isEditingSavings ? "Edit Savings Goal" : "Add Savings Goal"
-      : isEditingTransaction ? "Edit Transaction" : "Add Transaction";
-
-  const dialogDescription =
-    activeTab === "budget"
-      ? "Set a monthly spending limit per category."
-      : activeTab === "savings"
-      ? "Set a target amount and track your progress."
-      : isEditingTransaction
-      ? "Update the details of this transaction."
-      : "Record a new income or expense transaction.";
-
-  const formId = `finance-${activeTab}-form`;
+  const formId = `finance-${defaultTab}-form`;
+  const save = editing ? "Save changes" : defaultTab === "transaction" && txType === "income" ? "Save income" : SAVE[defaultTab];
+  const form = { formId, onDone: handleClose, onValidityChange: setSaveState };
 
   return (
     <ResponsiveDialog
       asPage
-      integrated
+      plates={defaultTab === "transaction" ? "pale-navy" : "blue-pale"}
       open={localOpen}
       onOpenChange={(v) => { if (!v) handleClose(); else onOpenChange(true); }}
     >
-      <ResponsiveDialogContent className="max-w-lg flex flex-col h-[90vh] p-0 gap-0">
+      <ResponsiveDialogContent>
         <ResponsiveDialogHeader
-          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
-          actions={!isMobile ? (typeTabs ?? undefined) : undefined}
+          actions={defaultTab === "transaction" ? (
+            <Segments
+              label="Income or expense"
+              dataCy="transaction-type"
+              value={txType}
+              onValueChange={setTxType}
+              options={[{ value: "expense", label: "Expense" }, { value: "income", label: "Income" }]}
+              className="h-9 w-48"
+            />
+          ) : undefined}
         >
-          <DialogTitle>{dialogTitle}</DialogTitle>
-          <DialogDescription>{dialogDescription}</DialogDescription>
+          <DialogTitle>{QUESTION[defaultTab]}</DialogTitle>
+          <DialogDescription>{`${editing ? "Change" : "Add"} a ${defaultTab === "savings" ? "savings goal" : defaultTab}.`}</DialogDescription>
         </ResponsiveDialogHeader>
 
-        {isMobile && typeTabs && <div className="shrink-0 px-4 pb-4">{typeTabs}</div>}
+        {defaultTab === "budget" && <BudgetForm {...form} {...budgetProps} />}
+        {defaultTab === "savings" && <SavingsForm {...form} {...savingsProps} />}
+        {defaultTab === "transaction" && <TransactionForm {...form} {...transactionProps} type={txType} />}
 
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 pb-4 pt-0 md:pt-4 space-y-5">
-          {activeTab === "budget" && (
-            <BudgetForm
-              key={budgetProps?.editingBudgetId ?? "new"}
-              formId={formId}
-              {...budgetProps}
-              onDone={handleClose}
-              onValidityChange={setSaveState}
-            />
+        <ResponsiveDialogFooter>
+          <SaveButton form={formId} disabled={!saveState.isValid || saveState.isSubmitting}>
+            {save}
+          </SaveButton>
+          {(onDelete || onSplit) && (
+            <div className="flex justify-center gap-2">
+              {onSplit && txType === "expense" && (
+                <Button type="button" variant="ghost" onClick={onSplit} data-cy="transaction-dialog-split">Split</Button>
+              )}
+              {onDelete && defaultTab !== "savings" && <DeleteButton label={defaultTab === "budget" ? "Delete budget" : "Delete"} {...DELETE[defaultTab]}
+                  {...(defaultTab === "budget" && { title: `Delete the ${budgetProps?.budget?.category} budget?` })}
+                  onConfirm={onDelete}
+                  {...(defaultTab === "budget" ? { dataCy: "budget-delete-button", confirmCy: "budget-confirm-delete" } : { dataCy: "transaction-dialog-delete" })}
+                />}
+            </div>
           )}
-          {activeTab === "savings" && (
-            <SavingsForm
-              key={savingsProps?.editingGoalId ?? "new"}
-              formId={formId}
-              {...savingsProps}
-              onDone={handleClose}
-              onValidityChange={setSaveState}
-            />
-          )}
-          {activeTab === "transaction" && (
-            <TransactionForm
-              key={String(transactionProps?.transaction?.id ?? "new")}
-              formId={formId}
-              {...transactionProps}
-              type={txType}
-              onDone={handleClose}
-              onValidityChange={setSaveState}
-            />
-          )}
-        </div>
-
-        <ResponsiveDialogFooter className="px-6 py-4 shrink-0 border-t flex flex-row gap-3 sm:gap-4">
-          <Button
-            className="flex-1"
-            form={formId}
-            type="submit"
-            disabled={!saveState.isValid || saveState.isSubmitting}
-          >
-            Save
-          </Button>
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

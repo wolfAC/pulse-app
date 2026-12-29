@@ -1,40 +1,31 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { ContextPicker } from "@/components/ui/context-picker";
 import { DateFilter } from "@/components/ui/date-filter";
+import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { BigInput, FormCard } from "@/components/ui/form-card";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { NavTabs } from "@/components/ui/nav-tabs";
-import {
-  ResponsiveDialog,
-  ResponsiveDialogContent,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-} from "@/components/ui/responsive-dialog";
+import { Block, Row, Tick } from "@/components/ui/plate-parts";
+import { ResponsiveDialog, ResponsiveDialogContent, ResponsiveDialogFooter, ResponsiveDialogHeader } from "@/components/ui/responsive-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { DialogTab, GoalDialogProps } from "@/features/goals/types";
+import type { GoalDialogProps } from "@/features/goals/types";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn, generateId } from "@/lib/utils";
+import { usePrefs } from "@/lib/prefs/usePrefs";
+import { generateId } from "@/lib/utils";
 import { isDuplicateGoal } from "@/lib/validation/duplicate-checks/finance-goal.validator";
 import { goalSchema, type Goal } from "@/lib/validation/schemas/goal.schema";
-import { FormCard } from "@/components/ui/form-card";
-import { priorityConfig } from "@/features/goals/constants";
-import { RadialScore } from "@/features/performance/components/radial-score";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Flag, ListChecks, Plus, X } from "lucide-react";
+import { Check, Flag, Footprints, Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { ContextPicker } from "@/components/ui/context-picker";
-import { usePrefs } from "@/lib/prefs/usePrefs";
 
 // ---------------------------------------------------------------------------
 // Steps: one checklist for what used to be separate milestones and tasks.
@@ -53,18 +44,7 @@ interface FormStep {
 
 type GoalFormValues = Goal & { steps: FormStep[] };
 
-const STEP_TONE: Record<StepKind, { chip: string; input: string }> = {
-  milestone: {
-    chip: "bg-primary/12 text-primary-emphasis",
-    input: "border-primary/30 focus-visible:ring-primary/30",
-  },
-  task: {
-    chip: "bg-success/12 text-success",
-    input: "border-success/30 focus-visible:ring-success/30",
-  },
-};
-
-interface StepsCardProps {
+interface StepsProps {
   items: FormStep[];
   value: string;
   onValueChange: (value: string) => void;
@@ -75,138 +55,63 @@ interface StepsCardProps {
   onDelete: (id: string) => void;
 }
 
-function StepsCard({
-  items,
-  value,
-  onValueChange,
-  kind,
-  onKindChange,
-  onAdd,
-  onToggle,
-  onDelete,
-}: StepsCardProps) {
+function Steps({ items, value, onValueChange, kind, onKindChange, onAdd, onToggle, onDelete }: StepsProps) {
   const done = items.filter((i) => i.completed).length;
   const isMilestone = kind === "milestone";
+  const next = items.find((i) => !i.completed);
+  const addLabel = isMilestone ? "Add milestone" : "Add step";
 
   return (
-    <section className="flex min-h-56 flex-1 flex-col gap-3 rounded-xl bg-foreground/4 p-4">
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary"
-        >
-          <ListChecks className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-semibold leading-tight">Steps</h3>
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {items.length === 0
-              ? "Break the goal into steps. Flag the big checkpoints as milestones."
-              : `${done} of ${items.length} done`}
-          </p>
-        </div>
-      </div>
-
-      {/* Add first, so the field never scrolls away as the list grows. The add
-          button sits inside the field and steps are tinted chips, as in the
-          Performance review highlights. */}
-      <div className="flex gap-2">
+    <Block
+      title="Steps"
+      action={items.length > 0 && <span className="text-[0.9375rem] text-muted-foreground tabular-nums">{done} of {items.length} steps done</span>}
+    >
+      {items.map((item) => (
+        <Row
+          key={item.id}
+          icon={item.kind === "milestone" ? Flag : Footprints}
+          title={item.title}
+          done={item.completed}
+          sub={item.id === next?.id ? (item.kind === "milestone" ? "Next milestone" : "Next") : item.kind === "milestone" ? "Milestone" : undefined}
+          end={
+            <>
+              <Button type="button" variant="ghost" size="icon" onClick={() => onDelete(item.id)} aria-label={`Remove ${item.title}`} className="text-muted-foreground">
+                <X aria-hidden="true" />
+              </Button>
+              <Tick checked={item.completed} onClick={() => onToggle(item.id)} aria-label={item.title} data-kind={item.kind} />
+            </>
+          }
+        />
+      ))}
+      <div data-slot="plain" className="flex items-center gap-2 border-b border-border py-2">
         <Button
           type="button"
-          variant="outline"
+          variant={isMilestone ? "default" : "ghost"}
           size="icon"
           aria-pressed={isMilestone}
           aria-label="Mark next step as a milestone"
           title="Mark next step as a milestone"
           data-cy="goal-step-kind-toggle"
           onClick={() => onKindChange(isMilestone ? "task" : "milestone")}
-          className={cn(
-            "size-11 shrink-0 bg-background",
-            isMilestone && "border-primary/40 bg-primary/12 text-primary-emphasis",
-          )}
         >
-          <Flag className="size-4" aria-hidden="true" />
+          <Flag aria-hidden="true" />
         </Button>
-        <div className="relative min-w-0 flex-1">
-          <Input
-            data-cy="goal-step-input"
-            aria-label={isMilestone ? "Add milestone" : "Add task"}
-            placeholder={isMilestone ? "Add a milestone…" : "Add a task…"}
-            className={cn("h-11 bg-background pr-14", STEP_TONE[kind].input)}
-            value={value}
-            onChange={(e) => onValueChange(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
-            maxLength={100}
-            autoComplete="off"
-          />
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
-            onClick={onAdd}
-            disabled={!value.trim()}
-            data-cy="goal-step-add-button"
-            aria-label={isMilestone ? "Add milestone" : "Add task"}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-          </Button>
-        </div>
+        <Input
+          data-cy="goal-step-input"
+          aria-label={addLabel}
+          placeholder={isMilestone ? "Add a milestone" : "Add a step"}
+          className="min-w-0 flex-1"
+          value={value}
+          onChange={(e) => onValueChange(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), onAdd())}
+          maxLength={100}
+          autoComplete="off"
+        />
+        <Button type="button" variant="ghost" size="icon" onClick={onAdd} disabled={!value.trim()} data-cy="goal-step-add-button" aria-label={addLabel}>
+          <Plus aria-hidden="true" />
+        </Button>
       </div>
-
-      {items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border px-4 py-6 text-center">
-          <ListChecks className="size-5 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm font-medium">No steps yet</p>
-          <p className="text-xs text-muted-foreground">
-            Type above and press Enter to add one.
-          </p>
-        </div>
-      ) : (
-        <ul className="flex min-h-0 flex-1 flex-wrap content-start gap-1.5 overflow-y-auto overscroll-contain">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className={cn(
-                "inline-flex max-w-full items-center rounded-full text-sm font-medium transition-opacity",
-                STEP_TONE[item.kind].chip,
-                item.completed && "opacity-60",
-              )}
-            >
-              {/* Tap the chip to tick it; the cross removes it. */}
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={item.completed}
-                data-kind={item.kind}
-                onClick={() => onToggle(item.id)}
-                className="inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full py-1 pr-1 pl-3 text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                {item.completed ? (
-                  <Check className="size-3.5 shrink-0" aria-hidden="true" />
-                ) : (
-                  item.kind === "milestone" && (
-                    <Flag className="size-3.5 shrink-0" aria-hidden="true" />
-                  )
-                )}
-                <span className={cn("wrap-break-word", item.completed && "line-through")}>
-                  {item.title}
-                </span>
-                {item.kind === "milestone" && <span className="sr-only">(milestone)</span>}
-              </button>
-              <button
-                type="button"
-                onClick={() => onDelete(item.id)}
-                className="mr-1 flex size-9 shrink-0 items-center justify-center rounded-full opacity-60 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:size-7"
-                aria-label={`Remove ${item.title}`}
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </Block>
   );
 }
 
@@ -219,16 +124,15 @@ function GoalDialogInner({
   onOpenChange,
   goal,
   onSave,
+  onDelete,
 }: GoalDialogProps) {
   const { toast } = useToast();
   const currentEmail = useCurrentEmail();
-  const [activeTab, setActiveTab] = useState<DialogTab>("details");
   const [stepInput, setStepInput] = useState("");
   const [nextKind, setNextKind] = useState<StepKind>("task");
   const [manualComplete, setManualComplete] = useState(
     goal?.status === "completed",
   );
-  const isNarrow = useIsMobile();
   const isEditing = !!goal;
   const activeContext = usePrefs((p) => p.activeContext).data ?? "all";
   const defaultContext = (activeContext === "all" ? "personal" : activeContext) as "work" | "personal";
@@ -271,12 +175,6 @@ function GoalDialogInner({
   }, [trigger]);
 
   const steps = watch("steps") ?? [];
-  const totalSteps = steps.length;
-  const doneSteps = steps.filter((st) => st.completed).length;
-  const progress =
-    totalSteps === 0
-      ? (goal?.progress ?? 0)
-      : Math.round((doneSteps / totalSteps) * 100);
 
   const addStep = () => {
     const val = stepInput.trim();
@@ -348,307 +246,156 @@ function GoalDialogInner({
     onOpenChange?.(false);
   };
 
-  const tabs = [
-    { value: "details" as const, label: "Details" },
-    {
-      value: "progress" as const,
-      label: (
-        <span className="flex items-center gap-1.5">
-          Progress
-          {isEditing && (
-            <Badge variant="secondary" className="text-xs tabular-nums">
-              {progress}%
-            </Badge>
-          )}
-        </span>
-      ),
-    },
-  ] satisfies { value: DialogTab; label: React.ReactNode }[];
-
-  // Wide screens put the tabs at the end of the page title; phones keep them above the form.
-  const tabsNav = (
-    <NavTabs
-      value={activeTab}
-      onValueChange={setActiveTab}
-      tabs={tabs}
-      fullWidthOnMobile
-    />
-  );
+  const fieldError = (name: "title" | "description" | "priority" | "dueDate") => {
+    const message = watch(name) ? errors[name]?.message : undefined;
+    return message && <p id={`${name}-error`} role="alert" className="py-2 text-[0.9375rem] text-destructive">{message}</p>;
+  };
+  const invalid = (name: "title" | "description" | "priority" | "dueDate") => !!errors[name] && !!watch(name);
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage integrated>
-      <ResponsiveDialogContent
-        className="max-w-lg flex flex-col h-[90vh] p-0 gap-0"
-        showCloseButton={true}
-      >
-        <ResponsiveDialogHeader
-          className="px-6 pt-6 pb-4 shrink-0 border-b max-md:**:data-[slot=dialog-description]:truncate"
-          actions={!isNarrow ? tabsNav : undefined}
-        >
-          <DialogTitle>{isEditing ? "Edit Goal" : "Add Goal"}</DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? "Update goal details and steps."
-              : "Set an outcome-based goal and track progress."}
-          </DialogDescription>
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} asPage>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <DialogTitle>What do you want to reach?</DialogTitle>
+          <DialogDescription>{isEditing ? "Update goal details and steps." : "Set an outcome-based goal and track progress."}</DialogDescription>
         </ResponsiveDialogHeader>
-        {/* On phones the tab switch is pinned above the form: only the cards below it scroll. */}
-        {isNarrow && <div className="shrink-0 px-4 pb-4">{tabsNav}</div>}
-        <form
-          id="goal-dialog-form"
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex-1 overflow-y-auto flex flex-col px-4 pb-4 pt-0 space-y-5 md:px-6 md:pt-0 lg:pb-6"
-        >
-
-          {/* ── Details tab ── */}
-          {activeTab === "details" && (
-            <div className="mt-4 space-y-4 max-md:mt-0 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0">
-              {/* What: the goal itself. Title leads, as the one required field. */}
-              <FormCard title="Goal" className="lg:flex lg:flex-col lg:space-y-0 lg:gap-4">
-                <div className="space-y-2">
-                  <Label>Context</Label>
-                  <Controller
-                    control={control}
-                    name="context"
-                    render={({ field }) => (
-                      <ContextPicker
-                        value={field.value as "work" | "personal" | undefined}
-                        onChange={field.onChange}
-                        lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
-                      />
-                    )}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="title">
-                    Title
-                    <span className="text-destructive" aria-hidden="true">*</span>
-                    <span className="sr-only">(required)</span>
-                  </Label>
-                  <Controller
-                    control={control}
-                    name="title"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <Input
-                          {...field}
-                          id="title"
-                          data-cy="goal-title-input"
-                          placeholder="Learn a new language"
-                          maxLength={100}
-                          autoComplete="off"
-                          className="h-14.5 bg-background text-base font-medium"
-                          aria-invalid={!!errors.title && !!field.value}
-                          aria-describedby={errors.title && field.value ? "title-error" : undefined}
-                        />
-                        {errors.title && field.value && (
-                          <p id="title-error" role="alert" className="text-xs text-destructive">
-                            {errors.title.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-
-                <div className="space-y-2 lg:flex lg:flex-1 lg:flex-col">
-                  <div className="flex items-baseline justify-between">
-                    <Label htmlFor="description">
-                      Description
-                      <span className="text-xs font-normal text-muted-foreground">Optional</span>
-                    </Label>
-                    <span className="text-xs tabular-nums text-muted-foreground" aria-hidden="true">
-                      {(watch("description") ?? "").length}/1000
-                    </span>
-                  </div>
-                  <Controller
-                    control={control}
-                    name="description"
-                    render={({ field }) => (
-                      <div className="space-y-1.5 lg:flex lg:flex-1 lg:flex-col">
-                        <Textarea
-                          {...field}
-                          id="description"
-                          data-cy="goal-description-input"
-                          placeholder="Why does it matter? What does done look like?"
-                          rows={3}
-                          maxLength={1000}
-                          className="bg-background lg:field-sizing-fixed lg:flex-1 lg:resize-none"
-                          aria-invalid={!!errors.description && !!field.value}
-                          aria-describedby={errors.description && field.value ? "description-error" : undefined}
-                        />
-                        {errors.description && field.value && (
-                          <p id="description-error" role="alert" className="text-xs text-destructive">
-                            {errors.description.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-              </FormCard>
-
-              {/* How: importance, deadline and where it belongs. */}
-              <FormCard title="Plan">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                <div className="space-y-2">
-                  <Label id="priority-label" className="h-4">Priority</Label>
-                  <Controller
-                    control={control}
-                    name="priority"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <div
-                          role="group"
-                          aria-labelledby="priority-label"
-                          data-cy="goal-priority-select"
-                          // Same height as the other inputs (Due date, selects): h-14.5.
-                          className="grid h-14.5 grid-cols-3 gap-1 rounded-xl bg-background p-1"
-                        >
-                          {(["low", "medium", "high"] as const).map((level) => {
-                            const selected = field.value === level;
-                            return (
-                              <button
-                                key={level}
-                                type="button"
-                                aria-pressed={selected}
-                                data-cy={`goal-priority-${level}`}
-                                onClick={() => field.onChange(level)}
-                                className={cn(
-                                  "flex h-full items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-                                  selected
-                                    ? "bg-foreground/10 text-foreground shadow-xs"
-                                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
-                                )}
-                              >
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "size-2 rounded-full bg-current",
-                                    priorityConfig[level].className,
-                                  )}
-                                />
-                                {priorityConfig[level].label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {errors.priority && field.value && (
-                          <p id="priority-error" role="alert" className="text-xs text-destructive">
-                            {errors.priority.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="dueDate" className="h-4">
-                    Due date
-                    <span className="text-xs font-normal text-muted-foreground">Optional</span>
-                  </Label>
-                  <Controller
-                    control={control}
-                    name="dueDate"
-                    render={({ field }) => (
-                      <div className="space-y-1.5">
-                        <DateFilter
-                          value={field.value ?? ""}
-                          onChange={field.onChange}
-                          variant="full"
-                          dataCy="goal-due-date-input"
-                        />
-                        {errors.dueDate && field.value && (
-                          <p id="dueDate-error" role="alert" className="text-xs text-destructive">
-                            {errors.dueDate.message}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  />
-                </div>
-
-                </div>
-
-              </FormCard>
-            </div>
-          )}
-
-          {/* ── Progress tab ── */}
-          {activeTab === "progress" && (
-            <div className="mt-4 flex min-h-0 flex-1 flex-col space-y-4 max-md:mt-0">
-              {/* Overview: where the goal stands, and a manual finish. */}
-              <FormCard>
-                <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
-                  <div className="flex min-w-0 flex-1 items-center gap-4">
-                    <RadialScore
-                      score={progress}
-                      size={isNarrow ? "md" : "lg"}
-                      color="text-primary stroke-primary"
-                    />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <div>
-                        <p className="truncate text-base font-semibold tracking-tight">
-                          {watch("title") || "Untitled goal"}
-                        </p>
-                        <p className="text-sm text-muted-foreground tabular-nums">
-                          {doneSteps} of {totalSteps} steps done
-                        </p>
-                      </div>
-                      <Progress
-                        value={progress}
-                        className="h-2"
-                        aria-label="Goal progress"
-                      />
-                    </div>
-                  </div>
-                  <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border/70 bg-background px-4 text-sm transition-colors has-data-[state=checked]:border-primary/40 has-data-[state=checked]:bg-primary/8 md:w-72 md:shrink-0">
-                    <span className="flex-1">
-                      <span className="block font-medium">Mark goal as complete</span>
-                      <span className="block text-xs text-muted-foreground">
-                        Finish it now, even with steps left.
-                      </span>
-                    </span>
-                    <Checkbox
-                      checked={manualComplete}
-                      onCheckedChange={(v) => setManualComplete(!!v)}
-                      className="size-6 rounded-full"
-                      data-cy="goal-mark-complete-checkbox"
-                    />
-                  </label>
-                </div>
-              </FormCard>
-
-              <StepsCard
-                items={steps}
-                value={stepInput}
-                onValueChange={setStepInput}
-                kind={nextKind}
-                onKindChange={setNextKind}
-                onAdd={addStep}
-                onToggle={toggleStep}
-                onDelete={deleteStep}
+        <form id="goal-dialog-form" onSubmit={handleSubmit(onSubmit)} className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5">
+          <Controller
+            control={control}
+            name="title"
+            render={({ field }) => (
+              <BigInput
+                {...field}
+                id="title"
+                aria-label="Goal title"
+                data-cy="goal-title-input"
+                placeholder="Run a 10K"
+                maxLength={100}
+                autoComplete="off"
+                aria-invalid={invalid("title")}
+                aria-describedby={invalid("title") ? "title-error" : undefined}
+              />
+            )}
+          />
+          {fieldError("title")}
+          <FormCard title="About">
+            <div>
+              <Label htmlFor="dueDate">By</Label>
+              <Controller
+                control={control}
+                name="dueDate"
+                render={({ field }) => <DateFilter value={field.value ?? ""} onChange={field.onChange} variant="full" dataCy="goal-due-date-input" />}
               />
             </div>
-          )}
+            {fieldError("dueDate")}
+            <div>
+              <Label htmlFor="description">Why</Label>
+              <Controller
+                control={control}
+                name="description"
+                render={({ field }) => (
+                  <Textarea
+                    {...field}
+                    id="description"
+                    data-cy="goal-description-input"
+                    placeholder="What does done look like?"
+                    rows={2}
+                    maxLength={1000}
+                    className="resize-none"
+                    aria-invalid={invalid("description")}
+                    aria-describedby={invalid("description") ? "description-error" : undefined}
+                  />
+                )}
+              />
+            </div>
+            {fieldError("description")}
+            <div>
+              <Label htmlFor="priority">Priority</Label>
+              <Controller
+                control={control}
+                name="priority"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="priority" data-cy="goal-priority-select">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="low" data-cy="goal-priority-low">Low</SelectItem>
+                      <SelectItem value="medium" data-cy="goal-priority-medium">Medium</SelectItem>
+                      <SelectItem value="high" data-cy="goal-priority-high">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            {fieldError("priority")}
+            <div>
+              <Label>For</Label>
+              <Controller
+                control={control}
+                name="context"
+                render={({ field }) => (
+                  <ContextPicker
+                    value={field.value as "work" | "personal" | undefined}
+                    onChange={field.onChange}
+                    lockedTo={!isEditing && activeContext !== "all" ? activeContext : undefined}
+                  />
+                )}
+              />
+            </div>
+          </FormCard>
+          <Steps
+            items={steps}
+            value={stepInput}
+            onValueChange={setStepInput}
+            kind={nextKind}
+            onKindChange={setNextKind}
+            onAdd={addStep}
+            onToggle={toggleStep}
+            onDelete={deleteStep}
+          />
+          <FormCard title="Finish">
+            <div>
+              <Label htmlFor="manualComplete">Mark as reached</Label>
+              <div className="flex justify-end">
+                <Checkbox id="manualComplete" checked={manualComplete} onCheckedChange={(v) => setManualComplete(!!v)} data-cy="goal-mark-complete-checkbox" />
+              </div>
+            </div>
+          </FormCard>
         </form>
-
-        <ResponsiveDialogFooter className="px-4 py-4 shrink-0 border-t flex flex-col md:px-6 gap-2 sm:flex-col sm:gap-2 md:flex-row md:items-center md:justify-between">
+        <ResponsiveDialogFooter>
           {!isValid && (
-            <p className="hidden text-xs text-muted-foreground md:block" data-cy="goal-save-hint">
+            <p className="text-[0.9375rem] text-muted-foreground" data-cy="goal-save-hint">
               Add a goal title to save.
             </p>
           )}
           <Button
+            size="lg"
+            icon={<Check aria-hidden="true" />}
             type="submit"
             form="goal-dialog-form"
-            className="w-full md:ml-auto md:w-auto md:min-w-44"
             disabled={!isValid || isSubmitting}
             data-cy="goal-save-button"
           >
-            {isEditing ? "Save changes" : "Add goal"}
+            Save goal
           </Button>
+          {goal && onDelete && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" data-cy="goal-delete-trigger">Delete goal</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{`Delete ${goal.title}?`}</AlertDialogTitle>
+                  <AlertDialogDescription>Its steps go with it. This cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep it</AlertDialogCancel>
+                  <AlertDialogAction tone="danger" onClick={() => onDelete(goal)} data-cy="goal-confirm-delete">Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </ResponsiveDialogFooter>
       </ResponsiveDialogContent>
     </ResponsiveDialog>

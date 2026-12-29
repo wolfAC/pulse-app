@@ -178,7 +178,7 @@ describe("Premium Payment Flow", () => {
       body: { success: true },
     }).as("verifyPayment");
 
-    cy.get('button').contains("Pay Now").click();
+    cy.get('[data-cy="upgrade-pay"]').click();
 
     // Contract guard: the plan/buyer are bound to the order server-side, so the
     // client must NOT send userId on create-order, and must send only the three
@@ -280,7 +280,7 @@ describe("Premium Payment Flow", () => {
       body: { success: true },
     }).as("verifyPayment");
 
-    cy.get('button').contains("Pay Now").click();
+    cy.get('[data-cy="upgrade-pay"]').click();
     cy.wait("@createOrder");
     cy.wait("@verifyPayment");
 
@@ -371,7 +371,7 @@ describe("Fix F1 — Premium expiry", () => {
   it("free plan shows Upgrade lock on gated Analytics section", () => {
     createAndLoginUser(user);
     cy.visit("/finance");
-    cy.contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
     cy.contains("Upgrade").should("exist");
   });
 
@@ -381,7 +381,7 @@ describe("Fix F1 — Premium expiry", () => {
     // Plan fields cannot be injected: local (PIN) sessions are always "free" (see F1).
 
     cy.visit("/finance");
-    cy.contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
     cy.contains("Upgrade").should("exist");
   });
 
@@ -391,7 +391,7 @@ describe("Fix F1 — Premium expiry", () => {
     // Plan fields cannot be injected: local (PIN) sessions are always "free" (see F1).
 
     cy.visit("/finance");
-    cy.contains("Analytics").click();
+    cy.get('[data-cy="page-tabs"]').contains("Analytics").click();
 
     cy.log("PENDING FIX F1: After fix, valid pro plan must NOT show Upgrade.");
     cy.contains("Upgrade").should("exist");
@@ -452,6 +452,6 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
     cy.wait(500);
 
-    cy.contains("Unlock Zenso Premium").should("not.exist");
+    cy.get('[data-cy="premium-plans"]').should("not.exist");
   });
 });

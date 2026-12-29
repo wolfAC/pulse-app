@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Cpu, Download } from "lucide-react";
+import { Note } from "@/components/ui/plate-parts";
 
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -79,11 +80,6 @@ export function ModelSetupCard({
 
   return (
     <div className="space-y-3" data-cy="assistant-load-card">
-      <p className="text-xs text-muted-foreground">
-        Open questions need a small AI model that runs on your device. Choose one, then download it. It downloads once
-        and then works offline, so use Wi-Fi. Your data never leaves this device.
-      </p>
-
       <ModelPicker
         recommendations={recommendations}
         selectedId={selectedId}
@@ -94,24 +90,16 @@ export function ModelSetupCard({
 
       {/* One action at a time: check the device, then download, then (once it is on the device) delete. */}
       {!isChecking && !isLoading && isDownloaded && (
-          <Button
-            type="button"
-            variant="destructive"
-            className="h-11 w-full bg-destructive text-white hover:bg-destructive/90"
-            disabled={isDeleting}
-            data-cy="assistant-delete-model"
-            onClick={onDelete}
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
+          <Button type="button" variant="ghost" className="w-full text-destructive" disabled={isDeleting} data-cy="assistant-delete-model" onClick={onDelete}>
             {isDeleting ? "Deleting…" : "Delete model"}
           </Button>
       )}
       {!isChecking && !isLoading && !isDownloaded && (!hasBenchmark && !checkError ? (
-        <Button type="button" className="h-11 w-full" data-cy="check-device" onClick={onCheckDevice}>
+        <Button type="button" size="lg" icon={<Cpu />} className="mt-3 w-full" data-cy="check-device" onClick={onCheckDevice}>
           Check my device
         </Button>
       ) : (
-        <Button type="button" className="h-11 w-full" data-cy="assistant-load" disabled={!canLoad} onClick={onLoad}>
+        <Button type="button" size="lg" icon={<Download />} className="mt-3 w-full" data-cy="assistant-load" disabled={!canLoad} onClick={onLoad}>
           Download model
         </Button>
       ))}
@@ -122,7 +110,7 @@ export function ModelSetupCard({
       )}
 
       {onResetFailed && (
-        <div className="flex flex-col gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground" data-cy="reset-failed-models">
+        <div className="flex flex-col items-start gap-2 bg-tint p-3.5 text-[0.9375rem] text-muted-foreground" data-cy="reset-failed-models">
           <p>
             Some models are locked because they failed to load before, for example if the app was closed while
             one was loading. If that was a one-off, you can try them again.
@@ -162,6 +150,10 @@ export function ModelSetupCard({
           No model is chosen yet. Pick one above.
         </p>
       )}
+
+      <Note title="Your questions and answers never leave this device." className="mt-3">
+        A model downloads once, then works without internet.
+      </Note>
     </div>
   );
 }
@@ -190,11 +182,9 @@ export function TransferPanel({
     .filter(Boolean)
     .join(" · ");
   return (
-    <div className="space-y-3 rounded-2xl bg-foreground/4 p-4" role="status" aria-live="polite" data-cy="transfer-line">
+    <div className="space-y-3 bg-tint p-4" role="status" aria-live="polite" data-cy="transfer-line">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary-emphasis">
-          <Loader2 className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-        </span>
+        <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
           <p className="text-xs text-muted-foreground">{hint}</p>

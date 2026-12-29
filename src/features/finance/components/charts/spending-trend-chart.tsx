@@ -1,7 +1,6 @@
 "use client";
 
 import { Transaction } from "@/db/entities";
-import { TREND_COLOR } from "@/features/finance/constants";
 import { fmt } from "@/features/finance/utils";
 import { useMemo } from "react";
 import {
@@ -10,7 +9,6 @@ import {
   ResponsiveContainer,
   Tooltip,
   XAxis,
-  YAxis,
 } from "recharts";
 
 export function SpendingTrendChart({
@@ -38,53 +36,23 @@ export function SpendingTrendChart({
   }, [transactions]);
 
   return (
-    <ResponsiveContainer width="100%" height={250}>
-      <AreaChart
-        data={data}
-        margin={{ top: 10, right: 10, left: -10, bottom: 0 }}
-      >
-        <defs>
-          <linearGradient id="trendGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor={TREND_COLOR} stopOpacity={0.25} />
-            <stop offset="95%" stopColor={TREND_COLOR} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <XAxis
-          dataKey="label"
-          axisLine={false}
-          tickLine={false}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          interval="preserveStartEnd"
-          tickMargin={8}
-        />
-        <YAxis
-          axisLine={false}
-          tickLine={false}
-          tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-          tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`}
-        />
-        <Tooltip
-          contentStyle={{
-            backgroundColor: "var(--popover)",
-            border: "1px solid var(--border)",
-            borderRadius: "12px",
-            boxShadow: "var(--elevation-float)",
-            fontSize: "12px",
-          }}
-          labelStyle={{ color: "var(--popover-foreground)" }}
-          itemStyle={{ color: "var(--popover-foreground)" }}
-          formatter={(value: number) => [fmt(value), "Spending"]}
-        />
-        <Area
-          type="monotone"
-          dataKey="amount"
-          stroke={TREND_COLOR}
-          strokeWidth={2.5}
-          fill="url(#trendGrad)"
-          dot={false}
-          activeDot={{ r: 5, strokeWidth: 0, fill: TREND_COLOR }}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <>
+      <ResponsiveContainer width="100%" height={120}>
+        <AreaChart data={data} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+          <XAxis dataKey="label" hide />
+          <Tooltip
+            contentStyle={{ backgroundColor: "var(--popover)", border: 0, fontSize: "13px" }}
+            labelStyle={{ color: "var(--popover-foreground)" }}
+            itemStyle={{ color: "var(--popover-foreground)" }}
+            formatter={(value: number) => [fmt(value), "Spending"]}
+          />
+          <Area type="linear" dataKey="amount" stroke="var(--level)" strokeWidth={5} strokeLinejoin="miter" fill="var(--tint)" fillOpacity={1} dot={false} activeDot={{ r: 5, strokeWidth: 0, fill: "var(--level)" }} />
+        </AreaChart>
+      </ResponsiveContainer>
+      <div className="flex justify-between pt-1 text-[0.8125rem] text-muted-foreground">
+        <span>{data[0].label}</span>
+        <span>{data[data.length - 1].label}</span>
+      </div>
+    </>
   );
 }

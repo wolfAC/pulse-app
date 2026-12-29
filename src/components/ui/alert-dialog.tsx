@@ -2,26 +2,9 @@
 
 import * as React from 'react'
 import { Slot } from 'radix-ui'
-import {
-  Activity,
-  Award,
-  CalendarDays,
-  CreditCard,
-  Dumbbell,
-  GraduationCap,
-  Landmark,
-  LogOut,
-  PiggyBank,
-  Pill,
-  Repeat,
-  Target,
-  Trash2,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, Trash2 } from 'lucide-react'
 
-import { buttonVariants } from '@/components/ui/button'
+import { buttonVariants, CUT_BUTTON, CutFace } from '@/components/ui/button'
 import { DialogTitle } from '@/components/ui/dialog'
 import {
   ResponsiveDialog,
@@ -33,12 +16,8 @@ import {
 import { cn } from '@/lib/utils'
 
 /**
- * Confirmation dialogs (delete, sign out, clear data, ...).
- *
- * Same API as the Radix AlertDialog this replaces, so every confirmation in
- * the app keeps working, but they all render as the app's standard modal: a
- * centred dialog on desktop and a bottom sheet on phones, matching the other
- * sheets. Cancel and Action close the dialog.
+ * Confirmations (delete, sign out, clear data, ...): the question on the upper plate, what happens on the lower one.
+ * Same API as the Radix AlertDialog. Cancel and Action close it.
  */
 
 const AlertDialogContext = React.createContext<{ setOpen: (open: boolean) => void }>({
@@ -68,7 +47,7 @@ function AlertDialog({
 
   return (
     <AlertDialogContext.Provider value={{ setOpen }}>
-      <ResponsiveDialog open={open} onOpenChange={setOpen}>
+      <ResponsiveDialog open={open} onOpenChange={setOpen} ask>
         {children}
       </ResponsiveDialog>
     </AlertDialogContext.Provider>
@@ -104,7 +83,6 @@ function AlertDialogContent({
     <ResponsiveDialogContent
       data-slot="alert-dialog-content"
       role="alertdialog"
-      showCloseButton={false}
       className={className}
       // The dialog is portalled, but React events still bubble to the card it
       // was opened from: keep a click inside from opening that card.
@@ -117,167 +95,13 @@ function AlertDialogContent({
   )
 }
 
-/** Plain text of a node, to read what a dialog title says. */
-function textOf(node: React.ReactNode): string {
-  return React.Children.toArray(node)
-    .map((child) => {
-      if (typeof child === 'string' || typeof child === 'number') return String(child)
-      if (React.isValidElement<{ children?: React.ReactNode }>(child)) return textOf(child.props.children)
-      return ''
-    })
-    .join('')
+function AlertDialogHeader(props: React.ComponentProps<typeof ResponsiveDialogHeader>) {
+  return <ResponsiveDialogHeader data-slot="alert-dialog-header" {...props} />
 }
 
-// Which picture a deletion shows, from what the title says it deletes.
-const DELETE_ICONS: [RegExp, LucideIcon][] = [
-  [/savings/i, PiggyBank],
-  [/goal/i, Target],
-  [/event/i, CalendarDays],
-  [/workout/i, Dumbbell],
-  [/medicine/i, Pill],
-  [/habit/i, Repeat],
-  [/budget/i, Wallet],
-  [/transaction/i, CreditCard],
-  [/review/i, Award],
-  [/loan|emi/i, Landmark],
-  [/entry/i, Activity],
-  [/item/i, GraduationCap],
-  [/record/i, Users],
-]
-
-type Tone = 'danger' | 'warning'
-
-const TONE_CLASSES: Record<Tone, { tile: string; image: string; warning: string }> = {
-  danger: {
-    tile: 'bg-destructive/12 text-destructive ring-destructive/6',
-    image: 'ring-destructive/10',
-    warning: 'text-destructive',
-  },
-  warning: {
-    tile: 'bg-warning/15 text-warning ring-warning/8',
-    image: 'ring-warning/10',
-    warning: 'text-warning',
-  },
-}
-
-/** The picture on a confirmation: an image of the thing, or an icon when there is none (or it fails to load). */
-function DialogVisual({
-  icon: Icon,
-  image,
-  tone,
-}: {
-  icon: LucideIcon
-  image?: string
-  tone: Tone
-}) {
-  const [failed, setFailed] = React.useState(false)
-  if (image && !failed) {
-    return (
-      <img
-        src={image}
-        alt=""
-        onError={() => setFailed(true)}
-        className={cn('size-16 rounded-full object-cover ring-8', TONE_CLASSES[tone].image)}
-      />
-    )
-  }
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'flex size-16 items-center justify-center rounded-full ring-8',
-        TONE_CLASSES[tone].tile,
-      )}
-    >
-      <Icon className="size-7" />
-    </span>
-  )
-}
-
-/**
- * Header of a confirmation. For a deletion (title starts with Delete, Remove
- * or Clear) or a sign out it lays out: title, a warning only, then a picture,
- * then below the picture what is happening. Anything else keeps the plain header.
- */
-function AlertDialogHeader({
-  className,
-  children,
-  icon,
-  image,
-  ...props
-}: React.ComponentProps<'div'> & { icon?: LucideIcon; image?: string }) {
-  const kids = React.Children.toArray(children)
-  const title = kids.find((k) => React.isValidElement(k) && k.type === AlertDialogTitle)
-  const description = kids.find((k) => React.isValidElement(k) && k.type === AlertDialogDescription)
-  const titleText = React.isValidElement<{ children?: React.ReactNode }>(title)
-    ? textOf(title.props.children).trim()
-    : ''
-  const isDeletion = /^(delete|remove|clear)\b/i.test(titleText)
-  const isSignOut = /^sign\s?out\b/i.test(titleText)
-
-  if (!isDeletion && !isSignOut) {
-    return (
-      <ResponsiveDialogHeader
-        data-slot="alert-dialog-header"
-        className={cn('border-b border-border pt-4 pb-4', className)}
-        {...props}
-      >
-        {children}
-      </ResponsiveDialogHeader>
-    )
-  }
-
-  const tone: Tone = isDeletion ? 'danger' : 'warning'
-  const warning = isDeletion
-    ? "This action can't be undone."
-    : 'Any unsaved changes will be lost.'
-  const Icon =
-    icon ??
-    (isSignOut
-      ? LogOut
-      : (DELETE_ICONS.find(([pattern]) => pattern.test(titleText))?.[1] ?? Trash2))
-  const rest = kids.filter((k) => k !== title && k !== description)
-
-  return (
-    <>
-      <ResponsiveDialogHeader
-        data-slot="alert-dialog-header"
-        className={cn('items-center border-b border-border pt-4 pb-4 text-center!', className)}
-        {...props}
-      >
-        {title}
-        <p
-          className={cn(
-            'flex items-center justify-center gap-1.5 text-sm font-medium',
-            TONE_CLASSES[tone].warning,
-          )}
-        >
-          {warning}
-        </p>
-        {rest}
-      </ResponsiveDialogHeader>
-      <div
-        data-slot="alert-dialog-body"
-        className="flex flex-col items-center gap-6 px-4 pt-8 pb-8 text-center md:px-0 md:pt-8 md:pb-2"
-      >
-        <DialogVisual icon={Icon} image={image} tone={tone} />
-        {description}
-      </div>
-    </>
-  )
-}
-
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<'div'>) {
-  return (
-    <ResponsiveDialogFooter
-      data-slot="alert-dialog-footer"
-      className={cn('flex-row gap-2', className)}
-      {...props}
-    />
-  )
+function AlertDialogFooter({ className, ...props }: React.ComponentProps<'div'>) {
+  // The action first, the way out below it, whatever order they are written in.
+  return <ResponsiveDialogFooter data-slot="alert-dialog-footer" className={cn('flex-col-reverse', className)} {...props} />
 }
 
 function AlertDialogTitle({
@@ -286,55 +110,52 @@ function AlertDialogTitle({
 }: React.ComponentProps<typeof DialogTitle>) {
   return (
     <DialogTitle
-      data-slot="alert-dialog-title"
-      className={cn('text-lg font-semibold', className)}
+      className={className}
       {...props}
     />
   )
 }
 
-function AlertDialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof ResponsiveDialogDescription>) {
-  return (
-    <ResponsiveDialogDescription
-      data-slot="alert-dialog-description"
-      className={cn('text-muted-foreground text-sm', className)}
-      {...props}
-    />
-  )
-}
+/** The header moves it to the lower plate, which it recognises by this very component. */
+const AlertDialogDescription = ResponsiveDialogDescription
 
 function AlertDialogAction({
   className,
   onClick,
+  tone = 'default',
+  icon,
+  children,
   ...props
-}: React.ComponentProps<'button'>) {
+}: React.ComponentProps<'button'> & {
+  /** `danger` for what cannot be undone. */
+  tone?: 'default' | 'danger'
+  /** In the second half of the button. */
+  icon?: React.ReactNode
+}) {
   const { setOpen } = React.useContext(AlertDialogContext)
+  const danger = tone === 'danger'
   return (
     <button
       type="button"
-      className={cn(buttonVariants(), 'flex-1 md:flex-none', className)}
+      data-face="cut"
+      className={cn(buttonVariants({ size: 'lg', variant: danger ? 'destructive' : 'default' }), CUT_BUTTON, 'w-full', className)}
       onClick={(e) => {
         onClick?.(e)
         if (!e.defaultPrevented) setOpen(false)
       }}
       {...props}
-    />
+    >
+      <CutFace icon={icon ?? (danger ? <Trash2 aria-hidden="true" /> : <Check aria-hidden="true" />)}>{children}</CutFace>
+    </button>
   )
 }
 
-function AlertDialogCancel({
-  className,
-  onClick,
-  ...props
-}: React.ComponentProps<'button'>) {
+function AlertDialogCancel({ className, onClick, ...props }: React.ComponentProps<'button'>) {
   const { setOpen } = React.useContext(AlertDialogContext)
   return (
     <button
       type="button"
-      className={cn(buttonVariants({ variant: 'outline' }), 'flex-1 md:flex-none', className)}
+      className={cn(buttonVariants({ variant: 'ghost' }), 'w-full', className)}
       onClick={(e) => {
         onClick?.(e)
         if (!e.defaultPrevented) setOpen(false)

@@ -22,7 +22,7 @@ describe("Work history import", () => {
     cy.get('[data-cy="work-import-button"]').click();
     cy.get('[data-cy="work-emails"]').type("dev@example.com");
     cy.get('[data-cy="work-prompt"]').should("contain", "dev@example.com").and("contain", "complete history");
-    cy.contains('[role="tab"]', "One day").click();
+    cy.get('[data-cy="work-scope-day"]').click();
     selectFullDate('[data-cy="work-prompt-date"]', "2026-03-02");
     cy.get('[data-cy="work-prompt"]').should("contain", "only the local date 2026-03-02");
   });
@@ -31,14 +31,14 @@ describe("Work history import", () => {
     importSample();
     cy.contains("Work History Imported").should("be.visible");
     cy.contains("Skipped unreadable lines: 4").should("be.visible");
-    cy.get('[data-cy="work-hours-total"]').should("contain", "14 h");
+    cy.get('[data-cy="page-lead"]').should("contain", "14 h");
     cy.get('[data-cy="work-overtime"]').should("contain", "6 h");
     cy.get('[data-cy="work-strengths"]').should("contain", "Clear commit messages");
     cy.get('[data-cy="work-day"]').should("have.length", 2);
 
     importSample();
     cy.get('[data-cy="work-day"]').should("have.length", 2);
-    cy.get('[data-cy="work-hours-total"]').should("contain", "14 h");
+    cy.get('[data-cy="page-lead"]').should("contain", "14 h");
   });
 
   it("rejects a file that is not a work history", () => {
@@ -60,13 +60,14 @@ describe("Work history import", () => {
     cy.get('[data-cy="performance-add-button"]').click();
     save();
     cy.get('[data-cy="performance-add-button"]').click();
-    cy.contains("button", /^Personal$/).click();
+    cy.contains('[data-slot="dialog-content"] button', /^Personal$/).click();
     save();
-    cy.get('[data-cy="review-card"]:visible').should("have.length", 2);
+    cy.get('[data-cy="review-card"]').should("have.length", 2);
 
-    cy.get('[data-cy="review-delete-trigger"]').first().click();
+    cy.get('[data-cy="review-edit-button"]').first().click();
+    cy.get('[data-cy="review-delete-trigger"]').click();
     cy.get('[data-cy="review-confirm-delete"]').click();
-    cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
+    cy.get('[data-cy="review-card"]').should("have.length", 1);
     cy.window().then(
       (win) =>
         new Cypress.Promise<{ deleted?: boolean; updatedAt?: number }[]>((resolve) => {

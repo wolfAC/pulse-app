@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 import { selectFullDate } from "../support/date-picker";
 describe("Events Management", () => {
   const testUser = {
@@ -21,14 +21,14 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Conference 2026");
     setDateInput("event-start-date-input", "2026-06-15");
     cy.get('[data-cy="event-save-button"]').click();
 
     // Resubmitting the same title/date (case-insensitive) should correct the
     // existing event instead of being blocked as a duplicate.
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("CONFERENCE 2026");
     setDateInput("event-start-date-input", "2026-06-15");
     cy.get('[data-cy="event-save-button"]').click();
@@ -40,7 +40,7 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
 
     cy.get('[data-cy="event-title-input"]').type("Summer Festival");
     cy.get('[data-cy="event-description-input"]').type(
@@ -58,7 +58,7 @@ describe("Events Management", () => {
     cy.contains("Event added").should("be.visible");
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     // 2026-07-15 is in the past relative to today — it's filed under Past
-    cy.contains(/^Past/).click();
+    cy.get('[data-cy="events-tab-past"]').click();
     cy.contains("Summer Festival").should("exist");
   });
 
@@ -66,7 +66,7 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
 
     cy.get('[data-cy="event-save-button"]').should("be.disabled");
 
@@ -81,7 +81,7 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Date Test Event");
     setDateInput("event-start-date-input", "2026-12-31");
     setDateInput("event-end-date-input", "2026-12-01");
@@ -94,14 +94,14 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Original Event");
     setDateInput("event-start-date-input", "2026-05-01");
     cy.get('[data-cy="event-save-button"]').click();
 
     // 2026-05-01 is in the past — switch to Past tab to see it
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
-    cy.contains(/^Past/).click();
+    cy.get('[data-cy="events-tab-past"]').click();
     cy.contains("Original Event").should("exist");
     cy.get('[data-cy="event-edit-trigger"]').first().scrollIntoView().click({ force: true });
     cy.get('[data-cy="event-title-input"]').clear().type("Updated Event");
@@ -110,7 +110,7 @@ describe("Events Management", () => {
     // The tracker resets to its default "Upcoming" tab after the edit
     // dialog closes, and this event's date is in the past — switch back to
     // "Past" to see it.
-    cy.contains(/^Past/).click();
+    cy.get('[data-cy="events-tab-past"]').click();
     cy.contains("Updated Event").should("exist");
   });
 
@@ -124,32 +124,25 @@ describe("Events Management", () => {
     const today = new Date();
     const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Today Checkpoint");
     setDateInput("event-start-date-input", todayKey);
     cy.get('[data-cy="event-save-button"]').click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
 
-    // Assert on the tab count badges rather than tab content: the tabs are
-    // rendered inside a swipeable carousel that keeps every panel mounted in
-    // the DOM at once (for smooth swiping), so a plain `cy.contains(...)`
-    // after clicking a tab can still match text sitting in an
-    // off-screen-but-mounted sibling panel. The count badges are computed
-    // directly from the same upcomingEvents/pastEvents split under test and
-    // aren't subject to that carousel quirk.
-    cy.contains(/^Upcoming \(1\)/).should("exist");
-    cy.contains(/^Past \(0\)/).should("exist");
-
-    cy.contains(/^Upcoming/).click();
-    cy.contains("Today Checkpoint").should("exist");
+    // Only the open tab is rendered, so each tab's rows are its own.
+    cy.get('[data-cy="event-row"]').should("have.length", 1).and("contain", "Today Checkpoint").and("contain", "Today");
+    cy.get('[data-cy="events-tab-past"]').click();
+    cy.contains("No past events").should("exist");
+    cy.get('[data-cy="event-row"]').should("not.exist");
   });
 
   it("should expose ARIA state on the Start/End Date pickers instead of color alone", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
 
     // Freshly opened End Date picker (no value yet) lands on the current
     // month — today's cell must be identifiable via aria-current, not just
@@ -188,29 +181,48 @@ describe("Events Management", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Abandoned Event");
-    // The add form is a full page with a Back button (no Close).
-    cy.get('[data-cy="dialog-back-button"]').click();
+    cy.get('[data-cy="dialog-close-button"]').click();
 
     cy.url().should("eq", Cypress.config().baseUrl + "/events");
     cy.contains("Abandoned Event").should("not.exist");
   });
 
-  it("should show the Ledger event card: neutral pills, impact pill, delete only", () => {
+  it("shows an event as a row, and deletes it from its pop-up", () => {
     createAndLoginUser(testUser);
     cy.visit("/events");
 
-    cy.contains("Add Event").click();
+    cy.get('[data-cy="events-add-button"]').click();
     cy.get('[data-cy="event-title-input"]').type("Ledger Event");
     setDateInput("event-start-date-input", "2027-05-01");
     cy.get('[data-cy="event-save-button"]').click();
 
-    cy.contains("Ledger Event").should("exist");
-    cy.contains("impact").should("be.visible");
-    cy.get('[aria-label="Delete event"]').should("be.visible");
-    cy.get('[data-cy="event-edit-trigger"]').first().should("have.attr", "aria-label", "Edit Ledger Event");
-    cy.get("svg.lucide-pencil").should("not.exist");
+    cy.get('[data-cy="event-row"]').should("contain", "Ledger Event").and("contain", "Personal").and("contain", "1 May");
+    cy.get('[data-cy="event-edit-trigger"]').should("have.attr", "aria-label", "Edit Ledger Event").click();
+    cy.get('[data-cy="event-delete-trigger"]').click();
+    cy.get('[data-cy="event-confirm-delete"]').click();
+    cy.contains("Event deleted").should("be.visible");
+    cy.get('[data-cy="event-row"]').should("not.exist");
+  });
+
+  it("shows a saved event that has no tags or impact level", () => {
+    createAndLoginUser(testUser);
+    const now = Date.now();
+    putRecord("PulseFinanceDB", "events", {
+      id: "bare-event",
+      userEmail: testUser.email,
+      title: "Bare event",
+      category: "personal",
+      startDate: "2030-01-01",
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+    });
+    cy.visit("/events");
+
+    cy.get('[data-cy="event-edit-trigger"]').click();
+    cy.get('[data-cy="event-title-input"]').should("have.value", "Bare event");
   });
 
   describe("Reminders", () => {
@@ -229,7 +241,7 @@ describe("Events Management", () => {
       createAndLoginUser(testUser);
       cy.visit("/events");
 
-      cy.contains("Add Event").click();
+      cy.get('[data-cy="events-add-button"]').click();
       cy.get('[data-cy="event-title-input"]').type("Flight to Goa");
       setDateInput("event-start-date-input", dayKey(10));
 
@@ -246,7 +258,7 @@ describe("Events Management", () => {
       cy.get('[data-cy="event-save-button"]').click();
       cy.contains("Event added").should("be.visible");
 
-      cy.contains(/^Upcoming/).click();
+      cy.get('[data-cy="events-tab-upcoming"]').click();
       cy.contains("Flight to Goa").should("exist");
       cy.get('[data-cy="event-card-reminders"]').first().should("have.attr", "aria-label", "2 reminders");
     });
@@ -255,7 +267,7 @@ describe("Events Management", () => {
       createAndLoginUser(testUser);
       cy.visit("/events");
 
-      cy.contains("Add Event").click();
+      cy.get('[data-cy="events-add-button"]').click();
       cy.get('[data-cy="event-title-input"]').type("Dentist");
       setDateInput("event-start-date-input", dayKey(5));
       cy.get('[data-cy="event-reminder-add"]').click();
@@ -263,7 +275,7 @@ describe("Events Management", () => {
       cy.get('[data-cy="event-save-button"]').click();
       cy.contains("Event added").should("be.visible");
 
-      cy.contains(/^Upcoming/).click();
+      cy.get('[data-cy="events-tab-upcoming"]').click();
       cy.get('[data-cy="event-edit-trigger"]').first().scrollIntoView().click({ force: true });
       cy.get('[data-cy="event-reminder-row"]').should("have.length", 2);
       cy.get('[data-cy="event-reminder-remove"]').first().click();
@@ -271,7 +283,7 @@ describe("Events Management", () => {
       cy.get('[data-cy="event-save-button"]').click();
       cy.contains("Event updated").should("be.visible");
 
-      cy.contains(/^Upcoming/).click();
+      cy.get('[data-cy="events-tab-upcoming"]').click();
       cy.get('[data-cy="event-card-reminders"]').first().should("have.attr", "aria-label", "1 reminder");
     });
 
@@ -279,7 +291,7 @@ describe("Events Management", () => {
       createAndLoginUser(testUser);
       cy.visit("/events");
 
-      cy.contains("Add Event").click();
+      cy.get('[data-cy="events-add-button"]').click();
       cy.get('[data-cy="event-reminder-add"]').click();
       cy.get('[data-cy="event-reminder-add"]').click();
       // Row 2 can't pick row 1's lead time ("At time of event").
@@ -293,7 +305,7 @@ describe("Events Management", () => {
 
       // The event is tomorrow (09:00 when no time is set) and the reminder is a week ahead of it, so
       // it is already due; the check runs on every app load.
-      cy.contains("Add Event").click();
+      cy.get('[data-cy="events-add-button"]').click();
       cy.get('[data-cy="event-title-input"]').type("Passport renewal");
       setDateInput("event-start-date-input", dayKey(1));
       cy.get('[data-cy="event-reminder-add"]').click();

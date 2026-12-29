@@ -39,7 +39,8 @@ describe("Loans and recurring payments in backups", () => {
   it("exports them, and restores them on a wiped device", () => {
     seed();
     cy.visit("/settings");
-    cy.contains("button", "Export").click();
+    cy.get('[data-cy="settings-data"]').click();
+    cy.get('[data-cy="settings-export"]').click();
     cy.contains("Export complete").should("be.visible");
     cy.readFile(exportFile()).then((backup) => {
       expect(backup.data.loans).to.have.length(1);
@@ -54,6 +55,7 @@ describe("Loans and recurring payments in backups", () => {
     createAndLoginUser(user);
     cy.wrap(null).then(() => typedDb.loans.count()).should("equal", 0);
     cy.visit("/settings");
+    cy.get('[data-cy="settings-data"]').click();
     cy.get('input[type="file"][accept=".json"]').selectFile(exportFile(), { force: true });
     cy.contains("Import complete").should("be.visible");
     cy.wrap(null).then(() => typedDb.loans.get("loan-b1")).then((loan) => {
@@ -70,7 +72,8 @@ describe("Loans and recurring payments in backups", () => {
   it("restoring a backup made before loans existed leaves this device's loans alone", () => {
     seed();
     cy.visit("/settings");
-    cy.contains("button", "Export").click();
+    cy.get('[data-cy="settings-data"]').click();
+    cy.get('[data-cy="settings-export"]').click();
     cy.contains("Export complete").should("be.visible");
     const old = `${Cypress.config("downloadsFolder")}/backup-before-loans.json`;
     cy.readFile(exportFile()).then((backup) => {
@@ -80,6 +83,7 @@ describe("Loans and recurring payments in backups", () => {
       cy.writeFile(old, backup);
     });
     cy.reload();
+    cy.get('[data-cy="settings-data"]').click();
     cy.get('input[type="file"][accept=".json"]').selectFile(old, { force: true });
     cy.contains("Import complete").should("be.visible");
     cy.wrap(null).then(() => typedDb.loans.get("loan-b1")).should("exist");

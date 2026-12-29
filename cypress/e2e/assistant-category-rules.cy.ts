@@ -40,7 +40,7 @@ describe("Assistant rules: category rules screen", () => {
   it("opens from the menu row and shows the rule count there", () => {
     seed();
     cy.visit("/settings/assistant?tab=rules", { onBeforeLoad: (win) => win.localStorage.setItem(E2E_PREMIUM_KEY, "1") });
-    cy.get('[data-cy="rules-category-count"]').should("contain", "3 merchants");
+    cy.get('[data-cy="rules-category-count"]').should("have.text", "3");
     cy.get('[data-cy="rules-category-menu"]').click();
     cy.location("pathname").should("eq", "/settings/assistant-rules/categories");
     cy.get('[data-cy="category-rule"]').should("have.length", 3);
@@ -69,16 +69,13 @@ describe("Assistant rules: category rules screen", () => {
   it("edits and deletes a rule with feedback", () => {
     seed();
     open();
-    cy.get('[data-cy="category-rule"]').contains("Uber").parents('[data-cy="category-rule"]').within(() => {
-      cy.get('[data-cy="category-rule-edit"]').click();
-      cy.get('[data-cy="category-rule-input"]').clear().type("Travel{enter}");
-      cy.get('[data-cy="category-rule-category"]').should("have.text", "Travel");
-    });
+    cy.get('[data-cy="category-rule"]').contains("Uber").parents('[data-cy="category-rule"]').find('[data-cy="category-rule-edit"]').click();
+    cy.get('[data-cy="category-rule-input"]').clear().type("Travel{enter}");
+    cy.get('[data-cy="category-rule"]').contains("Uber").parents('[data-cy="category-rule"]').find('[data-cy="category-rule-category"]').should("have.text", "Travel");
     cy.contains("Category updated").should("be.visible");
 
-    cy.get('[data-cy="category-rule"]').contains("Swiggy").parents('[data-cy="category-rule"]').within(() => {
-      cy.get('[data-cy="category-rule-delete"]').click();
-    });
+    cy.get('[data-cy="category-rule"]').contains("Swiggy").parents('[data-cy="category-rule"]').find('[data-cy="category-rule-edit"]').click();
+    cy.get('[data-cy="category-rule-delete"]').click();
     cy.contains("Rule removed").should("be.visible");
     cy.get('[data-cy="category-rule"]').should("have.length", 2);
   });

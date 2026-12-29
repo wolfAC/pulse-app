@@ -5,23 +5,23 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center rounded-full border px-2.5 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
+  'inline-flex w-fit shrink-0 items-center gap-1 pr-3.5 pl-2.5 py-1 text-sm font-semibold whitespace-nowrap slant [--cut:0.5625rem] [&>svg]:pointer-events-none [&>svg]:size-3.5',
   {
     variants: {
       variant: {
         default:
-          'border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90',
+          'bg-primary text-primary-foreground',
         secondary:
-          'border-transparent bg-foreground/7 text-secondary-foreground [a&]:hover:bg-foreground/10',
+          'bg-tint text-foreground',
         destructive:
-          'border-transparent bg-destructive text-destructive-foreground [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',
+          'bg-[#c2410c] text-white',
         outline:
-          'border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+          'bg-tint text-foreground',
         // Status pills: tinted background, coloured text, optional leading icon.
-        success: 'h-6.5 gap-1.5 border-transparent bg-success/12 px-2.5 font-semibold text-success',
-        warning: 'h-6.5 gap-1.5 border-transparent bg-warning/13 px-2.5 font-semibold text-warning',
-        danger: 'h-6.5 gap-1.5 border-transparent bg-destructive/10 px-2.5 font-semibold text-destructive',
-        info: 'h-6.5 gap-1.5 border-transparent bg-info/10 px-2.5 font-semibold text-info',
+        success: 'bg-tint text-success',
+        warning: 'bg-tint text-warning',
+        danger: 'bg-tint text-destructive',
+        info: 'bg-tint text-info',
         soft: 'h-6.5 gap-1.5 border-transparent bg-primary/10 px-2.5 font-semibold text-primary-emphasis',
         neutral: 'h-6.5 gap-1.5 border-transparent bg-foreground/6 px-2.5 font-semibold text-foreground',
       },
