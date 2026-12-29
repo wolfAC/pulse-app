@@ -427,16 +427,15 @@ function computeHabits(payload: {
   const todayStr = localDateStr(todayLocal.getTime());
 
   const activeHabits = habits.filter((h) => !h.isArchived && !h.deleted);
-  const completedToday = habitCheckIns.filter((c) =>
-    localDateStr(c.date) === todayStr
-  ).length;
-
   // Build a Set of check-in date strings per habit for fast lookup
   const checkInDates: Record<string, Set<string>> = {};
   habitCheckIns.forEach((c) => {
     if (!checkInDates[c.habitId]) checkInDates[c.habitId] = new Set();
     checkInDates[c.habitId].add(localDateStr(c.date));
   });
+
+  // Out of `totalActive`, so an archived habit that was done today doesn't count.
+  const completedToday = activeHabits.filter((h) => checkInDates[h.id]?.has(todayStr)).length;
 
   // completionRateThisWeek
   let totalExpected = 0;

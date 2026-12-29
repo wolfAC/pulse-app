@@ -150,7 +150,21 @@ export const habitsRepo = {
       syncVersion: 1,
     };
 
-    await typedDb.habitCheckIns.add(checkIn);
+    // Only one check-in per habit and day can exist, so one that was undone is brought back.
+    const existing = await typedDb.habitCheckIns
+      .where("[habitId+date]")
+      .equals([habitId, date])
+      .first();
+    if (existing?.deleted) {
+      await typedDb.habitCheckIns.update(existing.id, {
+        note: checkIn.note,
+        deleted: false,
+        deletedAt: undefined,
+        updatedAt: now,
+      });
+    } else {
+      await typedDb.habitCheckIns.add(checkIn);
+    }
 
     // Update habit stats
     const habit = await typedDb.habits.get(habitId);
@@ -172,9 +186,11 @@ export const habitsRepo = {
       .first();
 
     if (actualCheckIn) {
+      const now = Date.now();
       await typedDb.habitCheckIns.update(actualCheckIn.id, {
         deleted: true,
-        deletedAt: Date.now(),
+        deletedAt: now,
+        updatedAt: now, // Drive sync only carries records changed since the last sync
       });
 
       // Recalculate streak

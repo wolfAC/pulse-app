@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, readRecord } from "../support/constants";
 import { selectTime } from "../support/date-picker";
 describe("Habits Management", () => {
   const testUser = {
@@ -61,6 +61,63 @@ describe("Habits Management", () => {
     cy.get('[data-cy="habit-checkin-button"]').first().click();
     // After check-in, habit is removed from Today tab — count drops to 0
     cy.contains(/^Today \(0\)/).should("be.visible");
+  });
+
+  it("counts a checked-in habit on the dashboard right away, and stops counting it after an undo", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Evening Walk");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.get('[data-cy="habit-checkin-button"]').first().click();
+    cy.contains("Checked in").should("be.visible");
+
+    // Through the app's own link: a reload would recalculate everything and hide a stale number.
+    cy.get('a[href="/"]:visible').first().click();
+    cy.contains("p", "Habits Today").parent().should("contain", "1/1").and("contain", "100% complete");
+
+    cy.go("back");
+    cy.contains(/^Active/).click();
+    cy.contains('[data-cy="habit-checkin-button"]', "Done").click();
+    cy.contains("Check-in undone").should("be.visible");
+    cy.get('a[href="/"]:visible').first().click();
+    cy.contains("p", "Habits Today").parent().should("contain", "0/1");
+  });
+
+  it("feeds check-ins into the analytics the assistant and the insights read", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Stretching");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.get('[data-cy="habit-checkin-button"]').first().click();
+    cy.contains("Checked in").should("be.visible");
+
+    // The analytics are worked out when the app starts.
+    cy.visit("/");
+    readRecord("PulseFinanceDB", "analyticsCache", `hab_${testUser.email}`, (entry) => {
+      const habits = (entry as { data?: { completedToday: number; longestCurrentStreak: number; atRiskHabits: string[] } })?.data;
+      return habits?.completedToday === 1 && habits.longestCurrentStreak === 1 && habits.atRiskHabits.length === 0;
+    });
+  });
+
+  it("can be checked in again after an undo on the same day", () => {
+    createAndLoginUser(testUser);
+    cy.visit("/habits");
+
+    cy.get('[data-cy="habits-add-button"]').click();
+    cy.get('[data-cy="habit-name-input"]').type("Journal");
+    cy.get('[data-cy="habit-submit-button"]').click();
+    cy.contains(/^Active/).click();
+
+    const button = '[data-cy="habit-checkin-button"]:visible';
+    cy.contains(button, "Mark done").click();
+    cy.contains(button, "Done").click();
+    cy.contains(button, "Mark done").click();
+    cy.contains(button, "Done").should("be.visible");
+    cy.contains("Check-in failed").should("not.exist");
   });
 
   it("should delete a habit", () => {

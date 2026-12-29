@@ -8,15 +8,11 @@ import { generateReviewKey } from "../lib/validation/duplicate-checks/review.val
  * Handles performance reviews and metrics.
  */
 export const performanceRepo = {
+  /** Newest first. The database returns them by id, which is random. */
   async getReviews(userEmail?: string): Promise<Review[]> {
-    if (userEmail) {
-      return await typedDb.reviews
-        .where("userEmail")
-        .equals(userEmail)
-        .filter((r) => !r.deleted)
-        .toArray();
-    }
-    return await typedDb.reviews.filter((r) => !r.deleted).toArray();
+    const reviews = userEmail ? typedDb.reviews.where("userEmail").equals(userEmail) : typedDb.reviews.toCollection();
+    const kept = await reviews.filter((r) => !r.deleted).toArray();
+    return kept.sort((a, b) => b.createdAt - a.createdAt);
   },
 
   async getReview(id: string): Promise<Review | undefined> {

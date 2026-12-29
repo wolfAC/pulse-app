@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 import { selectFullDate } from "../support/date-picker";
 describe("Performance Review Management", () => {
   const testUser = {
@@ -34,6 +34,44 @@ describe("Performance Review Management", () => {
     cy.get('[data-cy="review-card"]:visible').should("have.length", 1);
   });
 
+  it("lists the newest review first, whatever order they were saved in", () => {
+    createAndLoginUser(testUser);
+
+    // The ids are in another order than the dates, because the database returns records by id.
+    [
+      ["review-a", "2026-05-12"],
+      ["review-b", "2026-05-24"],
+      ["review-c", "2026-05-10"],
+      ["review-d", "2026-05-16"],
+    ].forEach(([id, day]) => {
+      const createdAt = new Date(`${day}T09:00:00`).getTime();
+      putRecord("PulseFinanceDB", "reviews", {
+        id,
+        userEmail: testUser.email,
+        reviewKey: id,
+        context: "work",
+        period: "daily",
+        overallScore: 70,
+        metrics: { productivity: 70, quality: 70, communication: 70, learning: 70 },
+        highlights: [],
+        blockers: [],
+        improvements: [],
+        notes: "",
+        createdAt,
+        updatedAt: createdAt,
+        deleted: false,
+        sourceDevice: "web",
+        syncVersion: 1,
+      });
+    });
+
+    cy.visit("/performance");
+    cy.get('[data-cy="review-card"]:visible').should("have.length", 4);
+    ["24", "16", "12", "10"].forEach((day, index) => {
+      cy.get('[data-cy="review-card"]:visible').eq(index).contains(new RegExp(`\\b${day}\\b`)).should("exist");
+    });
+  });
+
   it("should create a new performance review", () => {
     createAndLoginUser(testUser);
     cy.visit("/performance");
@@ -42,8 +80,10 @@ describe("Performance Review Management", () => {
 
     // Set Date and Period (open select, then pick Weekly)
     selectFullDate('[data-cy="review-date-input"]', "2026-05-19");
+    // By keyboard: a click can land on the next option while the list is still opening.
     cy.get('[data-cy="review-period-tabs"]').click();
-    cy.get('[role="option"]').contains("Weekly").click();
+    cy.contains('[role="option"]', "Weekly").focus().type("{enter}");
+    cy.get('[data-cy="review-period-tabs"]').should("contain", "Weekly");
 
     // Set Metrics - Using a generic approach as sliders are hard to type into
     // We can check if the default values are present or if we can move them
@@ -119,8 +159,10 @@ describe("Performance Review Management", () => {
 
     // Create Weekly Review (open select, pick Weekly)
     cy.get('[data-cy="performance-add-button"]').click();
+    // By keyboard: a click can land on the next option while the list is still opening.
     cy.get('[data-cy="review-period-tabs"]').click();
-    cy.get('[role="option"]').contains("Weekly").click();
+    cy.contains('[role="option"]', "Weekly").focus().type("{enter}");
+    cy.get('[data-cy="review-period-tabs"]').should("contain", "Weekly");
     cy.get('[data-cy="review-save-button"]').click();
 
     // Filter by Daily (TabbedCarousel renders all panels; use :visible to target active panel only)

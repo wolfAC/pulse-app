@@ -2,6 +2,7 @@
 
 import { Flame, Target, Wallet, Zap } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHabits, useTodayCheckIns } from "@/features/habits/hooks/queries";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { cn } from "@/lib/utils";
 
@@ -44,8 +45,11 @@ function KpiPill({
 
 export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
   const { result } = useAnalytics(currentEmail);
+  // Read live: the analytics are only worked out when the app starts, so a habit ticked since then would be missing.
+  const { habits, isLoading: habitsLoading } = useHabits(currentEmail);
+  const { checkInIds, isLoading: checkInsLoading } = useTodayCheckIns();
 
-  if (!result) {
+  if (!result || habitsLoading || checkInsLoading) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -55,7 +59,10 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
     );
   }
 
-  const { performance, finance, habits, goals } = result;
+  const { performance, finance, goals } = result;
+  const activeHabits = habits.filter((h) => !h.isArchived);
+  const habitsDone = activeHabits.filter((h) => checkInIds.has(h.id)).length;
+  const habitsRate = activeHabits.length > 0 ? habitsDone / activeHabits.length : null;
 
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -85,17 +92,9 @@ export function DashboardKpiStrip({ currentEmail }: DashboardKpiStripProps) {
       />
       <KpiPill
         label="Habits Today"
-        value={habits ? `${habits.completedToday}/${habits.totalActive}` : "—"}
-        sub={
-          habits && habits.totalActive > 0
-            ? `${Math.round((habits.completedToday / habits.totalActive) * 100)}% complete`
-            : "No active habits"
-        }
-        subPositive={
-          habits && habits.totalActive > 0
-            ? habits.completedToday / habits.totalActive >= 0.7
-            : true
-        }
+        value={`${habitsDone}/${activeHabits.length}`}
+        sub={habitsRate === null ? "No active habits" : `${Math.round(habitsRate * 100)}% complete`}
+        subPositive={habitsRate === null || habitsRate >= 0.7}
         icon={Flame}
         iconColor="text-chart-3"
       />

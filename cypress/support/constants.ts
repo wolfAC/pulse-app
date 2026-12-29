@@ -52,7 +52,7 @@ interface TestUser {
  * Saves a record in one of the app's databases. The app creates each of them the first time it needs it, so one
  * that isn't there yet is asked for again: opening it from here would leave the app an empty one.
  */
-function putRecord(database: string, store: string, record: unknown, key?: string) {
+export function putRecord(database: string, store: string, record: unknown, key?: string) {
   cy.window().then(
     (win) =>
       new Cypress.Promise<void>((resolve, reject) => {
@@ -75,6 +75,30 @@ function putRecord(database: string, store: string, record: unknown, key?: strin
           };
         };
         attempt(60);
+      }),
+  );
+}
+
+/** Waits until a record in one of the app's databases is the way the test needs it. */
+export function readRecord(database: string, store: string, key: string, matches: (record: unknown) => boolean) {
+  cy.window().then(
+    (win) =>
+      new Cypress.Promise<void>((resolve, reject) => {
+        const attempt = (left: number) => {
+          const open = win.indexedDB.open(database);
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const get = db.transaction(store, "readonly").objectStore(store).get(key);
+            get.onsuccess = () => {
+              db.close();
+              if (matches(get.result)) resolve();
+              else if (left > 0) setTimeout(() => attempt(left - 1), 100);
+              else reject(new Error(`${store}/${key} never matched: ${JSON.stringify(get.result)?.slice(0, 400)}`));
+            };
+          };
+        };
+        attempt(100);
       }),
   );
 }
