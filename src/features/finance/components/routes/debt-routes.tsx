@@ -1,6 +1,7 @@
 "use client";
 
 /** The sheets of the money-owed section, one per route (see commitment-routes.tsx). */
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useRouter } from "next/navigation";
 import type { DebtFormValues } from "@/lib/validation/schemas/finance.schema";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -25,6 +26,7 @@ function useDebtMoney() {
 /** Add money lent to someone, or borrowed from them. */
 export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" }) {
   const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const { money } = useDebtMoney();
   const addDebt = useAddDebt();
@@ -52,7 +54,7 @@ export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" 
       open
       defaultDirection={direction}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onSave={handleAdd}
       onPickOrigin={(id) => router.replace(`/finance/debt/origin/${id}`)}
@@ -63,6 +65,7 @@ export function DebtAddRoute({ direction }: { direction: "owed_to_me" | "i_owe" 
 /** Record a payment someone made to you, or you made to them. */
 export function DebtPayRoute() {
   const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { money } = useDebtMoney();
@@ -85,7 +88,7 @@ export function DebtPayRoute() {
       debt={debt}
       remaining={debt ? debtState(debt, settled[debt.id] ?? 0).remaining : 0}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onConfirm={handleRecord}
       onPickSaved={(target) => router.replace(`/finance/debt/link/${target.id}`)}
@@ -98,7 +101,7 @@ export function DebtPayRoute() {
  * `origin` links the one payment that started it.
  */
 export function DebtLinkRoute({ role }: { role: "settlement" | "origin" }) {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { currency, money } = useDebtMoney();
@@ -146,7 +149,7 @@ export function DebtLinkRoute({ role }: { role: "settlement" | "origin" }) {
           : "No unlinked payments in the last 12 months mention this person. You can record one with the button on the card."
       }
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onConfirm={handleLink}
     />

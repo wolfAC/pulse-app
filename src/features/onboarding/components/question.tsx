@@ -90,11 +90,26 @@ export function Question({
 
 /**
  * Holds one very large field. The type shrinks as the answer gets longer, so it always fits: `em` is its width in
- * ems (`emWidth`), and the sizes are in app/globals.css (`.cut-fit`).
+ * ems (`emWidth`), and the sizes are in app/globals.css (`.cut-fit`). A field the browser can fill in also passes its
+ * `text` and `placeholder`, which stand in for the browser's own preview of a suggestion.
  */
-export function BigField({ em, className, children }: { em: number; className: string; children: ReactNode }) {
+export function BigField({
+  em,
+  className,
+  text,
+  placeholder,
+  children,
+}: {
+  em: number;
+  className: string;
+  text?: string;
+  placeholder?: string;
+  children: ReactNode;
+}) {
   return (
     <div
+      data-text={text || placeholder}
+      data-empty={text ? undefined : ""}
       className={cn(
         "cut-fit cut-rise absolute inset-x-28 top-[calc(var(--l2)+(--spacing(34)))] font-bold tracking-[-0.04em] [--i:2] wide:inset-x-72 wide:top-[calc(var(--l2)+(--spacing(30)))]",
         className,

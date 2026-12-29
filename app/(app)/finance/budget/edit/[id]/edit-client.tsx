@@ -1,16 +1,16 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useBudget } from "@/features/finance/hooks/queries";
 import { BudgetFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useUpdateBudget, useDeleteBudget } from "@/features/finance/hooks/mutations";
 import { Budget } from "@/lib/validation/schemas";
-import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditBudgetPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const updateBudget = useUpdateBudget();
   const id = useEditParam() ?? "";
   const { budget, isLoading: isFetching } = useBudget(id);
@@ -21,7 +21,7 @@ export default function EditBudgetPage() {
     try {
       await deleteBudget.mutateAsync(String(budget!.id));
       toast({ title: "Budget deleted", description: "The budget has been removed." });
-      router.back();
+      close();
     } catch (error) {
       toast({ variant: "destructive", title: "Failed to delete budget", description: error instanceof Error ? error.message : "Something went wrong." });
     }
@@ -57,7 +57,7 @@ export default function EditBudgetPage() {
       defaultTab="budget"
       onOpenChange={(open) => {
         if (!open) {
-          router.back();
+          close();
         }
       }}
       budgetProps={{ budget, editingBudgetId: id, onSave: handleSave }}

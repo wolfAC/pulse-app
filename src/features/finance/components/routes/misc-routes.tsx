@@ -1,6 +1,7 @@
 "use client";
 
 /** The remaining finance sheets, one per route: the add chooser, the statement import and splitting an expense. */
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { HandCoins, Landmark, PiggyBank, Plus, Repeat, Target, Upload, Users, Wallet } from "lucide-react";
@@ -33,12 +34,13 @@ const ADD_CHOICES = [
 /** "Add what?": picking one replaces this sheet with that form. */
 export function AddChooserRoute() {
   const router = useRouter();
+  const close = useCloseRoute();
   return (
     <ResponsiveDialog
       open
       plates="blue-navy"
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
     >
       <ResponsiveDialogContent data-cy="add-chooser">
@@ -61,7 +63,7 @@ export function AddChooserRoute() {
 
 /** Import a bank statement. */
 export function StatementImportRoute() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const importTransactions = useImportTransactions();
   const setCashBalance = useSetCashBalance();
@@ -111,7 +113,7 @@ export function StatementImportRoute() {
     <StatementImportDialog
       open
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       currentEmail={currentEmail}
       onImport={handleImportTransactions}
@@ -124,7 +126,7 @@ export function StatementImportRoute() {
 
 /** Split an expense you paid between friends. */
 export function SplitExpenseRoute() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { transaction } = useTransaction(id);
@@ -141,7 +143,7 @@ export function SplitExpenseRoute() {
       expense={transaction ?? null}
       alreadyShared={alreadyShared}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onConfirm={async (expense, shares) => {
         try {

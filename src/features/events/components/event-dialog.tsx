@@ -1,3 +1,4 @@
+import { toLocalDateKey } from "@/utils/date-key";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
@@ -82,7 +83,7 @@ function EventDialogInner({
           title: "",
           description: "",
           category: "personal",
-          startDate: new Date().toISOString().split("T")[0],
+          startDate: toLocalDateKey(Date.now()),
           endDate: "",
           startTime: "",
           reminders: [],

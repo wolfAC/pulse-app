@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
@@ -10,7 +10,7 @@ import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditWorkoutPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const currentEmail = useCurrentEmail();
   const updateWorkout = useUpdateWorkout();
@@ -93,7 +93,7 @@ export default function EditWorkoutPage() {
       workoutId={id}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       onSave={handleSave}
       onDelete={handleDelete}

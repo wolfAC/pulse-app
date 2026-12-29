@@ -191,20 +191,16 @@ export function CutHint({
   id,
   error,
   errorCy,
-  lead,
   children,
 }: {
   id?: string;
   error?: string | null;
   errorCy?: string;
-  /** Room above the first line on phones, for a hint short enough to sit lower, where the diagonal leaves more width. */
-  lead?: number;
   children?: ReactNode;
 }) {
   return (
     <div
       className="cut-hint cut-rise text-[max(13px,--spacing(15))] leading-[1.28] font-medium [--i:1] wide:text-[max(14px,--spacing(22))]"
-      style={{ "--lead": lead } as CSSProperties}
     >
       {error ? (
         <span id={id} role="alert" data-cy={errorCy}>

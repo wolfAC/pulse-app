@@ -25,7 +25,8 @@ import { signInWithGoogleWebPopup } from "@/lib/firebase/auth-web-popup";
 import { useDesktop } from "@/hooks/useDesktop";
 import { API_BASE } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { LogoLoader } from "@/components/ui/logo-loader";
+import { ArrowRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Script from "next/script";
 import { useEffect, useState } from "react";
@@ -275,7 +276,7 @@ export default function UpgradePage() {
   if (pricingLoading || !authChecked || authLoading) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
-        <Loader2 className="size-8 animate-spin" aria-label="Loading" />
+        <LogoLoader />
       </div>
     );
   }

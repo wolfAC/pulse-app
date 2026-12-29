@@ -91,9 +91,11 @@ const isDescription = (node: React.ReactNode) =>
   React.isValidElement(node) && (node.type === ResponsiveDialogDescription || node.type === DialogDescription);
 
 /** Draws both plates. A description goes to the lower one; forms keep it for screen readers only. */
-export function ResponsiveDialogHeader({ className, actions, children, ...props }: React.ComponentProps<typeof DialogHeader> & {
+export function ResponsiveDialogHeader({ className, actions, lead, children, ...props }: React.ComponentProps<typeof DialogHeader> & {
   /** Shown at the top left, across from the close button. */
   actions?: React.ReactNode;
+  /** Looks like a page: the cut at the same height, a big one-word title and the description on one line (about 32 letters) below it. */
+  lead?: boolean;
 }) {
   const { plates, kind, preventDismiss } = React.useContext(PopContext);
   const parts = React.Children.toArray(children);
@@ -101,15 +103,15 @@ export function ResponsiveDialogHeader({ className, actions, children, ...props 
   return (
     <>
       <div className="plate-pop-up">
-        <div className={cn("plate-pop-top plate", TONES[plates].upper)}>
+        <div data-lead={lead || undefined} className={cn("plate-pop-top plate", TONES[plates].upper)}>
           {actions && <div className="absolute top-[calc(env(safe-area-inset-top)+0.125rem)] left-3 flex h-11 items-center">{actions}</div>}
-          <DialogHeader className={className} {...props}>{parts.filter((p) => p !== description)}</DialogHeader>
+          <DialogHeader className={className} {...props}>{lead ? parts : parts.filter((p) => p !== description)}</DialogHeader>
           {!preventDismiss && <CloseX />}
         </div>
         <div className="plate-pop-back" />
         <div className="plate-line" style={{ "--p": 1 } as React.CSSProperties} />
       </div>
-      {description && <div className={kind === "form" ? "sr-only" : cn("shrink-0 px-5 pb-4 text-muted-foreground", kind === "ask" ? "text-xl leading-snug text-foreground" : "text-base")}>{description}</div>}
+      {!lead && description && <div className={kind === "form" ? "sr-only" : cn("shrink-0 px-5 pb-4 text-muted-foreground", kind === "ask" ? "text-xl leading-snug text-foreground" : "text-base")}>{description}</div>}
     </>
   );
 }

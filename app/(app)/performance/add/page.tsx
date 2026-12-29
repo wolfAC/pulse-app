@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useState } from "react";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { useCreateReview } from "@/features/performance/hooks/mutations";
@@ -9,7 +9,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddReviewPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const createReview = useCreateReview();
   const { toast } = useToast();
@@ -57,7 +57,7 @@ export default function AddReviewPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       review={null}
       onSave={handleSave}

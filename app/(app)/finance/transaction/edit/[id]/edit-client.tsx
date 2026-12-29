@@ -1,5 +1,6 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useTransaction } from "@/features/finance/hooks/queries";
 import { TransactionFormData } from "@/features/finance/types";
@@ -10,6 +11,7 @@ import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditTransactionPage() {
   const router = useRouter();
+  const close = useCloseRoute();
   const updateTransaction = useUpdateTransaction();
   const id = useEditParam() ?? "";
   const { transaction, isLoading: isFetching } = useTransaction(id);
@@ -20,7 +22,7 @@ export default function EditTransactionPage() {
     try {
       await deleteTransaction.mutateAsync(transaction!.id);
       toast({ title: "Transaction deleted" });
-      router.back();
+      close();
     } catch (error) {
       toast({ variant: "destructive", title: "Could not delete the transaction", description: error instanceof Error ? error.message : "Something went wrong." });
     }
@@ -69,7 +71,7 @@ export default function EditTransactionPage() {
       defaultTab="transaction"
       onOpenChange={(open) => {
         if (!open) {
-          router.back();
+          close();
         }
       }}
       transactionProps={{ transaction, onSave: handleSave }}

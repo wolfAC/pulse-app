@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { PlateScreen, type ScreenTab } from "@/components/layout/plate-screen";
 import { Row } from "@/components/ui/plate-parts";
@@ -9,6 +9,7 @@ import { useBudgets, useDueRecurring, useTransactions } from "@/features/finance
 import { FeatureGate } from "@/features/premium/components/feature-gate";
 import { usePremium } from "@/features/premium/hooks/usePremium";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
+import { areaTab } from "@/lib/area-home";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 import { getLocalMonthKey } from "@/utils/date";
 import BudgetAnalytics from "./finance-analytics";
@@ -41,7 +42,9 @@ export function FinanceTracker() {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
   const navigate = (href: string) => startNavigation(() => router.push(href));
-  const [tab, setTab] = useState<Tab>("overview");
+  const pathname = usePathname();
+  const startTab = useSearchParams().get("tab") ?? areaTab(pathname);
+  const [tab, setTab] = useState<Tab>(TABS.find((t) => t.value === startTab)?.value ?? "overview");
   const [filters, setFilters] = useState(defaultFilters);
   const changeFilters = (next: Partial<FinanceFilters>) => setFilters((f) => ({ ...f, ...next }));
   const { due } = useDueRecurring(currentEmail);

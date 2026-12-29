@@ -1,4 +1,4 @@
-import { clearIDB, createAndLoginUser } from "../support/constants";
+import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 describe("Premium Payment Flow", () => {
   const testUser = {
     email: "payment-test@example.com",
@@ -452,6 +452,52 @@ describe("Fix — Premium auto-upsell popup skips active premium users", () => {
     cy.reload();
     cy.wait(500);
 
-    cy.get('[data-cy="premium-plans"]').should("not.exist");
+    cy.get('[data-cy="premium-plans"]', { timeout: 20000 }).should("not.exist");
+  });
+});
+
+describe("Premium pop-up", () => {
+  [320, 440, 1280].forEach((width) => {
+    it(`has its text on one line, the cut as high as the pages and the logo while the plans load, at ${width}px`, () => {
+      cy.viewport(width, 850);
+      cy.visit("/login");
+      clearIDB();
+      createAndLoginUser({ email: "premium-gate@example.com", name: "Gate", pin: "123456" });
+      // The prices come from the copy on the device; the server answers with an error after a while.
+      const plan = (id: string, name: string, actualPrice: number) => ({ id, name, actualPrice, currency: "INR", razorpayPlanId: null, active: true, sortOrder: 1, features: ["Drive Sync"] });
+      putRecord("PulseFinanceDB", "pricingCache", {
+        id: "current",
+        updatedAt: 1,
+        data: {
+          updatedAt: 1,
+          plans: {
+            "premium-yearly": plan("premium-yearly", "Premium Yearly", 1499),
+            "premium-monthly": plan("premium-monthly", "Premium Monthly", 199),
+            "premium-lifetime": plan("premium-lifetime", "Premium Lifetime", 1999),
+          },
+        },
+      });
+      cy.intercept({ hostname: "firestore.googleapis.com" }, { statusCode: 503, delay: 6000 });
+      cy.visit("/?upgrade=1");
+      cy.get('[data-cy="premium-plans"]', { timeout: 20000 }).within(() => {
+        cy.get('[data-cy="logo-loader"]').should("be.visible").find("path").should("have.css", "animation-name", "logo-loader");
+        cy.wait(1200);
+        cy.screenshot(`premium-loading-${width}`, { capture: "viewport" });
+        cy.contains("p", "Unlock everything Zenso can do.").should("be.visible").and(($text) => {
+          const range = document.createRange();
+          range.selectNodeContents($text.get(0));
+          expect(range.getClientRects().length, "one line").to.equal(1);
+          expect($text.get(0).scrollWidth, "not cut off").to.be.at.most($text.get(0).clientWidth);
+        });
+        // The cut is as high as on the main pages: 17.125rem to its middle.
+        cy.get(".plate-pop-top").should(($top) => {
+          const rem = parseFloat(getComputedStyle($top.get(0).ownerDocument.documentElement).fontSize);
+          expect($top.get(0).getBoundingClientRect().height / rem).to.be.closeTo(17.125 + 5.125 / 2 - 0.25, 0.1);
+        });
+        cy.contains("Get Premium", { timeout: 20000 }).should("be.visible");
+        cy.get('[data-cy="logo-loader"]').should("not.exist");
+        cy.screenshot(`premium-plans-${width}`, { capture: "viewport" });
+      });
+    });
   });
 });

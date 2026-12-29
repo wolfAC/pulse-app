@@ -1,15 +1,16 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
+import { toLocalDateKey } from "@/utils/date-key";
 import { EventDialog } from "@/features/events/components/event-dialog";
 import type { Event } from "@/features/events/types";
 import { useCreateEvent } from "@/features/events/hooks/mutations";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddEventPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const createEvent = useCreateEvent();
   const { toast } = useToast();
@@ -23,7 +24,7 @@ export default function AddEventPage() {
         title: eventData.title ?? "Untitled Event",
         description: eventData.description ?? "",
         category: eventData.category ?? "personal",
-        startDate: eventData.startDate ?? new Date().toISOString().split("T")[0],
+        startDate: eventData.startDate ?? toLocalDateKey(Date.now()),
         endDate: eventData.endDate,
         startTime: eventData.startTime,
         reminders: eventData.reminders ?? [],
@@ -59,7 +60,7 @@ export default function AddEventPage() {
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
         if (!isOpen) {
-          router.back();
+          close();
         }
       }}
       event={undefined}

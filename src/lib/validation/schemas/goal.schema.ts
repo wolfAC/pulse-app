@@ -1,3 +1,4 @@
+import { toLocalDateKey } from "@/utils/date-key";
 import { z } from "zod";
 
 export const goalSchema = z.object({
@@ -17,7 +18,7 @@ export const savingsGoalSchema = z.object({
   currentAmount: z.number().min(0, "Amount cannot be negative"),
   deadline: z.string().refine((date) => {
     if (!date) return true;
-    const today = new Date().toISOString().split("T")[0];
+    const today = toLocalDateKey(Date.now());
     return date >= today;
   }, "Deadline cannot be in the past"),
   createdAt: z.number().optional(),

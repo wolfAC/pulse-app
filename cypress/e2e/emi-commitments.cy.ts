@@ -172,8 +172,8 @@ describe("Fixed commitments", () => {
     cy.get("[data-radix-popper-content-wrapper]").contains("Car loan").click();
     cy.get('button[form="finance-transaction-form"]').should("not.be.disabled").click();
     cy.contains("Transaction added").should("exist");
-    // Saving goes back to the page before. Leaving earlier can end up there instead.
-    cy.location("pathname").should("eq", "/");
+    // Opened by its address, so it ends on Finance. Leaving earlier can end up there instead.
+    cy.location("pathname").should("eq", "/finance");
     cy.wrap(null)
       .then(() => typedDb.transactions.where("userEmail").equals(user.email).toArray())
       .then((rows) => {

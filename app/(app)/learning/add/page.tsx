@@ -1,13 +1,13 @@
 "use client";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { LearningDialog } from "@/features/learning/components/learning-dialog";
 import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
 import { useAddLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function AddLearningPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const [open, setOpen] = useState(true);
   const addItem = useAddLearningItem();
 
@@ -27,7 +27,7 @@ export default function AddLearningPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       onSave={handleSave}
     />

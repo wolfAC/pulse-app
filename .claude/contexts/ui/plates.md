@@ -6,6 +6,9 @@ Colour carries meaning only: blue (`primary`) is active or full, orange (`over`,
 deletes something. Styles live in `app/plates.css`, tokens in `app/globals.css`. **Example to copy: Habits**
 (`src/features/habits/components/{habits-tracker,habit-card,habit-dialog}.tsx`).
 
+The cut is ONE line that fills the whole gap between the plates; never a thin line inside a wider band. Its colour differs
+from both plates: blue on a navy plate in light mode, white in pop-ups and register.
+
 ## Page: `PlateScreen` (`src/components/layout/plate-screen.tsx`)
 The shell (`app-shell.tsx`) stays while pages change and shows the area's name, search, bell, menu and nav. A page returns
 only `<PlateScreen>` and its content:

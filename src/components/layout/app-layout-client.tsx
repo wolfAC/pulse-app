@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { AppUpdateHost } from "@/features/app-update/components/app-update-host";
 import { useAndroidBack } from "@/hooks/useAndroidBack";
+import "@/hooks/use-close-route"; // notes the entry the app was opened on
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { AppShell } from "@/features/navigation/components/app-shell";
 import { PremiumPopupManager } from "@/features/premium/components/premium-popup-manager";

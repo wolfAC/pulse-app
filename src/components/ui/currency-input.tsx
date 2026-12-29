@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   DollarSign,
   Euro,
@@ -95,9 +95,10 @@ export const CurrencyInput = React.memo(function CurrencyInput({
 }: CurrencyInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const cursorPositionRef = useRef<{
-    digitsBeforeCursor: number;
-  } | null>(null);
+  /** How many digits stood to the right of the cursor, to put it back after formatting. */
+  const digitsAfterCursorRef = useRef<number | null>(null);
+  /** What was typed, as "1234.5": a trailing "." or "0" is lost once it is a number. */
+  const [draft, setDraft] = useState<{ text: string } | null>(null);
 
   const activeLocale = locale || CURRENCY_LOCALE_MAP[currency] || "en-US";
 
@@ -111,64 +112,71 @@ export const CurrencyInput = React.memo(function CurrencyInput({
     [activeLocale],
   );
 
-  const displayValue = value !== 0 ? formatter.format(value) : "";
+  const decimalSeparator = useMemo(
+    () => formatter.formatToParts(1.1).find((p) => p.type === "decimal")?.value ?? ".",
+    [formatter],
+  );
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const input = e.target;
-    const originalValue = input.value;
-
-    const cursorPosition = input.selectionStart ?? 0;
-
-    const digitsBeforeCursor = originalValue
-      .slice(0, cursorPosition)
-      .replace(/[^\d.]/g, "").length;
-
-    let rawString = originalValue.replace(/[^\d.]/g, "");
-
-    const dotIndex = rawString.indexOf(".");
-
-    if (dotIndex !== -1) {
-      const beforeDot = rawString.slice(0, dotIndex);
-
-      const afterDot = rawString.slice(dotIndex + 1).replace(/\D/g, "");
-
-      rawString = `${beforeDot}.${afterDot}`;
-    }
-
-    const numericValue = parseFloat(rawString) || 0;
-
-    cursorPositionRef.current = {
-      digitsBeforeCursor,
-    };
-
-    onValueChange?.(numericValue);
+  const formatDraft = (text: string) => {
+    const [whole, fraction] = text.split(".");
+    const formattedWhole = formatter.format(Number(whole));
+    return fraction === undefined ? formattedWhole : `${formattedWhole}${decimalSeparator}${fraction}`;
   };
 
-  useEffect(() => {
-    if (cursorPositionRef.current && inputRef.current) {
-      const { digitsBeforeCursor } = cursorPositionRef.current;
+  // The draft counts only while it still stands for the value; a value set from outside wins.
+  const displayValue =
+    draft && draft.text !== "" && Number(draft.text) === value
+      ? formatDraft(draft.text)
+      : value !== 0
+        ? formatter.format(value)
+        : "";
 
-      const currentVal = inputRef.current.value;
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const typed = e.target.value;
+    const cursor = e.target.selectionStart ?? typed.length;
+    let before = typed.slice(0, cursor);
+    const after = typed.slice(cursor);
 
-      let newPosition = 0;
-      let digitCount = 0;
-
-      while (
-        newPosition < currentVal.length &&
-        digitCount < digitsBeforeCursor
-      ) {
-        if (/[\d.]/.test(currentVal[newPosition])) {
-          digitCount++;
-        }
-
-        newPosition++;
-      }
-
-      inputRef.current.setSelectionRange(newPosition, newPosition);
-
-      cursorPositionRef.current = null;
+    // A "." just typed always means the decimal point, also where "." groups thousands (euros).
+    if (typed.length === displayValue.length + 1 && before.endsWith(".")) {
+      before = `${before.slice(0, -1)}${decimalSeparator}`;
     }
-  }, [displayValue]);
+
+    const isKept = (char: string) => /\d/.test(char) || char === decimalSeparator;
+    const kept = [...(before + after)].filter(isKept);
+    const point = kept.indexOf(decimalSeparator);
+    const digits = (chars: string[]) => chars.filter((char) => char !== decimalSeparator).join("");
+
+    const fraction = point === -1 ? "" : digits(kept.slice(point + 1));
+    const text =
+      point === -1 ? digits(kept) : `${digits(kept.slice(0, point)) || "0"}.${fraction.slice(0, 2)}`;
+
+    const cutOff = Math.max(0, fraction.length - 2);
+    digitsAfterCursorRef.current = Math.max(0, [...after].filter(isKept).length - cutOff);
+
+    setDraft({ text });
+    onValueChange?.(Number(text));
+  };
+
+  // Runs after every render, but only does something right after typing.
+  useEffect(() => {
+    const input = inputRef.current;
+    const digitsAfter = digitsAfterCursorRef.current;
+    if (digitsAfter === null || !input) return;
+    digitsAfterCursorRef.current = null;
+
+    const isKept = (char: string) => /\d/.test(char) || char === decimalSeparator;
+    let position = input.value.length;
+    let seen = 0;
+    while (position > 0 && seen < digitsAfter) {
+      position--;
+      if (isKept(input.value[position])) seen++;
+    }
+    // Stay left of a thousands separator, so backspace always removes a digit.
+    while (digitsAfter > 0 && position > 0 && !isKept(input.value[position - 1])) position--;
+
+    input.setSelectionRange(position, position);
+  });
 
   const input = (
     <Input

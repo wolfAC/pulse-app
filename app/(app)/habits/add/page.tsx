@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useState } from "react";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
 import { useAddHabit } from "@/features/habits/hooks/mutations";
@@ -9,7 +9,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddHabitPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const addHabit = useAddHabit();
   const { toast } = useToast();
@@ -43,7 +43,7 @@ export default function AddHabitPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       habit={null}
       onSave={handleSave}

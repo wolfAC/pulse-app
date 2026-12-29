@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { PlateScreen, type Lead } from "@/components/layout/plate-screen";
@@ -9,6 +9,7 @@ import { useHealth } from "@/features/health/hooks/queries";
 import { formatDay, formatDuration, toDateStr, weekStart, weightChange, workoutTime } from "@/features/health/utils";
 import { useHealthLead } from "@/features/navigation/hooks/use-area-leads";
 import { FeatureGate } from "@/features/premium/components/feature-gate";
+import { areaTab } from "@/lib/area-home";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { PREMIUM_FEATURES } from "@/lib/premium";
 
@@ -77,7 +78,8 @@ export function HealthTracker() {
   const [isNavigating, startNavigation] = useTransition();
   const searchParams = useSearchParams();
   const userEmail = useCurrentEmail() ?? undefined;
-  const [tab, setTab] = useState<Tab>("vitals");
+  const pathname = usePathname();
+  const [tab, setTab] = useState<Tab>(TABS.find((t) => t.value === areaTab(pathname))?.value ?? "vitals");
   const { isLoading } = useHealth({ userEmail });
   const lead = useTabLead(tab, userEmail);
 

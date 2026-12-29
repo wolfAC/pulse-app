@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,7 +57,7 @@ function valuesFor(defaultTab: HealthTab, medicine?: Medicine, entry?: HealthEnt
   const record = entry ?? workout;
   const blank: HealthFormValues = {
     tab: defaultTab,
-    date: new Date(record?.createdAt ?? Date.now()).toISOString().split("T")[0],
+    date: record ? new Date(record.createdAt).toISOString().split("T")[0] : toLocalDateKey(Date.now()),
     metricType: HealthMetricType.Steps,
     metricValue: "",
     workoutType: WorkoutType.Running,

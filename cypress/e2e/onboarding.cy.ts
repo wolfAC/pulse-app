@@ -1,3 +1,4 @@
+import { AUTH_LABELS, AUTH_MESSAGES } from "../../src/features/login/constants";
 import { clearIDB, createProfile } from "../support/constants";
 
 const question = (title: string) => cy.contains("h1", title).should("be.visible");
@@ -61,7 +62,11 @@ describe("Onboarding Flow", () => {
 
   it("asks one question at a time and saves every answer", () => {
     question("What should we call you?");
-    answer("name", `${user.name}{enter}`);
+    // The text that stands in while the browser previews a suggestion: the placeholder, then what was typed
+    cy.get(".cut-fit").should("have.attr", "data-text", "Your name").and("have.attr", "data-empty");
+    answer("name", user.name);
+    cy.get(".cut-fit").should("have.attr", "data-text", user.name).and("not.have.attr", "data-empty");
+    answer("name", "{enter}");
     question("What's your email?");
     answer("email", "Onboarding-Test@Example.com{enter}");
     question("6-digit");
@@ -102,6 +107,64 @@ describe("Onboarding Flow", () => {
     cy.get("[data-cut]").should("not.exist");
   });
 
+  [[320, 568], [440, 956], [1280, 800]].forEach(([width, height]) => {
+    it(`keeps the small text on one line and clear of the cut at ${width} wide`, () => {
+      /** One line, and no corner of it touches the diagonal or leaves its plate. */
+      const isTidy = (id: string) => {
+        cy.wait(1200); // the plates have locked
+        cy.screenshot(`hint-${width}-${id}-${Date.now() % 100000}`, { capture: "viewport" });
+        cy.get(`#${id}`).should(([text]) => {
+          const doc = text.ownerDocument;
+          const range = doc.createRange();
+          range.selectNodeContents(text);
+          const lines = [...range.getClientRects()];
+          expect(Math.max(...lines.map((line) => line.bottom)) - Math.min(...lines.map((line) => line.top)), "height of one line").to.be.below(lines[0].height * 1.6);
+          const plate = text.closest(".cut-plate")!;
+          lines.forEach((line) => {
+            expect(line.right, "inside the screen").to.be.at.most(width);
+            [[line.left, line.top], [line.left, line.bottom], [line.right, line.bottom]].forEach(([x, y]) => {
+              const hit = doc.elementsFromPoint(x, y).some((el) => plate.contains(el) || el === plate);
+              expect(hit, `on its own plate at ${Math.round(x)},${Math.round(y)}`).to.equal(true);
+            });
+          });
+        });
+      };
+      cy.viewport(width, height);
+      question("What should we call you?");
+      isTidy("name-hint");
+      // Login shows its messages in the same place
+      [AUTH_LABELS.pinHint, AUTH_MESSAGES.incorrectPin, AUTH_MESSAGES.noPin, AUTH_MESSAGES.unexpected].forEach((message) => {
+        cy.get("#name-hint").then(([text]) => {
+          const shown = text.textContent;
+          text.textContent = message;
+          const { right } = text.getBoundingClientRect();
+          text.textContent = shown;
+          expect(right, message).to.be.at.most(width - 4);
+        });
+      });
+      cy.get('[data-cy="onboarding-name-input"]').type("a{enter}");
+      cy.get('[data-cy="onboarding-name-error"]').should("be.visible");
+      isTidy("name-hint");
+      cy.get('[data-cy="onboarding-name-input"]').clear().type(`${user.name}{enter}`);
+      question("What's your email?");
+      isTidy("email-hint");
+      answer("email", "nope{enter}");
+      cy.get('[data-cy="onboarding-email-error"]').should("be.visible");
+      isTidy("email-hint");
+      cy.get('[data-cy="onboarding-email-input"]').clear().type(`${user.email}{enter}`);
+      question("6-digit");
+      isTidy("pin-hint");
+      answer("pin", "12345");
+      isTidy("pin-hint");
+      answer("pin", "6");
+      question("What comes in each month?");
+      isTidy("income-hint");
+      next();
+      question("What do you want to improve?");
+      isTidy("goals-hint");
+    });
+  });
+
   it("lets the optional questions be skipped", () => {
     toIncome();
     cy.get('[data-cy="onboarding-next-button"]').should("contain", "Skip");
@@ -118,20 +181,20 @@ describe("Onboarding Flow", () => {
   it("should show validation errors for invalid profile data", () => {
     question("What should we call you?");
     next();
-    cy.get('[data-cy="onboarding-name-error"]').should("contain", "enter your name").and("have.attr", "role", "alert");
+    cy.get('[data-cy="onboarding-name-error"]').should("contain", "Enter your name").and("have.attr", "role", "alert");
     answer("name", "a");
     cy.get('[data-cy="onboarding-name-error"]').should("not.exist");
     next();
-    cy.get('[data-cy="onboarding-name-error"]').should("contain", "at least 2 characters");
+    cy.get('[data-cy="onboarding-name-error"]').should("contain", "At least 2 letters");
     answer("name", "sha");
     next();
 
     question("What's your email?");
     next();
-    cy.get('[data-cy="onboarding-email-error"]').should("contain", "enter your email");
+    cy.get('[data-cy="onboarding-email-error"]').should("contain", "Enter your email");
     answer("email", "invalid-email");
     next();
-    cy.get('[data-cy="onboarding-email-error"]').should("contain", "valid email address");
+    cy.get('[data-cy="onboarding-email-error"]').should("contain", "valid email");
     answer("email", "@example.com");
     next();
 
@@ -354,5 +417,18 @@ describe("Onboarding Flow - cloud sync failure feedback", () => {
     // by code review, and is exercised for real by the sibling "still shows
     // payment success" pattern in payment.cy.ts for the same class of issue.
     cy.url({ timeout: 8000 }).should("eq", Cypress.config("baseUrl") + "/");
+  });
+
+  it("draws the cut as one line that fills the gap", () => {
+    cy.visit("/onboarding");
+    cy.contains("h1", "What should").should("be.visible");
+    cy.get(".cut-line").should(($line) => {
+      const style = getComputedStyle($line[0]);
+      const gap = parseFloat(style.getPropertyValue("--cut-g"));
+      const [top, bottom] = [style.getPropertyValue("--cut-line"), style.getPropertyValue("--cut-rest")];
+      expect(gap).to.be.greaterThan(0);
+      expect(style.getPropertyValue("--w").replace(/\s+/g, " ")).to.match(new RegExp(`${gap}px \\+ 2px`));
+      expect(top, "the part that is done looks different").not.to.equal(bottom);
+    });
   });
 });

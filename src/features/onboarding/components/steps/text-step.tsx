@@ -48,7 +48,7 @@ export function TextStep({ step, ...nav }: StepProps & { step: keyof typeof TEXT
       ready={ONBOARDING_CHECKS[step](field.value) === true}
       {...nav}
     >
-      <BigField em={emWidth(field.value || placeholder)} className={fit}>
+      <BigField em={emWidth(field.value || placeholder)} className={fit} text={field.value} placeholder={placeholder}>
         <input
           {...input}
           {...field}

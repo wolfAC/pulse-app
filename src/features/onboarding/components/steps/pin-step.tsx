@@ -35,9 +35,9 @@ export function PinStep({ onNext, onBack }: StepProps) {
           <CutTitle>
             Pick a <span className="whitespace-nowrap">6-digit</span> PIN
           </CutTitle>
-          <CutHint id="pin-hint" lead={pin ? 32 : undefined}>
+          <CutHint id="pin-hint">
             {pin ? (
-              <span className="text-[max(17px,--spacing(20))] font-semibold tracking-[0.14em] tabular-nums wide:text-[max(20px,--spacing(32))]">
+              <span className="ml-14 text-[max(17px,--spacing(20))] font-semibold tracking-[0.14em] tabular-nums wide:text-[max(20px,--spacing(32))]">
                 {pin}
               </span>
             ) : (

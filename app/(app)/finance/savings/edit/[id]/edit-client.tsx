@@ -1,16 +1,16 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { useSavingsGoal } from "@/features/goals/hooks/queries";
 import { SavingsGoalFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useUpdateSavingsGoal } from "@/features/goals/hooks/mutations";
-import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditSavingsGoalPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const updateSavingsGoal = useUpdateSavingsGoal();
   const currentEmail = useCurrentEmail();
   const id = useEditParam() ?? "";
@@ -55,7 +55,7 @@ export default function EditSavingsGoalPage() {
       defaultTab="savings"
       onOpenChange={(open) => {
         if (!open) {
-          router.back();
+          close();
         }
       }}
       savingsProps={{ editingGoalId: id, onSave: handleSave }}

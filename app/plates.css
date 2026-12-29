@@ -1,7 +1,7 @@
 /* Plates: the look of the app behind the login. Two flat plates meet along the Z of the logo, and the number
    that matters stands on the upper one. How to use it: .claude/contexts/ui/plates.md
 
-   Shape: --y is the centre of the cut, --d its height, --g the gap between the plates and --w the line in it. The
+   Shape: --y is the centre of the cut, --d its height, --g the gap between the plates and --w the line that fills it. The
    diagonal runs 1.2667 across for each 1 down, like the logo's. --pk goes from 0 to 1 while a page scrolls and
    folds its header; --p is how far the line has run. */
 
@@ -53,7 +53,7 @@
       scrolls under it, then as on a desktop, where the Z stands upright beside the content. ── */
 .plate-shell {
   --top: env(safe-area-inset-top, 0px);
-  --y0: 17.125rem; --y1: 5.25rem; --d0: 5.125rem; --d1: 2rem; --g: .875rem; --w: .3125rem;
+  --y0: 17.125rem; --y1: 5.25rem; --d0: 5.125rem; --d1: 2rem; --g: .5rem; --w: calc(var(--g) + 2px);
   --y: calc(var(--top) + var(--y0) - (var(--y0) - var(--y1)) * var(--pk));
   --d: calc(var(--d0) - (var(--d0) - var(--d1)) * var(--pk));
   --u1: calc(var(--y) - var(--d) / 2 - var(--g) / 2);
@@ -108,27 +108,29 @@ html[data-keyboard="open"] .plate-fill { padding-bottom: .75rem }
 }
 .plate-notch { height: 4.625rem; max-width: 9.375rem; padding-top: .125rem; font-size: 1.4375rem; font-weight: 700; letter-spacing: -.035em; line-height: 1.1 }
 
-/* The line that runs along the gap: a thin Z, filled bar by bar as --p goes from 0 to 1. The last bar overlaps the
+/* The line fills the whole gap, so the cut is one line: a Z, filled bar by bar as --p goes from 0 to 1. The last bar overlaps the
    one before it by a pixel, so no seam shows. */
 .plate-line {
   --in: calc(var(--d) * .6333 - var(--w) * 1.44);
   --out: calc(var(--d) * .6333 + var(--w) * 1.44);
   --l1: calc(var(--y) - var(--d) / 2 - var(--w) / 2);
   --l2: calc(var(--y) + var(--d) / 2 - var(--w) / 2);
-  --run: calc(var(--p) * (var(--width, 100vw) + var(--d) * 2.8805));
+  --run: calc(var(--p) * (var(--width, 100vw) + var(--d) * 2.8805 + var(--w) * 1.44));
   --half: calc(var(--width, 100vw) / 2);
   --ink: var(--page-ink); --rest: color-mix(in oklab, var(--page-ink) 16%, var(--page));
   position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: calc(1 - var(--pk) * 6);
   clip-path: polygon(0 var(--l1), calc(50% + var(--out)) var(--l1), calc(50% - var(--in)) var(--l2), 100% var(--l2), 100% calc(var(--l2) + var(--w)), calc(50% - var(--out)) calc(var(--l2) + var(--w)), calc(50% + var(--in)) calc(var(--l1) + var(--w)), 0 calc(var(--l1) + var(--w)));
   background:
-    linear-gradient(var(--ink) 0 0) 0 var(--l1) / clamp(0px, var(--run), var(--half) + var(--out)) var(--w),
-    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - var(--half) - var(--d) * .6333) / 1.6138, var(--d) - var(--w) - 1px),
-    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l2) - 1px) / clamp(0px, var(--run) - var(--half) - var(--d) * 2.2472, var(--half) + var(--out)) calc(var(--w) + 1px),
+    linear-gradient(var(--ink) 0 0) 0 calc(var(--l1) - 1px) / clamp(0px, var(--run), var(--half) + var(--out)) calc(var(--w) + 2px),
+    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - var(--half) - var(--d) * .6333) / 1.6138, var(--d) - var(--w) + 1px),
+    linear-gradient(var(--ink) 0 0) calc(var(--half) - var(--out)) calc(var(--l2) - 1px) / clamp(0px, var(--run) - var(--half) - var(--d) * 2.2472, var(--half) + var(--out)) calc(var(--w) + 2px),
     linear-gradient(var(--rest) 0 0);
   background-repeat: no-repeat;
   transition: --p .7s var(--ease-plate);
   animation: plate-run .9s var(--ease-plate) .15s backwards;
 }
+/* A navy line would vanish on a navy plate. */
+html:not(.dark) .plate-shell:has(> .plate-upper.on-navy) .plate-line:not([data-over]) { --ink: var(--plate-blue) }
 .plate-line[data-over] { --ink: var(--over) }
 @keyframes plate-run { from { --p: 0 } }
 
@@ -172,7 +174,7 @@ html[data-keyboard="open"] .plate-dock { display: none }
   /* The upright line only runs downwards, so one gradient fills it. */
   .plate-shell .plate-line {
     --x1: calc(100% - var(--w)); --x2: calc(100% - var(--w) - var(--step));
-    inset: 0 auto 0 0; width: calc(var(--side) + .75rem); opacity: 1;
+    inset: 0 auto 0 0; width: calc(var(--side) + var(--g)); opacity: 1;
     clip-path: polygon(var(--x1) 0, 100% 0, 100% calc(var(--n1) + .1875rem), calc(100% - var(--step)) calc(var(--n2) + .1875rem), calc(100% - var(--step)) 100%, var(--x2) 100%, var(--x2) var(--n2), var(--x1) var(--n1));
     background: linear-gradient(var(--ink) calc(var(--p) * 100%), var(--rest) 0);
   }
@@ -207,7 +209,7 @@ html[data-keyboard="open"] .plate-dock { display: none }
 /* ── Pop-ups: two plates that close over the page and lock. The header brings both: the upper one with the
       question, and behind everything that follows it the lower one. ── */
 .plate-pop {
-  --top: env(safe-area-inset-top, 0px); --d: 5.125rem; --g: .875rem; --w: .3125rem; --width: 100vw; --pk: 0;
+  --top: env(safe-area-inset-top, 0px); --d: 5.125rem; --g: .5rem; --w: calc(var(--g) + 2px); --width: 100vw; --pk: 0;
   --near: calc(var(--d) * .6333 - var(--g) * 1.44); --far: calc(var(--d) * .6333 + var(--g) * 1.44);
   position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; overflow: clip; outline: none; padding-bottom: env(safe-area-inset-bottom);
 }
@@ -223,8 +225,15 @@ html[data-keyboard="open"] .plate-dock { display: none }
   position: absolute; inset: calc(100% - var(--d) + var(--g)) 0 auto; z-index: -1; height: 100dvh; background: var(--background);
   clip-path: polygon(0 0, calc(50% + var(--near)) 0, calc(50% - var(--far)) var(--d), 100% var(--d), 100% 100%, 0 100%);
 }
-.plate-pop .plate-line { --y: calc(var(--d) / 2 + var(--g) / 2); inset: auto 0 calc(var(--g) * -1); height: calc(var(--d) + var(--g)) }
+.plate-pop .plate-line { --ink: #fff; --y: calc(var(--d) / 2 + var(--g) / 2); inset: auto 0 calc(var(--g) * -1); height: calc(var(--d) + var(--g)) }
 .plate-pop [data-slot="dialog-title"] { font-size: var(--fs, 2.875rem); font-weight: 700; line-height: 1; letter-spacing: -.055em; text-wrap: balance; overflow-wrap: anywhere }
+/* A pop-up that looks like a page: the cut at the height of the pages, a big title and one line below it. */
+.plate-pop-top[data-lead] { min-height: calc(var(--top) + 17.125rem + var(--d) / 2 - var(--g) / 2); padding-bottom: calc(var(--d) + .625rem) }
+.plate-pop .plate-pop-top[data-lead] [data-slot="dialog-title"] { font-size: min(4.5rem, calc((var(--width) - 2.625rem) / 4.1)); margin-left: -.125rem; line-height: .94 }
+.plate-pop-top[data-lead] [data-slot="dialog-description"] { margin-top: .5rem; color: var(--foreground); font-size: min(1.5rem, calc((var(--width) - 2.625rem) / 15)); font-weight: 600; letter-spacing: -.03em; line-height: 1.15; white-space: nowrap }
+@media (max-height: 36rem) { .plate-pop-top[data-lead] { min-height: 0 } }
+.logo-loader-half { animation: logo-loader 1.1s var(--ease-plate) infinite alternate }
+@keyframes logo-loader { from, 10% { transform: translateX(calc(var(--way, -1) * 16px)); opacity: .35 } 70%, to { transform: none; opacity: 1 } }
 .plate-pop-x { position: absolute; right: .5rem; top: calc(var(--top) + .125rem); z-index: 2 }
 .plate-pop:not(:has(.plate-pop-up)) { padding-top: calc(var(--top) + 3.25rem); background: var(--background) }
 .plate-dim { position: fixed; inset: 0; z-index: 50; background: var(--page) }

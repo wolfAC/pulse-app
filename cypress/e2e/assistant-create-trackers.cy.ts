@@ -10,6 +10,7 @@ import { savingsAction } from "../../src/features/ai/creation/actions/savings";
 import { groundArgs } from "../../src/features/ai/creation/interpret";
 import { ACTIONS, detectAction } from "../../src/features/ai/creation/registry";
 import { answer, startSession } from "../../src/features/ai/creation/session";
+import { toLocalDateKey } from "../../src/utils/date-key";
 import { assistantReplies, clearAnalytics, seedFinanceAnalytics, visitAssistant, waitForAnalytics, sayToAssistant } from "../support/assistant";
 import { clearIDB, createAndLoginUser } from "../support/constants";
 
@@ -279,6 +280,8 @@ describe("Creation: in the chat, each saves to its own table after Save", () => 
     cy.wrap(null).then(() => typedDb.healthEntries.toArray()).then((rows) => {
       expect(rows).to.have.length(1);
       expect(rows[0]).to.include({ type: "weight", value: 72 });
+      // Read back the way the health pages do, it is still today
+      expect(new Date(rows[0].createdAt).toISOString().slice(0, 10)).to.equal(toLocalDateKey(Date.now()));
     });
   });
 

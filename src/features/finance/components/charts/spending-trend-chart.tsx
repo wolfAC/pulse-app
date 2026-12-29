@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { Transaction } from "@/db/entities";
 import { fmt } from "@/features/finance/utils";
 import { useMemo } from "react";
@@ -20,14 +21,14 @@ export function SpendingTrendChart({
     return Array.from({ length: 30 }, (_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (29 - i));
-      const dateStr = d.toISOString().slice(0, 10);
+      const dateStr = toLocalDateKey(d);
       const label = d.toLocaleDateString("en-IN", {
         month: "short",
         day: "numeric",
       });
       const amount = transactions
         .filter((t) => {
-          const txDate = new Date(t.createdAt).toISOString().slice(0, 10);
+          const txDate = toLocalDateKey(new Date(t.transactionDate));
           return t.type === "expense" && txDate === dateStr;
         })
         .reduce((s, t) => s + t.amount, 0);

@@ -1,4 +1,5 @@
 "use client";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { LearningDialog } from "@/features/learning/components/learning-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { LearningItemInput } from "@/lib/validation/schemas/learning.schema";
@@ -6,11 +7,10 @@ import { useLearningItem } from "@/features/learning/hooks/queries";
 import { useDeleteLearningItem, useUpdateLearningItem } from "@/features/learning/hooks/mutations";
 import { toast } from "@/hooks/use-toast";
 import { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditLearningPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const [open, setOpen] = useState(true);
   const { item, isLoading, error } = useLearningItem(id || undefined);
@@ -48,7 +48,7 @@ export default function EditLearningPage() {
     try {
       await deleteItem.mutateAsync(item.id);
       toast({ title: "Learning item deleted", description: "The learning item has been removed." });
-      router.back();
+      close();
     } catch (error) {
       deleted.current = false;
       toast({
@@ -72,7 +72,7 @@ export default function EditLearningPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       item={item}
       onSave={handleSave}

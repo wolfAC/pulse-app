@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { Button } from "@/components/ui/button";
 import { ContextPicker } from "@/components/ui/context-picker";
 import { DateFilter } from "@/components/ui/date-filter";
@@ -88,7 +89,7 @@ function TransactionFormInner({
           amount: 0,
           currency: defaultCurrency,
           note: "",
-          date: new Date().toISOString().split("T")[0],
+          date: toLocalDateKey(Date.now()),
           counterParty: "",
         },
     mode: "onChange",

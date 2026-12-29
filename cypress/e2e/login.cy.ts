@@ -91,7 +91,7 @@ describe("Login Screen", () => {
     openWith(testUser);
 
     typePin("000000");
-    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN").and("have.attr", "role", "alert");
+    cy.get('[data-cy="login-pin-error"]').should("contain", "Wrong PIN").and("have.attr", "role", "alert");
     cy.get('[data-cy="login-pin-input"]').should("have.value", "");
 
     // The message goes with the first new digit
@@ -109,7 +109,7 @@ describe("Login Screen", () => {
 
     // The other profile's PIN doesn't open this one
     typePin(testUser.pin);
-    cy.get('[data-cy="login-pin-error"]').should("contain", "Incorrect PIN");
+    cy.get('[data-cy="login-pin-error"]').should("contain", "Wrong PIN");
     typePin(secondUser.pin);
     shouldBeIn();
   });
@@ -117,7 +117,7 @@ describe("Login Screen", () => {
   it("points a profile without a PIN to Google", () => {
     openWith({ ...testUser, pin: "" });
 
-    cy.contains("This profile has no PIN").should("be.visible");
+    cy.contains("No PIN. Use Google.").should("be.visible");
     cy.get('[data-cy="google-signin-button"]').should("be.visible");
   });
 

@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -9,7 +9,7 @@ import { metricTypes } from "@/features/health/constants";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AddVitalPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const createEntry = useCreateHealthEntry();
   const createWorkout = useCreateWorkout();
@@ -74,7 +74,7 @@ export default function AddVitalPage() {
   return (
     <HealthDialog
       open={open}
-      onOpenChange={(isOpen) => { setOpen(isOpen); if (!isOpen) router.back(); }}
+      onOpenChange={(isOpen) => { setOpen(isOpen); if (!isOpen) close(); }}
       defaultTab="metric"
       onSave={handleSave}
     />

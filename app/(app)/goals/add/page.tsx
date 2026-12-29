@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useState } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
 import { useCreateGoal } from "@/features/goals/hooks/mutations";
@@ -8,7 +8,7 @@ import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { toast } from "@/hooks/use-toast";
 
 export default function AddGoalPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const createGoal = useCreateGoal();
   const [open, setOpen] = useState(true);
@@ -51,7 +51,7 @@ export default function AddGoalPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       goal={null}
       onSave={handleSave}

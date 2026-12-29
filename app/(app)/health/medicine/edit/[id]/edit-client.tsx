@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useEditParam } from "@/hooks/useEditParam";
 import { HealthDialog } from "@/features/health/components/health-dialog";
 import { useState } from "react";
@@ -12,7 +12,7 @@ import { metricTypes } from "@/features/health/constants";
 import { toast } from "@/hooks/use-toast";
 
 export default function EditMedicinePage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const currentEmail = useCurrentEmail();
   const [open, setOpen] = useState(true);
@@ -98,7 +98,7 @@ export default function EditMedicinePage() {
       medicineId={id}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       onSave={handleSave}
       onDelete={handleDelete}

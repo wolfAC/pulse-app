@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { LogoLoader } from "@/components/ui/logo-loader";
 import { Block, Row } from "@/components/ui/plate-parts";
 import {
   ResponsiveDialog,
@@ -65,17 +66,19 @@ export function PremiumDialog({ open, onOpenChange, variant, onContinue }: Premi
   return (
     <ResponsiveDialog open={open} onOpenChange={onOpenChange}>
       <ResponsiveDialogContent data-cy="premium-plans">
-        <ResponsiveDialogHeader>
+        <ResponsiveDialogHeader lead>
           <DialogTitle>Premium</DialogTitle>
           <DialogDescription>Unlock everything Zenso can do.</DialogDescription>
         </ResponsiveDialogHeader>
         {plans.length === 3 ? (
           <Plans plans={plans} onChoose={(id) => router.push(`/payments/upgrade?plan=${id}`)} />
         ) : loading ? (
-          <p className="px-5">Loading plans…</p>
+          <div className="grid flex-1 place-items-center">
+            <LogoLoader />
+          </div>
         ) : (
           <>
-            <p className="px-5">We could not load the plans. Check your internet connection and try again.</p>
+            <p className="px-5 pt-4">We could not load the plans. Check your internet connection and try again.</p>
             <ResponsiveDialogFooter>
               <Button size="lg" icon={<RefreshCw />} onClick={() => window.location.reload()}>
                 Try again
@@ -103,7 +106,7 @@ function Plans({ plans, onChoose }: { plans: PricingPlan[]; onChoose: (planId: s
   };
 
   return (
-    <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+    <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
       <div role="radiogroup" aria-label="Choose a plan" className="grid grid-cols-2 gap-1.5">
         {plans.map((plan) => {
           const kind = planKind(plan.id);

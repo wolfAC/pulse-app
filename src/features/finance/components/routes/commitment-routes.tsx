@@ -2,8 +2,9 @@
 
 /**
  * The sheets of the Commitments tab, one per route. Each opens from a link or `router.push`, closes with
- * `router.back()`, and owns its save handler and toasts (the dialogs stay presentational).
+ * `useCloseRoute`, and owns its save handler and toasts (the dialogs stay presentational).
  */
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useRouter } from "next/navigation";
 import type { RecurringFormValues } from "@/lib/validation/schemas/finance.schema";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
@@ -39,7 +40,7 @@ function useCommitmentContext() {
 
 /** Add a recurring payment or a loan (they share one page, with a switch), or edit a recurring payment. */
 export function CommitmentRoute({ mode, tab = "recurring" }: { mode: "add" | "edit"; tab?: "recurring" | "loan" }) {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { context } = useCommitmentContext();
@@ -134,7 +135,7 @@ export function CommitmentRoute({ mode, tab = "recurring" }: { mode: "add" | "ed
       defaultTab={tab}
       item={item}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onSaveRecurring={handleSaveRecurring}
       onSaveLoan={handleSaveLoan}
@@ -144,7 +145,7 @@ export function CommitmentRoute({ mode, tab = "recurring" }: { mode: "add" | "ed
 
 /** Confirm a due payment, with its amount and date open to change for this one time. */
 export function PostRecurringRoute() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { money } = useCommitmentContext();
@@ -179,7 +180,7 @@ export function PostRecurringRoute() {
       item={item}
       onSkip={handleSkip}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onConfirm={handlePosted}
     />
@@ -188,7 +189,7 @@ export function PostRecurringRoute() {
 
 /** Tick the saved payments that belong to a loan. */
 export function LoanLinkRoute() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { currency, money } = useCommitmentContext();
@@ -217,7 +218,7 @@ export function LoanLinkRoute() {
       isLoading={isLoading}
       currency={currency}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       onConfirm={handleLink}
     />
@@ -227,6 +228,7 @@ export function LoanLinkRoute() {
 /** The loan's instalments. */
 export function LoanScheduleRoute() {
   const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const id = useRouteId();
   const { currency } = useCommitmentContext();
@@ -243,7 +245,7 @@ export function LoanScheduleRoute() {
       currency={currency}
       onLink={() => router.replace(`/finance/loan/link/${loan.id}`)}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
     />
   );

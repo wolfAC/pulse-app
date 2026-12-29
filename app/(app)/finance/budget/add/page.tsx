@@ -1,15 +1,15 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { BudgetFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useCreateBudget } from "@/features/finance/hooks/mutations";
-import { useRouter } from "next/navigation";
 
 
 export default function AddBudgetPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const createBudget = useCreateBudget();
   const currentEmail = useCurrentEmail();
 
@@ -40,7 +40,7 @@ export default function AddBudgetPage() {
       defaultTab="budget"
       onOpenChange={(open) => {
         if (!open) {
-          router.back();
+          close();
         }
       }}
       budgetProps={{ onSave: handleSave }}

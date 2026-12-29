@@ -437,7 +437,9 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   --cut-blue: #4f63fa;
   --cut-pale: #b7c5ff;
   --cut-gap: #fff;
-  --cut-line: #0b1736;
+  /* The line and the part it has not reached yet: both differ from all three plates. */
+  --cut-line: #fff;
+  --cut-rest: #8390c6;
   /* The visible height. cut-screen.tsx sets --cut-h where the keyboard covers the page (iOS). */
   --h: var(--cut-h, 100dvh);
   /* --cut-need: the height the screen's content needs, so short screens shrink to fit. */
@@ -447,7 +449,7 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
      every 1 down (38:30, as in the logo); .6333 is half of that. */
   --cut-y: calc(var(--h) * var(--cut-at));
   --d0: calc(82 * var(--cut-u));
-  --g0: calc(14 * var(--cut-u));
+  --g0: calc(8 * var(--cut-u));
   --cut-d: var(--d0);
   --cut-g: var(--g0);
   /* The upper plate ends at u1 left of the Z and at u2 right of it; the lower one starts at l1 and l2. */
@@ -466,8 +468,8 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   overflow: clip;
   background: var(--cut-gap);
 }
-.dark .cut { --cut-navy: #16265c; --cut-gap: #050a18; --cut-line: #fff }
-.dark[data-bg-tint="amoled"] .cut { --cut-gap: #000 }
+.dark .cut { --cut-navy: #16265c; --cut-gap: #050a18; --cut-rest: #050a18 }
+.dark[data-bg-tint="amoled"] .cut { --cut-gap: #000; --cut-rest: #000 }
 
 .cut[data-cut="welcome"] { --cut-need: 690; --cut-at: .54 }
 .cut[data-cut="login"], .cut[data-cut="pin"] { --cut-need: 610; --cut-at: .377 }
@@ -487,7 +489,7 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   .cut {
     --cut-u: min(100vw / 1280, var(--h) / 800, 1.6px);
     --d0: calc(150 * var(--cut-u));
-    --g0: calc(20 * var(--cut-u));
+    --g0: calc(11 * var(--cut-u));
   }
   .cut[data-cut="welcome"] { --cut-at: .5975 }
   .cut[data-cut="login"], .cut[data-cut="pin"] { --cut-at: .465 }
@@ -513,23 +515,25 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
 .cut-blue { background: var(--cut-blue); color: #fff; --fill: #fff; --on: #0b1736; --soft: rgb(255 255 255 / .2) }
 .cut-pale, .dark .cut-cover { background: var(--cut-pale); color: #0b1736; --fill: #0b1736; --on: #fff; --soft: rgb(11 23 54 / .1) }
 
-/* The line that runs along the gap: a thin Z, filled bar by bar as --cut-p goes from 0 to 1. The last bar
+/* The line fills the whole gap, so the cut is one line: a Z, filled bar by bar as --cut-p goes from 0 to 1. It is two
+   pixels wider than the gap, so no sliver of it shows beside the line. The last bar
    overlaps the one before it by a pixel, so neither a seam nor the edge of that one shows. */
 .cut-line {
-  --w: calc(5 * var(--cut-u));
+  --w: calc(var(--cut-g) + 2px);
   --in: calc(var(--cut-d) * .6333 - var(--w) * 1.44);
   --out: calc(var(--cut-d) * .6333 + var(--w) * 1.44);
   --y1: calc(var(--cut-y) - var(--cut-d) / 2 - var(--w) / 2);
   --y2: calc(var(--cut-y) + var(--cut-d) / 2 - var(--w) / 2);
-  --run: calc(var(--cut-p) * (100vw + var(--cut-d) * 2.8805));
+  --run: calc(var(--cut-p) * (100vw + var(--cut-d) * 2.8805 + var(--w) * 1.44));
   position: absolute;
   inset: 0;
   pointer-events: none;
   clip-path: polygon(0 var(--y1), calc(50% + var(--out)) var(--y1), calc(50% - var(--in)) var(--y2), 100% var(--y2), 100% calc(var(--y2) + var(--w)), calc(50% - var(--out)) calc(var(--y2) + var(--w)), calc(50% + var(--in)) calc(var(--y1) + var(--w)), 0 calc(var(--y1) + var(--w)));
   background:
-    linear-gradient(var(--cut-line) 0 0) 0 var(--y1) / clamp(0px, var(--run), 50vw + var(--out)) var(--w),
-    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - 50vw - var(--cut-d) * .6333) / 1.6138, var(--cut-d) - var(--w) - 1px),
-    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y2) - 1px) / clamp(0px, var(--run) - 50vw - var(--cut-d) * 2.2472, 50vw + var(--out)) calc(var(--w) + 1px);
+    linear-gradient(var(--cut-line) 0 0) 0 calc(var(--y1) - 1px) / clamp(0px, var(--run), 50vw + var(--out)) calc(var(--w) + 2px),
+    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y1) + var(--w)) / calc(var(--out) * 2) clamp(0px, (var(--run) - 50vw - var(--cut-d) * .6333) / 1.6138, var(--cut-d) - var(--w) + 1px),
+    linear-gradient(var(--cut-line) 0 0) calc(50vw - var(--out)) calc(var(--y2) - 1px) / clamp(0px, var(--run) - 50vw - var(--cut-d) * 2.2472, 50vw + var(--out)) calc(var(--w) + 2px),
+    linear-gradient(var(--cut-rest) 0 0);
   background-repeat: no-repeat;
   transition: --cut-p .26s cubic-bezier(.16, 1, .3, 1), opacity .2s;
 }
@@ -540,26 +544,16 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
 .cut[data-wrong] .cut-line { --cut-line: #ff6a3d; animation: cut-drain .42s cubic-bezier(.16, 1, .3, 1) .43s both }
 @keyframes cut-drain { from { --cut-p: 1 } to { --cut-p: 0 } }
 
-/* Text beside the diagonal. The float holds every line of it to the right of the cut. */
+/* Text beside the diagonal: always one line, low in the notch, where the cut has already run off to the left.
+   About 21 letters fit on the smallest phone. */
 .cut-hint {
-  --above: calc(var(--lead, 19) * var(--cut-u));
   position: absolute;
-  left: calc(50% - var(--near));
-  right: calc(18 * var(--cut-u));
-  top: var(--u1);
-  height: var(--cut-d);
-  padding-top: var(--above);
-}
-.cut-hint::before {
-  content: "";
-  float: left;
-  width: calc(var(--cut-d) * 1.2667 + 14px);
-  height: calc(100% + var(--above));
-  margin-top: calc(var(--above) * -1);
-  shape-outside: polygon(0 0, 100% 0, 14px 100%, 0 100%) border-box;
+  left: calc(50% + 8 * var(--cut-u));
+  bottom: calc(100% - var(--u2) + 12 * var(--cut-u));
+  white-space: nowrap;
 }
 @media (min-width: 640px) and (min-aspect-ratio: 23/20) {
-  .cut-hint { --above: calc(44 * var(--cut-u)); right: calc(72 * var(--cut-u)) }
+  .cut-hint { left: calc(50% + 24 * var(--cut-u)); bottom: calc(100% - var(--u2) + 26 * var(--cut-u)) }
 }
 
 /* Type that fills the room it has: --cut-em is the width of the text in ems. --around, --below and --most
@@ -587,8 +581,21 @@ html.is-revealing .splash-lower { animation: splash-open-lower 1s cubic-bezier(.
   outline: none;
 }
 .cut-fit input::placeholder { color: currentColor; opacity: .55 }
-/* Keep the plate's colours when the browser fills a field in (--fill is also the colour of the plate's text). */
+/* A field the browser fills in keeps the plate's own background. While a suggestion is only pointed at, Chrome draws
+   it in a tiny font no style can change, so the field's text is hidden and what was typed is drawn in its place. */
 .cut-fit input:-webkit-autofill { -webkit-text-fill-color: var(--fill); transition: background-color 99999s }
+.cut-fit[data-text] input:-webkit-autofill { -webkit-text-fill-color: transparent }
+.cut-fit[data-text]:has(input:-webkit-autofill)::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+  color: var(--fill);
+  pointer-events: none;
+}
+.cut-fit[data-empty]:has(input:-webkit-autofill)::after { opacity: .55 }
 
 /* A button cut in two, with the diagonal of its own height. */
 .cut-left { clip-path: polygon(0 0, 100% 0, calc(100% - var(--bh) * .78) 100%, 0 100%) }

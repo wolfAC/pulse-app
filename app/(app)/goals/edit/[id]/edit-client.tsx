@@ -1,5 +1,5 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useEffect, useRef, useState } from "react";
 import { GoalDialog } from "@/features/goals/components/goal-dialog";
 import { useDeleteGoal, useUpdateGoal } from "@/features/goals/hooks/mutations";
@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast";
 import { useEditParam } from "@/hooks/useEditParam";
 
 export default function EditGoalPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const { goal, isLoading: isFetching } = useGoal(id);
   const updateGoal = useUpdateGoal();
@@ -28,8 +28,8 @@ export default function EditGoalPage() {
       title: "Goal not found",
       description: "It may have been deleted.",
     });
-    router.back();
-  }, [id, isFetching, goal, router]);
+    close();
+  }, [id, isFetching, goal, close]);
 
   const handleSave = async (goalData: Partial<Goal>) => {
     if (!goal) return;
@@ -58,7 +58,7 @@ export default function EditGoalPage() {
     try {
       await deleteGoal.mutateAsync(goal.id);
       toast({ title: "Goal deleted", description: "Your goal has been deleted successfully." });
-      router.back();
+      close();
     } catch (error) {
       deleted.current = false;
       toast({
@@ -76,7 +76,7 @@ export default function EditGoalPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       goal={goal as Goal}
       onSave={handleSave}

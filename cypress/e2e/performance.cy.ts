@@ -1,3 +1,4 @@
+import { typedDb } from "../../src/db/dexie";
 import { clearIDB, createAndLoginUser, putRecord } from "../support/constants";
 import { selectFullDate } from "../support/date-picker";
 describe("Performance Review Management", () => {
@@ -189,6 +190,31 @@ describe("Performance Review Management", () => {
     cy.contains("No weekly reviews").should("be.visible");
     cy.get('[data-cy="performance-fab-button"]').click();
     cy.get('[data-cy="review-save-button"]').should("be.visible");
+  });
+
+  it("opened by its address, a review saves, opens and closes on the Work page", () => {
+    createAndLoginUser(testUser);
+
+    cy.visit("/performance/add");
+    cy.get('[data-cy="review-save-button"]', { timeout: 20000 }).should("not.be.disabled").click();
+    cy.contains("Review Added", { timeout: 10000 }).should("exist");
+    cy.location("pathname").should("eq", "/performance");
+    cy.get('[data-cy="review-save-button"]').should("not.exist");
+
+    cy.visit("/performance/add");
+    cy.get('[data-cy="dialog-close-button"]', { timeout: 20000 }).click();
+    cy.location("pathname").should("eq", "/performance");
+
+    cy.wrap(null)
+      .then(() => typedDb.reviews.toArray())
+      .then((rows) => {
+        expect(rows).to.have.length(1);
+        cy.visit(`/performance/edit/${rows[0].id}`);
+      });
+    cy.get('[data-cy="review-delete-trigger"]', { timeout: 20000 }).click();
+    cy.get('[data-cy="review-confirm-delete"]').click();
+    cy.contains("Review Deleted", { timeout: 10000 }).should("exist");
+    cy.location("pathname").should("eq", "/performance");
   });
 
   it("shows the score as the page's number, and the metrics under it", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { useEditParam } from "@/hooks/useEditParam";
 import { HabitDialog } from "@/features/habits/components/habit-dialog";
 import { useHabit } from "@/features/habits/hooks/queries";
@@ -9,7 +9,7 @@ import type { HabitInput } from "@/features/habits/types";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditHabitPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const { toast } = useToast();
   const { habit, isLoading } = useHabit(id);
@@ -39,7 +39,7 @@ export default function EditHabitPage() {
     try {
       await deleteHabit.mutateAsync(habit.id);
       toast({ title: "Habit deleted", description: "The habit has been removed." });
-      router.back();
+      close();
     } catch (error) {
       toast({
         variant: "destructive",
@@ -55,7 +55,7 @@ export default function EditHabitPage() {
     <HabitDialog
       open={true}
       onOpenChange={(open) => {
-        if (!open) router.back();
+        if (!open) close();
       }}
       habit={habit}
       onSave={handleSave}

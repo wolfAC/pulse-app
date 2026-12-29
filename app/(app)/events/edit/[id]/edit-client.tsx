@@ -1,17 +1,17 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { EventDialog } from "@/features/events/components/event-dialog";
 import { useEvent } from "@/features/events/hooks/queries";
 import type { Event } from "@/features/events/types";
 import { useDeleteEvent, useUpdateEvent } from "@/features/events/hooks/mutations";
-import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 import { useEffect, useRef, useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditEventPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const id = useEditParam() ?? "";
   const currentEmail = useCurrentEmail();
   const updateEvent = useUpdateEvent();
@@ -29,9 +29,9 @@ export default function EditEventPage() {
         title: "Event not found",
         description: "This event may have already been deleted.",
       });
-      router.back();
+      close();
     }
-  }, [isFetching, event, router, toast]);
+  }, [isFetching, event, close, toast]);
 
   const handleSave = async (eventData: Partial<Event>) => {
     if (!currentEmail) return;
@@ -57,7 +57,7 @@ export default function EditEventPage() {
     try {
       await deleteEvent.mutateAsync(id);
       toast({ title: "Event deleted", description: "The event has been removed from your timeline." });
-      router.back();
+      close();
     } catch (error) {
       deleted.current = false;
       toast({
@@ -76,7 +76,7 @@ export default function EditEventPage() {
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
         if (!isOpen) {
-          router.back();
+          close();
         }
       }}
       event={event}

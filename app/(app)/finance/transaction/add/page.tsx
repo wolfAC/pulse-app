@@ -1,15 +1,15 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { FinanceDialog } from "@/features/finance/components/finance-dialog";
 import { TransactionFormData } from "@/features/finance/types";
 import { toast } from "@/hooks/use-toast";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useAddTransaction } from "@/features/finance/hooks/mutations";
-import { useRouter } from "next/navigation";
 
 
 export default function AddTransactionPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const addTransaction = useAddTransaction();
   const currentEmail = useCurrentEmail();
 
@@ -50,7 +50,7 @@ export default function AddTransactionPage() {
       defaultTab="transaction"
       onOpenChange={(open) => {
         if (!open) {
-          router.back();
+          close();
         }
       }}
       transactionProps={{ onSave: handleSave }}

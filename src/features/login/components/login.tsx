@@ -177,7 +177,7 @@ export function Login() {
               profile.name
             )}
           </CutTitle>
-          <CutHint id="login-pin-hint" lead={profile.pin ? 32 : undefined} error={error} errorCy="login-pin-error">
+          <CutHint id="login-pin-hint" error={error} errorCy="login-pin-error">
             {profile.pin ? AUTH_LABELS.pinHint : AUTH_MESSAGES.noPin}
           </CutHint>
         </>

@@ -1,18 +1,18 @@
 "use client";
 
+import { useCloseRoute } from "@/hooks/use-close-route";
 import { ReviewDialog } from "@/features/performance/components/review-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useReview } from "@/features/performance/hooks/queries";
 import type { Review } from "@/features/performance/types";
 import { useDeleteReview, useUpdateReview } from "@/features/performance/hooks/mutations";
-import { useRouter } from "next/navigation";
 import { useEditParam } from "@/hooks/useEditParam";
 import { useState } from "react";
 import { useCurrentEmail } from "@/hooks/use-auth-email";
 import { useToast } from "@/hooks/use-toast";
 
 export default function EditReviewPage() {
-  const router = useRouter();
+  const close = useCloseRoute();
   const currentEmail = useCurrentEmail();
   const updateReview = useUpdateReview();
   const deleteReview = useDeleteReview();
@@ -54,7 +54,7 @@ export default function EditReviewPage() {
     try {
       await deleteReview.mutateAsync(id);
       toast({ title: "Review Deleted", description: "The performance review has been removed." });
-      router.back();
+      close();
     } catch (error) {
       toast({
         variant: "destructive",
@@ -77,7 +77,7 @@ export default function EditReviewPage() {
       open={open}
       onOpenChange={(isOpen) => {
         setOpen(isOpen);
-        if (!isOpen) router.back();
+        if (!isOpen) close();
       }}
       review={review}
       onSave={handleSave}
