@@ -1,3 +1,4 @@
+import { toLocalDateKey } from "@/utils/date-key";
 import { FormCard, FormColumns } from "@/components/ui/form-card";
 import React from "react";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ function EventDialogInner({
           title: "",
           description: "",
           category: "personal",
-          startDate: new Date().toISOString().split("T")[0],
+          startDate: toLocalDateKey(Date.now()),
           endDate: "",
           startTime: "",
           reminders: [],

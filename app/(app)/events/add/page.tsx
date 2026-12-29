@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { EventDialog } from "@/features/events/components/event-dialog";
 import type { Event } from "@/features/events/types";
 import { useCreateEvent } from "@/features/events/hooks/mutations";
@@ -23,7 +24,7 @@ export default function AddEventPage() {
         title: eventData.title ?? "Untitled Event",
         description: eventData.description ?? "",
         category: eventData.category ?? "personal",
-        startDate: eventData.startDate ?? new Date().toISOString().split("T")[0],
+        startDate: eventData.startDate ?? toLocalDateKey(Date.now()),
         endDate: eventData.endDate,
         startTime: eventData.startTime,
         reminders: eventData.reminders ?? [],

@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { FormCard, FormColumns } from "@/components/ui/form-card";
 import { usePrefs } from "@/lib/prefs/usePrefs";
 import { DEFAULT_PREFS } from "@/lib/prefs/types";
@@ -153,7 +154,7 @@ function TransactionFormInner({
           amount: 0,
           currency: defaultCurrency,
           note: "",
-          date: new Date().toISOString().split("T")[0],
+          date: toLocalDateKey(Date.now()),
           counterParty: "",
         },
     mode: "onChange",

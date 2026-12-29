@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { Button } from "@/components/ui/button";
 import { DateFilter } from "@/components/ui/date-filter";
 import {
@@ -96,7 +97,7 @@ function HealthDialogInner({
     defaultValues: existingMedicine
       ? {
           tab: "medicine",
-          date: new Date().toISOString().split("T")[0],
+          date: toLocalDateKey(Date.now()),
           metricType: HealthMetricType.Steps,
           metricValue: "",
           workoutType: WorkoutType.Running,
@@ -146,7 +147,7 @@ function HealthDialogInner({
             }
           : {
             tab: defaultTab ?? "metric",
-            date: new Date().toISOString().split("T")[0],
+            date: toLocalDateKey(Date.now()),
             metricType: HealthMetricType.Steps,
             metricValue: "",
             workoutType: WorkoutType.Running,
@@ -175,7 +176,7 @@ function HealthDialogInner({
       hasHydratedEditData.current = true;
       reset({
         tab: "medicine",
-        date: new Date().toISOString().split("T")[0],
+        date: toLocalDateKey(Date.now()),
         metricType: HealthMetricType.Steps,
         metricValue: "",
         workoutType: WorkoutType.Running,

@@ -1,5 +1,6 @@
 "use client";
 
+import { getLocalMonthKey } from "@/utils/date";
 import { useMemo } from "react";
 import {
   Bar,
@@ -21,17 +22,18 @@ export function OverviewChart({
 }) {
   const data = useMemo(() => {
     return Array.from({ length: 6 }, (_, i) => {
-      const d = new Date();
-      d.setMonth(d.getMonth() - (5 - i));
+      const now = new Date();
+      // From the 1st, so a 31st never skips a shorter month.
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
 
-      const month = d.toISOString().slice(0, 7);
+      const month = getLocalMonthKey(d);
 
       const label = d.toLocaleString("en-IN", {
         month: "short",
       });
 
       const monthTx = transactions.filter((t) => {
-        const txMonth = new Date(t.createdAt).toISOString().slice(0, 7);
+        const txMonth = getLocalMonthKey(t.transactionDate);
 
         return txMonth === month;
       });

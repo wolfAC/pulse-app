@@ -1,5 +1,6 @@
 "use client";
 
+import { toLocalDateKey } from "@/utils/date-key";
 import { useCallback } from "react";
 
 import { useCreateEvent } from "@/features/events/hooks/mutations";
@@ -16,7 +17,8 @@ import type { Args } from "./types";
 
 type Context = "work" | "personal";
 
-const startOfDay = (iso: string) => new Date(`${iso}T00:00:00`).getTime();
+/** A day as the trackers' own forms store it (UTC midnight), so it reads back as the same day. */
+const dayStamp = (iso: string) => new Date(iso).getTime();
 const num = (v: string | undefined, fallback = 0) => (v === undefined || v === "" ? fallback : Number(v));
 const noteDuplicate = (isDuplicate: boolean, thing: string) =>
   isDuplicate && toast({ title: "Record updated", description: `A ${thing} like this already existed and was updated.` });
@@ -93,7 +95,7 @@ export function useCreationSaver(email: string | null | undefined, defaultContex
               title: args.title ?? "",
               description: "",
               category: (args.category as "personal" | "career" | "finance" | "health" | "productivity" | undefined) ?? "personal",
-              startDate: args.startDate ?? new Date().toISOString().split("T")[0],
+              startDate: args.startDate ?? toLocalDateKey(Date.now()),
               tags: [],
               impactLevel: num(args.impactLevel, 3) as 1 | 2 | 3 | 4 | 5,
             } as Parameters<typeof createEvent.mutateAsync>[0]);
@@ -117,7 +119,7 @@ export function useCreationSaver(email: string | null | undefined, defaultContex
               type: args.metricType,
               value: num(args.value),
               unit: config?.unit,
-              createdAt: startOfDay(args.date ?? new Date().toISOString().split("T")[0]),
+              createdAt: dayStamp(args.date ?? toLocalDateKey(Date.now())),
             } as Parameters<typeof createEntry.mutateAsync>[0]);
             if (!noteDuplicate(isDuplicate, "reading")) toast({ title: "Vital logged", description: "Your vital reading has been saved." });
             break;
@@ -130,7 +132,7 @@ export function useCreationSaver(email: string | null | undefined, defaultContex
               duration: Math.round(num(args.duration)),
               caloriesBurned: Math.round(num(args.caloriesBurned)),
               distance: args.distance ? num(args.distance) : undefined,
-              createdAt: startOfDay(args.date ?? new Date().toISOString().split("T")[0]),
+              createdAt: dayStamp(args.date ?? toLocalDateKey(Date.now())),
             } as Parameters<typeof createWorkout.mutateAsync>[0]);
             if (!noteDuplicate(isDuplicate, "workout")) toast({ title: "Workout logged", description: "Your workout has been saved." });
             break;
